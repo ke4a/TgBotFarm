@@ -5,12 +5,7 @@ using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
-using MongoDB.Driver.Core.Clusters;
-using MongoDB.Driver.Core.Connections;
-using MongoDB.Driver.Core.Servers;
 using NSubstitute;
-using System.Net;
-using System.Reflection;
 using TestBot.Models;
 using TestBot.Services;
 
@@ -100,7 +95,7 @@ public class TestBotDatabaseServiceTests
                 Arg.Any<ReplaceOptions>(),
                 Arg.Any<CancellationToken>())
             .Returns(
-                _ => throw CreateWriteException(ServerErrorCategory.DuplicateKey),
+                _ => throw MongoErrorFactory.CreateWriteException(ServerErrorCategory.DuplicateKey),
                 _ => Task.FromResult<ReplaceOneResult>(new ReplaceOneResult.Acknowledged(0, 1, null)));
 
         await _service.SaveGifData(ChatId, UserId, "gif-file-id");
@@ -120,7 +115,7 @@ public class TestBotDatabaseServiceTests
                 Arg.Any<GifData>(),
                 Arg.Any<ReplaceOptions>(),
                 Arg.Any<CancellationToken>())
-            .Returns<Task<ReplaceOneResult>>(_ => throw CreateWriteException(ServerErrorCategory.DuplicateKey));
+            .Returns<Task<ReplaceOneResult>>(_ => throw MongoErrorFactory.CreateWriteException(ServerErrorCategory.DuplicateKey));
 
         Assert.ThrowsAsync<MongoWriteException>(() => _service.SaveGifData(ChatId, UserId, "gif-file-id"));
         _collection.Received(2).ReplaceOneAsync(
@@ -330,19 +325,5 @@ public class TestBotDatabaseServiceTests
     {
         var registry = BsonSerializer.SerializerRegistry;
         return filter.Render(new RenderArgs<GifData>(registry.GetSerializer<GifData>(), registry));
-    }
-
-    private static MongoWriteException CreateWriteException(ServerErrorCategory category)
-    {
-        // WriteError has no public constructor, so build one the way the driver does.
-        var writeError = (WriteError)Activator.CreateInstance(
-            typeof(WriteError),
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            binder: null,
-            args: [category, 11000, "write failed", new BsonDocument()],
-            culture: null)!;
-        var connectionId = new ConnectionId(new ServerId(new ClusterId(), new DnsEndPoint("localhost", 27017)));
-
-        return new MongoWriteException(connectionId, writeError, null, null);
     }
 }

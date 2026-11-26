@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using MongoDB.Driver;
 
@@ -9,7 +10,8 @@ namespace BotFarm.Core.Services;
 /// </summary>
 /// <remarks>
 /// The sparse unique index on <see cref="BotSettings.TelegramBotId"/> is created on first use, so no two bots store
-/// the same Telegram bot while any number of bots store no token.
+/// the same Telegram bot while any number of bots store no token. Driver errors are rethrown as
+/// <see cref="PersistenceException"/>, or <see cref="DuplicateKeyException"/> when that index rejects a write.
 /// </remarks>
 public sealed class MongoBotSettingsStore : IBotSettingsStore
 {
@@ -20,6 +22,8 @@ public sealed class MongoBotSettingsStore : IBotSettingsStore
     private readonly Lock _databaseLock = new();
     private IMongoDatabase? _database;
     private volatile bool _indexCreated;
+
+    static MongoBotSettingsStore() => MongoClassMaps.Register();
 
     public MongoBotSettingsStore(IMongoDatabase database)
         : this(() => database)
@@ -45,29 +49,50 @@ public sealed class MongoBotSettingsStore : IBotSettingsStore
 
     public async Task<BotSettings?> GetAsync(string botName, CancellationToken cancellationToken = default)
     {
-        var settings = await GetSettingsAsync(cancellationToken);
-        return await settings.Find(ById(botName)).FirstOrDefaultAsync(cancellationToken);
+        try
+        {
+            var settings = await GetSettingsAsync(cancellationToken);
+            return await settings.Find(ById(botName)).FirstOrDefaultAsync(cancellationToken);
+        }
+        catch (MongoException exception)
+        {
+            throw MongoErrors.Translate(exception, $"read the settings of bot {botName}");
+        }
     }
 
     public async Task UpsertAsync(BotSettings settings, CancellationToken cancellationToken = default)
     {
-        var collection = await GetSettingsAsync(cancellationToken);
-        await collection.ReplaceOneAsync(
-            ById(settings.BotName),
-            settings,
-            new ReplaceOptions { IsUpsert = true },
-            cancellationToken);
+        try
+        {
+            var collection = await GetSettingsAsync(cancellationToken);
+            await collection.ReplaceOneAsync(
+                ById(settings.BotName),
+                settings,
+                new ReplaceOptions { IsUpsert = true },
+                cancellationToken);
+        }
+        catch (MongoException exception)
+        {
+            throw MongoErrors.Translate(exception, $"store the settings of bot {settings.BotName}");
+        }
     }
 
     public async Task<string?> FindBotNameByTelegramBotIdAsync(
         long telegramBotId,
         CancellationToken cancellationToken = default)
     {
-        var collection = await GetSettingsAsync(cancellationToken);
-        return await collection
-            .Find(Builders<BotSettings>.Filter.Eq(settings => settings.TelegramBotId, telegramBotId))
-            .Project(settings => settings.BotName)
-            .FirstOrDefaultAsync(cancellationToken);
+        try
+        {
+            var collection = await GetSettingsAsync(cancellationToken);
+            return await collection
+                .Find(Builders<BotSettings>.Filter.Eq(settings => settings.TelegramBotId, telegramBotId))
+                .Project(settings => settings.BotName)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+        catch (MongoException exception)
+        {
+            throw MongoErrors.Translate(exception, "find the bot that stores a Telegram bot ID");
+        }
     }
 
     private static FilterDefinition<BotSettings> ById(string botName) =>

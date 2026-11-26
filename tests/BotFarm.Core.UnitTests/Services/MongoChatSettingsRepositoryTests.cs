@@ -5,12 +5,7 @@ using Microsoft.Extensions.Caching.Hybrid;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
-using MongoDB.Driver.Core.Clusters;
-using MongoDB.Driver.Core.Connections;
-using MongoDB.Driver.Core.Servers;
 using NSubstitute;
-using System.Net;
-using System.Reflection;
 
 namespace BotFarm.Core.UnitTests.Services;
 
@@ -412,7 +407,7 @@ public class MongoChatSettingsRepositoryTests
         const long toChatId = -1001;
         SetupDocumentCollection([new BsonDocument { { "_id", fromChatId }, { nameof(ChatSettings.Language), "de-DE" } }]);
         _documentCollection.InsertOneAsync(Arg.Any<BsonDocument>(), Arg.Any<InsertOneOptions>(), Arg.Any<CancellationToken>())
-            .Returns<Task>(_ => throw CreateWriteException(ServerErrorCategory.DuplicateKey));
+            .Returns<Task>(_ => throw MongoErrorFactory.CreateWriteException(ServerErrorCategory.DuplicateKey));
         await SeedMoveCacheEntries(fromChatId, toChatId);
 
         var result = await _repository.MoveChatSettings(fromChatId, toChatId);
@@ -431,7 +426,7 @@ public class MongoChatSettingsRepositoryTests
         const long toChatId = -1001;
         SetupDocumentCollection([new BsonDocument { { "_id", fromChatId } }]);
         _documentCollection.InsertOneAsync(Arg.Any<BsonDocument>(), Arg.Any<InsertOneOptions>(), Arg.Any<CancellationToken>())
-            .Returns<Task>(_ => throw CreateWriteException(ServerErrorCategory.Uncategorized));
+            .Returns<Task>(_ => throw MongoErrorFactory.CreateWriteException(ServerErrorCategory.Uncategorized));
 
         await Assert.ThrowsAsync<MongoWriteException>(() => _repository.MoveChatSettings(fromChatId, toChatId));
 
@@ -516,20 +511,6 @@ public class MongoChatSettingsRepositoryTests
             var value = await _cache.GetOrCreateAsync(key, _ => ValueTask.FromResult("missing"));
             Assert.That(value, Is.EqualTo("missing"), key);
         }
-    }
-
-    private static MongoWriteException CreateWriteException(ServerErrorCategory category)
-    {
-        // WriteError has no public constructor, so build one the way the driver does.
-        var writeError = (WriteError)Activator.CreateInstance(
-            typeof(WriteError),
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            binder: null,
-            args: [category, 11000, "write failed", new BsonDocument()],
-            culture: null)!;
-        var connectionId = new ConnectionId(new ServerId(new ClusterId(), new DnsEndPoint("localhost", 27017)));
-
-        return new MongoWriteException(connectionId, writeError, null, null);
     }
 
     public class TestChatSettings : ChatSettings;

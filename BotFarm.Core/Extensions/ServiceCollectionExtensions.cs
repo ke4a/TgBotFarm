@@ -1,4 +1,5 @@
 ﻿using BotFarm.Core.Abstractions;
+using BotFarm.Core.Helpers;
 using BotFarm.Core.Localization;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
@@ -35,12 +36,15 @@ public static class ServiceCollectionExtensions
         IConfiguration configuration,
         IHostEnvironment environment)
     {
+        MongoClassMaps.Register();
         services.AddHybridCache();
         services.AddHttpClient();
         services.TryAddSingleton(TimeProvider.System);
         services.AddMetrics();
         services.TryAddSingleton<UpdateMetrics>();
         services.TryAddSingleton<BotEventMetrics>();
+        services.TryAddSingleton<TransientErrors>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITransientErrorClassifier, MongoTransientErrorClassifier>());
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<TelemetryOptions>, TelemetryOptionsValidator>());
         services.AddOptions<TelemetryOptions>()

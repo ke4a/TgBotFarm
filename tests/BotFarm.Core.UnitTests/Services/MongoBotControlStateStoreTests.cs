@@ -1,15 +1,11 @@
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
-using MongoDB.Driver.Core.Clusters;
-using MongoDB.Driver.Core.Connections;
-using MongoDB.Driver.Core.Servers;
 using NSubstitute;
-using System.Net;
-using System.Reflection;
 
 namespace BotFarm.Core.UnitTests.Services;
 
@@ -102,7 +98,7 @@ public class MongoBotControlStateStoreTests
         var states = Substitute.For<IMongoCollection<BotControlState>>();
         database.GetCollection<BotControlState>(MongoBotControlStateStore.StateCollectionName, null).Returns(states);
         states.InsertOneAsync(Arg.Any<BotControlState>(), Arg.Any<InsertOneOptions>(), Arg.Any<CancellationToken>())
-            .Returns<Task>(_ => throw CreateWriteException(ServerErrorCategory.DuplicateKey));
+            .Returns<Task>(_ => throw MongoErrorFactory.CreateWriteException(ServerErrorCategory.DuplicateKey));
         var sut = new MongoBotControlStateStore(database);
 
         var inserted = await sut.TryInsertAsync(new BotControlState { BotName = "TestBot" });
@@ -111,30 +107,64 @@ public class MongoBotControlStateStoreTests
     }
 
     [Test]
-    public void TryInsertAsync_WhenWriteFailsForAnotherReason_Throws()
+    public async Task TryInsertAsync_WhenWriteFailsForAnotherReason_ThrowsPersistenceExceptionWrappingTheDriverError()
     {
         var database = Substitute.For<IMongoDatabase>();
         var states = Substitute.For<IMongoCollection<BotControlState>>();
         database.GetCollection<BotControlState>(MongoBotControlStateStore.StateCollectionName, null).Returns(states);
+        var driverError = MongoErrorFactory.CreateWriteException(ServerErrorCategory.Uncategorized);
         states.InsertOneAsync(Arg.Any<BotControlState>(), Arg.Any<InsertOneOptions>(), Arg.Any<CancellationToken>())
-            .Returns<Task>(_ => throw CreateWriteException(ServerErrorCategory.Uncategorized));
+            .Returns<Task>(_ => throw driverError);
         var sut = new MongoBotControlStateStore(database);
 
-        Assert.ThrowsAsync<MongoWriteException>(() => sut.TryInsertAsync(new BotControlState { BotName = "TestBot" }));
+        var exception = await Assert.ThrowsAsync<PersistenceException>(
+            () => sut.TryInsertAsync(new BotControlState { BotName = "TestBot" }));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.TypeOf<DuplicateKeyException>());
+            Assert.That(exception!.InnerException, Is.SameAs(driverError));
+        }
     }
 
-    private static MongoWriteException CreateWriteException(ServerErrorCategory category)
+    [Test]
+    public async Task GetAsync_WhenTheReadFails_ThrowsPersistenceExceptionWrappingTheDriverError()
     {
-        // WriteError has no public constructor, so build one the way the driver does.
-        var writeError = (WriteError)Activator.CreateInstance(
-            typeof(WriteError),
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            binder: null,
-            args: [category, 11000, "write failed", new BsonDocument()],
-            culture: null)!;
-        var connectionId = new ConnectionId(new ServerId(new ClusterId(), new DnsEndPoint("localhost", 27017)));
+        var database = Substitute.For<IMongoDatabase>();
+        var states = Substitute.For<IMongoCollection<BotControlState>>();
+        database.GetCollection<BotControlState>(MongoBotControlStateStore.StateCollectionName, null).Returns(states);
+        var driverError = new MongoConnectionException(MongoErrorFactory.CreateConnectionId(), "down");
+        states.FindAsync(
+                Arg.Any<FilterDefinition<BotControlState>>(),
+                Arg.Any<FindOptions<BotControlState, BotControlState>>(),
+                Arg.Any<CancellationToken>())
+            .Returns<Task<IAsyncCursor<BotControlState>>>(_ => throw driverError);
+        var sut = new MongoBotControlStateStore(database);
 
-        return new MongoWriteException(connectionId, writeError, null, null);
+        var exception = await Assert.ThrowsAsync<PersistenceException>(() => sut.GetAsync("TestBot"));
+
+        Assert.That(exception!.InnerException, Is.SameAs(driverError));
+    }
+
+    [Test]
+    public async Task TrySetDesiredStateAsync_WhenTheWriteFails_ThrowsPersistenceExceptionWrappingTheDriverError()
+    {
+        var database = Substitute.For<IMongoDatabase>();
+        var states = Substitute.For<IMongoCollection<BotControlState>>();
+        database.GetCollection<BotControlState>(MongoBotControlStateStore.StateCollectionName, null).Returns(states);
+        var driverError = new MongoException("Write was not acknowledged.");
+        states.FindOneAndUpdateAsync(
+                Arg.Any<FilterDefinition<BotControlState>>(),
+                Arg.Any<UpdateDefinition<BotControlState>>(),
+                Arg.Any<FindOneAndUpdateOptions<BotControlState>>(),
+                Arg.Any<CancellationToken>())
+            .Returns<Task<BotControlState>>(_ => throw driverError);
+        var sut = new MongoBotControlStateStore(database);
+
+        var exception = await Assert.ThrowsAsync<PersistenceException>(
+            () => sut.TrySetDesiredStateAsync("TestBot", true, "command-1", DateTime.UtcNow));
+
+        Assert.That(exception!.InnerException, Is.SameAs(driverError));
     }
 
     [Test]

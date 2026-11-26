@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using MongoDB.Driver;
 
@@ -7,6 +8,9 @@ namespace BotFarm.Core.Services;
 /// <summary>
 /// Stores platform bot-control records in the dedicated control database.
 /// </summary>
+/// <remarks>
+/// Driver errors are rethrown as <see cref="PersistenceException"/>.
+/// </remarks>
 public sealed class MongoBotControlStateStore : IBotControlStateStore
 {
     public const string DatabaseName = "BotFarmControl";
@@ -15,6 +19,8 @@ public sealed class MongoBotControlStateStore : IBotControlStateStore
     private readonly Func<IMongoDatabase> _databaseFactory;
     private readonly Lock _databaseLock = new();
     private IMongoDatabase? _database;
+
+    static MongoBotControlStateStore() => MongoClassMaps.Register();
 
     public MongoBotControlStateStore(IMongoDatabase database)
         : this(() => database)
@@ -42,8 +48,15 @@ public sealed class MongoBotControlStateStore : IBotControlStateStore
 
     public async Task<BotControlState?> GetAsync(string botName, CancellationToken cancellationToken = default)
     {
-        var filter = Builders<BotControlState>.Filter.Eq(state => state.BotName, botName);
-        return await States.Find(filter).FirstOrDefaultAsync(cancellationToken);
+        try
+        {
+            var filter = Builders<BotControlState>.Filter.Eq(state => state.BotName, botName);
+            return await States.Find(filter).FirstOrDefaultAsync(cancellationToken);
+        }
+        catch (MongoException exception)
+        {
+            throw MongoErrors.Translate(exception, $"read the control state of bot {botName}");
+        }
     }
 
     public async Task<bool> TryInsertAsync(BotControlState state, CancellationToken cancellationToken = default)
@@ -53,9 +66,13 @@ public sealed class MongoBotControlStateStore : IBotControlStateStore
             await States.InsertOneAsync(state, cancellationToken: cancellationToken);
             return true;
         }
-        catch (MongoWriteException exception) when (exception.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+        catch (MongoException exception) when (MongoErrors.IsDuplicateKey(exception))
         {
             return false;
+        }
+        catch (MongoException exception)
+        {
+            throw MongoErrors.Translate(exception, $"store the control state of bot {state.BotName}");
         }
     }
 
@@ -72,10 +89,17 @@ public sealed class MongoBotControlStateStore : IBotControlStateStore
             .Set(state => state.LastCommandId, commandId)
             .Set(state => state.UpdatedAtUtc, updatedAtUtc);
 
-        return await States.FindOneAndUpdateAsync(
-            filter,
-            update,
-            new FindOneAndUpdateOptions<BotControlState> { ReturnDocument = ReturnDocument.After },
-            cancellationToken);
+        try
+        {
+            return await States.FindOneAndUpdateAsync(
+                filter,
+                update,
+                new FindOneAndUpdateOptions<BotControlState> { ReturnDocument = ReturnDocument.After },
+                cancellationToken);
+        }
+        catch (MongoException exception)
+        {
+            throw MongoErrors.Translate(exception, $"update the control state of bot {botName}");
+        }
     }
 }

@@ -1,15 +1,12 @@
-using MongoDB.Bson.Serialization.Attributes;
-
 namespace BotFarm.Core.Models;
 
 /// <summary>
 /// Stored settings of a registered bot. Secrets are kept only in protected form.
 /// </summary>
-[BsonIgnoreExtraElements]
 public sealed record BotSettings
 {
     /// <summary>Exact name of the registered bot identity.</summary>
-    [BsonId] public string BotName { get; init; } = string.Empty;
+    public string BotName { get; init; } = string.Empty;
 
     /// <summary>The bot token protected for this bot, or <see langword="null"/> when none is stored.</summary>
     public string? ProtectedToken { get; init; }
@@ -18,8 +15,7 @@ public sealed record BotSettings
     /// Numeric Telegram bot ID taken from the token, unique across bots, or <see langword="null"/>
     /// when no token is stored.
     /// </summary>
-    /// <remarks>Omitted from the document when absent so the sparse unique index skips it.</remarks>
-    [BsonIgnoreIfNull] public long? TelegramBotId { get; init; }
+    public long? TelegramBotId { get; init; }
 
     /// <summary>Non-zero chat that receives admin alerts, or <see langword="null"/> when none is stored.</summary>
     public long? AdminChatId { get; init; }

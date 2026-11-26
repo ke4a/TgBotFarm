@@ -1,3 +1,4 @@
+using BotFarm.Core.Services;
 using MongoDB.Driver;
 using Testcontainers.MongoDb;
 
@@ -34,6 +35,7 @@ public sealed class MongoServer
     [OneTimeSetUp]
     public async Task StartAsync()
     {
+        MongoClassMaps.Register();
         _container = new MongoDbBuilder(Image)
             // MongoDB 8 refuses to start on Linux kernels 6.19 to 7.0.13, which GitHub's runners ship, while tcmalloc
             // owns restartable sequences (https://jira.mongodb.org/browse/SERVER-121912). Leaving them to glibc

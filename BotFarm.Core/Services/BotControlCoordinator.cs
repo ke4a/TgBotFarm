@@ -4,7 +4,6 @@ using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Telemetry;
 using Microsoft.Extensions.Logging;
-using MongoDB.Driver;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 
@@ -451,7 +450,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         {
             settingsState = await _settingsProvider.PersistAsync(botName, change, cancellationToken);
         }
-        catch (MongoWriteException exception) when (exception.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+        catch (DuplicateKeyException)
         {
             RestoreUngated(gated, previous);
             return Rejected(BotSettingsRejection.DuplicateAccount);
@@ -912,7 +911,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
                        cancellationToken)
                    ?? throw new InvalidOperationException("The bot's authoritative state is not available.");
         }
-        catch (MongoException exception)
+        catch (PersistenceException exception)
         {
             BotControlState? readBack;
             try
@@ -1121,7 +1120,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         new(botName, null, null, BotRuntimeState.Unknown, null, null);
 
     private static bool IsTransitionFailure(Exception exception) =>
-        exception is MongoException
+        exception is PersistenceException
             or HttpRequestException
             or InvalidOperationException
             or OperationCanceledException
@@ -1130,7 +1129,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
             or Telegram.Bot.Exceptions.RequestException;
 
     private static bool IsPersistenceFailure(Exception exception) =>
-        exception is MongoException
+        exception is PersistenceException
             or InvalidOperationException
             or TimeoutException
             or IOException;

@@ -1,5 +1,5 @@
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
-using MongoDB.Driver;
 
 namespace BotFarm.Core.Abstractions;
 
@@ -37,8 +37,11 @@ public interface IBotSettingsProvider
     /// <exception cref="InvalidOperationException">
     /// The bot's settings are not loaded (<see cref="BotSettingsState.Unknown"/>); nothing is written.
     /// </exception>
-    /// <exception cref="MongoException">
-    /// The write could not be confirmed; the current settings are unchanged.
+    /// <exception cref="DuplicateKeyException">
+    /// Another bot already stores the same Telegram bot; the current settings are unchanged.
+    /// </exception>
+    /// <exception cref="PersistenceException">
+    /// The write failed or could not be confirmed; the current settings are unchanged.
     /// </exception>
     Task<BotSettingsState> PersistAsync(
         string botName,

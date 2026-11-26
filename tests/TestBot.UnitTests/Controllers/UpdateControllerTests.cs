@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Extensions;
+using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
 using BotFarm.Core.Telemetry;
 using BotFarm.TestKit;
@@ -10,9 +11,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using MongoDB.Driver;
+using MongoDB.Driver.Core.Clusters;
+using MongoDB.Driver.Core.Connections;
+using MongoDB.Driver.Core.Servers;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using System.Diagnostics.Metrics;
+using System.Net;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -39,6 +45,7 @@ public class UpdateControllerTests
     private ServiceProvider _serviceProvider = null!;
     private IUpdateDeliveryGuard _deliveryGuard = null!;
     private UpdateMetrics _metrics = null!;
+    private TransientErrors _transientErrors = null!;
     private MetricCollector<long> _updates = null!;
     private MetricCollector<double> _duration = null!;
     private MetricCollector<long> _outcomes = null!;
@@ -70,6 +77,7 @@ public class UpdateControllerTests
         _outcomes = new MetricCollector<long>(_meterFactory, UpdateMetrics.MeterName, "botfarm.update.outcomes");
         _commands = new MetricCollector<long>(_meterFactory, UpdateMetrics.MeterName, "botfarm.commands");
         _metrics = _serviceProvider.GetRequiredService<UpdateMetrics>();
+        _transientErrors = _serviceProvider.GetRequiredService<TransientErrors>();
     }
 
     [TearDown]
@@ -108,7 +116,7 @@ public class UpdateControllerTests
         var controller = CreateController(WebhookSecret);
         var update = TelegramMessageFactory.CreateUpdate(123);
 
-        var result = await controller.Post(update, _metrics);
+        var result = await controller.Post(update, _metrics, _transientErrors);
 
         await _updateService.Received(1).ProcessUpdate(update);
         Assert.That(result, Is.TypeOf<OkResult>());
@@ -123,7 +131,7 @@ public class UpdateControllerTests
         var controller = CreateController(WebhookSecret);
         var update = TelegramMessageFactory.CreateUpdate(123);
 
-        var result = await controller.Post(update, _metrics);
+        var result = await controller.Post(update, _metrics, _transientErrors);
 
         await _updateService.DidNotReceive().ProcessUpdate(Arg.Any<Telegram.Bot.Types.Update>());
         Assert.That(result, Is.TypeOf<StatusCodeResult>());
@@ -138,7 +146,7 @@ public class UpdateControllerTests
         _updateService.CanProcessUpdates.Returns(false);
         var controller = CreateController(WebhookSecret);
 
-        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics);
+        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics, _transientErrors);
 
         await _updateService.DidNotReceive().ProcessUpdate(Arg.Any<Telegram.Bot.Types.Update>());
         Assert.That(result, Is.TypeOf<StatusCodeResult>());
@@ -155,7 +163,7 @@ public class UpdateControllerTests
         var controller = CreateController(secretHeader);
         var update = TelegramMessageFactory.CreateUpdate(123);
 
-        var result = await controller.Post(update, _metrics);
+        var result = await controller.Post(update, _metrics, _transientErrors);
 
         await _updateService.DidNotReceive().ProcessUpdate(Arg.Any<Telegram.Bot.Types.Update>());
         Assert.That(result, Is.TypeOf<UnauthorizedResult>());
@@ -167,7 +175,7 @@ public class UpdateControllerTests
         _updateService.CanProcessUpdates.Returns(true);
         var controller = CreateController("wrong_secret");
 
-        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics);
+        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics, _transientErrors);
 
         using (Assert.EnterMultipleScope())
         {
@@ -183,7 +191,7 @@ public class UpdateControllerTests
         _updateService.CanProcessUpdates.Returns(false);
         var controller = CreateController("wrong_secret");
 
-        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics);
+        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics, _transientErrors);
 
         using (Assert.EnterMultipleScope())
         {
@@ -202,7 +210,7 @@ public class UpdateControllerTests
         _updateService.ProcessUpdate(update).ThrowsAsync(new InvalidOperationException("boom"));
         var controller = CreateController(WebhookSecret);
 
-        var result = await controller.Post(update, _metrics);
+        var result = await controller.Post(update, _metrics, _transientErrors);
 
         Assert.That(result, Is.TypeOf<OkResult>());
         var errorLog = GetLogCalls(LogLevel.Error).Single();
@@ -313,6 +321,19 @@ public class UpdateControllerTests
             Arg.Is<string>(text => text.Contains("123") && text.Contains("attempt 1 of 5")),
             Constants.Name,
             Arg.Any<Message?>());
+    }
+
+    [Test]
+    public async Task Post_WhenBotStorageConnectionFails_ReturnsServiceUnavailable()
+    {
+        _updateService.CanProcessUpdates.Returns(true);
+        var connectionId = new ConnectionId(new ServerId(new ClusterId(), new DnsEndPoint("localhost", 27017)));
+        _updateService.ProcessUpdate(Arg.Any<Update>())
+            .ThrowsAsync(new MongoConnectionException(connectionId, "down"));
+
+        var result = await Post(WebhookSecret, TelegramMessageFactory.CreateUpdate(123));
+
+        Assert.That(((StatusCodeResult)result).StatusCode, Is.EqualTo(StatusCodes.Status503ServiceUnavailable));
     }
 
     [Test]
@@ -667,10 +688,10 @@ public class UpdateControllerTests
     }
 
     private Task<IActionResult> Post(string? secretHeader, Update update) =>
-        CreateController(secretHeader).Post(update, _metrics);
+        CreateController(secretHeader).Post(update, _metrics, _transientErrors);
 
     private Task<IActionResult> Post(IUpdateService updateService, int updateId, Message message) =>
-        CreateController(WebhookSecret, updateService).Post(TelegramMessageFactory.CreateUpdate(updateId, message), _metrics);
+        CreateController(WebhookSecret, updateService).Post(TelegramMessageFactory.CreateUpdate(updateId, message), _metrics, _transientErrors);
 
     /// <summary>
     /// Creates TestBot's real update service with its GetLastGif command registered, signed in as

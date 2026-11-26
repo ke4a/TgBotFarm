@@ -4,7 +4,6 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using Microsoft.Extensions.Logging;
-using MongoDB.Driver;
 using NSubstitute;
 
 namespace BotFarm.Core.UnitTests.Services;
@@ -564,7 +563,7 @@ public class BotControlCoordinatorInitializationTests
             calls?.Add($"state:{botName}");
             if (FailReads)
             {
-                throw new MongoException("Simulated state-store read failure.");
+                throw new PersistenceException("Simulated state-store read failure.");
             }
 
             States.TryGetValue(botName, out var state);

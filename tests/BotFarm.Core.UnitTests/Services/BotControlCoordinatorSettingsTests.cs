@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Net;
-using System.Reflection;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
@@ -10,11 +8,6 @@ using BotFarm.Core.Telemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging;
-using MongoDB.Bson;
-using MongoDB.Driver;
-using MongoDB.Driver.Core.Clusters;
-using MongoDB.Driver.Core.Connections;
-using MongoDB.Driver.Core.Servers;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Telegram.Bot.Exceptions;
@@ -132,7 +125,7 @@ public class BotControlCoordinatorSettingsTests
     public async Task SaveThatCannotBeStored_RecordsNoEvent()
     {
         await InitializeAsync(desiredEnabled: false, configured: true);
-        _settings.PersistException = new MongoException("Simulated store failure.");
+        _settings.PersistException = new PersistenceException("Simulated store failure.");
 
         var result = await _sut.SaveAsync(BotName, new BotSettingsChange { Emoji = "🚀", ChangedBy = "admin" });
 
@@ -329,7 +322,7 @@ public class BotControlCoordinatorSettingsTests
     public async Task DuplicateKeyOnWrite_IsRejectedAsDuplicate()
     {
         await InitializeAsync(desiredEnabled: false);
-        _settings.PersistException = CreateWriteException(ServerErrorCategory.DuplicateKey);
+        _settings.PersistException = new DuplicateKeyException("Simulated duplicate Telegram bot.");
 
         var result = await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token, AdminChatId = 42 });
 
@@ -453,7 +446,7 @@ public class BotControlCoordinatorSettingsTests
     {
         await InitializeAsync(desiredEnabled: true, configured: true);
         var before = _sut.GetStatuses().Single();
-        _settings.PersistException = new MongoException("Simulated store failure.");
+        _settings.PersistException = new PersistenceException("Simulated store failure.");
 
         var result = await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token });
 
@@ -469,7 +462,7 @@ public class BotControlCoordinatorSettingsTests
     public async Task TokenChange_OnAnEnabledBot_RejectedAsDuplicateOnWrite_KeepsTheBotProcessingUpdates()
     {
         await InitializeAsync(desiredEnabled: true, configured: true);
-        _settings.PersistException = CreateWriteException(ServerErrorCategory.DuplicateKey);
+        _settings.PersistException = new DuplicateKeyException("Simulated duplicate Telegram bot.");
 
         var result = await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token });
 
@@ -656,7 +649,7 @@ public class BotControlCoordinatorSettingsTests
     public async Task FailedWrite_IsStoreUnavailable()
     {
         await InitializeAsync(desiredEnabled: false, configured: true);
-        _settings.PersistException = new MongoException("write failed");
+        _settings.PersistException = new PersistenceException("write failed");
 
         var result = await _sut.SaveAsync(BotName, new BotSettingsChange { AdminChatId = 43 });
 
@@ -667,7 +660,7 @@ public class BotControlCoordinatorSettingsTests
     public async Task SaveAfterAFailedWrite_IsStoredWithoutReadingTheSettingsAgain()
     {
         await InitializeAsync(desiredEnabled: false, configured: true);
-        _settings.PersistException = new MongoException("write failed");
+        _settings.PersistException = new PersistenceException("write failed");
         await _sut.SaveAsync(BotName, new BotSettingsChange { AdminChatId = 43 });
         _settings.PersistException = null;
         var loadsBefore = _settings.LoadCount;
@@ -1048,19 +1041,6 @@ public class BotControlCoordinatorSettingsTests
         Assert.That(((BotSettingsSaveResult.Rejected)result).Rejections, Is.EqualTo(rejections));
     }
 
-    private static MongoWriteException CreateWriteException(ServerErrorCategory category)
-    {
-        // WriteError has no public constructor, so build one the way the driver does.
-        var writeError = (WriteError)Activator.CreateInstance(
-            typeof(WriteError),
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            binder: null,
-            args: [category, 11000, "write failed", new BsonDocument()],
-            culture: null)!;
-        var connectionId = new ConnectionId(new ServerId(new ClusterId(), new DnsEndPoint("localhost", 27017)));
-
-        return new MongoWriteException(connectionId, writeError, null, null);
-    }
 
     /// <summary>
     /// Keeps one bot's settings view in memory and applies persisted changes to it the way the real provider does.
@@ -1145,7 +1125,7 @@ public class BotControlCoordinatorSettingsTests
         {
             if (FailReads)
             {
-                throw new MongoException("Simulated state-store read failure.");
+                throw new PersistenceException("Simulated state-store read failure.");
             }
 
             States.TryGetValue(botName, out var state);

@@ -776,7 +776,7 @@ public class BotControlCoordinatorTests
 
             if (LostWrites)
             {
-                throw new MongoDB.Driver.MongoException("Write was not acknowledged.");
+                throw new PersistenceException("Write was not acknowledged.");
             }
 
             if (!_states.TryGetValue(botName, out var state))
@@ -794,7 +794,7 @@ public class BotControlCoordinatorTests
             if (AmbiguousWrites)
             {
                 AmbiguousWrites = false;
-                throw new MongoDB.Driver.MongoException("Write acknowledgment was lost.");
+                throw new PersistenceException("Write acknowledgment was lost.");
             }
 
             if (StateWritePersisted is not null && ReleaseStateWrite is not null)

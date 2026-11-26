@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Extensions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
@@ -9,7 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
-using MongoDB.Driver;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -144,7 +144,7 @@ public class BotSettingsProviderTests
     [Test]
     public async Task LoadAsync_WhenTheStoreFails_GivesUnknownAndLeavesOptionsEmpty()
     {
-        _store.GetAsync(BotName, Arg.Any<CancellationToken>()).ThrowsAsync(new MongoException("Simulated failure."));
+        _store.GetAsync(BotName, Arg.Any<CancellationToken>()).ThrowsAsync(new PersistenceException("Simulated failure."));
 
         var state = await _provider.LoadAsync(BotName);
 
@@ -164,7 +164,7 @@ public class BotSettingsProviderTests
     {
         StoreDocument(adminChatId: 42, webhookSecret: WebhookSecret);
         await _provider.LoadAsync(BotName);
-        _store.GetAsync(BotName, Arg.Any<CancellationToken>()).ThrowsAsync(new MongoException("Simulated failure."));
+        _store.GetAsync(BotName, Arg.Any<CancellationToken>()).ThrowsAsync(new PersistenceException("Simulated failure."));
 
         var state = await _provider.LoadAsync(BotName);
 
@@ -320,9 +320,9 @@ public class BotSettingsProviderTests
         StoreDocument(adminChatId: 42);
         await _provider.LoadAsync(BotName);
         _store.UpsertAsync(Arg.Any<BotSettings>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new MongoException("Simulated failure."));
+            .ThrowsAsync(new PersistenceException("Simulated failure."));
 
-        await Assert.ThrowsAsync<MongoException>(() => _provider.PersistAsync(BotName, new BotSettingsChange
+        await Assert.ThrowsAsync<PersistenceException>(() => _provider.PersistAsync(BotName, new BotSettingsChange
         {
             AdminChatId = 7,
             ChangedBy = "admin"

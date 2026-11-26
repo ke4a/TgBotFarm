@@ -1,0 +1,65 @@
+using BotFarm.Core.Models;
+using MongoDB.Bson.Serialization;
+
+namespace BotFarm.Core.Services;
+
+/// <summary>
+/// Maps the core models stored in MongoDB to their documents, so the models carry no storage attributes.
+/// </summary>
+/// <remarks>
+/// <see cref="BotSettings"/> and <see cref="BotControlState"/> are keyed by bot name and ignore unknown fields;
+/// <see cref="BotSettings.TelegramBotId"/> is left out of the document when absent, so the sparse unique index skips
+/// it. <see cref="ChatSettings"/> and every class derived from it are keyed by chat ID.
+/// </remarks>
+public static class MongoClassMaps
+{
+    private static readonly Lock RegistrationLock = new();
+    private static bool _registered;
+
+    /// <summary>
+    /// Registers the maps. Safe to call any number of times; must run before any mapped model is serialized.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A model was already mapped, for example by serializing it first.</exception>
+    public static void Register()
+    {
+        lock (RegistrationLock)
+        {
+            if (_registered)
+            {
+                return;
+            }
+
+            Map<BotSettings>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.MapIdMember(settings => settings.BotName);
+                map.GetMemberMap(settings => settings.TelegramBotId).SetIgnoreIfNull(true);
+            });
+
+            Map<BotControlState>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.MapIdMember(state => state.BotName);
+            });
+
+            Map<ChatSettings>(map =>
+            {
+                map.AutoMap();
+                map.MapIdMember(settings => settings.ChatId);
+            });
+
+            _registered = true;
+        }
+    }
+
+    private static void Map<T>(Action<BsonClassMap<T>> configure)
+    {
+        if (!BsonClassMap.TryRegisterClassMap(configure))
+        {
+            throw new InvalidOperationException(
+                $"{typeof(T).Name} was mapped before {nameof(MongoClassMaps)}.{nameof(Register)} ran.");
+        }
+    }
+}

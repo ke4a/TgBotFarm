@@ -19,6 +19,8 @@ internal sealed class MongoChatSettingsRepository
     private readonly HybridCache _cache;
     private readonly string _name;
 
+    static MongoChatSettingsRepository() => MongoClassMaps.Register();
+
     public MongoChatSettingsRepository(Func<IMongoDatabase> getInstance, HybridCache cache, string name)
     {
         _getInstance = getInstance;

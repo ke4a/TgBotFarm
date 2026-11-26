@@ -1,3 +1,4 @@
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using MongoDB.Driver;
@@ -37,12 +38,12 @@ public class MongoBotSettingsStoreTests
     {
         await _store.UpsertAsync(Settings("TestBot", telegramBotId: 100));
 
-        var exception = await Assert.ThrowsAsync<MongoWriteException>(
+        var exception = await Assert.ThrowsAsync<DuplicateKeyException>(
             () => _store.UpsertAsync(Settings("OtherBot", telegramBotId: 100)));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(exception!.WriteError.Category, Is.EqualTo(ServerErrorCategory.DuplicateKey));
+            Assert.That(exception!.InnerException, Is.TypeOf<MongoWriteException>());
             Assert.That(await _store.GetAsync("OtherBot"), Is.Null);
         }
     }
@@ -85,12 +86,12 @@ public class MongoBotSettingsStoreTests
         var original = Settings("OtherBot", telegramBotId: 200);
         await _store.UpsertAsync(original);
 
-        var exception = await Assert.ThrowsAsync<MongoWriteException>(
+        var exception = await Assert.ThrowsAsync<DuplicateKeyException>(
             () => _store.UpsertAsync(Settings("OtherBot", telegramBotId: 100)));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(exception!.WriteError.Category, Is.EqualTo(ServerErrorCategory.DuplicateKey));
+            Assert.That(exception!.InnerException, Is.TypeOf<MongoWriteException>());
             Assert.That(await _store.GetAsync("OtherBot"), Is.EqualTo(original));
         }
     }

@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
@@ -6,7 +7,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
-using MongoDB.Driver;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Telegram.Bot;
@@ -192,7 +192,7 @@ public class BotSettingsAuditLogTests
     {
         await InitializeAsync(enabled: false);
         _store.UpsertAsync(Arg.Any<BotSettings>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new MongoException(TelegramMessage));
+            .ThrowsAsync(new PersistenceException(TelegramMessage));
 
         var result = await _sut.SaveAsync(BotName, new BotSettingsChange
         {
@@ -202,7 +202,7 @@ public class BotSettingsAuditLogTests
         });
 
         AssertRejectedWithWarning(result, BotSettingsRejection.StoreUnavailable);
-        AssertExceptionLogged<MongoException>();
+        AssertExceptionLogged<PersistenceException>();
         AssertNoSecretInLogs();
     }
 
