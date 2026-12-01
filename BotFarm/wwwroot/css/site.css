@@ -326,6 +326,16 @@ body:has(.dark-theme) .mud-dialog {
     margin-top: 0;
 }
 
+/* ---- Backup copies card ---- */
+
+/* Long values, such as the SFTP target, wrap inside the card next to their label. */
+.backup-copies-card .stat-value {
+    min-width: 0;
+    margin-left: 12px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
 /* ---- Webhook card ---- */
 
 .webhook-toggle {

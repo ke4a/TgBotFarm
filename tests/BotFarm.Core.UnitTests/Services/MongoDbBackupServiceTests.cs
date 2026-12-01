@@ -1,10 +1,13 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
+using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.Core.Telemetry;
 using BotFarm.TestKit;
+using FluentResults;
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging;
@@ -12,6 +15,8 @@ using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Bson.Serialization;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -26,6 +31,11 @@ public class MongoDbBackupServiceTests
     private ILocalBackupHelperService _localBackupHelperService = null!;
     private IBotRegistry _botRegistry = null!;
     private IBotControlService _botControlService = null!;
+    private IBackupCopyQueue _copyQueue = null!;
+    private ICloudCopyStatusStore _statusStore = null!;
+    private ICloudBackupStore _cloudStore = null!;
+    private IDiskSpace _diskSpace = null!;
+    private BackupOperationGate _gate = null!;
     private IBotService _mockBotService = null!;
     private IMongoDbDatabaseService _mockDatabaseService = null!;
     private HybridCache _cache = null!;
@@ -34,6 +44,7 @@ public class MongoDbBackupServiceTests
     private string _testTempPath = null!;
     private string _configuredTempPath = null!;
     private const string TestBotName = "TestBot";
+    private const int ConfiguredKeepOnServer = 12;
 
     [SetUp]
     public void SetUp()
@@ -41,6 +52,13 @@ public class MongoDbBackupServiceTests
         _logger = Substitute.For<ILogger<MongoDbBackupService>>();
         _notificationService = Substitute.For<INotificationService>();
         _localBackupHelperService = Substitute.For<ILocalBackupHelperService>();
+        _copyQueue = Substitute.For<IBackupCopyQueue>();
+        _statusStore = Substitute.For<ICloudCopyStatusStore>();
+        _localBackupHelperService.CleanupBackups(Arg.Any<string>(), Arg.Any<int>()).Returns([]);
+        _cloudStore = Substitute.For<ICloudBackupStore>();
+        _diskSpace = Substitute.For<IDiskSpace>();
+        _diskSpace.GetAvailableBytes(Arg.Any<string>()).Returns(long.MaxValue);
+        _gate = new BackupOperationGate();
         _cache = Substitute.For<HybridCache>();
         _mockBotService = Substitute.For<IBotService>();
         _mockBotService.Name.Returns(TestBotName);
@@ -69,7 +87,29 @@ public class MongoDbBackupServiceTests
             _localBackupHelperService,
             _cache,
             dataPaths,
-            CreateEventMetrics());
+            CreateEventMetrics(),
+            CreateRetention(),
+            _copyQueue,
+            _statusStore,
+            _gate,
+            new CloudArchiveDownloader(
+                _localBackupHelperService,
+                _cloudStore,
+                _diskSpace,
+                new ArchiveChecksum(),
+                Substitute.For<ILogger<CloudArchiveDownloader>>()));
+    }
+
+    private static BackupRetention CreateRetention()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Backups:KeepOnServer"] = ConfiguredKeepOnServer.ToString()
+            })
+            .Build();
+
+        return new BackupRetention(configuration, Substitute.For<ILogger<BackupRetention>>());
     }
 
     private BotEventMetrics CreateEventMetrics()
@@ -238,7 +278,114 @@ public class MongoDbBackupServiceTests
         {
             _mockDatabaseService.Received(1).GetCollectionData(collection);
         }
-        await _localBackupHelperService.Received(1).CleanupBackups(TestBotName, Arg.Any<int>());
+        await _localBackupHelperService.Received(1).CleanupBackups(TestBotName, ConfiguredKeepOnServer);
+    }
+
+    [Test]
+    public async Task BackupDatabase_WithSuccessfulBackup_QueuesOnlyTheNewArchiveAfterCleanup()
+    {
+        var fileName = "20240101120000.zip";
+        var archivePath = Path.Combine(_testTempPath, fileName);
+        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
+        _mockDatabaseService.GetCollectionData("collection1")
+            .Returns(AsyncEnumerableFactory.Create(new[] { new BsonDocument { ["_id"] = 1 } }));
+
+        var result = await _service.BackupDatabase(TestBotName);
+
+        Assert.That(result.IsSuccess, Is.True);
+        Received.InOrder(() =>
+        {
+            _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer);
+            _copyQueue.QueueArchive(TestBotName, fileName);
+        });
+        _copyQueue.Received(1).QueueArchive(Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Test]
+    public async Task BackupDatabase_WhenCleanupRemovesArchives_RemovesTheirCopyFailures()
+    {
+        SetupSuccessfulBackup();
+        string[] removed = ["20240101100000.zip", "20240101110000.zip"];
+        _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer).Returns(removed);
+
+        var result = await _service.BackupDatabase(TestBotName);
+
+        Assert.That(result.IsSuccess, Is.True);
+        await _statusStore.Received(1).RemoveFailuresAsync(
+            TestBotName,
+            Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(removed)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task BackupDatabase_WhenCleanupRemovesNothing_LeavesTheCopyFailures()
+    {
+        SetupSuccessfulBackup();
+
+        var result = await _service.BackupDatabase(TestBotName);
+
+        Assert.That(result.IsSuccess, Is.True);
+        await _statusStore.DidNotReceiveWithAnyArgs().RemoveFailuresAsync(default!, default!, default);
+    }
+
+    [Test]
+    public async Task BackupDatabase_WhenTheCopyFailuresCannotBeRemoved_LogsItAndStillQueuesTheNewArchive()
+    {
+        var fileName = SetupSuccessfulBackup();
+        _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer).Returns(["20240101100000.zip"]);
+        var storeFailure = new PersistenceException("Store down.");
+        _statusStore.RemoveFailuresAsync(TestBotName, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(storeFailure);
+
+        var result = await _service.BackupDatabase(TestBotName);
+
+        Assert.That(result.IsSuccess, Is.True);
+        _copyQueue.Received(1).QueueArchive(TestBotName, fileName);
+        var error = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(error.Exception, Is.SameAs(storeFailure));
+            Assert.That(error.Contains(TestBotName), Is.True);
+        }
+    }
+
+    /// <summary>
+    /// Makes the next backup of the test bot succeed with one collection.
+    /// </summary>
+    /// <returns>The new archive's file name.</returns>
+    private string SetupSuccessfulBackup()
+    {
+        var fileName = "20240101120000.zip";
+        _localBackupHelperService.CreateArchive(TestBotName).Returns(Path.Combine(_testTempPath, fileName));
+        _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
+        _mockDatabaseService.GetCollectionData("collection1")
+            .Returns(AsyncEnumerableFactory.Create(new[] { new BsonDocument { ["_id"] = 1 } }));
+        return fileName;
+    }
+
+    [Test]
+    public async Task BackupDatabase_WhenTheBackupFails_QueuesNothing()
+    {
+        var archivePath = Path.Combine(_testTempPath, "failed-backup.zip");
+        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _mockDatabaseService.GetCollectionNames()
+            .Returns<Task<IEnumerable<string>>>(_ => throw new InvalidOperationException("Collection listing failed."));
+
+        var result = await _service.BackupDatabase(TestBotName);
+
+        Assert.That(result.IsFailed, Is.True);
+        _copyQueue.DidNotReceiveWithAnyArgs().QueueArchive(default!, default!);
+    }
+
+    [Test]
+    public async Task BackupDatabase_WhenPausingFails_QueuesNothing()
+    {
+        SetupPauseFailure();
+
+        await _service.BackupDatabase(TestBotName);
+
+        _copyQueue.DidNotReceiveWithAnyArgs().QueueArchive(default!, default!);
     }
 
     [Test]
@@ -325,7 +472,8 @@ public class MongoDbBackupServiceTests
         Assert.That(File.Exists(archivePath), Is.False);
         Assert.That(RecordedEvents(), Is.Empty);
         await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
-        await _localBackupHelperService.DidNotReceiveWithAnyArgs().CleanupBackups(default!);
+        await _localBackupHelperService.DidNotReceiveWithAnyArgs().CleanupBackups(default!, default);
+        _copyQueue.DidNotReceiveWithAnyArgs().QueueArchive(default!, default!);
     }
 
     private void SetupMaintenanceWithCallerToken()
@@ -782,6 +930,211 @@ public class MongoDbBackupServiceTests
 
         // Assert
         Assert.That(result.IsSuccess, Is.True);
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_DownloadsThenRestoresInsideOneHoldOfTheBackup()
+    {
+        // Arrange
+        var backupName = "20261128050000.zip";
+        var archivePath = SetupCloudCopy(backupName);
+        var heldDuringDownload = false;
+        var heldDuringRestore = false;
+        var steps = new List<string>();
+        _cloudStore.When(store => store.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>()))
+            .Do(_ =>
+            {
+                steps.Add("download");
+                heldDuringDownload = IsHeld(backupName);
+            });
+        _botControlService.RunWithUpdatesPausedAsync(
+                Arg.Any<string>(),
+                Arg.Any<Func<CancellationToken, Task<bool>>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                steps.Add("restore");
+                heldDuringRestore = IsHeld(backupName);
+                return call.Arg<Func<CancellationToken, Task<bool>>>()(CancellationToken.None);
+            });
+
+        // Act
+        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(steps, Is.EqualTo(new[] { "download", "restore" }));
+            Assert.That(heldDuringDownload, Is.True);
+            Assert.That(heldDuringRestore, Is.True);
+            Assert.That(IsHeld(backupName), Is.False);
+            Assert.That(File.Exists(archivePath), Is.True, "The downloaded archive stays on the server.");
+        }
+
+        await _mockDatabaseService.Received(1).RenameCollection(
+            Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)),
+            "collection1",
+            dropTarget: true);
+        await _cache.Received(1).RemoveByTagAsync(TestBotName, Arg.Any<CancellationToken>());
+        AssertBotWebhookNotTouchedDirectly();
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_WhenTheDownloadFails_RunsNoRestoreAndRecordsRestoreFailed()
+    {
+        // Arrange
+        var backupName = "20261128050000.zip";
+        SetupCloudCopy(backupName);
+        _cloudStore.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+
+        // Act
+        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason,
+                Is.EqualTo(BackupOperationFailure.Network));
+            Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
+            Assert.That(IsHeld(backupName), Is.False);
+        }
+
+        await _botControlService.DidNotReceiveWithAnyArgs()
+            .RunWithUpdatesPausedAsync<bool>(default!, default!, default);
+        await _mockDatabaseService.DidNotReceiveWithAnyArgs().RenameCollection(default!, default!, default);
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_WhileAnotherActionHoldsTheBackup_FailsAsBusyWithoutDownloading()
+    {
+        // Arrange
+        var backupName = "20261128050000.zip";
+        SetupCloudCopy(backupName);
+        using var hold = _gate.TryAcquire(TestBotName, backupName);
+
+        // Act
+        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason,
+                Is.EqualTo(BackupOperationFailure.Busy));
+            Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
+        }
+
+        await _cloudStore.DidNotReceiveWithAnyArgs().Download(default!, default!, default!, default);
+        await _botControlService.DidNotReceiveWithAnyArgs()
+            .RunWithUpdatesPausedAsync<bool>(default!, default!, default);
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_WhenTheRestoreSucceeds_RecordsBackupRestored()
+    {
+        // Arrange
+        var backupName = "20261128050000.zip";
+        SetupCloudCopy(backupName);
+
+        // Act
+        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(RecordedEvents(), Is.EqualTo(new[] { "backup_restored" }));
+        }
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_WhenTheRestoreFails_RecordsRestoreFailed()
+    {
+        // Arrange
+        var backupName = "20261128050000.zip";
+        SetupCloudCopy(backupName);
+        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(false);
+
+        // Act
+        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsFailed, Is.True);
+            Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
+        }
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_LogsTheBotTheArchiveAndTheAdministrator()
+    {
+        // Arrange
+        var backupName = "20261128050000.zip";
+        SetupCloudCopy(backupName);
+
+        // Act
+        await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+
+        // Assert
+        var entry = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Information
+            && entry.Contains("admin"));
+        Assert.That(entry.Message, Does.Contain(TestBotName).And.Contain(backupName).And.Contain("admin"));
+    }
+
+    /// <summary>
+    /// Puts a restorable copy of <paramref name="backupName"/> in the substitute cloud store and lets the substitute
+    /// local helper place downloads in a test folder.
+    /// </summary>
+    /// <returns>Where the downloaded archive ends up.</returns>
+    private string SetupCloudCopy(string backupName)
+    {
+        var sourcePath = Path.Combine(_testTempPath, "cloud-" + backupName);
+        CreateTestBackupFile(sourcePath, new Dictionary<string, BsonDocument[]>
+        {
+            { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } }
+        });
+        var bytes = File.ReadAllBytes(sourcePath);
+        _cloudStore.List(TestBotName, Arg.Any<CancellationToken>()).Returns(new List<CloudBackupCopy>
+        {
+            new()
+            {
+                Name = backupName,
+                Size = bytes.Length,
+                Date = new DateTime(2026, 11, 28, 5, 0, 0, DateTimeKind.Local),
+                Md5 = Convert.ToHexStringLower(MD5.HashData(bytes))
+            }
+        });
+        _cloudStore.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                File.Copy(sourcePath, call.ArgAt<string>(2), overwrite: true);
+                return Task.CompletedTask;
+            });
+
+        var botFolder = Path.Combine(_testTempPath, "backups", TestBotName);
+        Directory.CreateDirectory(botFolder);
+        var archivePath = Path.Combine(botFolder, backupName);
+        var partialPath = archivePath + LocalBackupHelperService.PartialExtension;
+        _localBackupHelperService.PrepareDownloadPath(TestBotName, backupName).Returns(partialPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName)
+            .Returns(_ => File.Exists(archivePath) ? archivePath : null);
+        _localBackupHelperService.AddDownloadedArchive(TestBotName, partialPath, backupName).Returns(_ =>
+        {
+            File.Move(partialPath, archivePath);
+            return Result.Ok();
+        });
+        _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>()).Returns(true);
+        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(true);
+
+        return archivePath;
+    }
+
+    private bool IsHeld(string backupName)
+    {
+        using var hold = _gate.TryAcquire(TestBotName, backupName);
+        return hold == null;
     }
 
     private void CreateTestBackupFile(

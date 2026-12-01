@@ -34,6 +34,7 @@ public class BotEventMetricsTests
     [TestCase(BotEvent.BackupFailed, "backup_failed")]
     [TestCase(BotEvent.BackupRestored, "backup_restored")]
     [TestCase(BotEvent.RestoreFailed, "restore_failed")]
+    [TestCase(BotEvent.BackupUploaded, "backup_uploaded")]
     [TestCase(BotEvent.BotEnabled, "bot_enabled")]
     [TestCase(BotEvent.BotDisabled, "bot_disabled")]
     [TestCase(BotEvent.PendingUpdatesDropped, "pending_updates_dropped")]
@@ -74,7 +75,7 @@ public class BotEventMetricsTests
             Assert.That(measurements.Select(m => m.Tags["bot"]), Is.All.EqualTo(BotName));
             Assert.That(measurements.Select(m => m.Tags["event"]), Is.EquivalentTo(new[]
             {
-                "backup_created", "backup_failed", "backup_restored", "restore_failed",
+                "backup_created", "backup_failed", "backup_restored", "restore_failed", "backup_uploaded",
                 "bot_enabled", "bot_disabled", "pending_updates_dropped", "settings_changed"
             }));
         }

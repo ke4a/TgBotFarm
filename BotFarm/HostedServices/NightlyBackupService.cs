@@ -1,5 +1,6 @@
 using System.Globalization;
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Services;
 
 namespace BotFarm.HostedServices;
 
@@ -25,6 +26,9 @@ public class NightlyBackupService : BackgroundService
     /// <summary>
     /// Creates the backup service and reads the backup time and time zone from configuration.
     /// </summary>
+    /// <param name="retention">
+    /// Taken so the retention settings are read, and any invalid one reported, when the service starts.
+    /// </param>
     /// <exception cref="InvalidOperationException">The backup time or time zone setting is not valid.</exception>
     public NightlyBackupService(
         IBackupService backupService,
@@ -32,7 +36,8 @@ public class NightlyBackupService : BackgroundService
         INotificationService notificationService,
         IConfiguration configuration,
         TimeProvider timeProvider,
-        ILogger<NightlyBackupService> logger)
+        ILogger<NightlyBackupService> logger,
+        BackupRetention retention)
     {
         _backupService = backupService;
         _botModules = botModules;

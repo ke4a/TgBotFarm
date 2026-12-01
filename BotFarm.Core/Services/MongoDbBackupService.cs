@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
+using BotFarm.Core.Models;
 using BotFarm.Core.Telemetry;
 using FluentResults;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -30,6 +31,11 @@ public sealed class MongoDbBackupService : IBackupService
     private readonly ILocalBackupHelperService _localBackupHelperService;
     private readonly HybridCache _cache;
     private readonly BotEventMetrics _eventMetrics;
+    private readonly BackupRetention _retention;
+    private readonly IBackupCopyQueue _copyQueue;
+    private readonly ICloudCopyStatusStore _statusStore;
+    private readonly BackupOperationGate _gate;
+    private readonly CloudArchiveDownloader _downloader;
     private readonly string tempPath;
     private const string logPrefix = $"[{nameof(MongoDbBackupService)}]";
 
@@ -44,7 +50,12 @@ public sealed class MongoDbBackupService : IBackupService
         ILocalBackupHelperService localBackupHelperService,
         HybridCache cache,
         IAppDataPaths dataPaths,
-        BotEventMetrics eventMetrics)
+        BotEventMetrics eventMetrics,
+        BackupRetention retention,
+        IBackupCopyQueue copyQueue,
+        ICloudCopyStatusStore statusStore,
+        BackupOperationGate gate,
+        CloudArchiveDownloader downloader)
     {
         _botRegistry = botRegistry;
         _botControlService = botControlService;
@@ -53,6 +64,11 @@ public sealed class MongoDbBackupService : IBackupService
         _localBackupHelperService = localBackupHelperService;
         _cache = cache;
         _eventMetrics = eventMetrics;
+        _retention = retention;
+        _copyQueue = copyQueue;
+        _statusStore = statusStore;
+        _gate = gate;
+        _downloader = downloader;
         tempPath = dataPaths.Temp;
 
         Directory.CreateDirectory(tempPath);
@@ -63,6 +79,9 @@ public sealed class MongoDbBackupService : IBackupService
     /// database into a new zip archive.
     /// </summary>
     /// <remarks>
+    /// After a successful backup, the bot's archives beyond <see cref="BackupRetention.KeepOnServer"/> are removed
+    /// along with their stored copy failures, then the new archive, and only that one, is queued for copying to cloud
+    /// storage. When the copy failures cannot be removed, this is logged and the backup still succeeds.
     /// Cancelling stops the backup, removes the partial archive and resumes the bot's updates. A finished backup is
     /// counted as <see cref="BotEvent.BackupCreated"/> or <see cref="BotEvent.BackupFailed"/>; a cancelled one is not
     /// counted.
@@ -114,14 +133,41 @@ public sealed class MongoDbBackupService : IBackupService
             return Result.Fail(failMessage);
         }
 
-        await _localBackupHelperService.CleanupBackups(botName);
+        var removed = await _localBackupHelperService.CleanupBackups(botName, _retention.KeepOnServer);
+        await RemoveCopyFailures(botName, removed);
+
+        var filename = archivePath.Contains('\\') ? archivePath.Split('\\').Last() : archivePath.Split('/').Last();
+        _copyQueue.QueueArchive(botName, filename);
 
         var successMessage = $"{logPrefix} Database backup finished successfully.";
         _logger.LogInformation("{LogPrefix} Database backup finished successfully.", logPrefix);
-        var filename = archivePath.Contains('\\') ? archivePath.Split('\\').Last() : archivePath.Split('/').Last();
         return Result.Ok()
                      .WithSuccess(new Success(successMessage)
                      .WithMetadata("fileName", filename));
+    }
+
+    /// <summary>
+    /// Removes the stored copy failures of the archives <paramref name="removed"/> by server retention.
+    /// </summary>
+    private async Task RemoveCopyFailures(string botName, IReadOnlyList<string> removed)
+    {
+        if (removed.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await _statusStore.RemoveFailuresAsync(botName, removed);
+        }
+        catch (PersistenceException ex)
+        {
+            _logger.LogError(
+                ex,
+                "{LogPrefix} The copy failures of the backups removed by server retention for bot {BotName} could not be removed.",
+                logPrefix,
+                botName);
+        }
     }
 
     private async Task<string> CreateBackupArchive(string botName, CancellationToken cancellationToken)
@@ -225,10 +271,79 @@ public sealed class MongoDbBackupService : IBackupService
         return result;
     }
 
+    /// <summary>
+    /// Downloads the cloud copy through <see cref="CloudArchiveDownloader"/>, then restores the downloaded archive
+    /// the same way as <see cref="RestoreBackup"/>.
+    /// </summary>
+    /// <remarks>
+    /// The backup's lock from <see cref="BackupOperationGate"/> is held once, across the download and the restore;
+    /// while another action holds it, the request fails with <see cref="BackupOperationFailure.Busy"/>. A failed
+    /// download restores nothing. The result is counted as <see cref="BotEvent.BackupRestored"/> or
+    /// <see cref="BotEvent.RestoreFailed"/>, a failed download included.
+    /// </remarks>
+    public async Task<Result> RestoreFromCloud(string backupName, string botName, string userName)
+    {
+        var result = await RestoreFromCloudHeld(backupName, botName, userName);
+        _eventMetrics.Record(botName, result.IsSuccess ? BotEvent.BackupRestored : BotEvent.RestoreFailed);
+
+        return result;
+    }
+
+    private async Task<Result> RestoreFromCloudHeld(string backupName, string botName, string userName)
+    {
+        using var hold = _gate.TryAcquire(botName, backupName);
+        if (hold == null)
+        {
+            _logger.LogWarning(
+                "{LogPrefix} Backup '{BackupName}' of bot {BotName} was not restored from cloud storage for {UserName}: {Reason}",
+                logPrefix,
+                backupName,
+                botName,
+                userName,
+                BackupOperationFailure.Busy.ToEnglishText());
+            return Result.Fail(new ReasonError<BackupOperationFailure>(
+                BackupOperationFailure.Busy,
+                BackupOperationFailure.Busy.ToEnglishText()));
+        }
+
+        var download = await _downloader.Download(botName, backupName, userName, CancellationToken.None);
+        if (download.IsFailed)
+        {
+            return download.ToResult();
+        }
+
+        var result = await RestoreArchive(download.Value, botName);
+        if (result.IsSuccess)
+        {
+            _logger.LogInformation(
+                "{LogPrefix} Restored backup '{BackupName}' of bot {BotName} from cloud storage for {UserName}.",
+                logPrefix,
+                backupName,
+                botName,
+                userName);
+        }
+        else
+        {
+            _logger.LogWarning(
+                "{LogPrefix} Backup '{BackupName}' of bot {BotName} downloaded from cloud storage for {UserName} could not be restored.",
+                logPrefix,
+                backupName,
+                botName,
+                userName);
+        }
+
+        return result;
+    }
+
     private async Task<Result> Restore(string backupName, string botName)
     {
-        var dbService = _botRegistry.GetService<IMongoDbDatabaseService>(botName);
         var backupPath = await _localBackupHelperService.GetBackupPath(backupName, botName);
+        return await RestoreArchive(backupPath, botName);
+    }
+
+    private async Task<Result> RestoreArchive(string backupPath, string botName)
+    {
+        var dbService = _botRegistry.GetService<IMongoDbDatabaseService>(botName);
 
         try
         {

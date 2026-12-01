@@ -52,6 +52,22 @@
         },
         "enable": true,
         "hide": false,
+        "iconColor": "dark-blue",
+        "name": "Backup uploaded",
+        "expr": "sum(botfarm_bot_events_total{bot=\"$bot\", event=\"backup_uploaded\"} - botfarm_bot_events_total{bot=\"$bot\", event=\"backup_uploaded\"} offset $__interval) > 0",
+        "step": "2m",
+        "titleFormat": "Backup uploaded",
+        "textFormat": "",
+        "tagKeys": "",
+        "useValueForTime": false
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "enable": true,
+        "hide": false,
         "iconColor": "red",
         "name": "Backup failed",
         "expr": "sum(botfarm_bot_events_total{bot=\"$bot\", event=\"backup_failed\"} - botfarm_bot_events_total{bot=\"$bot\", event=\"backup_failed\"} offset $__interval) > 0",

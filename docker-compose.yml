@@ -40,9 +40,28 @@ services:
       - Telemetry__OtlpHeaders=${OTLP_HEADERS:-}
       # Optional: Grafana dashboard address the admin "Metrics" links open. If empty, no links are shown.
       - Telemetry__DashboardUrl=${GRAFANA_DASHBOARD_URL:-}
+      # Optional: SFTP server that holds the backup copies (see "SFTP backup copies" in README.md).
+      # If Host, UserName, a password or private key, or HostKeyFingerprint is empty, copies are off.
+      - Sftp__Host=${SFTP_HOST:-}
+      - Sftp__Port=${SFTP_PORT:-}
+      - Sftp__UserName=${SFTP_USER_NAME:-}
+      - Sftp__Password=${SFTP_PASSWORD:-}
+      # OpenSSH private key text, used instead of the key file and the password.
+      - Sftp__PrivateKey=${SFTP_PRIVATE_KEY:-}
+      # Path inside the container to an OpenSSH private key, used instead of the password (see the volume example below).
+      - Sftp__PrivateKeyPath=${SFTP_PRIVATE_KEY_PATH:-}
+      - Sftp__PrivateKeyPassphrase=${SFTP_PRIVATE_KEY_PASSPHRASE:-}
+      # The "SHA256:..." value "ssh-keygen -lf" prints for the server's host key.
+      - Sftp__HostKeyFingerprint=${SFTP_HOST_KEY_FINGERPRINT:-}
+      - Sftp__RemoteFolder=${SFTP_REMOTE_FOLDER:-}
+      # Optional: newest backups kept per bot on the server (default 7) and on the SFTP server (default 30), each 1-365.
+      - Backups__KeepOnServer=${BACKUPS_KEEP_ON_SERVER:-}
+      - Backups__KeepRemote=${BACKUPS_KEEP_REMOTE:-}
     volumes:
       # Backups, logs, temporary files and sign-in keys; kept when the container is recreated.
       - botfarm-data:/app/data
+      # Optional: SFTP private key, mounted read-only. Set SFTP_PRIVATE_KEY_PATH=/app/sftp/id_ed25519 in .env to use it.
+      # - ./sftp/id_ed25519:/app/sftp/id_ed25519:ro
 
 networks:
   botfarm-network:

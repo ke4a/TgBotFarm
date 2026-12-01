@@ -1,0 +1,34 @@
+@using BotFarm.Core.Models
+@using MudBlazor
+
+@inherits DashboardComponentBase
+<MudDialog>
+    <DialogContent>
+        @if (StoredInBothPlaces)
+        {
+            <MudText Class="delete-choose">@L["Backups.Delete.ChoosePlaces", BackupName]</MudText>
+            <MudStack Spacing="0" Class="mt-2">
+                <MudCheckBox T="bool"
+                             @bind-Value="_fromServer"
+                             Label="@L["Backups.Delete.FromServer"]"
+                             AriaLabel="@L["Backups.Delete.FromServer"]"
+                             Color="Color.Error"
+                             Class="delete-from-server" />
+                <MudCheckBox T="bool"
+                             @bind-Value="_fromCloud"
+                             Label="@L["Backups.Delete.FromCloud"]"
+                             AriaLabel="@L["Backups.Delete.FromCloud"]"
+                             Color="Color.Error"
+                             Class="delete-from-cloud" />
+            </MudStack>
+        }
+        else
+        {
+            <MudText Class="delete-confirm">@ConfirmText</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Color="Color.Default">@L["Common.Cancel"]</MudButton>
+        <MudButton OnClick="Confirm" Color="Color.Error" Variant="Variant.Filled" Disabled="@(Chosen == BackupLocations.None)">@L["Common.Delete"]</MudButton>
+    </DialogActions>
+</MudDialog>

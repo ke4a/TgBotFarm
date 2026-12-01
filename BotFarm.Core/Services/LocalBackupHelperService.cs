@@ -17,6 +17,16 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     private const string logPrefix = $"[{nameof(LocalBackupHelperService)}]";
 
     /// <summary>
+    /// The extension added to an archive's name while it is being downloaded, as in <c>20261128050000.zip.partial</c>.
+    /// </summary>
+    public const string PartialExtension = ".partial";
+
+    /// <summary>
+    /// How long a partial download must go unwritten before cleanup removes it.
+    /// </summary>
+    internal static readonly TimeSpan StalePartialAge = TimeSpan.FromHours(1);
+
+    /// <summary>
     /// Creates the local backup helper that stores archives in the configured backups folder.
     /// </summary>
     public LocalBackupHelperService(
@@ -30,34 +40,36 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     }
 
     /// <summary>
-    /// Deletes older archives for a bot once the retention limit is exceeded.
+    /// Deletes the bot's archives beyond the newest <paramref name="maxBackupsToKeep"/>, ordered by
+    /// <see cref="BackupArchiveName.NewestFirst"/>, and stale partial downloads.
     /// </summary>
-    public async Task CleanupBackups(string botName, int maxBackupsToKeep = 7)
+    /// <remarks>
+    /// A partial download counts as stale when it has not been written to for <see cref="StalePartialAge"/>, so a
+    /// download that is still running keeps its file. When a deletion fails, the failure is logged and sent to the
+    /// bot's admin chat, and the archives removed before it are returned.
+    /// </remarks>
+    public async Task<IReadOnlyList<string>> CleanupBackups(string botName, int maxBackupsToKeep)
     {
+        var removed = new List<string>();
         try
         {
-            var botBackupPath = Path.Combine(backupsPath, botName);
+            var botBackupPath = GetBotFolder(botName);
             
             if (!Directory.Exists(botBackupPath))
             {
                 _logger.LogWarning("{LogPrefix} Backup folder not found for bot '{BotName}'", logPrefix, botName);
-                return;
+                return removed;
             }
 
-            var backupFiles = Directory.GetFiles(botBackupPath, "*.zip")
-                                       .Select(f => new FileInfo(f))
-                                       .OrderByDescending(f => f.CreationTime)
-                                       .ToList();
-
-            if (backupFiles.Count > maxBackupsToKeep)
+            var archiveNames = GetArchiveFiles(botBackupPath).Select(file => file.Name);
+            foreach (var name in BackupArchiveName.SelectExpired(archiveNames, maxBackupsToKeep))
             {
-                var filesToDelete = backupFiles.Skip(maxBackupsToKeep);
-                foreach (var file in filesToDelete)
-                {
-                    _logger.LogInformation("{LogPrefix} Deleting old backup file: '{BackupName}'", logPrefix, file.Name);
-                    file.Delete();
-                }
+                _logger.LogInformation("{LogPrefix} Deleting old backup file: '{BackupName}'", logPrefix, name);
+                File.Delete(GetArchivePath(botName, name));
+                removed.Add(name);
             }
+
+            RemoveStalePartialFiles(botBackupPath);
         }
         catch (Exception ex)
         {
@@ -65,7 +77,32 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             _logger.LogError(ex, "{LogPrefix} Failed to clean up backups. Error: '{ErrorMessage}'", logPrefix, ex.Message);
             await _notificationService.SendErrorNotification(message, botName);
         }
+
+        return removed;
     }
+
+    private void RemoveStalePartialFiles(string botBackupPath)
+    {
+        var staleBefore = DateTime.UtcNow - StalePartialAge;
+        foreach (var file in new DirectoryInfo(botBackupPath).EnumerateFiles($"*{PartialExtension}"))
+        {
+            if (file.LastWriteTimeUtc >= staleBefore)
+            {
+                continue;
+            }
+
+            _logger.LogInformation("{LogPrefix} Deleting stale partial download: '{FileName}'", logPrefix, file.Name);
+            file.Delete();
+        }
+    }
+
+    /// <summary>
+    /// The bot folder's backup archives, leaving out partial downloads and other files.
+    /// </summary>
+    private static IEnumerable<FileInfo> GetArchiveFiles(string botBackupPath) =>
+        new DirectoryInfo(botBackupPath)
+            .EnumerateFiles($"*{BackupArchiveName.Extension}")
+            .Where(file => file.Name.EndsWith(BackupArchiveName.Extension, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Creates an empty timestamped zip archive for a bot.
@@ -74,8 +111,8 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     {
         try
         {
-            Directory.CreateDirectory(Path.Combine(backupsPath, botName));
-            var archivePath = Path.Combine(backupsPath, botName, $"{DateTime.Now:yyyyMMddHHmmss}.zip");
+            Directory.CreateDirectory(GetBotFolder(botName));
+            var archivePath = GetArchivePath(botName, $"{DateTime.Now:yyyyMMddHHmmss}{BackupArchiveName.Extension}");
 
             using (FileStream fs = File.Create(archivePath)) //create empty archive
             using (ZipOutputStream zipStream = new(fs))
@@ -101,13 +138,14 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     }
 
     /// <summary>
-    /// Returns metadata for all backup archives currently stored for a bot.
+    /// Returns metadata for all backup archives currently stored for a bot, newest first. Each date comes from the
+    /// archive name, or from the file's last write time when the name holds none.
     /// </summary>
     public async Task<Result<IEnumerable<BackupInfo>>> GetBackupsList(string botName)
     {
         try
         {
-            var botBackupPath = Path.Combine(backupsPath, botName);
+            var botBackupPath = GetBotFolder(botName);
             
             if (!Directory.Exists(botBackupPath))
             {
@@ -115,18 +153,14 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 return Result.Ok(Enumerable.Empty<BackupInfo>());
             }
 
-            var backupFiles = Directory.GetFiles(botBackupPath, "*.zip")
-                .Select(filePath =>
+            var backupFiles = GetArchiveFiles(botBackupPath)
+                .Select(fileInfo => new BackupInfo
                 {
-                    var fileInfo = new FileInfo(filePath);
-                    return new BackupInfo
-                    {
-                        Name = fileInfo.Name,
-                        Size = fileInfo.Length,
-                        Date = fileInfo.CreationTime
-                    };
+                    Name = fileInfo.Name,
+                    Size = fileInfo.Length,
+                    Date = BackupArchiveName.GetDate(fileInfo.Name, fileInfo.LastWriteTime)
                 })
-                .OrderByDescending(b => b.Date)
+                .OrderBy(backup => backup.Name, BackupArchiveName.NewestFirst)
                 .ToList();
 
             return Result.Ok<IEnumerable<BackupInfo>>(backupFiles);
@@ -144,14 +178,17 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// <summary>
     /// Deletes a single backup archive from disk.
     /// </summary>
-    public async Task<Result> RemoveBackup(string fileName, string botName)
+    /// <remarks>
+    /// The archive is looked up with <see cref="FindArchivePath"/>. Failures are logged and send no alert; the caller
+    /// reports them.
+    /// </remarks>
+    public Task<Result> RemoveBackup(string fileName, string botName)
     {
         try
         {
-            var botBackupPath = Path.Combine(backupsPath, botName);
-            var filePath = Path.Combine(botBackupPath, fileName);
+            var filePath = FindArchivePath(botName, fileName);
 
-            if (!File.Exists(filePath))
+            if (filePath == null)
             {
                 var notFoundMessage = $"{logPrefix} Backup file '{fileName}' not found for bot '{botName}'.";
                 _logger.LogWarning(
@@ -159,7 +196,8 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                     logPrefix,
                     fileName,
                     botName);
-                return Result.Fail(notFoundMessage);
+                return Task.FromResult(Result.Fail(
+                    new ReasonError<BackupOperationFailure>(BackupOperationFailure.NotFound, notFoundMessage)));
             }
 
             File.Delete(filePath);
@@ -170,8 +208,8 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 logPrefix,
                 fileName,
                 botName);
-            
-            return Result.Ok().WithSuccess(successMessage);
+
+            return Task.FromResult(Result.Ok().WithSuccess(successMessage));
         }
         catch (Exception ex)
         {
@@ -182,20 +220,128 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 logPrefix,
                 fileName,
                 ex.Message);
-            await _notificationService.SendErrorNotification(message, botName);
-            
-            return Result.Fail(message);
+
+            return Task.FromResult(Result.Fail(
+                new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, message)));
         }
     }
+
+    /// <summary>
+    /// The full path of the bot's archive <paramref name="backupName"/> in the backups folder, or
+    /// <see langword="null"/> when the name is not a plain file name or the file does not exist.
+    /// </summary>
+    public string? FindArchivePath(string botName, string backupName)
+    {
+        if (!IsPlainFileName(backupName))
+        {
+            return null;
+        }
+
+        var path = GetArchivePath(botName, backupName);
+        return File.Exists(path) ? path : null;
+    }
+
+    /// <summary>
+    /// The bot's archive <paramref name="backupName"/> with <see cref="PartialExtension"/> added, in the bot's
+    /// backups folder, which is created when missing.
+    /// </summary>
+    public string? PrepareDownloadPath(string botName, string backupName)
+    {
+        if (!IsPlainFileName(backupName))
+        {
+            return null;
+        }
+
+        Directory.CreateDirectory(GetBotFolder(botName));
+        return GetArchivePath(botName, backupName + PartialExtension);
+    }
+
+    /// <summary>
+    /// Renames the verified partial download at <paramref name="partialPath"/> to the bot's archive
+    /// <paramref name="backupName"/>.
+    /// </summary>
+    /// <remarks>
+    /// The rename never replaces an existing file, so an archive that appears meanwhile is kept and the rename
+    /// fails. Failures are logged as warnings and send no alert; the caller reports them.
+    /// </remarks>
+    public Task<Result> AddDownloadedArchive(string botName, string partialPath, string backupName)
+    {
+        if (!IsPlainFileName(backupName))
+        {
+            _logger.LogWarning(
+                "{LogPrefix} Downloaded archive name '{BackupName}' of bot {BotName} is not a plain file name.",
+                logPrefix,
+                backupName,
+                botName);
+            return Task.FromResult(Result.Fail($"{logPrefix} Backup name '{backupName}' is not a plain file name."));
+        }
+
+        var botFolder = Path.GetFullPath(GetBotFolder(botName));
+        var fullPartialPath = Path.GetFullPath(partialPath);
+        if (!string.Equals(Path.GetDirectoryName(fullPartialPath), botFolder, StringComparison.Ordinal))
+        {
+            _logger.LogWarning(
+                "{LogPrefix} Downloaded file for backup '{BackupName}' is not in the backups folder of bot {BotName}.",
+                logPrefix,
+                backupName,
+                botName);
+            return Task.FromResult(Result.Fail(
+                $"{logPrefix} The downloaded file is not in the backups folder of bot '{botName}'."));
+        }
+
+        var archivePath = GetArchivePath(botName, backupName);
+        try
+        {
+            File.Move(fullPartialPath, archivePath, overwrite: false);
+        }
+        catch (IOException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "{LogPrefix} Downloaded backup '{BackupName}' of bot {BotName} could not be added.",
+                logPrefix,
+                backupName,
+                botName);
+            return Task.FromResult(Result.Fail(
+                $"{logPrefix} Downloaded backup '{backupName}' of bot '{botName}' could not be added."));
+        }
+
+        _logger.LogInformation(
+            "{LogPrefix} Added downloaded backup '{BackupName}' of bot {BotName}.",
+            logPrefix,
+            backupName,
+            botName);
+        return Task.FromResult(Result.Ok());
+    }
+
+    /// <summary>
+    /// The bot's folder in the backups folder.
+    /// </summary>
+    private string GetBotFolder(string botName) => Path.Combine(backupsPath, botName);
+
+    /// <summary>
+    /// Where the bot's archive <paramref name="backupName"/> is stored, whether or not it exists.
+    /// </summary>
+    private string GetArchivePath(string botName, string backupName) =>
+        Path.Combine(GetBotFolder(botName), backupName);
+
+    /// <summary>
+    /// Whether <paramref name="name"/> names a file directly in a folder, without any folder part.
+    /// </summary>
+    private static bool IsPlainFileName(string name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && name is not ("." or "..")
+        && name.IndexOfAny(['/', '\\']) < 0
+        && Path.GetFileName(name) == name;
 
     /// <summary>
     /// Resolves a backup archive path and reports a missing file through notifications.
     /// </summary>
     public async Task<string> GetBackupPath(string fileName, string botName)
     {
-        var filePath = Path.Combine(backupsPath, botName, fileName);
+        var filePath = FindArchivePath(botName, fileName);
 
-        if (!File.Exists(filePath))
+        if (filePath == null)
         {
             var notFoundMessage = $"{logPrefix} Backup file '{fileName}' not found for bot '{botName}'.";
             _logger.LogWarning(

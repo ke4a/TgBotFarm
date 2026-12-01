@@ -9,9 +9,21 @@ namespace BotFarm.Core.Abstractions;
 public interface ILocalBackupHelperService
 {
     /// <summary>
-    /// Removes old backup archives beyond the retention limit for a bot.
+    /// Removes the bot's archives beyond the newest <paramref name="maxBackupsToKeep"/>, ordered by archive date, and
+    /// partial downloads left over from interrupted transfers.
     /// </summary>
-    Task CleanupBackups(string botName, int maxBackupsToKeep = 7);
+    /// <returns>The names of the archives that were removed; empty when none were.</returns>
+    Task<IReadOnlyList<string>> CleanupBackups(string botName, int maxBackupsToKeep);
+
+    /// <summary>
+    /// Adds a verified download as the bot's archive <paramref name="backupName"/>, moving the file at
+    /// <paramref name="partialPath"/> from <see cref="PrepareDownloadPath"/> into place.
+    /// </summary>
+    /// <returns>
+    /// A failure, leaving every file as it was, when an archive with that name already exists, the name is not a plain
+    /// file name, or <paramref name="partialPath"/> is not in the bot's backups folder.
+    /// </returns>
+    Task<Result> AddDownloadedArchive(string botName, string partialPath, string backupName);
 
     /// <summary>
     /// Creates an empty archive file ready to be populated with backup contents.
@@ -19,17 +31,35 @@ public interface ILocalBackupHelperService
     Task<string> CreateArchive(string botName);
 
     /// <summary>
+    /// The full path of the bot's stored archive <paramref name="backupName"/>, or <see langword="null"/> when the
+    /// name is not a plain file name or no such archive exists. Sends no alert.
+    /// </summary>
+    string? FindArchivePath(string botName, string backupName);
+
+    /// <summary>
     /// Resolves the full path to a stored backup archive.
     /// </summary>
     Task<string> GetBackupPath(string fileName, string botName);
 
     /// <summary>
-    /// Lists stored backup archives for the named bot.
+    /// Lists the named bot's stored backup archives, newest first by archive date. Partial downloads are not listed.
     /// </summary>
     Task<Result<IEnumerable<BackupInfo>>> GetBackupsList(string botName);
 
     /// <summary>
-    /// Deletes a stored backup archive.
+    /// Where a download of the bot's archive <paramref name="backupName"/> is written until it is verified, creating
+    /// the bot's backups folder when needed. A file there is never listed as a backup.
     /// </summary>
+    /// <returns>The path, or <see langword="null"/> when the name is not a plain file name.</returns>
+    string? PrepareDownloadPath(string botName, string backupName);
+
+    /// <summary>
+    /// Deletes a stored backup archive. Sends no alert.
+    /// </summary>
+    /// <returns>
+    /// A failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>:
+    /// <see cref="BackupOperationFailure.NotFound"/> when the name is not a plain file name or no such archive exists,
+    /// and <see cref="BackupOperationFailure.Unexpected"/> when the file could not be deleted.
+    /// </returns>
     Task<Result> RemoveBackup(string fileName, string botName);
 }

@@ -1,0 +1,78 @@
+@using BotFarm.Core.Models
+
+<MudPaper Elevation="0" Class="card backup-copies-card">
+    <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header">
+        <MudText Typo="Typo.h6">@L["BackupCopies.Title"]</MudText>
+        <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
+            <MudIconButton Color="Color.Info"
+                           Icon="@Icons.Material.Filled.Refresh"
+                           Disabled="@_loading"
+                           OnClick="LoadView"
+                           aria-label="@L["BackupCopies.Refresh"]" />
+        </MudTooltip>
+    </MudStack>
+
+    @if (_view is null)
+    {
+        <MudText Typo="Typo.body2" Class="stat-label">@(_loading ? L["Common.Loading"] : L["BackupCopies.LoadFailed"])</MudText>
+    }
+    else
+    {
+        <div class="stat-row">
+            <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.Status"]</MudText>
+            <MudText Typo="Typo.body2" Class="stat-value">@StatusText</MudText>
+        </div>
+
+        @if (_view.Availability == CloudStorageAvailability.NotConfigured)
+        {
+            <MudText Typo="Typo.body2" Class="stat-label backup-copies-not-configured">
+                @L["BackupCopies.NotConfigured", _view.MissingSetting ?? string.Empty]
+            </MudText>
+        }
+        else
+        {
+            <div class="stat-row">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.Target"]</MudText>
+                <MudText Typo="Typo.body2" Class="stat-value backup-copies-target">@_view.Target</MudText>
+            </div>
+            <div class="stat-row">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.LastSuccess"]</MudText>
+                <MudText Typo="Typo.body2" Class="stat-value">
+                    @(_view.LastSuccessAt is { } lastSuccess ? DisplayTimeZone.Format(lastSuccess, TimeFormat) : L["BackupCopies.LastSuccess.None"])
+                </MudText>
+            </div>
+        }
+
+        @if (_view.LastFailure is { } lastFailure)
+        {
+            <div class="stat-row">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.LastFailure"]</MudText>
+                <MudText Typo="Typo.body2" Class="stat-value">@DisplayTimeZone.Format(lastFailure.At, TimeFormat)</MudText>
+            </div>
+            <MudText Typo="Typo.caption" Class="stat-label backup-copies-last-failure">
+                @L["BackupCopies.LastFailure.Details", lastFailure.BotName, lastFailure.BackupName, SharedL[$"BackupFailure.{lastFailure.Reason}"]]
+            </MudText>
+        }
+    }
+
+    <div class="stat-row">
+        <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.KeepOnServer"]</MudText>
+        <MudText Typo="Typo.body2" Class="stat-value backup-copies-keep-server">@L["BackupCopies.KeepCount", Retention.KeepOnServer]</MudText>
+    </div>
+    <div class="stat-row">
+        <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.KeepRemote"]</MudText>
+        <MudText Typo="Typo.body2" Class="stat-value backup-copies-keep-remote">@L["BackupCopies.KeepCount", Retention.KeepInCloud]</MudText>
+    </div>
+
+    @if (_view?.Availability == CloudStorageAvailability.Configured)
+    {
+        <MudButton Class="backup-copies-check mt-2"
+                   Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Outlined.CloudSync"
+                   Disabled="@_checking"
+                   OnClick="CheckConnection">
+            @L["BackupCopies.CheckConnection"]
+        </MudButton>
+    }
+</MudPaper>

@@ -1,11 +1,14 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Services;
 using BotFarm.Pages;
 using BotFarm.TestKit;
 using Bunit;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -44,6 +47,9 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(dataPaths);
         _context.Services.AddSingleton(controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
+        _context.Services.AddSingleton(Substitute.For<ICloudStorageStatusService>());
+        _context.Services.AddSingleton(new BackupRetention(
+            new ConfigurationBuilder().Build(), NullLogger<BackupRetention>.Instance));
     }
 
     [TearDown]

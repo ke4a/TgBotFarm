@@ -1,5 +1,7 @@
 using BotFarm.Core.Models;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Serializers;
 
 namespace BotFarm.Core.Services;
 
@@ -10,6 +12,9 @@ namespace BotFarm.Core.Services;
 /// <see cref="BotSettings"/> and <see cref="BotControlState"/> are keyed by bot name and ignore unknown fields;
 /// <see cref="BotSettings.TelegramBotId"/> is left out of the document when absent, so the sparse unique index skips
 /// it. <see cref="ChatSettings"/> and every class derived from it are keyed by chat ID.
+/// <see cref="CloudCopyStatus"/> has no key member: its store keys the single document itself, and the map ignores
+/// that key and other unknown fields on read. The reasons of <see cref="BackupCopyFailure"/> are stored as their
+/// names, and <see cref="CloudCopyStatus.LastSuccessAt"/> is left out when absent.
 /// </remarks>
 public static class MongoClassMaps
 {
@@ -48,6 +53,21 @@ public static class MongoClassMaps
             {
                 map.AutoMap();
                 map.MapIdMember(settings => settings.ChatId);
+            });
+
+            Map<CloudCopyStatus>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.GetMemberMap(status => status.LastSuccessAt).SetIgnoreIfNull(true);
+            });
+
+            Map<BackupCopyFailure>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.GetMemberMap(failure => failure.Reason)
+                    .SetSerializer(new EnumSerializer<BackupOperationFailure>(BsonType.String));
             });
 
             _registered = true;

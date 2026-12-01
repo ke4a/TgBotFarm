@@ -3,11 +3,13 @@ using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
 using BotFarm.TestKit;
 using FluentResults;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using MudBlazor;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using System.Security.Claims;
 
 namespace BotFarm.Shared.UnitTests.Components;
 
@@ -17,11 +19,16 @@ public class DashboardBackupsTests : AdminUiTestFixture
     private TestableDashboardBackups _component = default!;
     private IBackupService _backupService = default!;
     private ILocalBackupHelperService _localBackupService = default!;
+    private IBackupCatalog _catalog = default!;
+    private IBackupCopyQueue _copyQueue = default!;
     private ILogger<DashboardBackups> _logger = default!;
     private IJSRuntime _jsRuntime = default!;
     private ISnackbar _snackbar = default!;
     private IDialogService _dialogService = default!;
+    private AuthenticationStateProvider _authenticationStateProvider = default!;
     private const string TestBotName = "TestBot";
+    private const string UserName = "admin";
+    private const string BackupName = "20261128050000.zip";
 
     private class TestableDashboardBackups : DashboardBackups
     {
@@ -29,6 +36,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         private readonly InstanceFieldAccessor<bool> _creatingBackupField;
         private readonly InstanceFieldAccessor<bool> _loadingBackupsField;
         private readonly InstanceFieldAccessor<List<BackupRow>> _backupsField;
+        private readonly InstanceFieldAccessor<CloudListStatus> _cloudStatusField;
 
         public TestableDashboardBackups(string botName, string title)
         {
@@ -38,36 +46,47 @@ public class DashboardBackupsTests : AdminUiTestFixture
             _creatingBackupField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardBackups, bool>("_creatingBackup");
             _loadingBackupsField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardBackups, bool>("_loadingBackups");
             _backupsField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardBackups, List<BackupRow>>("_backups");
+            _cloudStatusField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardBackups, CloudListStatus>("_cloudStatus");
         }
 
         public void SetDependencies(
             IBackupService backupService,
             ILocalBackupHelperService localBackupService,
+            IBackupCatalog catalog,
+            IBackupCopyQueue copyQueue,
             ILogger<DashboardBackups> logger,
             IJSRuntime jsRuntime,
             ISnackbar snackbar,
-            IDialogService dialogService)
+            IDialogService dialogService,
+            AuthenticationStateProvider authenticationStateProvider)
         {
             L = AdminLocalizationTestExtensions.CreateAdminLocalizer<DashboardBackups>();
             BackupService = backupService;
             LocalBackupService = localBackupService;
+            Catalog = catalog;
+            CopyQueue = copyQueue;
             Logger = logger;
             JSRuntime = jsRuntime;
             Snackbar = snackbar;
             DialogService = dialogService;
+            AuthenticationStateProvider = authenticationStateProvider;
         }
 
         public Task InvokeOnInitialized() => OnInitializedAsync();
         public Task InvokeCreateBackup() => CreateBackup();
         public Task InvokeLoadBackups(bool noToast) => LoadBackups(noToast);
-        public Task InvokeDeleteBackup(string name) => DeleteBackup(name);
+        public Task InvokeDeleteBackup(BackupEntry backup) => DeleteBackup(backup);
         public Task InvokeRestoreBackup(string fileName) => RestoreBackup(fileName);
         public Task InvokeDownloadBackup(string fileName) => DownloadBackup(fileName);
+        public Task InvokeCopyToCloud(string fileName) => CopyToCloud(fileName);
+        public Task InvokeRestoreFromCloud(string fileName) => RestoreFromCloud(fileName);
+        public Task InvokeDownloadFromCloud(string fileName) => DownloadFromCloud(fileName);
         
         public bool IsWorkingBackup => _workingBackupField.Get(this);
         public bool IsCreatingBackup => _creatingBackupField.Get(this);
         public bool IsLoadingBackups => _loadingBackupsField.Get(this);
-        public IReadOnlyList<BackupInfo> Backups => [.. _backupsField.Get(this).Select(r => r.Backup)];
+        public IReadOnlyList<BackupEntry> Backups => [.. _backupsField.Get(this).Select(r => r.Backup)];
+        public CloudListStatus CloudStatus => _cloudStatusField.Get(this);
     }
 
     [SetUp]
@@ -75,13 +94,19 @@ public class DashboardBackupsTests : AdminUiTestFixture
     {
         _backupService = Substitute.For<IBackupService>();
         _localBackupService = Substitute.For<ILocalBackupHelperService>();
+        _catalog = Substitute.For<IBackupCatalog>();
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(new BackupList());
+        _copyQueue = Substitute.For<IBackupCopyQueue>();
         _logger = Substitute.For<ILogger<DashboardBackups>>();
         _jsRuntime = Substitute.For<IJSRuntime>();
         _snackbar = Substitute.For<ISnackbar>();
         _dialogService = Substitute.For<IDialogService>();
+        _authenticationStateProvider = Substitute.For<AuthenticationStateProvider>();
+        _authenticationStateProvider.GetAuthenticationStateAsync().Returns(new AuthenticationState(
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, UserName)], "test"))));
 
         _component = new TestableDashboardBackups(TestBotName, "Backups");
-        _component.SetDependencies(_backupService, _localBackupService, _logger, _jsRuntime, _snackbar, _dialogService);
+        _component.SetDependencies(_backupService, _localBackupService, _catalog, _copyQueue, _logger, _jsRuntime, _snackbar, _dialogService, _authenticationStateProvider);
     }
 
     [TearDown]
@@ -91,20 +116,17 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task OnInitialized_LoadsBackups()
+    public async Task OnInitialized_LoadsBackupsThroughTheCatalog()
     {
         // Arrange
-        var backups = new List<BackupInfo>
-        {
-            new() { Name = "backup1.zip", Date = DateTime.UtcNow }
-        };
-        _localBackupService.GetBackupsList(TestBotName).Returns(Result.Ok(backups.AsEnumerable()));
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(List(Entry("backup1.zip")));
 
         // Act
         await _component.InvokeOnInitialized();
 
         // Assert
-        await _localBackupService.Received(1).GetBackupsList(TestBotName);
+        await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+        await _localBackupService.DidNotReceiveWithAnyArgs().GetBackupsList(default!);
         Assert.That(_component.Backups, Has.Count.EqualTo(1));
     }
 
@@ -115,7 +137,6 @@ public class DashboardBackupsTests : AdminUiTestFixture
         var fileName = "backup_test.zip";
         var success = new Success("Backup created").WithMetadata("fileName", fileName);
         _backupService.BackupDatabase(TestBotName).Returns(Result.Ok().WithSuccess(success));
-        _localBackupService.GetBackupsList(TestBotName).Returns(Result.Ok(Enumerable.Empty<BackupInfo>()));
 
         // Act
         await _component.InvokeCreateBackup();
@@ -127,7 +148,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Severity.Success,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
-        await _localBackupService.Received(1).GetBackupsList(TestBotName);
+        await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -145,7 +166,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
-        await _localBackupService.DidNotReceive().GetBackupsList(Arg.Any<string>());
+        await _catalog.DidNotReceiveWithAnyArgs().List(default!, default);
     }
 
     [Test]
@@ -193,27 +214,23 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task LoadBackups_WithBackups_LoadsAndOrdersByDateDescending()
+    public async Task LoadBackups_WithBackups_KeepsTheCatalogsOrderAndCloudStatus()
     {
         // Arrange
-        var backups = new List<BackupInfo>
-        {
-            new() { Name = "backup1.zip", Date = DateTime.UtcNow.AddDays(-2) },
-            new() { Name = "backup2.zip", Date = DateTime.UtcNow.AddDays(-1) },
-            new() { Name = "backup3.zip", Date = DateTime.UtcNow }
-        };
-        _localBackupService.GetBackupsList(TestBotName).Returns(Result.Ok(backups.AsEnumerable()));
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(List(
+            Entry("backup3.zip"),
+            Entry("backup2.zip"),
+            Entry("backup1.zip")) with { CloudStatus = CloudListStatus.Unavailable });
 
         // Act
         await _component.InvokeLoadBackups(true);
 
         // Assert
-        Assert.That(_component.Backups, Has.Count.EqualTo(3));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(_component.Backups[0].Name, Is.EqualTo("backup3.zip"));
-            Assert.That(_component.Backups[1].Name, Is.EqualTo("backup2.zip"));
-            Assert.That(_component.Backups[2].Name, Is.EqualTo("backup1.zip"));
+            Assert.That(_component.Backups.Select(backup => backup.Name),
+                Is.EqualTo(new[] { "backup3.zip", "backup2.zip", "backup1.zip" }));
+            Assert.That(_component.CloudStatus, Is.EqualTo(CloudListStatus.Unavailable));
         }
     }
 
@@ -221,7 +238,6 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task LoadBackups_WithNoToastFalse_ShowsSnackbar()
     {
         // Arrange
-        _localBackupService.GetBackupsList(TestBotName).Returns(Result.Ok(Enumerable.Empty<BackupInfo>()));
 
         // Act
         await _component.InvokeLoadBackups(false);
@@ -238,7 +254,6 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task LoadBackups_WithNoToastTrue_DoesNotShowSnackbar()
     {
         // Arrange
-        _localBackupService.GetBackupsList(TestBotName).Returns(Result.Ok(Enumerable.Empty<BackupInfo>()));
 
         // Act
         await _component.InvokeLoadBackups(true);
@@ -255,7 +270,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task LoadBackups_WhenException_ShowsErrorSnackbarAndResetsLoadingFlag()
     {
         // Arrange
-        _localBackupService.GetBackupsList(TestBotName).Throws(new Exception("Load failed"));
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Throws(new Exception("Load failed"));
 
         // Act
         await _component.InvokeLoadBackups(false);
@@ -269,65 +284,145 @@ public class DashboardBackupsTests : AdminUiTestFixture
         Assert.That(_component.IsLoadingBackups, Is.False);
     }
 
-    [Test]
-    public async Task DeleteBackup_WhenUserConfirms_DeletesBackup()
+    [TestCase(BackupLocation.ServerAndCloud, BackupLocations.Server | BackupLocations.Cloud)]
+    [TestCase(BackupLocation.ServerOnly, BackupLocations.Server)]
+    [TestCase(BackupLocation.Copying, BackupLocations.Server)]
+    [TestCase(BackupLocation.CopyFailed, BackupLocations.Server)]
+    [TestCase(BackupLocation.CloudOnly, BackupLocations.Cloud)]
+    public async Task DeleteBackup_OpensTheDeleteDialogWithTheRowsPlaces(BackupLocation location, BackupLocations expected)
     {
         // Arrange
-        var backupName = "backup_test.zip";
-        _dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<DialogOptions>()).Returns(true);
-        _localBackupService.RemoveBackup(backupName, TestBotName).Returns(Result.Ok());
-        _localBackupService.GetBackupsList(TestBotName).Returns(Result.Ok(Enumerable.Empty<BackupInfo>()));
+        DialogParameters? shown = null;
+        SetupDeleteDialog(DialogResult.Cancel(), parameters => shown = parameters);
 
         // Act
-        await _component.InvokeDeleteBackup(backupName);
+        await _component.InvokeDeleteBackup(Entry(BackupName, location));
 
         // Assert
-        await _localBackupService.Received(1).RemoveBackup(backupName, TestBotName);
-        await _localBackupService.Received(1).GetBackupsList(TestBotName);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(shown![nameof(DeleteBackupDialog.BotName)], Is.EqualTo(TestBotName));
+            Assert.That(shown[nameof(DeleteBackupDialog.BackupName)], Is.EqualTo(BackupName));
+            Assert.That(shown[nameof(DeleteBackupDialog.Stored)], Is.EqualTo(expected));
+        }
     }
 
     [Test]
-    public async Task DeleteBackup_WhenUserCancels_DoesNotDeleteBackup()
+    public async Task DeleteBackup_WhenConfirmed_DeletesTheChosenPlacesAsTheSignedInUserAndReloads()
     {
         // Arrange
-        var backupName = "backup_test.zip";
-        _dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<DialogOptions>()).Returns((bool?)null);
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Cloud));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Cloud, UserName).Returns(new BackupDeleteResult
+        {
+            Cloud = BackupDeleteOutcome.Deleted
+        });
 
         // Act
-        await _component.InvokeDeleteBackup(backupName);
+        await _component.InvokeDeleteBackup(Entry(BackupName, BackupLocation.ServerAndCloud));
 
         // Assert
-        await _localBackupService.DidNotReceive().RemoveBackup(Arg.Any<string>(), Arg.Any<string>());
+        await _catalog.Received(1).Delete(TestBotName, BackupName, BackupLocations.Cloud, UserName);
+        await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+        _snackbar.Received(1).Add("Backup deleted", Severity.Success, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        Assert.That(_component.IsWorkingBackup, Is.False);
+    }
+
+    [Test]
+    public async Task DeleteBackup_WhenAlreadyGoneFromTheChosenPlace_ReportsItDeleted()
+    {
+        // Arrange
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server, UserName).Returns(new BackupDeleteResult
+        {
+            Server = BackupDeleteOutcome.NotFound
+        });
+
+        // Act
+        await _component.InvokeDeleteBackup(Entry(BackupName, BackupLocation.ServerOnly));
+
+        // Assert
+        _snackbar.Received(1).Add("Backup deleted", Severity.Success, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+    }
+
+    [Test]
+    public async Task DeleteBackup_WhenCancelled_DeletesNothing()
+    {
+        // Arrange
+        SetupDeleteDialog(DialogResult.Cancel());
+
+        // Act
+        await _component.InvokeDeleteBackup(Entry(BackupName, BackupLocation.ServerOnly));
+
+        // Assert
+        await _catalog.DidNotReceiveWithAnyArgs().Delete(default!, default!, default, default!);
+        await _localBackupService.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
+    }
+
+    [TestCaseSource(nameof(AllFailures))]
+    public async Task DeleteBackup_WhenTheCloudCopyRemains_ShowsAWarningWithTheReason(BackupOperationFailure reason)
+    {
+        // Arrange
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server | BackupLocations.Cloud));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName)
+            .Returns(new BackupDeleteResult
+            {
+                Server = BackupDeleteOutcome.Deleted,
+                Cloud = BackupDeleteOutcome.Failed,
+                CloudFailure = reason
+            });
+
+        // Act
+        await _component.InvokeDeleteBackup(Entry(BackupName, BackupLocation.ServerAndCloud));
+
+        // Assert
+        _snackbar.Received(1).Add(
+            $"The copy on the SFTP server remains: {FailureText(reason)}",
+            Severity.Warning,
+            Arg.Any<Action<SnackbarOptions>>(),
+            Arg.Any<string>());
+        _snackbar.DidNotReceive().Add(Arg.Any<string>(), Severity.Success, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task DeleteBackup_WhenTheServerArchiveRemains_ShowsAWarningWithTheReason()
+    {
+        // Arrange
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server | BackupLocations.Cloud));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName)
+            .Returns(new BackupDeleteResult
+            {
+                Server = BackupDeleteOutcome.Failed,
+                ServerFailure = BackupOperationFailure.Busy,
+                Cloud = BackupDeleteOutcome.Failed,
+                CloudFailure = BackupOperationFailure.Busy
+            });
+
+        // Act
+        await _component.InvokeDeleteBackup(Entry(BackupName, BackupLocation.ServerAndCloud));
+
+        // Assert
+        _snackbar.Received(1).Add(
+            $"The backup remains on the server: {FailureText(BackupOperationFailure.Busy)}",
+            Severity.Warning,
+            Arg.Any<Action<SnackbarOptions>>(),
+            Arg.Any<string>());
+        _snackbar.Received(1).Add(
+            $"The copy on the SFTP server remains: {FailureText(BackupOperationFailure.Busy)}",
+            Severity.Warning,
+            Arg.Any<Action<SnackbarOptions>>(),
+            Arg.Any<string>());
     }
 
     [Test]
     public async Task DeleteBackup_WhenException_ShowsErrorSnackbarAndResetsWorkingFlag()
     {
         // Arrange
-        var backupName = "backup_test.zip";
-        _dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<DialogOptions>()).Returns(true);
-        _localBackupService.RemoveBackup(backupName, TestBotName).Throws(new Exception("Delete failed"));
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server, UserName).Throws(new Exception("Delete failed"));
 
         // Act
-        await _component.InvokeDeleteBackup(backupName);
+        await _component.InvokeDeleteBackup(Entry(BackupName, BackupLocation.ServerOnly));
 
         // Assert
         _snackbar.Received(1).Add(
@@ -351,14 +446,13 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Arg.Any<string>(),
             Arg.Any<DialogOptions>()).Returns(true);
         _backupService.RestoreBackup(fileName, TestBotName).Returns(Result.Ok());
-        _localBackupService.GetBackupsList(TestBotName).Returns(Result.Ok(Enumerable.Empty<BackupInfo>()));
 
         // Act
         await _component.InvokeRestoreBackup(fileName);
 
         // Assert
         await _backupService.Received(1).RestoreBackup(fileName, TestBotName);
-        await _localBackupService.Received(1).GetBackupsList(TestBotName);
+        await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -442,5 +536,150 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
+    }
+
+    [Test]
+    public async Task CopyToCloud_QueuesTheArchiveAndReloadsTheList()
+    {
+        // Act
+        await _component.InvokeCopyToCloud("backup_test.zip");
+
+        // Assert
+        Received.InOrder(() =>
+        {
+            _copyQueue.QueueArchive(TestBotName, "backup_test.zip");
+            _catalog.List(TestBotName, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_WhenUserConfirms_NamesTheSftpServerAndRestoresAsTheSignedInUser()
+    {
+        // Arrange
+        var fileName = "20261128050000.zip";
+        _dialogService.ShowMessageBoxAsync(
+            Arg.Any<string>(),
+            Arg.Is<string>(message => message.Contains("SFTP server") && message.Contains(fileName)),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<DialogOptions>()).Returns(true);
+        _backupService.RestoreFromCloud(fileName, TestBotName, UserName).Returns(Result.Ok());
+
+        // Act
+        await _component.InvokeRestoreFromCloud(fileName);
+
+        // Assert
+        await _backupService.Received(1).RestoreFromCloud(fileName, TestBotName, UserName);
+        await _backupService.DidNotReceiveWithAnyArgs().RestoreBackup(default!, default!);
+        await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+        _snackbar.Received(1).Add(Arg.Any<string>(), Severity.Success, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        Assert.That(_component.IsWorkingBackup, Is.False);
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_WhenUserCancels_DoesNotRestore()
+    {
+        // Arrange
+        _dialogService.ShowMessageBoxAsync(
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<DialogOptions>()).Returns((bool?)null);
+
+        // Act
+        await _component.InvokeRestoreFromCloud("20261128050000.zip");
+
+        // Assert
+        await _backupService.DidNotReceiveWithAnyArgs().RestoreFromCloud(default!, default!, default!);
+    }
+
+    [TestCaseSource(nameof(AllFailures))]
+    public async Task RestoreFromCloud_WhenItFails_ShowsTheReasonsText(BackupOperationFailure reason)
+    {
+        // Arrange
+        var fileName = "20261128050000.zip";
+        _dialogService.ShowMessageBoxAsync(
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<DialogOptions>()).Returns(true);
+        _backupService.RestoreFromCloud(fileName, TestBotName, UserName)
+            .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, "English text")));
+
+        // Act
+        await _component.InvokeRestoreFromCloud(fileName);
+
+        // Assert
+        _snackbar.Received(1).Add(FailureText(reason), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+    }
+
+    [Test]
+    public async Task DownloadFromCloud_DownloadsAsTheSignedInUserThenStreamsTheReturnedFile()
+    {
+        // Arrange
+        var fileName = "20261128050000.zip";
+        using var tempDirectory = new TempDirectoryScope(nameof(DashboardBackupsTests));
+        var filePath = tempDirectory.GetPath(fileName);
+        File.WriteAllText(filePath, "test content");
+        _catalog.DownloadFromCloud(TestBotName, fileName, UserName, Arg.Any<CancellationToken>())
+            .Returns(Result.Ok(filePath));
+
+        // Act
+        await _component.InvokeDownloadFromCloud(fileName);
+
+        // Assert
+        Received.InOrder(() =>
+        {
+            _catalog.DownloadFromCloud(TestBotName, fileName, UserName, Arg.Any<CancellationToken>());
+            _jsRuntime.InvokeAsync<object>(
+                "downloadFileFromStream",
+                Arg.Is<object?[]>(args => args.Length == 2 && args[0] as string == fileName && args[1] is DotNetStreamReference));
+        });
+        await _localBackupService.DidNotReceiveWithAnyArgs().GetBackupPath(default!, default!);
+        Assert.That(_component.IsWorkingBackup, Is.False);
+    }
+
+    [TestCaseSource(nameof(AllFailures))]
+    public async Task DownloadFromCloud_WhenItFails_ShowsTheReasonsTextAndStreamsNothing(BackupOperationFailure reason)
+    {
+        // Arrange
+        var fileName = "20261128050000.zip";
+        _catalog.DownloadFromCloud(TestBotName, fileName, UserName, Arg.Any<CancellationToken>())
+            .Returns(Result.Fail<string>(new ReasonError<BackupOperationFailure>(reason, "English text")));
+
+        // Act
+        await _component.InvokeDownloadFromCloud(fileName);
+
+        // Assert
+        _snackbar.Received(1).Add(FailureText(reason), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        await _jsRuntime.DidNotReceiveWithAnyArgs().InvokeAsync<object>(default!, default(object?[]));
+        Assert.That(_component.IsWorkingBackup, Is.False);
+    }
+
+    private static IEnumerable<BackupOperationFailure> AllFailures() => Enum.GetValues<BackupOperationFailure>();
+
+    private static string FailureText(BackupOperationFailure reason) =>
+        AdminLocalizationTestExtensions.CreateAdminLocalizer<DashboardBackups>()[$"BackupFailure.{reason}"];
+
+    private static BackupList List(params BackupEntry[] entries) =>
+        new() { Entries = entries, CloudStatus = CloudListStatus.Available };
+
+    private static BackupEntry Entry(string name, BackupLocation location = BackupLocation.ServerOnly) =>
+        new() { Name = name, Date = DateTime.UtcNow, Location = location };
+
+    private void SetupDeleteDialog(DialogResult result, Action<DialogParameters>? onShown = null)
+    {
+        var reference = Substitute.For<IDialogReference>();
+        reference.Result.Returns(result);
+        _dialogService.ShowAsync<DeleteBackupDialog>(
+                Arg.Any<string?>(),
+                Arg.Do<DialogParameters>(parameters => onShown?.Invoke(parameters)),
+                Arg.Any<DialogOptions?>())
+            .Returns(reference);
     }
 }

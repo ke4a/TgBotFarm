@@ -1,9 +1,11 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Services;
 using BotFarm.HostedServices;
 using BotFarm.TestKit;
 using FluentResults;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using static BotFarm.UnitTests.HostedServices.HostedServiceTestHelpers;
@@ -19,6 +21,7 @@ public class NightlyBackupServiceTests
     private INotificationService _notificationService = null!;
     private ILogger<NightlyBackupService> _logger = null!;
     private ManualTimeProvider _timeProvider = null!;
+    private FakeLogCollector _retentionLogs = null!;
 
     [SetUp]
     public void SetUp()
@@ -28,18 +31,21 @@ public class NightlyBackupServiceTests
         _notificationService = Substitute.For<INotificationService>();
         _logger = Substitute.For<ILogger<NightlyBackupService>>();
         _timeProvider = new ManualTimeProvider(Start);
+        _retentionLogs = new FakeLogCollector();
     }
 
     private NightlyBackupService CreateService(
         IEnumerable<string>? botNames = null,
         string? backupTime = null,
-        string? timeZone = null)
+        string? timeZone = null,
+        string? keepOnServer = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 [NightlyBackupService.BackupTimeKey] = backupTime,
-                [NightlyBackupService.TimeZoneKey] = timeZone
+                [NightlyBackupService.TimeZoneKey] = timeZone,
+                ["Backups:KeepOnServer"] = keepOnServer
             })
             .Build();
 
@@ -49,7 +55,8 @@ public class NightlyBackupServiceTests
             _notificationService,
             configuration,
             _timeProvider,
-            _logger);
+            _logger,
+            new BackupRetention(configuration, new FakeLogger<BackupRetention>(_retentionLogs)));
     }
 
     private int BackupCallCount() =>
@@ -157,6 +164,23 @@ public class NightlyBackupServiceTests
         var exception = Assert.Throws<InvalidOperationException>(() => CreateService(timeZone: "Mars/Olympus_Mons"));
 
         Assert.That(exception!.Message, Does.Contain(NightlyBackupService.TimeZoneKey).And.Contain("Mars/Olympus_Mons"));
+    }
+
+    [Test]
+    public void Constructor_InvalidKeepOnServer_LogsTheRetentionWarningWithoutThrowing()
+    {
+        NightlyBackupService? service = null;
+
+        Assert.DoesNotThrow(() => service = CreateService(keepOnServer: "abc"));
+
+        service?.Dispose();
+        var warning = _retentionLogs.GetSnapshot().Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(warning.Level, Is.EqualTo(LogLevel.Warning));
+            Assert.That(warning.Message, Is.EqualTo(
+                "Setting 'Backups:KeepOnServer' has invalid value 'abc'. Use a whole number from 1 to 365; using the default 7."));
+        }
     }
 
     [Test]

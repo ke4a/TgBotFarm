@@ -1,5 +1,6 @@
 @page "/dashboard"
 @attribute [Authorize]
+@using BotFarm.Components
 @using BotFarm.Core.Models
 
 <PageTitle>@L["Dashboard.PageTitle"]</PageTitle>
@@ -112,5 +113,7 @@
                 }
             </MudStack>
         </MudPaper>
+
+        <BackupCopiesCard />
     </MudStack>
 </MudItem>

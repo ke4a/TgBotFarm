@@ -8,7 +8,7 @@ BotFarm is designed to host and manage multiple Telegram bots within a single ap
 
 - **Centralized bot management** - Run multiple Telegram bots from one application
 - **Web-based dashboard** - Real-time bot monitoring and control: turn bots on/off, view logs, check health
-- **Automated backups** - Nightly local database backups, with manual create/download/restore/delete from the dashboard
+- **Automated backups** - Nightly local database backups, with manual create/download/restore/delete from the dashboard and optional copies on an SFTP server
 - **Docker support** - Docker Compose configuration for easy local development
 - **Localization** - Multi-language support with JSON-based translations
 - **Webhook support** - Multiple webhook configuration options (production domain, Visual Studio Dev Tunnels, LocalTunnel, ngrok)
@@ -63,7 +63,7 @@ The `tests/` folder contains NUnit + NSubstitute unit test projects for each pro
 dotnet test
 ```
 
-`tests/BotFarm.IntegrationTests` runs against a real MongoDB server (`mongo:8.3.11`) that it starts once in Docker with Testcontainers, so Docker must be running. It also starts the whole app in memory with a fake Telegram Bot API. Every bot the app references is enabled with a fake token and admin chat, and every database on the test server is dropped before the app starts.
+`tests/BotFarm.IntegrationTests` runs against a real MongoDB server (`mongo:8.3.11`) that it starts once in Docker with Testcontainers, and tests the SFTP backup store against an SFTP server container (`atmoz/sftp:alpine`), so Docker must be running. It also starts the whole app in memory with a fake Telegram Bot API. Every bot the app references is enabled with a fake token and admin chat, and every database on the test server is dropped before the app starts.
 
 - `Host/`, `Persistence/` and `Backups/` test the platform: health endpoints, admin setup and sign-in, chat settings storage, backup and restore. The webhook tests in `Host/` run once for every bot, so a new bot is covered without changes.
 - `Bots/<BotName>/` holds each bot's own tests, such as its commands and database queries. The bot scripts create a starting fixture there.
@@ -108,6 +108,21 @@ For production, `docker-compose.yml` alone runs only the app container; provide 
     "BackupTime": "05:00",    // Daily backup time (24-hour HH:mm)
     "TimeZone": "UTC"         // IANA time zone for BackupTime, e.g. "Europe/Berlin"
   },
+  "Backups": {
+    "KeepOnServer": 7,        // Newest archives kept per bot on the server, 1-365 (see Scheduled backups)
+    "KeepRemote": 30          // Newest copies kept per bot on the SFTP server, 1-365
+  },
+  "Sftp": {
+    "Host": "",                         // Optional SFTP server for backup copies (see SFTP backup copies)
+    "Port": 22,
+    "UserName": "",
+    "Password": "",                     // Set via environment or user secrets only; or use a private key
+    "PrivateKey": "",                   // OpenSSH private key text; set via environment or user secrets only
+    "PrivateKeyPath": "",               // Or the path of an OpenSSH private key file
+    "PrivateKeyPassphrase": "",         // For an encrypted key; set via environment or user secrets only
+    "HostKeyFingerprint": "",           // "SHA256:..." as printed by ssh-keygen -lf
+    "RemoteFolder": "botfarm-backups"   // Relative to the SFTP user's home folder unless absolute
+  },
   "ConnectionStrings": {
     "MongoDb": "***"  // MongoDB connection string
   },
@@ -150,7 +165,14 @@ Versions before admin-managed settings read bot settings only from configuration
 
 ### Scheduled backups
 
-Every bot's database is backed up once a day at `ScheduledJobs:BackupTime` (default `05:00`) in the `ScheduledJobs:TimeZone` time zone (default `UTC`) to `backups/<BotName>/` in the [data folder](#data-folder) as a zip archive. The app refuses to start if either setting is invalid. Bots are backed up one after another; if one bot's backup fails, the admin is alerted and the remaining bots are still backed up. A backup still running when the app stops is cancelled and its partial archive removed. On days when clocks change, a backup time skipped by the jump forward runs right after it, and a time that occurs twice runs only once. The 7 most recent archives per bot are kept. Each bot's MongoDB database is named after the bot in lowercase (e.g. `testbot`).
+Every bot's database is backed up once a day at `ScheduledJobs:BackupTime` (default `05:00`) in the `ScheduledJobs:TimeZone` time zone (default `UTC`) to `backups/<BotName>/` in the [data folder](#data-folder) as a zip archive. The app refuses to start if either setting is invalid. Bots are backed up one after another; if one bot's backup fails, the admin is alerted and the remaining bots are still backed up. A backup still running when the app stops is cancelled and its partial archive removed. On days when clocks change, a backup time skipped by the jump forward runs right after it, and a time that occurs twice runs only once. Each bot's MongoDB database is named after the bot in lowercase (e.g. `testbot`). While backup copies are set up, each new archive is also copied to the SFTP server (see [SFTP backup copies](#sftp-backup-copies)).
+
+The `Backups` section sets how many archives are kept per bot, newest first by the date in the archive name:
+
+- `KeepOnServer` (default `7`) - archives kept on the server. Older ones are deleted after each new backup.
+- `KeepRemote` (default `30`) - copies kept on the SFTP server, when backup copies are set up (see [SFTP backup copies](#sftp-backup-copies)). Older ones are deleted after each new copy.
+
+Each value is a whole number from 1 to 365. A missing or empty value uses the default. Any other invalid value also uses the default, and the app logs a warning at startup naming the setting, the value found, the allowed range and the default; it does not stop the app. Set them with env `Backups__KeepOnServer` and `Backups__KeepRemote`, or `BACKUPS_KEEP_ON_SERVER` and `BACKUPS_KEEP_REMOTE` in `.env` for docker-compose. The values are read once at startup, so a change takes effect after a restart. A lower server limit uses less disk, and a higher one grows disk use by about one compressed copy of the bot's data per archive; archives removed from the server can still be restored from their SFTP copies.
 
 ### Data folder
 
@@ -165,7 +187,7 @@ Backups, log files, temporary files and the keys that protect dashboard sign-in 
 
 When `DataPath` is empty, the app folder (where `BotFarm.dll` is) is used. A relative `DataPath` is resolved against the app folder, not the current working directory.
 
-The Docker image sets `DataPath=/app/data`, and `docker-compose.yml` mounts the `botfarm-data` named volume there, so backups, logs, sign-in sessions and the key ring are kept when the container is recreated. The volume lives on the same host as the app, so it is not an off-site copy; copy important backups elsewhere yourself.
+The Docker image sets `DataPath=/app/data`, and `docker-compose.yml` mounts the `botfarm-data` named volume there, so backups, logs, sign-in sessions and the key ring are kept when the container is recreated. The volume lives on the same host as the app, so it is not an off-site copy. To keep copies off the server, set up an SFTP server (see [SFTP backup copies](#sftp-backup-copies)).
 
 The key ring in `dpkeys/` is the only way to decrypt the bot tokens and webhook secrets stored in MongoDB, so keep it together with the database. If the key ring is lost or replaced, the app still starts, but every bot with an encrypted value shows "Not configured", its settings card says "Token must be re-entered", and an error log names the setting. Enter the token (and any custom webhook secret) again in the settings card; the bot then returns to its saved on/off state.
 
@@ -186,6 +208,117 @@ docker exec -u root app chown -R farmer:farmer /app/data/backups
 ```
 
 `docker cp` creates the copied files as `root`, so the `chown` lets the app clean up and add archives in those folders. Dashboard users have to sign in once more after the upgrade.
+
+### SFTP backup copies
+
+The app can copy every new backup to an SFTP server, so a bot can be restored even when the server and its data volume are lost. Copies are optional: without the SFTP settings, the main dashboard's Backup copies card says the server is not set up for backup copies, names the first missing setting, and backups stay on the server only.
+
+> [!WARNING]
+> Keep the SFTP settings, including the password or private key and the host key fingerprint, somewhere off the main server, for example in a password manager. If the server is lost together with its settings, the copies cannot be restored from the dashboard of a new installation.
+
+#### The SFTP server
+
+Any SSH server works, for example a VPS, a NAS or a hosted storage box, as long as it has an account that can create folders and write files in the remote folder. The app connects over SFTP only; plain FTP and FTPS are not supported. One server and remote folder hold the copies of every bot.
+
+#### Host key fingerprint
+
+The app connects only to a server whose host key matches the configured fingerprint, and sends nothing to any other server. It never trusts a key on first use, so a first connection to the wrong host, or a host impersonating it, cannot collect the backups. Read the fingerprint once, from a computer you trust, replacing `<port>` with the server's SSH port and `<host>` with its address. Save the server's host keys to a file:
+
+```bash
+ssh-keyscan -p <port> <host> > host_key
+```
+
+Then print their fingerprints:
+
+```bash
+ssh-keygen -lf host_key
+```
+
+Each line shows a `SHA256:...` fingerprint and the key type. Set `HostKeyFingerprint` to the fingerprint of the key the server presents to the app: the `ED25519` one, or `ECDSA` when there is no `ED25519` key, or `RSA` when there is neither. Check it against the fingerprint the server's provider or administrator shows, if available. When the server's host key changes, the copies fail with a host key error until the fingerprint is updated.
+
+#### Configuration
+
+| Setting                     | Environment variable          | `.env` (docker-compose)        | Default           |
+|-----------------------------|-------------------------------|--------------------------------|-------------------|
+| `Sftp:Host`                 | `Sftp__Host`                  | `SFTP_HOST`                    | required          |
+| `Sftp:Port`                 | `Sftp__Port`                  | `SFTP_PORT`                    | `22`              |
+| `Sftp:UserName`             | `Sftp__UserName`              | `SFTP_USER_NAME`               | required          |
+| `Sftp:Password`             | `Sftp__Password`              | `SFTP_PASSWORD`                | -                 |
+| `Sftp:PrivateKey`           | `Sftp__PrivateKey`            | `SFTP_PRIVATE_KEY`             | -                 |
+| `Sftp:PrivateKeyPath`       | `Sftp__PrivateKeyPath`        | `SFTP_PRIVATE_KEY_PATH`        | -                 |
+| `Sftp:PrivateKeyPassphrase` | `Sftp__PrivateKeyPassphrase`  | `SFTP_PRIVATE_KEY_PASSPHRASE`  | -                 |
+| `Sftp:HostKeyFingerprint`   | `Sftp__HostKeyFingerprint`    | `SFTP_HOST_KEY_FINGERPRINT`    | required          |
+| `Sftp:RemoteFolder`         | `Sftp__RemoteFolder`          | `SFTP_REMOTE_FOLDER`           | `botfarm-backups` |
+
+Backup copies are set up when the host, the user name, a password or a private key, and the host key fingerprint are all set.
+
+- **Sign-in:** set one of `Password`, `PrivateKey` or `PrivateKeyPath`. `PrivateKey` holds the text of an OpenSSH private key, from `-----BEGIN OPENSSH PRIVATE KEY-----` to the `END` line with its line breaks, for hosts where the settings come from a secrets store and no file can be kept next to the app. `PrivateKeyPath` is the path of a key file instead. When several are set, `PrivateKey` is used first, then `PrivateKeyPath`, then the password. `PrivateKeyPassphrase` is needed only for an encrypted key.
+- **Secrets:** the password, the private key and its passphrase are secrets. Keep them in the environment, user secrets, a secrets store or a mounted file, and never in `appsettings.json`, `docker-compose.yml` or any other tracked file. The app never shows them on the dashboard or writes them to logs, telemetry, health output, alerts or bot backups.
+- **Remote folder:** `RemoteFolder` is relative to the SFTP user's home folder unless it starts with `/`. Each bot's copies are kept in a subfolder named after the bot, under the same names as the archives on the server, each with a `.md5` file holding its checksum. Other files in these folders are ignored and never deleted.
+
+For local development, store the settings as user secrets of the host, one command per setting, replacing the placeholders with your values. For example, the host:
+
+```bash
+dotnet user-secrets set "Sftp:Host" "<host>" --project BotFarm
+```
+
+Set `Sftp:Port`, `Sftp:UserName`, `Sftp:Password`, `Sftp:PrivateKey` or `Sftp:PrivateKeyPath`, `Sftp:HostKeyFingerprint` and, if needed, `Sftp:RemoteFolder` the same way.
+
+With docker-compose, set the `.env` names from the table. To sign in with a private key, either set `SFTP_PRIVATE_KEY` to the key's text in double quotes, with each line break written as `\n`, or mount the key file read-only into the app container, as the commented example under `volumes` in `docker-compose.yml` shows, and set `SFTP_PRIVATE_KEY_PATH` to its path inside the container, e.g. `/app/sftp/id_ed25519`. The file must be readable by the container's `farmer` user.
+
+The settings are read at startup, so a change takes effect after a restart. When the settings point to another server or folder, copies are made there and only its copies are listed; files on the previous server are left there.
+
+How many copies are kept is set by `Backups:KeepRemote` (see [Scheduled backups](#scheduled-backups)).
+
+#### Checking the connection
+
+On the main dashboard, the Backup copies card shows whether copies are set up, the SFTP server as `user@host:port/folder`, the last successful copy, the last failed copy with its bot, archive and reason, and how many backups are kept on the server and on the SFTP server.
+
+Choose **Check connection** to test the settings without waiting for a backup. The app signs in, creates the remote folder if it is missing, writes and deletes a small test file, and reports success or the reason it failed.
+
+#### Copies on the backup cards
+
+Each backup created while copies are set up, nightly or with **Create backup**, is copied right after it is created and checked against the archive's size. Copies run one at a time, in the background, so creating a backup does not wait for them. A copy appears under its final name only once it is complete, so an interrupted upload never counts as a copy. After each copy, a bot's oldest copies beyond `Backups:KeepRemote` are deleted from the SFTP server.
+
+The **Stored in** column of each bot's backup card shows:
+
+| Value                   | Meaning                                                                                                               |
+|-------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `Server · SFTP`         | The archive is on the server, and the SFTP server has a copy with the same size and checksum.                         |
+| `Server`                | The archive is on the server only.                                                                                    |
+| `Copying…`              | The archive is waiting to be copied or is being copied.                                                               |
+| `Copy failed: <reason>` | The last copy failed for the reason shown.                                                                            |
+| `SFTP only`             | The copy is on the SFTP server only, for example after server retention removed the archive.                          |
+
+While copies are set up, **Copy now** is offered on `Server` and `Copy failed` rows. Only the backup just created is copied automatically, so an archive created while copies were not set up, whose copy failed, or whose copy was deleted is copied only with **Copy now**. It is not offered for a backup older than the bot's oldest copy when the bot already has `Backups:KeepRemote` copies, because retention would delete the copy at once.
+
+**Download** and **Restore** also work on `SFTP only` rows. The copy is first downloaded to the server, which needs free disk space of the copy's size plus 10%, and checked against its size and checksum; a copy that does not match is removed and reported as damaged. The restore confirmation says the backup comes from the SFTP server. After either action, the archive stays on the server as a server backup, subject to `Backups:KeepOnServer`.
+
+While copies are not set up, the backup cards list only the backups on the server. When the SFTP server cannot be read, a note above the table says its status is unavailable and only the server's backups are shown.
+
+#### Deleting backups
+
+For a backup stored in both places, the delete dialog has two options, **From the server** and **From the SFTP server**, both ticked. Untick one to keep the backup there; with both unticked, the dialog cannot be confirmed. For a backup stored in one place, the dialog asks to confirm the delete from that place. Each place is deleted on its own, so an SFTP outage does not stop the delete from the server; the card reports any copy that remains. A backup deleted only from the SFTP server stays on the server and is not copied again unless you choose **Copy now**.
+
+#### Alerts
+
+The bot's admin chat is alerted when a copy fails, with the archive and the reason. When the SFTP server rejects the sign-in or presents a host key that does not match the fingerprint, every copy fails the same way, so each bot is alerted only once, telling you to fix the SFTP settings and restart the app, until a copy for that bot succeeds again. Backups whose copy failed meanwhile keep showing `Copy failed` until you choose **Copy now** on their rows.
+
+#### Recovering on a new server
+
+To restore bots on a new installation from their SFTP copies:
+
+1. Set the same `Sftp` settings as on the old server (see the warning above).
+2. Start the app, create the admin account (see [Authentication](#-authentication)) and sign in.
+3. Open the bot's page. Its copies are listed as `SFTP only`.
+4. Choose **Restore** on the newest backup and confirm.
+5. A backup holds the bot's own database only, not its settings, so enter the bot's token and admin chat in its settings card and turn it on (see [Bot settings](#bot-settings)).
+
+`Backups:KeepRemote` sets how far back a lost server can be restored: the default of 30 keeps a month of daily backups.
+
+#### Monitoring copies
+
+Each verified copy is counted as a `backup_uploaded` bot event, and the Grafana dashboard marks it with a "Backup uploaded" annotation (see [Metrics](#-metrics)). Failed copies record no event; each is logged as a warning naming the bot, the archive and the reason.
 
 ### WebHook URL Options
 
@@ -249,7 +382,7 @@ The memory check reports unhealthy, and warns the admin in Telegram, once the ap
 
 ## 📈 Metrics
 
-The app exports each bot's metrics (updates handled, errors, handling time, command usage and memory use) over OpenTelemetry (OTLP). A Grafana dashboard shows their history, with markers where a bot's backup was created or restored (or either failed), where it was turned on or off or had its pending updates dropped, and where the app restarted, and the admin dashboards link to it once `Telemetry:DashboardUrl` is set. The app's logs go to the same endpoint (see [Logs](#logs)).
+The app exports each bot's metrics (updates handled, errors, handling time, command usage and memory use) over OpenTelemetry (OTLP). A Grafana dashboard shows their history, with markers where a bot's backup was created, uploaded to the SFTP server or restored (or creating or restoring it failed), where it was turned on or off or had its pending updates dropped, and where the app restarted, and the admin dashboards link to it once `Telemetry:DashboardUrl` is set. The app's logs go to the same endpoint (see [Logs](#logs)).
 
 ### Local development
 

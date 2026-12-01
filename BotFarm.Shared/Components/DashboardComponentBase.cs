@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentResults;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
@@ -13,6 +14,9 @@ namespace BotFarm.Shared.Components;
 /// </summary>
 public abstract class DashboardComponentBase : ComponentBase
 {
+    private readonly CultureInfo _pageCulture = CultureInfo.CurrentCulture;
+    private readonly CultureInfo _pageUICulture = CultureInfo.CurrentUICulture;
+
     [Inject] protected IJSRuntime JSRuntime { get; set; } = default!;
     [Inject] protected ISnackbar Snackbar { get; set; } = default!;
     [Inject] protected IDialogService DialogService { get; set; } = default!;
@@ -30,6 +34,30 @@ public abstract class DashboardComponentBase : ComponentBase
     /// this base class.
     /// </summary>
     protected abstract IStringLocalizer Localizer { get; }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> on the component's renderer, as <see cref="ComponentBase.InvokeAsync(Func{Task})"/>
+    /// does, in the culture and UI culture of the page the component belongs to. Use it to update the component from
+    /// a change raised outside the page, such as an event of a background service, so numbers, dates and texts keep
+    /// the page's language.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="ComponentBase.InvokeAsync(Func{Task})"/> runs the work in the execution context of its caller, so
+    /// a caller on a background thread brings the server's default culture with it. The cultures current when the
+    /// component was created are set for the duration of <paramref name="work"/> and anything it renders; the
+    /// caller's cultures are unchanged afterwards.
+    /// </remarks>
+    protected Task InvokeInPageCultureAsync(Func<Task> work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+
+        return InvokeAsync(async () =>
+        {
+            CultureInfo.CurrentCulture = _pageCulture;
+            CultureInfo.CurrentUICulture = _pageUICulture;
+            await work();
+        });
+    }
 
     /// <summary>
     /// Copies <paramref name="text"/> to the user's clipboard and confirms with a snackbar.

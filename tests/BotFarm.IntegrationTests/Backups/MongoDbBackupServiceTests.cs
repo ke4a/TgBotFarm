@@ -64,7 +64,17 @@ public class MongoDbBackupServiceTests
             _bot.Cache,
             dataPaths,
             new BotEventMetrics(new ServiceCollection().AddMetrics().BuildServiceProvider()
-                .GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>()));
+                .GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>()),
+            new BackupRetention(configuration, NullLogger<BackupRetention>.Instance),
+            Substitute.For<IBackupCopyQueue>(),
+            Substitute.For<ICloudCopyStatusStore>(),
+            new BackupOperationGate(),
+            new CloudArchiveDownloader(
+                Substitute.For<ILocalBackupHelperService>(),
+                Substitute.For<ICloudBackupStore>(),
+                Substitute.For<IDiskSpace>(),
+                new ArchiveChecksum(),
+                NullLogger<CloudArchiveDownloader>.Instance));
     }
 
     [TearDown]

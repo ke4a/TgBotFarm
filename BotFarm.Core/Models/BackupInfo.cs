@@ -1,13 +1,19 @@
 ﻿namespace BotFarm.Core.Models;
 
 /// <summary>
-/// Describes a backup archive available on disk.
+/// Describes a backup archive: its name, size and when it was made.
 /// </summary>
-public class BackupInfo
+public record BackupInfo
 {
-    public required string Name { get; set; }
+    /// <summary>Archive name, such as <c>20261128050000.zip</c>.</summary>
+    public required string Name { get; init; }
 
-    public long Size { get; set; }
+    /// <summary>Size of the archive in bytes.</summary>
+    public long Size { get; init; }
 
-    public DateTime Date { get; set; }
+    /// <summary>
+    /// When the backup was made: the server local time in the archive name, or, for a name without one, the time the
+    /// archive file was last written or the cloud copy was stored.
+    /// </summary>
+    public DateTime Date { get; init; }
 }

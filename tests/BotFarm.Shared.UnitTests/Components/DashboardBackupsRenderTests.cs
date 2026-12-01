@@ -3,7 +3,6 @@ using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
 using BotFarm.TestKit;
 using Bunit;
-using FluentResults;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -12,7 +11,8 @@ using NSubstitute;
 namespace BotFarm.Shared.UnitTests.Components;
 
 /// <summary>
-/// Renders <see cref="DashboardBackups"/> with one backup and checks its texts and date formatting per language.
+/// Renders <see cref="DashboardBackups"/> and checks its texts, date formatting per language, where each backup is
+/// stored and the copy actions.
 /// </summary>
 [TestFixture]
 public class DashboardBackupsRenderTests : AdminUiTestFixture
@@ -20,6 +20,9 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
     private const string TestBotName = "TestBot";
 
     private BunitContext _context = default!;
+    private IBackupCatalog _catalog = default!;
+    private IBackupCopyQueue _copyQueue = default!;
+    private BackupList _list = default!;
 
     [SetUp]
     public void SetUp()
@@ -29,18 +32,28 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         _context.Services.AddAdminLocalizationForTests();
         _context.Services.AddMudServices();
         _context.Services.AddLogging();
+        _context.AddAuthorization().SetAuthorized("admin");
 
-        var localBackupService = Substitute.For<ILocalBackupHelperService>();
-        localBackupService.GetBackupsList(TestBotName).Returns(Result.Ok<IEnumerable<BackupInfo>>(
-        [
-            new BackupInfo
-            {
-                Name = "backup.zip",
-                Size = 1536,
-                Date = new DateTime(2026, 1, 15, 12, 0, 0, DateTimeKind.Utc),
-            },
-        ]));
-        _context.Services.AddSingleton(localBackupService);
+        _list = new BackupList
+        {
+            CloudStatus = CloudListStatus.Available,
+            Entries =
+            [
+                new BackupEntry
+                {
+                    Name = "backup.zip",
+                    Size = 1536,
+                    Date = new DateTime(2026, 1, 15, 12, 0, 0, DateTimeKind.Utc),
+                    Location = BackupLocation.ServerOnly
+                },
+            ]
+        };
+        _catalog = Substitute.For<IBackupCatalog>();
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(_ => _list);
+        _copyQueue = Substitute.For<IBackupCopyQueue>();
+        _context.Services.AddSingleton(_catalog);
+        _context.Services.AddSingleton(_copyQueue);
+        _context.Services.AddSingleton(Substitute.For<ILocalBackupHelperService>());
         _context.Services.AddSingleton(Substitute.For<IBackupService>());
         _context.Render<MudPopoverProvider>();
     }
@@ -58,7 +71,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         using var _ = new CultureScope("ru-RU");
 
         // Act
-        var cut = _context.Render<DashboardBackups>(parameters => parameters.Add(x => x.BotName, TestBotName));
+        var cut = RenderCard();
 
         // Assert
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
@@ -67,6 +80,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
             Assert.That(cut.Find(".card-header h6").TextContent.Trim(), Is.EqualTo("Резервные копии"));
             Assert.That(cut.Find("td[data-label='Дата']").TextContent, Does.Match(@"^15 янв\S* 2026 "));
             Assert.That(cut.Find("td[data-label='Размер']").TextContent.Trim(), Is.EqualTo("1,5 КиБ"));
+            Assert.That(cut.Find("td[data-label='Где хранится']").TextContent.Trim(), Is.EqualTo("Сервер"));
             Assert.That(cut.FindAll("button[aria-label='Восстановить']"), Has.Count.EqualTo(1));
         }
     }
@@ -75,7 +89,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
     public void Render_InEnglish_ShowsEnglishMonthAndTexts()
     {
         // Act
-        var cut = _context.Render<DashboardBackups>(parameters => parameters.Add(x => x.BotName, TestBotName));
+        var cut = RenderCard();
 
         // Assert
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
@@ -86,4 +100,212 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
             Assert.That(cut.Find("td[data-label='Size']").TextContent.Trim(), Is.EqualTo("1.5 KiB"));
         }
     }
+
+    [Test]
+    public void Render_ListsTheBackupsThroughTheCatalog()
+    {
+        var cut = RenderCard();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
+        _ = _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Render_ShowsWhereEachBackupIsStored()
+    {
+        _list = _list with
+        {
+            Entries =
+            [
+                Entry("1.zip", BackupLocation.ServerAndCloud),
+                Entry("2.zip", BackupLocation.ServerOnly),
+                Entry("3.zip", BackupLocation.Copying),
+                Entry("4.zip", BackupLocation.CopyFailed) with { FailureReason = BackupOperationFailure.StorageFull },
+                Entry("5.zip", BackupLocation.CloudOnly),
+            ]
+        };
+
+        var cut = RenderCard();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(5)));
+        Assert.That(cut.FindAll("td[data-label='Stored in']").Select(cell => cell.TextContent.Trim()), Is.EqualTo(new[]
+        {
+            "Server · SFTP",
+            "Server",
+            "Copying…",
+            "Copy failed: The SFTP server has no space left.",
+            "SFTP only"
+        }));
+    }
+
+    [Test]
+    public void Render_ShowsCopyNowOnlyOnBackupsThatCanBeCopied()
+    {
+        _list = _list with
+        {
+            Entries =
+            [
+                Entry("1.zip", BackupLocation.ServerOnly) with { CanCopyToCloud = true },
+                Entry("2.zip", BackupLocation.ServerOnly),
+                Entry("3.zip", BackupLocation.CopyFailed) with
+                {
+                    FailureReason = BackupOperationFailure.Network,
+                    CanCopyToCloud = true
+                },
+                Entry("4.zip", BackupLocation.ServerAndCloud),
+            ]
+        };
+
+        var cut = RenderCard();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(4)));
+        var rowsWithCopyNow = cut.FindAll("tbody tr")
+            .Where(row => row.QuerySelector("button[aria-label='Copy now']") != null)
+            .Select(row => row.QuerySelector("td.cell-mono")!.TextContent.Trim());
+        Assert.That(rowsWithCopyNow, Is.EqualTo(new[] { "1.zip", "3.zip" }));
+    }
+
+    [Test]
+    public void CopyNow_QueuesTheRowsArchive()
+    {
+        _list = _list with
+        {
+            Entries =
+            [
+                Entry("1.zip", BackupLocation.ServerAndCloud),
+                Entry("2.zip", BackupLocation.CopyFailed) with
+                {
+                    FailureReason = BackupOperationFailure.Network,
+                    CanCopyToCloud = true
+                },
+            ]
+        };
+        var cut = RenderCard();
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("button[aria-label='Copy now']"), Has.Count.EqualTo(1)));
+
+        cut.Find("button[aria-label='Copy now']").Click();
+
+        _copyQueue.Received(1).QueueArchive(TestBotName, "2.zip");
+    }
+
+    [Test]
+    public void Render_WhenCloudStatusIsUnavailable_ShowsTheNote()
+    {
+        _list = _list with { CloudStatus = CloudListStatus.Unavailable };
+
+        var cut = RenderCard();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.Markup,
+            Does.Contain("SFTP server status is unavailable")));
+    }
+
+    [TestCase(CloudListStatus.Available)]
+    [TestCase(CloudListStatus.NotConnected)]
+    public void Render_WhenCloudStatusIsKnown_ShowsNoNote(CloudListStatus status)
+    {
+        _list = _list with { CloudStatus = status };
+
+        var cut = RenderCard();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
+        Assert.That(cut.Markup, Does.Not.Contain("SFTP server status is unavailable"));
+    }
+
+    [Test]
+    public void Render_ForACloudOnlyBackup_EnablesDownloadDeleteAndRestore()
+    {
+        _list = _list with { Entries = [Entry("1.zip", BackupLocation.CloudOnly)] };
+
+        var cut = RenderCard();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find("button[aria-label='Download']").HasAttribute("disabled"), Is.False);
+            Assert.That(cut.Find("button[aria-label='Delete']").HasAttribute("disabled"), Is.False);
+            Assert.That(cut.Find("button[aria-label='Restore']").HasAttribute("disabled"), Is.False);
+        }
+    }
+
+    [Test]
+    public void Render_ForAServerBackup_EnablesDownloadDeleteAndRestore()
+    {
+        var cut = RenderCard();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find("button[aria-label='Download']").HasAttribute("disabled"), Is.False);
+            Assert.That(cut.Find("button[aria-label='Delete']").HasAttribute("disabled"), Is.False);
+            Assert.That(cut.Find("button[aria-label='Restore']").HasAttribute("disabled"), Is.False);
+        }
+    }
+
+    [Test]
+    public void CopyFinished_ForThisBot_ReloadsTheList()
+    {
+        var cut = RenderCard();
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
+        _list = _list with { Entries = [.. _list.Entries, Entry("2.zip", BackupLocation.ServerAndCloud)] };
+
+        _copyQueue.CopyFinished += Raise.Event<Action<string, string>>(TestBotName, "2.zip");
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(2)));
+        _ = _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task CopyFinished_RaisedOnAThreadWithAnotherCulture_KeepsThePagesCulture()
+    {
+        using var _ = new CultureScope("ru-RU");
+        var cut = RenderCard();
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
+        _list = _list with { Entries = [.. _list.Entries, Entry("2.zip", BackupLocation.ServerAndCloud) with { Size = 1536 }] };
+
+        await Task.Run(() =>
+        {
+            using var workerCulture = new CultureScope("en-US");
+            _copyQueue.CopyFinished += Raise.Event<Action<string, string>>(TestBotName, "2.zip");
+        });
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(2)));
+        Assert.That(
+            cut.FindAll("td[data-label='Размер']").Select(cell => cell.TextContent.Trim()),
+            Is.EqualTo(new[] { "1,5 КиБ", "1,5 КиБ" }));
+    }
+
+    [Test]
+    public async Task CopyFinished_ForAnotherBot_DoesNotReloadTheList()
+    {
+        var cut = RenderCard();
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
+
+        _copyQueue.CopyFinished += Raise.Event<Action<string, string>>("OtherBot", "2.zip");
+        await Task.Delay(50);
+
+        _ = _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Dispose_UnsubscribesFromCopyFinished()
+    {
+        var cut = RenderCard();
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
+
+        await _context.DisposeComponentsAsync();
+
+        _copyQueue.Received(1).CopyFinished += Arg.Any<Action<string, string>>();
+        _copyQueue.Received(1).CopyFinished -= Arg.Any<Action<string, string>>();
+    }
+
+    private IRenderedComponent<DashboardBackups> RenderCard() =>
+        _context.Render<DashboardBackups>(parameters => parameters.Add(x => x.BotName, TestBotName));
+
+    private static BackupEntry Entry(string name, BackupLocation location) => new()
+    {
+        Name = name,
+        Size = 1024,
+        Date = new DateTime(2026, 1, 15, 12, 0, 0, DateTimeKind.Utc),
+        Location = location
+    };
 }

@@ -218,4 +218,131 @@ public class CoreServicesDependencyInjectionTests
             Assert.That(links.ForBot("TestBot"), Is.EqualTo("http://localhost:3000/d/botfarm/botfarm?var-bot=TestBot"));
         }
     }
+
+    [Test]
+    public void AddCoreServices_RegistersTheBackupRetentionAndCloudStorageBuildingBlocks()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Backups:KeepOnServer"] = "12",
+                ["Backups:KeepRemote"] = "40",
+                ["Sftp:Host"] = "sftp.example.com",
+                ["Sftp:Port"] = "2222",
+                ["Sftp:UserName"] = "botfarm",
+                ["Sftp:RemoteFolder"] = "upload/botfarm"
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddCoreServices(configuration, Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        var retention = provider.GetRequiredService<BackupRetention>();
+        var options = provider.GetRequiredService<IOptions<SftpOptions>>().Value;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.GetRequiredService<BackupRetention>(), Is.SameAs(retention));
+            Assert.That(retention.KeepOnServer, Is.EqualTo(12));
+            Assert.That(retention.KeepInCloud, Is.EqualTo(40));
+            Assert.That(options.Host, Is.EqualTo("sftp.example.com"));
+            Assert.That(options.Port, Is.EqualTo(2222));
+            Assert.That(options.RemoteFolder, Is.EqualTo("upload/botfarm"));
+            Assert.That(options.MissingSetting, Is.EqualTo("Sftp:Password / Sftp:PrivateKey / Sftp:PrivateKeyPath"));
+            Assert.That(provider.GetRequiredService<ArchiveChecksum>(),
+                Is.SameAs(provider.GetRequiredService<ArchiveChecksum>()));
+            Assert.That(provider.GetRequiredService<IDiskSpace>(), Is.InstanceOf<DiskSpace>());
+            Assert.That(provider.GetRequiredService<ICloudCopyStatusStore>(), Is.InstanceOf<MongoCloudCopyStatusStore>()
+                .And.SameAs(provider.GetRequiredService<ICloudCopyStatusStore>()));
+            Assert.That(provider.GetRequiredService<ICloudBackupStore>(), Is.InstanceOf<SftpBackupStore>()
+                .And.SameAs(provider.GetRequiredService<ICloudBackupStore>()));
+            Assert.That(provider.GetRequiredService<ICloudStorageStatusService>(), Is.InstanceOf<CloudStorageStatusService>()
+                .And.SameAs(provider.GetRequiredService<ICloudStorageStatusService>()));
+        }
+    }
+
+    [Test]
+    public void AddCoreServices_WithoutAnSftpSection_UsesTheDefaultsAndIsNotSetUp()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<SftpOptions>>().Value;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(options.EffectivePort, Is.EqualTo(22));
+            Assert.That(options.RemoteFolder, Is.EqualTo("botfarm-backups"));
+            Assert.That(options.MissingSetting, Is.EqualTo("Sftp:Host"));
+        }
+    }
+
+    [Test]
+    public void AddCoreServices_WithEmptySftpValues_UsesTheDefaultPortAndFolder()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Sftp:Host"] = "sftp.example.com",
+                ["Sftp:Port"] = "",
+                ["Sftp:UserName"] = "botfarm",
+                ["Sftp:RemoteFolder"] = ""
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddCoreServices(configuration, Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<SftpOptions>>().Value;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(options.EffectivePort, Is.EqualTo(22));
+            Assert.That(options.Target, Is.EqualTo("botfarm@sftp.example.com:22/botfarm-backups"));
+        }
+    }
+
+    [Test]
+    public void AddCoreServices_RegistersTheSshTransientErrorClassifierOnce()
+    {
+        var services = new ServiceCollection();
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        var classifiers = provider.GetServices<ITransientErrorClassifier>().Select(classifier => classifier.GetType());
+        Assert.That(classifiers, Is.EquivalentTo(new[]
+        {
+            typeof(MongoTransientErrorClassifier),
+            typeof(SshTransientErrorClassifier)
+        }));
+    }
+
+    [Test]
+    public void AddCoreServices_RegistersOneCopyWorkerAsTheCopyQueueAndAHostedService()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        var queue = provider.GetRequiredService<IBackupCopyQueue>();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(queue, Is.InstanceOf<BackupCopyWorker>());
+            Assert.That(provider.GetRequiredService<IBackupCopyQueue>(), Is.SameAs(queue));
+            Assert.That(provider.GetServices<IHostedService>(), Has.One.SameAs(queue));
+            Assert.That(provider.GetRequiredService<BackupOperationGate>(),
+                Is.SameAs(provider.GetRequiredService<BackupOperationGate>()));
+            Assert.That(provider.GetRequiredService<IBackupCatalog>(), Is.InstanceOf<BackupCatalog>());
+            Assert.That(provider.GetRequiredService<CloudArchiveDownloader>(),
+                Is.SameAs(provider.GetRequiredService<CloudArchiveDownloader>()));
+        }
+    }
 }

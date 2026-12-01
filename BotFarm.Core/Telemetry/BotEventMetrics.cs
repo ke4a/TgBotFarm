@@ -20,6 +20,9 @@ public enum BotEvent
     /// <summary>A restore of the bot's database was attempted and failed.</summary>
     RestoreFailed,
 
+    /// <summary>A backup archive of the bot's database was copied to cloud storage and the copy was verified.</summary>
+    BackupUploaded,
+
     /// <summary>An operator turned the bot on, and its webhook was set.</summary>
     BotEnabled,
 
@@ -58,7 +61,7 @@ public sealed class BotEventMetrics
         _events = meterFactory.Create(UpdateMetrics.MeterName).CreateCounter<long>(
             "botfarm.bot.events",
             "{event}",
-            "Backups, restores, on/off changes, dropped pending updates and settings changes of each bot.");
+            "Backups, restores, uploads of backups to cloud storage, on/off changes, dropped pending updates and settings changes of each bot.");
     }
 
     /// <summary>
@@ -113,6 +116,7 @@ public static class BotEventTagValues
         BotEvent.BackupFailed => "backup_failed",
         BotEvent.BackupRestored => "backup_restored",
         BotEvent.RestoreFailed => "restore_failed",
+        BotEvent.BackupUploaded => "backup_uploaded",
         BotEvent.BotEnabled => "bot_enabled",
         BotEvent.BotDisabled => "bot_disabled",
         BotEvent.PendingUpdatesDropped => "pending_updates_dropped",

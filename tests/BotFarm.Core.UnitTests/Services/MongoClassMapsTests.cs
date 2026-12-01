@@ -130,6 +130,109 @@ public class MongoClassMapsTests
         }
     }
 
+    [Test]
+    public void CloudCopyStatus_IsStoredWithoutAKeyWithReasonsAsNames()
+    {
+        var status = new CloudCopyStatus
+        {
+            LastSuccessAt = UpdatedAt,
+            FailedCopies = new Dictionary<string, IReadOnlyList<BackupCopyFailure>>
+            {
+                ["TestBot"] =
+                [
+                    new BackupCopyFailure
+                    {
+                        BackupName = "20261128050000.zip",
+                        Reason = BackupOperationFailure.HostKeyMismatch,
+                        At = UpdatedAt
+                    }
+                ]
+            },
+            AlertedBots = ["TestBot"]
+        };
+
+        var expected = new BsonDocument
+        {
+            { "LastSuccessAt", new BsonDateTime(UpdatedAt) },
+            {
+                "FailedCopies", new BsonDocument
+                {
+                    {
+                        "TestBot", new BsonArray
+                        {
+                            new BsonDocument
+                            {
+                                { "BackupName", "20261128050000.zip" },
+                                { "Reason", "HostKeyMismatch" },
+                                { "At", new BsonDateTime(UpdatedAt) }
+                            }
+                        }
+                    }
+                }
+            },
+            { "AlertedBots", new BsonArray { "TestBot" } }
+        };
+        Assert.That(status.ToBsonDocument(), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void CloudCopyStatus_WithoutALastSuccess_LeavesItOut()
+    {
+        var document = new CloudCopyStatus().ToBsonDocument();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(document.Contains("LastSuccessAt"), Is.False);
+            Assert.That(document["FailedCopies"], Is.EqualTo(new BsonDocument()));
+            Assert.That(document["AlertedBots"], Is.EqualTo(new BsonArray()));
+        }
+    }
+
+    [Test]
+    public void CloudCopyStatus_DeserializesTheStoredDocumentIgnoringItsKeyAndUnknownFields()
+    {
+        var document = new BsonDocument
+        {
+            { "_id", "copy-status" },
+            {
+                "FailedCopies", new BsonDocument
+                {
+                    {
+                        "TestBot", new BsonArray
+                        {
+                            new BsonDocument
+                            {
+                                { "BackupName", "20261128050000.zip" },
+                                { "Reason", "Network" },
+                                { "At", new BsonDateTime(UpdatedAt) }
+                            }
+                        }
+                    }
+                }
+            },
+            { "AlertedBots", new BsonArray { "TestBot", "OtherBot" } },
+            { "RemovedField", true }
+        };
+
+        var status = BsonSerializer.Deserialize<CloudCopyStatus>(document);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status.LastSuccessAt, Is.Null);
+            Assert.That(status.FailedCopies.Keys, Is.EqualTo(new[] { "TestBot" }));
+            Assert.That(status.FailedCopies["TestBot"], Is.EqualTo(new[]
+            {
+                new BackupCopyFailure
+                {
+                    BackupName = "20261128050000.zip",
+                    Reason = BackupOperationFailure.Network,
+                    At = UpdatedAt
+                }
+            }));
+            Assert.That(status.AlertedBots, Is.EqualTo(new[] { "TestBot", "OtherBot" }));
+        }
+    }
+
     private sealed class ExtendedChatSettings : ChatSettings
     {
         public string? Theme { get; set; }

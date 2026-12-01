@@ -1,0 +1,62 @@
+namespace BotFarm.Core.Models;
+
+/// <summary>
+/// Why copying, downloading, restoring or deleting a backup, or checking cloud storage, failed.
+/// </summary>
+public enum BackupOperationFailure
+{
+    /// <summary>Another action is running on this backup.</summary>
+    Busy,
+
+    /// <summary>The server does not have enough free disk space for the archive.</summary>
+    NotEnoughSpace,
+
+    /// <summary>Cloud storage could not be reached or failed temporarily.</summary>
+    Network,
+
+    /// <summary>Cloud storage reported that it has no space left.</summary>
+    StorageFull,
+
+    /// <summary>Cloud storage rejected the sign-in or denied access.</summary>
+    AccessRejected,
+
+    /// <summary>Cloud storage presented a host key that does not match the configured fingerprint.</summary>
+    HostKeyMismatch,
+
+    /// <summary>The configured private key for signing in to cloud storage could not be read or decrypted.</summary>
+    PrivateKeyUnreadable,
+
+    /// <summary>The size or MD5 checksum of the transferred file did not match.</summary>
+    ChecksumMismatch,
+
+    /// <summary>The backup does not exist in the place it was looked for.</summary>
+    NotFound,
+
+    /// <summary>Any other error.</summary>
+    Unexpected
+}
+
+/// <summary>
+/// English texts of <see cref="BackupOperationFailure"/> for alerts and logs.
+/// </summary>
+public static class BackupOperationFailureTexts
+{
+    /// <summary>
+    /// Returns one short English sentence describing <paramref name="failure"/>.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="failure"/> is not a defined value.</exception>
+    public static string ToEnglishText(this BackupOperationFailure failure) => failure switch
+    {
+        BackupOperationFailure.Busy => "Another action is running on this backup.",
+        BackupOperationFailure.NotEnoughSpace => "The server does not have enough free disk space.",
+        BackupOperationFailure.Network => "Cloud storage could not be reached or failed temporarily.",
+        BackupOperationFailure.StorageFull => "Cloud storage is full.",
+        BackupOperationFailure.AccessRejected => "Cloud storage rejected the sign-in or denied access.",
+        BackupOperationFailure.HostKeyMismatch => "The cloud storage server's host key does not match the configured fingerprint.",
+        BackupOperationFailure.PrivateKeyUnreadable => "The private key for signing in to cloud storage could not be read.",
+        BackupOperationFailure.ChecksumMismatch => "The transferred file did not match the original.",
+        BackupOperationFailure.NotFound => "The backup was not found.",
+        BackupOperationFailure.Unexpected => "An unexpected error occurred.",
+        _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, null)
+    };
+}
