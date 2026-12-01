@@ -1,11 +1,12 @@
 <!--
 Sync Impact Report
-Version change: 1.0.0 → 1.1.0
+Version change: 1.1.0 → 1.2.0
 Modified principles:
-  II. Secure Configuration and Access (options filled from a store-backed service allowed;
-      stored credentials encrypted at rest)
-  IV. Isolate and Protect Persistent Data (BotFarmControl named as a second shared-database
-      exception for platform control data)
+  IV. Isolate and Protect Persistent Data (BotFarmControl also holds platform-wide data, such as
+      the status of backup copies)
+Modified sections:
+  Additional Constraints (server backup retention is configurable per bot, defaulting to seven
+  archives)
 Added sections: none
 Removed sections: none
 Follow-up TODOs: none
@@ -42,7 +43,8 @@ service boundary changes; keep routine tests deterministic and independently run
 
 Keep each bot's persisted data isolated in its own MongoDB database. Two shared databases are
 explicit exceptions: the Identity database for operator accounts, and the BotFarmControl database
-for platform control data about each bot, such as its enabled state and settings. Control data
+for platform control data about each bot, such as its enabled state and settings, and for
+platform-wide data, such as the status of backup copies. Control data
 MUST NOT include bot business data and is not part of per-bot backups or restores. Data changes
 and cache invalidation MUST preserve these ownership boundaries. Backup and restore behavior MUST
 remain recoverable: restore operations pause affected webhooks and process collections in a
@@ -60,8 +62,8 @@ operator workflow.
 - Preserve the established .NET solution structure and service-registration conventions. Add a
   runtime dependency only when it solves a demonstrated need and its operational cost is understood.
 - Production containers run as non-root. Persistent backup archives require durable mounted storage.
-- Preserve the scheduled daily backup and seven-archive retention policy unless a reviewed change
-  documents the recovery and storage impact.
+- Preserve the scheduled daily backup and a configurable per-bot retention that defaults to seven
+  archives on the server; a change to the defaults documents the recovery and storage impact.
 - Do not test against live Telegram, MongoDB, or webhook endpoints as part of the routine automated
   test suite; validate deployed integrations through their separate operational procedures.
 
@@ -87,4 +89,4 @@ removals, MINOR for new principles or materially expanded requirements, and PATC
 or non-semantic edits. Update the last-amended date for every amendment; the ratification date is
 the original adoption date and remains unchanged.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-05 | **Last Amended**: 2026-11-24
+**Version**: 1.2.0 | **Ratified**: 2026-10-05 | **Last Amended**: 2026-11-28
