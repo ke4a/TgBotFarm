@@ -1,4 +1,5 @@
 using System.Globalization;
+using BotFarm.Shared.Utilities;
 using FluentResults;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
@@ -117,6 +118,18 @@ public abstract class DashboardComponentBase : ComponentBase
         exception is ApiRequestException apiException
             ? Localizer["Common.TelegramRejected", apiException.ErrorCode]
             : Localizer["Common.TelegramUnreachable"];
+
+    /// <summary>
+    /// The localized text <c>{keyPrefix}.{reason}</c> for the reason of the first
+    /// <see cref="BotFarm.Core.Models.ReasonError{TReason}"/> in the failed <paramref name="result"/>, or
+    /// <paramref name="fallback"/> when there is none. It never contains an error's message.
+    /// </summary>
+    /// <param name="result">The failed result.</param>
+    /// <param name="keyPrefix">The key prefix of the reason texts, for example <c>BackupFailure</c>.</param>
+    /// <param name="fallback">The operation's generic failure text.</param>
+    protected string GetFailureMessage<TReason>(ResultBase result, string keyPrefix, string fallback)
+        where TReason : struct, Enum
+        => Localizer.GetFailureMessage<TReason>(result, keyPrefix, fallback);
 
     protected static string GetResultMessage(ResultBase result, string successFallback, string failureFallback)
     {

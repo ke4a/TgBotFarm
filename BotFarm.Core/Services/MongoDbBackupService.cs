@@ -98,10 +98,9 @@ public sealed class MongoDbBackupService : IBackupService
     {
         if (!_botRegistry.HasService<IBotService>(botName))
         {
-            var failMessage = $"{logPrefix} No databases found for bot {botName}.";
             _logger.LogWarning("{LogPrefix} No databases found for bot {BotName}.", logPrefix, botName);
 
-            return Result.Fail(failMessage);
+            return Fail(BackupOperationFailure.NoDatabase);
         }
 
         string archivePath;
@@ -121,7 +120,7 @@ public sealed class MongoDbBackupService : IBackupService
                 logPrefix);
             await _notificationService.SendErrorNotification(failMessage, botName);
 
-            return Result.Fail(failMessage);
+            return Fail(BackupOperationFailure.UpdatesNotPaused);
         }
 
         if (string.IsNullOrEmpty(archivePath))
@@ -130,7 +129,7 @@ public sealed class MongoDbBackupService : IBackupService
             _logger.LogError("{LogPrefix} Database backup finished with errors.", logPrefix);
             await _notificationService.SendErrorNotification(failMessage, botName);
 
-            return Result.Fail(failMessage);
+            return Fail(BackupOperationFailure.BackupFailed);
         }
 
         var removed = await _localBackupHelperService.CleanupBackups(botName, _retention.KeepOnServer);
@@ -301,9 +300,7 @@ public sealed class MongoDbBackupService : IBackupService
                 botName,
                 userName,
                 BackupOperationFailure.Busy.ToEnglishText());
-            return Result.Fail(new ReasonError<BackupOperationFailure>(
-                BackupOperationFailure.Busy,
-                BackupOperationFailure.Busy.ToEnglishText()));
+            return Fail(BackupOperationFailure.Busy);
         }
 
         var download = await _downloader.Download(botName, backupName, userName, CancellationToken.None);
@@ -344,6 +341,7 @@ public sealed class MongoDbBackupService : IBackupService
     private async Task<Result> RestoreArchive(string backupPath, string botName)
     {
         var dbService = _botRegistry.GetService<IMongoDbDatabaseService>(botName);
+        var failure = BackupOperationFailure.RestoreFailed;
 
         try
         {
@@ -474,13 +472,16 @@ public sealed class MongoDbBackupService : IBackupService
             _logger.LogError(
                 "{LogPrefix} Database restore could not start because bot updates could not be paused.",
                 logPrefix);
+            failure = BackupOperationFailure.UpdatesNotPaused;
         }
 
-        var failMessage = $"{logPrefix} Database restore finished with errors.";
         _logger.LogError("{LogPrefix} Database restore finished with errors.", logPrefix);
 
-        return Result.Fail(failMessage);
+        return Fail(failure);
     }
+
+    private static Result Fail(BackupOperationFailure reason) =>
+        Result.Fail(new ReasonError<BackupOperationFailure>(reason, reason.ToEnglishText()));
 
     /// <summary>
     /// Reads the index definitions the archive holds for <paramref name="collectionName"/>, or returns

@@ -1,7 +1,7 @@
 namespace BotFarm.Core.Models;
 
 /// <summary>
-/// Why copying, downloading, restoring or deleting a backup, or checking cloud storage, failed.
+/// Why creating, listing, copying, downloading, restoring or deleting a backup, or checking cloud storage, failed.
 /// </summary>
 public enum BackupOperationFailure
 {
@@ -32,6 +32,18 @@ public enum BackupOperationFailure
     /// <summary>The backup does not exist in the place it was looked for.</summary>
     NotFound,
 
+    /// <summary>The bot has no database to back up.</summary>
+    NoDatabase,
+
+    /// <summary>The bot's updates could not be paused, so the backup or restore did not start.</summary>
+    UpdatesNotPaused,
+
+    /// <summary>The backup archive could not be written.</summary>
+    BackupFailed,
+
+    /// <summary>The backup could not be restored into the bot's database.</summary>
+    RestoreFailed,
+
     /// <summary>Any other error.</summary>
     Unexpected
 }
@@ -56,6 +68,10 @@ public static class BackupOperationFailureTexts
         BackupOperationFailure.PrivateKeyUnreadable => "The private key for signing in to cloud storage could not be read.",
         BackupOperationFailure.ChecksumMismatch => "The transferred file did not match the original.",
         BackupOperationFailure.NotFound => "The backup was not found.",
+        BackupOperationFailure.NoDatabase => "The bot has no database to back up.",
+        BackupOperationFailure.UpdatesNotPaused => "The bot's updates could not be paused.",
+        BackupOperationFailure.BackupFailed => "The backup could not be written.",
+        BackupOperationFailure.RestoreFailed => "The backup could not be restored.",
         BackupOperationFailure.Unexpected => "An unexpected error occurred.",
         _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, null)
     };

@@ -170,8 +170,10 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             var message = $"{logPrefix} Failed to get backups list. Error: '{ex.Message}'";
             _logger.LogError(ex, "{LogPrefix} Failed to get backups list. Error: '{ErrorMessage}'", logPrefix, ex.Message);
             await _notificationService.SendErrorNotification(message, botName);
-            
-            return Result.Fail(message);
+
+            return Result.Fail(new ReasonError<BackupOperationFailure>(
+                BackupOperationFailure.Unexpected,
+                BackupOperationFailure.Unexpected.ToEnglishText()));
         }
     }
 
@@ -190,14 +192,15 @@ public class LocalBackupHelperService : ILocalBackupHelperService
 
             if (filePath == null)
             {
-                var notFoundMessage = $"{logPrefix} Backup file '{fileName}' not found for bot '{botName}'.";
                 _logger.LogWarning(
                     "{LogPrefix} Backup file '{BackupName}' not found for bot '{BotName}'.",
                     logPrefix,
                     fileName,
                     botName);
                 return Task.FromResult(Result.Fail(
-                    new ReasonError<BackupOperationFailure>(BackupOperationFailure.NotFound, notFoundMessage)));
+                    new ReasonError<BackupOperationFailure>(
+                        BackupOperationFailure.NotFound,
+                        BackupOperationFailure.NotFound.ToEnglishText())));
             }
 
             File.Delete(filePath);
@@ -213,7 +216,6 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
         catch (Exception ex)
         {
-            var message = $"{logPrefix} Failed to remove backup '{fileName}'. Error: '{ex.Message}'";
             _logger.LogError(
                 ex,
                 "{LogPrefix} Failed to remove backup '{BackupName}'. Error: '{ErrorMessage}'",
@@ -222,7 +224,9 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 ex.Message);
 
             return Task.FromResult(Result.Fail(
-                new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, message)));
+                new ReasonError<BackupOperationFailure>(
+                    BackupOperationFailure.Unexpected,
+                    BackupOperationFailure.Unexpected.ToEnglishText())));
         }
     }
 

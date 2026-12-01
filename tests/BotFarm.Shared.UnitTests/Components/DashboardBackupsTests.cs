@@ -151,22 +151,34 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
     }
 
-    [Test]
-    public async Task CreateBackup_WhenFails_ShowsErrorSnackbar()
+    [TestCase(BackupOperationFailure.NoDatabase)]
+    [TestCase(BackupOperationFailure.UpdatesNotPaused)]
+    [TestCase(BackupOperationFailure.BackupFailed)]
+    public async Task CreateBackup_WhenItFails_ShowsTheReasonsText(BackupOperationFailure reason)
     {
         // Arrange
-        _backupService.BackupDatabase(TestBotName).Returns(Result.Fail("Backup failed"));
+        _backupService.BackupDatabase(TestBotName)
+            .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
 
         // Act
         await _component.InvokeCreateBackup();
 
         // Assert
-        _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Backup failed")),
-            Severity.Error,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        _snackbar.Received(1).Add(FailureText(reason), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
         await _catalog.DidNotReceiveWithAnyArgs().List(default!, default);
+    }
+
+    [Test]
+    public async Task CreateBackup_WhenItFailsWithoutAReason_ShowsTheGenericTextAndNotTheMessage()
+    {
+        // Arrange
+        _backupService.BackupDatabase(TestBotName).Returns(Result.Fail(RawMessage));
+
+        // Act
+        await _component.InvokeCreateBackup();
+
+        // Assert
+        _snackbar.Received(1).Add(Text("Backups.Create.Failed"), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
     }
 
     [Test]
@@ -455,6 +467,38 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
     }
 
+    [TestCase(BackupOperationFailure.UpdatesNotPaused)]
+    [TestCase(BackupOperationFailure.RestoreFailed)]
+    public async Task RestoreBackup_WhenItFails_ShowsTheReasonsText(BackupOperationFailure reason)
+    {
+        // Arrange
+        var fileName = "backup_test.zip";
+        ConfirmDialogs();
+        _backupService.RestoreBackup(fileName, TestBotName)
+            .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
+
+        // Act
+        await _component.InvokeRestoreBackup(fileName);
+
+        // Assert
+        _snackbar.Received(1).Add(FailureText(reason), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+    }
+
+    [Test]
+    public async Task RestoreBackup_WhenItFailsWithoutAReason_ShowsTheGenericTextAndNotTheMessage()
+    {
+        // Arrange
+        var fileName = "backup_test.zip";
+        ConfirmDialogs();
+        _backupService.RestoreBackup(fileName, TestBotName).Returns(Result.Fail(RawMessage));
+
+        // Act
+        await _component.InvokeRestoreBackup(fileName);
+
+        // Assert
+        _snackbar.Received(1).Add(Text("Backups.Restore.Failed"), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+    }
+
     [Test]
     public async Task RestoreBackup_WhenUserCancels_DoesNotRestoreBackup()
     {
@@ -609,13 +653,28 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Arg.Any<string>(),
             Arg.Any<DialogOptions>()).Returns(true);
         _backupService.RestoreFromCloud(fileName, TestBotName, UserName)
-            .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, "English text")));
+            .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
 
         // Act
         await _component.InvokeRestoreFromCloud(fileName);
 
         // Assert
         _snackbar.Received(1).Add(FailureText(reason), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+    }
+
+    [Test]
+    public async Task RestoreFromCloud_WhenItFailsWithoutAReason_ShowsTheGenericTextAndNotTheMessage()
+    {
+        // Arrange
+        var fileName = "20261128050000.zip";
+        ConfirmDialogs();
+        _backupService.RestoreFromCloud(fileName, TestBotName, UserName).Returns(Result.Fail(RawMessage));
+
+        // Act
+        await _component.InvokeRestoreFromCloud(fileName);
+
+        // Assert
+        _snackbar.Received(1).Add(Text("Backups.Restore.Failed"), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
     }
 
     [Test]
@@ -650,7 +709,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         // Arrange
         var fileName = "20261128050000.zip";
         _catalog.DownloadFromCloud(TestBotName, fileName, UserName, Arg.Any<CancellationToken>())
-            .Returns(Result.Fail<string>(new ReasonError<BackupOperationFailure>(reason, "English text")));
+            .Returns(Result.Fail<string>(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
 
         // Act
         await _component.InvokeDownloadFromCloud(fileName);
@@ -661,10 +720,41 @@ public class DashboardBackupsTests : AdminUiTestFixture
         Assert.That(_component.IsWorkingBackup, Is.False);
     }
 
+    [Test]
+    public async Task DownloadFromCloud_WhenItFailsWithoutAReason_ShowsTheUnexpectedText()
+    {
+        // Arrange
+        var fileName = "20261128050000.zip";
+        _catalog.DownloadFromCloud(TestBotName, fileName, UserName, Arg.Any<CancellationToken>())
+            .Returns(Result.Fail<string>(RawMessage));
+
+        // Act
+        await _component.InvokeDownloadFromCloud(fileName);
+
+        // Assert
+        _snackbar.Received(1).Add(
+            FailureText(BackupOperationFailure.Unexpected),
+            Severity.Error,
+            Arg.Any<Action<SnackbarOptions>>(),
+            Arg.Any<string>());
+    }
+
+    private const string RawMessage = "[MongoDbBackupService] Raw English log text.";
+
     private static IEnumerable<BackupOperationFailure> AllFailures() => Enum.GetValues<BackupOperationFailure>();
 
-    private static string FailureText(BackupOperationFailure reason) =>
-        AdminLocalizationTestExtensions.CreateAdminLocalizer<DashboardBackups>()[$"BackupFailure.{reason}"];
+    private static string FailureText(BackupOperationFailure reason) => Text($"BackupFailure.{reason}");
+
+    private static string Text(string key) => AdminLocalizationTestExtensions.CreateAdminLocalizer<DashboardBackups>()[key];
+
+    private void ConfirmDialogs() =>
+        _dialogService.ShowMessageBoxAsync(
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<DialogOptions>()).Returns(true);
 
     private static BackupList List(params BackupEntry[] entries) =>
         new() { Entries = entries, CloudStatus = CloudListStatus.Available };

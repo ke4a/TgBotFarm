@@ -44,6 +44,10 @@ public interface ILocalBackupHelperService
     /// <summary>
     /// Lists the named bot's stored backup archives, newest first by archive date. Partial downloads are not listed.
     /// </summary>
+    /// <returns>
+    /// The archives, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>
+    /// with <see cref="BackupOperationFailure.Unexpected"/> when the backups folder could not be read.
+    /// </returns>
     Task<Result<IEnumerable<BackupInfo>>> GetBackupsList(string botName);
 
     /// <summary>

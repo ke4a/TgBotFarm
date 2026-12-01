@@ -2,6 +2,7 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.Shared;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
@@ -76,15 +77,13 @@ public partial class BackupCopiesCard
             {
                 Snackbar.Add(L["BackupCopies.CheckConnection.Succeeded"], Severity.Success);
             }
-            else if (result.Errors.OfType<ReasonError<BackupOperationFailure>>().FirstOrDefault() is { } error)
-            {
-                Snackbar.Add(
-                    L["BackupCopies.CheckConnection.Failed", SharedL[$"BackupFailure.{error.Reason}"]],
-                    Severity.Error);
-            }
             else
             {
-                Snackbar.Add(L["BackupCopies.CheckConnection.Error"], Severity.Error);
+                var reason = SharedL.GetFailureMessage<BackupOperationFailure>(
+                    result,
+                    "BackupFailure",
+                    SharedL["BackupFailure.Unexpected"]);
+                Snackbar.Add(L["BackupCopies.CheckConnection.Failed", reason], Severity.Error);
             }
         }
         catch (Exception exception)

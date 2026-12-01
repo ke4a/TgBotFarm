@@ -1,3 +1,4 @@
+using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
 using BotFarm.TestKit;
 using FluentResults;
@@ -16,8 +17,35 @@ public class DashboardComponentBaseTests : AdminUiTestFixture
         public string InvokeGetResultMessage(ResultBase result, string successFallback, string failureFallback)
             => GetResultMessage(result, successFallback, failureFallback);
 
+        public string InvokeGetFailureMessage(ResultBase result, string keyPrefix, string fallback)
+            => GetFailureMessage<BackupOperationFailure>(result, keyPrefix, fallback);
+
         public string? InvokeGetResultMetadata(ResultBase result, string key)
             => GetResultMetadata(result, key);
+    }
+
+    [Test]
+    public void GetFailureMessage_WithAReason_ReturnsTheComponentsTranslationOfIt()
+    {
+        using var _ = new CultureScope("ru-RU");
+        var result = Result.Fail(new ReasonError<BackupOperationFailure>(BackupOperationFailure.Busy, "[Service] Busy."));
+        var component = new TestDashboardComponent();
+
+        var message = component.InvokeGetFailureMessage(result, "BackupFailure", "Failure fallback");
+
+        Assert.That(
+            message,
+            Is.EqualTo(AdminLocalizationTestExtensions.CreateAdminLocalizer<DashboardComponentBase>()["BackupFailure.Busy"].Value));
+    }
+
+    [Test]
+    public void GetFailureMessage_WithoutAReason_ReturnsTheFallback()
+    {
+        var component = new TestDashboardComponent();
+
+        var message = component.InvokeGetFailureMessage(Result.Fail("[Service] Raw."), "BackupFailure", "Failure fallback");
+
+        Assert.That(message, Is.EqualTo("Failure fallback"));
     }
 
     [Test]

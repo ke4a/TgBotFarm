@@ -295,6 +295,41 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
+    [UnsupportedOSPlatform("windows")]
+    public async Task GetBackupsList_WhenTheBackupFolderCannotBeRead_FailsAsUnexpectedAndAlerts()
+    {
+        Assume.That(OperatingSystem.IsWindows(), Is.False, "Folder permissions are set with Unix file modes.");
+
+        // Arrange
+        var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
+        Directory.CreateDirectory(botBackupPath);
+        CreateTestBackupFiles(botBackupPath, 1);
+        var originalMode = File.GetUnixFileMode(botBackupPath);
+        File.SetUnixFileMode(botBackupPath, UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        try
+        {
+            // Act
+            var result = await _service.GetBackupsList(TestBotName);
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
+                Assert.That(result.Errors[0].Message, Is.EqualTo(BackupOperationFailure.Unexpected.ToEnglishText()));
+            }
+
+            await _notificationService.Received(1).SendErrorNotification(
+                Arg.Is<string>(message => message.Contains("Failed to get backups list", StringComparison.Ordinal)),
+                TestBotName);
+        }
+        finally
+        {
+            File.SetUnixFileMode(botBackupPath, originalMode);
+        }
+    }
+
+    [Test]
     public async Task RemoveBackup_WithExistingFile_DeletesFileAndReturnsSuccess()
     {
         // Arrange
@@ -330,7 +365,7 @@ public class LocalBackupHelperServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.Errors[0].Message, Does.Contain("not found"));
+            Assert.That(result.Errors[0].Message, Is.EqualTo(BackupOperationFailure.NotFound.ToEnglishText()));
             Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.NotFound));
         }
 
@@ -358,6 +393,7 @@ public class LocalBackupHelperServiceTests
 
             // Assert
             Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
+            Assert.That(result.Errors[0].Message, Is.EqualTo(BackupOperationFailure.Unexpected.ToEnglishText()));
             await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
         }
         finally

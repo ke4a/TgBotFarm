@@ -175,6 +175,25 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     }
 
     [Test]
+    public async Task CheckConnection_WhenItFailsWithoutAReason_ReportsTheUnexpectedTextAndNotTheMessage()
+    {
+        SetUpConfigured();
+        _statusService.CheckConnection(UserName, Arg.Any<CancellationToken>())
+            .Returns(Result.Fail("[CloudStorageStatusService] raw text"));
+        var cut = Render();
+
+        await cut.Find(".backup-copies-check").ClickAsync(new());
+
+        _snackbar.Received(1).Add(
+            Arg.Is<string>(text => text.Contains("The SFTP server connection failed")
+                && text.Contains("An unexpected error occurred.")
+                && !text.Contains("raw text")),
+            Severity.Error,
+            Arg.Any<Action<SnackbarOptions>>(),
+            Arg.Any<string>());
+    }
+
+    [Test]
     public async Task CheckConnection_WhenItThrows_ReportsAnError()
     {
         SetUpConfigured();

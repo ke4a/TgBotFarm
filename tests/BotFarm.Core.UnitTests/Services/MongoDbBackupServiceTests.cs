@@ -167,6 +167,15 @@ public class MongoDbBackupServiceTests
             Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// The reason of the single <see cref="ReasonError{TReason}"/> in the failed <paramref name="result"/>.
+    /// </summary>
+    private static BackupOperationFailure FailureOf(ResultBase result)
+    {
+        Assert.That(result.IsFailed, Is.True);
+        return result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason;
+    }
+
     private void AssertBotWebhookNotTouchedDirectly()
     {
         _ = _mockBotService.DidNotReceiveWithAnyArgs().Pause(default);
@@ -186,7 +195,7 @@ public class MongoDbBackupServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.Errors.First().Message, Does.Contain("No databases found"));
+            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.NoDatabase));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "backup_failed" }));
         }
     }
@@ -198,8 +207,7 @@ public class MongoDbBackupServiceTests
 
         var result = await _service.BackupDatabase(TestBotName);
 
-        Assert.That(result.IsFailed, Is.True);
-        Assert.That(result.Errors.First().Message, Does.Contain("could not be paused"));
+        Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.UpdatesNotPaused));
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
         await _localBackupHelperService.DidNotReceive().CreateArchive(Arg.Any<string>());
@@ -403,7 +411,7 @@ public class MongoDbBackupServiceTests
 
         var result = await _service.BackupDatabase(TestBotName);
 
-        Assert.That(result.IsFailed, Is.True);
+        Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.BackupFailed));
         Assert.That(File.Exists(archivePath), Is.False);
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
@@ -504,8 +512,8 @@ public class MongoDbBackupServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.Errors.First().Message, Does.Contain("finished with errors"));
+            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.BackupFailed));
+            Assert.That(result.Errors.Single().Message, Is.EqualTo(BackupOperationFailure.BackupFailed.ToEnglishText()));
         }
 
         await _notificationService.Received(1).SendErrorNotification(
@@ -551,8 +559,7 @@ public class MongoDbBackupServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.Errors.First().Message, Does.Contain("finished with errors"));
+            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.UpdatesNotPaused));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }
         await AssertRanWithUpdatesPaused<bool>();
@@ -903,7 +910,7 @@ public class MongoDbBackupServiceTests
         var result = await _service.RestoreBackup(backupName, TestBotName);
 
         // Assert
-        Assert.That(result.IsFailed, Is.True);
+        Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.RestoreFailed));
         await _notificationService.Received(1).SendErrorNotification(
             Arg.Is<string>(s => s.Contains("Could not restore backup")),
             TestBotName);
@@ -1062,7 +1069,7 @@ public class MongoDbBackupServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsFailed, Is.True);
+            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.RestoreFailed));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }
     }

@@ -90,7 +90,9 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         try
         {
             var result = await BackupService.BackupDatabase(BotName);
-            var message = GetResultMessage(result, L["Backups.Create.Done"], L["Backups.Create.Failed"]);
+            var message = result.IsSuccess
+                ? GetResultMessage(result, L["Backups.Create.Done"], L["Backups.Create.Failed"])
+                : GetBackupFailureMessage(result, L["Backups.Create.Failed"]);
             var fileName = GetResultMetadata(result, "fileName");
 
             if (result.IsSuccess)
@@ -227,7 +229,9 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         try
         {
             var result = await BackupService.RestoreBackup(fileName, BotName);
-            var message = GetResultMessage(result, L["Backups.Restore.Done"], L["Backups.Restore.Failed"]);
+            var message = result.IsSuccess
+                ? GetResultMessage(result, L["Backups.Restore.Done"], L["Backups.Restore.Failed"])
+                : GetBackupFailureMessage(result, L["Backups.Restore.Failed"]);
             Snackbar.Add(message, result.IsSuccess ? Severity.Success : Severity.Error);
             await LoadBackups(true);
         }
@@ -280,10 +284,9 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         try
         {
             var result = await BackupService.RestoreFromCloud(fileName, BotName, await GetUserName());
-            var reason = result.Errors.OfType<ReasonError<BackupOperationFailure>>().FirstOrDefault()?.Reason;
-            var message = reason is { } failure
-                ? L[$"BackupFailure.{failure}"]
-                : GetResultMessage(result, L["Backups.Restore.Done"], L["Backups.Restore.Failed"]);
+            var message = result.IsSuccess
+                ? GetResultMessage(result, L["Backups.Restore.Done"], L["Backups.Restore.Failed"])
+                : GetBackupFailureMessage(result, L["Backups.Restore.Failed"]);
             Snackbar.Add(message, result.IsSuccess ? Severity.Success : Severity.Error);
             await LoadBackups(true);
         }
@@ -310,9 +313,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             var result = await Catalog.DownloadFromCloud(BotName, fileName, await GetUserName());
             if (result.IsFailed)
             {
-                var reason = result.Errors.OfType<ReasonError<BackupOperationFailure>>().FirstOrDefault()?.Reason
-                             ?? BackupOperationFailure.Unexpected;
-                Snackbar.Add(L[$"BackupFailure.{reason}"], Severity.Error);
+                Snackbar.Add(GetBackupFailureMessage(result, L["BackupFailure.Unexpected"]), Severity.Error);
                 return;
             }
 
@@ -334,6 +335,13 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             _workingBackup = false;
         }
     }
+
+    /// <summary>
+    /// The localized <see cref="BackupOperationFailure"/> text of the failed <paramref name="result"/>, or
+    /// <paramref name="fallback"/> when it names no reason.
+    /// </summary>
+    private string GetBackupFailureMessage(FluentResults.ResultBase result, string fallback) =>
+        GetFailureMessage<BackupOperationFailure>(result, "BackupFailure", fallback);
 
     private async Task<string> GetUserName()
     {
