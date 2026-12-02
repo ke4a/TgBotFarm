@@ -145,7 +145,7 @@ translation key, `BackupFailure.<Value>`, used by the backup list and the backup
   only through "Copy now". Requests while not set up are dropped. A queued archive whose local file
   is gone is skipped with no failure and no alert. Each copy then applies the remote retention.
 - **When a copy can be requested (`CanCopyToCloud`):** for `ServerOnly` and `CopyFailed` backups
-  while set up, except an archive older than the oldest copy when the bot already has `KeepInCloud`
+  while set up, except an archive older than the oldest copy when the bot already has `KeepRemote`
   copies.
 - **Alerts:** an ordinary copy failure alerts the bot's admin chat with the archive and reason.
   `AccessRejected`, `HostKeyMismatch` and `PrivateKeyUnreadable` alert the bot once, through `AlertedBots`; while the bot is

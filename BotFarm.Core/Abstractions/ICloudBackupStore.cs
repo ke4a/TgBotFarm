@@ -4,7 +4,8 @@ using BotFarm.Core.Models;
 namespace BotFarm.Core.Abstractions;
 
 /// <summary>
-/// The off-server store for backup copies. Callers address copies by bot name and backup name only.
+/// The off-server store for backup copies, called cloud storage throughout the code whatever the provider behind
+/// it. Callers address copies by bot name and backup name only.
 /// </summary>
 /// <remarks>
 /// Every method throws <see cref="CloudStorageException"/> naming the <see cref="BackupOperationFailure"/> when a

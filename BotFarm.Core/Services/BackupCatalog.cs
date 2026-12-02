@@ -415,7 +415,7 @@ public sealed class BackupCatalog : IBackupCatalog
     /// <summary>
     /// Sets <see cref="BackupEntry.CanCopyToCloud"/> for a server backup while backup copies are set up. With
     /// <paramref name="copies"/> known, a copy is not offered when the bot already has
-    /// <see cref="BackupRetention.KeepInCloud"/> copies and the backup is older than the oldest of them.
+    /// <see cref="BackupRetention.KeepRemote"/> copies and the backup is older than the oldest of them.
     /// </summary>
     private BackupEntry WithCopyAllowed(BackupEntry entry, IReadOnlyList<CloudBackupCopy>? copies)
     {
@@ -425,7 +425,7 @@ public sealed class BackupCatalog : IBackupCatalog
         }
 
         var removedAtOnce = copies != null
-            && copies.Count >= _retention.KeepInCloud
+            && copies.Count >= _retention.KeepRemote
             && entry.Date < copies.Min(copy => copy.Date);
 
         return entry with { CanCopyToCloud = !removedAtOnce };

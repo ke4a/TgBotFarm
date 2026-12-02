@@ -24,7 +24,7 @@ public class BackupRetentionTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(retention.KeepOnServer, Is.EqualTo(7));
-            Assert.That(retention.KeepInCloud, Is.EqualTo(30));
+            Assert.That(retention.KeepRemote, Is.EqualTo(30));
             Assert.That(_logs.GetSnapshot(), Is.Empty);
         }
     }
@@ -42,7 +42,7 @@ public class BackupRetentionTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(retention.KeepOnServer, Is.EqualTo(7));
-            Assert.That(retention.KeepInCloud, Is.EqualTo(30));
+            Assert.That(retention.KeepRemote, Is.EqualTo(30));
             Assert.That(_logs.GetSnapshot(), Is.Empty);
         }
     }
@@ -61,7 +61,7 @@ public class BackupRetentionTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(retention.KeepOnServer, Is.EqualTo(expected));
-            Assert.That(retention.KeepInCloud, Is.EqualTo(expected));
+            Assert.That(retention.KeepRemote, Is.EqualTo(expected));
             Assert.That(_logs.GetSnapshot(), Is.Empty);
         }
     }
@@ -79,7 +79,7 @@ public class BackupRetentionTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(retention.KeepOnServer, Is.EqualTo(7));
-            Assert.That(retention.KeepInCloud, Is.EqualTo(30));
+            Assert.That(retention.KeepRemote, Is.EqualTo(30));
             Assert.That(warning.Level, Is.EqualTo(LogLevel.Warning));
             Assert.That(warning.Message, Is.EqualTo(
                 $"Setting 'Backups:KeepOnServer' has invalid value '{value}'. Use a whole number from 1 to 365; using the default 7."));
@@ -99,7 +99,7 @@ public class BackupRetentionTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(retention.KeepOnServer, Is.EqualTo(7));
-            Assert.That(retention.KeepInCloud, Is.EqualTo(30));
+            Assert.That(retention.KeepRemote, Is.EqualTo(30));
             Assert.That(warning.Level, Is.EqualTo(LogLevel.Warning));
             Assert.That(warning.Message, Is.EqualTo(
                 $"Setting 'Backups:KeepRemote' has invalid value '{value}'. Use a whole number from 1 to 365; using the default 30."));

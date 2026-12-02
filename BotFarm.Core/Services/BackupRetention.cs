@@ -22,13 +22,13 @@ public sealed class BackupRetention
     public const string KeepOnServerKey = SectionName + ":KeepOnServer";
 
     /// <summary>Setting for the number of copies kept per bot in cloud storage.</summary>
-    public const string KeepInCloudKey = SectionName + ":KeepRemote";
+    public const string KeepRemoteKey = SectionName + ":KeepRemote";
 
     /// <summary>Archives kept per bot on the server when <see cref="KeepOnServerKey"/> is not set.</summary>
     public const int DefaultKeepOnServer = 7;
 
-    /// <summary>Copies kept per bot in cloud storage when <see cref="KeepInCloudKey"/> is not set.</summary>
-    public const int DefaultKeepInCloud = 30;
+    /// <summary>Copies kept per bot in cloud storage when <see cref="KeepRemoteKey"/> is not set.</summary>
+    public const int DefaultKeepRemote = 30;
 
     /// <summary>The smallest allowed value of either setting.</summary>
     public const int MinimumKeep = 1;
@@ -42,14 +42,14 @@ public sealed class BackupRetention
     public BackupRetention(IConfiguration configuration, ILogger<BackupRetention> logger)
     {
         KeepOnServer = Read(configuration, logger, KeepOnServerKey, DefaultKeepOnServer);
-        KeepInCloud = Read(configuration, logger, KeepInCloudKey, DefaultKeepInCloud);
+        KeepRemote = Read(configuration, logger, KeepRemoteKey, DefaultKeepRemote);
     }
 
     /// <summary>Archives kept per bot on the server.</summary>
     public int KeepOnServer { get; }
 
     /// <summary>Copies kept per bot in cloud storage.</summary>
-    public int KeepInCloud { get; }
+    public int KeepRemote { get; }
 
     private static int Read(IConfiguration configuration, ILogger logger, string key, int defaultValue)
     {

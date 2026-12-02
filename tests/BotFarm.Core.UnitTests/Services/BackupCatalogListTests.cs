@@ -17,7 +17,7 @@ namespace BotFarm.Core.UnitTests.Services;
 public class BackupCatalogListTests
 {
     private const string BotName = "TestBot";
-    private const int KeepInCloud = 3;
+    private const int KeepRemote = 3;
 
     private TempDirectoryScope _directory = null!;
     private ILocalBackupHelperService _local = null!;
@@ -63,7 +63,7 @@ public class BackupCatalogListTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Backups:KeepRemote"] = KeepInCloud.ToString()
+                ["Backups:KeepRemote"] = KeepRemote.ToString()
             })
             .Build();
 

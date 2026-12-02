@@ -156,8 +156,8 @@ administrator and returns a `ReasonError<BackupOperationFailure>` on failure; th
 
 **Decision**: The `Backups` section has `KeepOnServer` (default 7) and `KeepRemote` (default 30),
 each a whole number from 1 to 365. `BackupRetention` reads them once and exposes `KeepOnServer` and
-`KeepInCloud`; a missing value uses the default silently, an invalid one uses the default with a
-startup warning. Server cleanup uses `KeepOnServer`; the copy worker applies `KeepInCloud`.
+`KeepRemote`; a missing value uses the default silently, an invalid one uses the default with a
+startup warning. Server cleanup uses `KeepOnServer`; the copy worker applies `KeepRemote`.
 
 **Recovery and storage impact**: a lower server limit means fewer local restore points, with older
 ones still restorable as "SFTP only"; a higher one grows disk use linearly; the remote limit sets

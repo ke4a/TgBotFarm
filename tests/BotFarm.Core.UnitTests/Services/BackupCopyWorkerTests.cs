@@ -25,7 +25,7 @@ public class BackupCopyWorkerTests
     private const string NewArchive = "20261128050000.zip";
     private const string OlderArchive = "20261127050000.zip";
     private const string OldestArchive = "20261126050000.zip";
-    private const int KeepInCloud = 3;
+    private const int KeepRemote = 3;
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 5, 1, 0, TimeSpan.Zero);
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
 
@@ -72,7 +72,7 @@ public class BackupCopyWorkerTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Backups:KeepRemote"] = KeepInCloud.ToString()
+                ["Backups:KeepRemote"] = KeepRemote.ToString()
             })
             .Build();
 
@@ -306,7 +306,8 @@ public class BackupCopyWorkerTests
         await _notifications.Received(1).SendErrorNotification(
             Arg.Is<string>(text => text.Contains(BotName)
                 && text.Contains(NewArchive)
-                && text.Contains(reason.ToEnglishText())),
+                && text.Contains(reason.ToEnglishText())
+                && text.Contains("could not be copied to the SFTP server")),
             BotName);
         var warning = _logger.Collector.GetSnapshot().Single(entry => entry.Level == LogLevel.Warning);
         using (Assert.EnterMultipleScope())
@@ -338,6 +339,7 @@ public class BackupCopyWorkerTests
             Arg.Is<string>(text => text.Contains(BotName)
                 && !text.Contains(NewArchive)
                 && text.Contains(reason.ToEnglishText())
+                && text.Contains("are not copied to the SFTP server")
                 && text.Contains("Fix the backup copy settings")),
             BotName);
         var error = _logger.Collector.GetSnapshot().Single(entry => entry.Level == LogLevel.Error);

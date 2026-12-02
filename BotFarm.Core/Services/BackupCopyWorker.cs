@@ -32,7 +32,7 @@ namespace BotFarm.Core.Services;
 /// A verified copy is recorded with <see cref="ICloudCopyStatusStore.RecordCopySuccessAsync"/>, which also ends any
 /// earlier alert for the bot, and, when it was
 /// uploaded, counted as <see cref="BotEvent.BackupUploaded"/>. Then the bot's copies beyond
-/// <see cref="BackupRetention.KeepInCloud"/>, chosen by <see cref="BackupArchiveName.SelectExpired"/>, are deleted.
+/// <see cref="BackupRetention.KeepRemote"/>, chosen by <see cref="BackupArchiveName.SelectExpired"/>, are deleted.
 /// </item>
 /// <item>
 /// A failed attempt is recorded with <see cref="ICloudCopyStatusStore.RecordCopyFailureAsync"/>. A failure with
@@ -348,7 +348,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         }
 
         await _notificationService.SendErrorNotification(
-            $"Backup '{backupName}' of bot {botName} could not be copied to cloud storage. {reason.ToEnglishText()}",
+            $"Backup '{backupName}' of bot {botName} could not be copied to the SFTP server. {reason.ToEnglishText()}",
             botName);
     }
 
@@ -398,7 +398,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             botName,
             reason.ToEnglishText());
         await _notificationService.SendErrorNotification(
-            $"Backups of bot {botName} are not copied to cloud storage. {reason.ToEnglishText()} Fix the backup copy settings and restart the app to resume copying.",
+            $"Backups of bot {botName} are not copied to the SFTP server. {reason.ToEnglishText()} Fix the backup copy settings and restart the app to resume copying.",
             botName);
     }
 
@@ -407,7 +407,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         IEnumerable<string> copyNames,
         CancellationToken cancellationToken)
     {
-        var expired = BackupArchiveName.SelectExpired(copyNames.Distinct(StringComparer.Ordinal), _retention.KeepInCloud);
+        var expired = BackupArchiveName.SelectExpired(copyNames.Distinct(StringComparer.Ordinal), _retention.KeepRemote);
         if (expired.Count == 0)
         {
             return;

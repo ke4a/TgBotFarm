@@ -287,7 +287,7 @@ public class CoreServicesDependencyInjectionTests
         {
             Assert.That(provider.GetRequiredService<BackupRetention>(), Is.SameAs(retention));
             Assert.That(retention.KeepOnServer, Is.EqualTo(12));
-            Assert.That(retention.KeepInCloud, Is.EqualTo(40));
+            Assert.That(retention.KeepRemote, Is.EqualTo(40));
             Assert.That(options.Host, Is.EqualTo("sftp.example.com"));
             Assert.That(options.Port, Is.EqualTo(2222));
             Assert.That(options.RemoteFolder, Is.EqualTo("upload/botfarm"));
