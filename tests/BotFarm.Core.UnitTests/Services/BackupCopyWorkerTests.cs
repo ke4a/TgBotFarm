@@ -59,8 +59,6 @@ public class BackupCopyWorkerTests
         _cloudStore.Setup.Returns(new CloudStorageSetup { IsConfigured = true, Target = "botfarm@sftp.example.com:22/botfarm-backups" });
         _cloudStore.List(BotName, Arg.Any<CancellationToken>())
             .Returns(_ => (IReadOnlyList<CloudBackupCopy>)_cloudCopies.ToList());
-        _cloudStore.Upload(BotName, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(call => CopyOf(call.ArgAt<string>(1)));
         _notifications = Substitute.For<INotificationService>();
         _gate = new BackupOperationGate();
         _logger = new FakeLogger<BackupCopyWorker>();
@@ -267,16 +265,15 @@ public class BackupCopyWorkerTests
     }
 
     [Test]
-    public async Task QueueArchive_WhenTheUploadedSizeDoesNotMatch_DeletesItAndRecordsChecksumMismatch()
+    public async Task QueueArchive_WhenTheStoreRejectsTheUploadedSize_RecordsChecksumMismatch()
     {
         var path = WriteArchive(NewArchive, "new backup");
-        var copy = CopyOf(path);
         _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(copy with { Size = copy.Size + 1 });
+            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.ChecksumMismatch));
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.Received(1).Delete(BotName, NewArchive, Arg.Any<CancellationToken>());
+        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
         await _statusStore.Received(1).RecordCopyFailureAsync(
             BotName, NewArchive, BackupOperationFailure.ChecksumMismatch, Now.UtcDateTime, Arg.Any<CancellationToken>());
         await _statusStore.DidNotReceiveWithAnyArgs().RecordCopySuccessAsync(default!, default!, default, default);
@@ -393,8 +390,8 @@ public class BackupCopyWorkerTests
         var rejectedPath = WriteArchive(OlderArchive, "older backup");
         var accessRejected = true;
         _cloudStore.Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ => accessRejected
-            ? Task.FromException<CloudBackupCopy>(new CloudStorageException(BackupOperationFailure.AccessRejected))
-            : Task.FromResult(CopyOf(rejectedPath)));
+            ? Task.FromException(new CloudStorageException(BackupOperationFailure.AccessRejected))
+            : Task.CompletedTask);
         await QueueAndWaitAsync(OlderArchive);
 
         accessRejected = false;
@@ -717,8 +714,6 @@ public class BackupCopyWorkerTests
                 uploadCancelled.SetResult();
                 throw;
             }
-
-            return CopyOf(path);
         });
 
         _worker.QueueArchive(BotName, NewArchive);
@@ -790,7 +785,6 @@ public class BackupCopyWorkerTests
         {
             started.TrySetResult();
             await release.Task;
-            return CopyOf(path);
         });
         uploadStarted = started.Task;
         return release;

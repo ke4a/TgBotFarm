@@ -24,9 +24,8 @@ namespace BotFarm.Core.Services;
 /// <item>
 /// A cloud copy with the same name, size and MD5 checksum, compared through <see cref="ArchiveChecksum"/>, counts as
 /// copied without uploading again; a copy without a checksum never matches. Otherwise the archive is uploaded with its
-/// MD5 checksum from <see cref="ArchiveChecksum"/>, replacing any same-name copy, and the stored copy's size is
-/// compared with the archive's. A copy whose size does not match is deleted and the attempt fails with
-/// <see cref="BackupOperationFailure.ChecksumMismatch"/>.
+/// MD5 checksum from <see cref="ArchiveChecksum"/>, replacing any same-name copy; the store keeps the copy only with
+/// the archive's size.
 /// </item>
 /// <item>
 /// A verified copy is recorded with <see cref="ICloudCopyStatusStore.RecordCopySuccessAsync"/>, which also ends any
@@ -208,29 +207,23 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         }
 
         IReadOnlyList<CloudBackupCopy> copies;
-        CloudBackupCopy copy;
         bool uploaded;
+        long size;
         try
         {
             copies = await _cloudStore.List(botName, cancellationToken);
             var existing = copies.FirstOrDefault(c => string.Equals(c.Name, backupName, StringComparison.Ordinal));
             if (existing != null && await _checksum.Matches(localPath, existing, cancellationToken))
             {
-                copy = existing;
                 uploaded = false;
+                size = existing.Size;
             }
             else
             {
                 var md5 = await _checksum.GetMd5Async(localPath, cancellationToken);
-                var localSize = new FileInfo(localPath).Length;
-                copy = await _cloudStore.Upload(botName, localPath, md5, cancellationToken);
+                size = new FileInfo(localPath).Length;
+                await _cloudStore.Upload(botName, localPath, md5, cancellationToken);
                 uploaded = true;
-                if (copy.Size != localSize)
-                {
-                    await DeleteMismatchedCopy(botName, backupName, cancellationToken);
-                    await RecordFailure(botName, backupName, BackupOperationFailure.ChecksumMismatch, null);
-                    return;
-                }
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -248,31 +241,14 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             return;
         }
 
-        await RecordSuccess(botName, backupName, copy, uploaded, cancellationToken);
+        await RecordSuccess(botName, backupName, size, uploaded, cancellationToken);
         await ApplyRetention(botName, backupName, copies.Select(c => c.Name).Append(backupName), cancellationToken);
-    }
-
-    private async Task DeleteMismatchedCopy(string botName, string backupName, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await _cloudStore.Delete(botName, backupName, cancellationToken);
-        }
-        catch (CloudStorageException ex)
-        {
-            _logger.LogWarning(
-                ex,
-                "The mismatched copy of backup '{BackupName}' of bot {BotName} could not be deleted: {Reason}.",
-                backupName,
-                botName,
-                ex.Reason);
-        }
     }
 
     private async Task RecordSuccess(
         string botName,
         string backupName,
-        CloudBackupCopy copy,
+        long size,
         bool uploaded,
         CancellationToken cancellationToken)
     {
@@ -283,7 +259,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
                 "Backup '{BackupName}' of bot {BotName} copied to cloud storage ({Size} bytes).",
                 backupName,
                 botName,
-                copy.Size);
+                size);
         }
         else
         {

@@ -78,7 +78,11 @@ public class SftpBackupStoreTests
         var path = WriteArchive(Archive, 4096);
         var md5 = await _checksum.GetMd5Async(path, CancellationToken.None);
 
-        var copy = await CreateStore().Upload(BotName, path, md5, CancellationToken.None);
+        var store = CreateStore();
+
+        await store.Upload(BotName, path, md5, CancellationToken.None);
+
+        var copy = (await store.List(BotName, CancellationToken.None)).Single();
 
         using (Assert.EnterMultipleScope())
         {

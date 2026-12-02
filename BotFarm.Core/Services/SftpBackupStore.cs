@@ -23,9 +23,10 @@ namespace BotFarm.Core.Services;
 /// <para>
 /// Copies are kept as <c>&lt;RemoteFolder&gt;/&lt;BotName&gt;/&lt;archive&gt;.zip</c>, each with
 /// <c>&lt;archive&gt;.zip.md5</c> next to it holding the archive's MD5 as lowercase hex. An upload is written to
-/// <c>&lt;archive&gt;.zip.partial</c>, its size is compared with the local archive's, the checksum file is written, and
-/// the partial file is renamed over the copy with the OpenSSH <c>posix-rename</c> extension, or deleted-then-renamed
-/// when the server lacks it. A copy therefore exists under its final name only once its checksum file exists.
+/// <c>&lt;archive&gt;.zip.partial</c> and its size is compared with the local archive's; a mismatch deletes it and
+/// fails with <see cref="BackupOperationFailure.ChecksumMismatch"/>. Otherwise the checksum file is written, and the
+/// partial file is renamed over the copy with the OpenSSH <c>posix-rename</c> extension, or deleted-then-renamed when
+/// the server lacks it. A copy therefore exists under its final name only once its checksum file exists.
 /// </para>
 /// <para>
 /// Listing reads the <c>.zip</c> files of the bot's folder with their checksum files; a copy without a checksum file
@@ -134,8 +135,8 @@ public sealed class SftpBackupStore : ICloudBackupStore
         }, cancellationToken);
 
     /// <inheritdoc />
-    public Task<CloudBackupCopy> Upload(string botName, string localPath, string md5, CancellationToken cancellationToken) =>
-        Run(async (client, folder) =>
+    public Task Upload(string botName, string localPath, string md5, CancellationToken cancellationToken) =>
+        Run<object?>(async (client, folder) =>
         {
             var backupName = Path.GetFileName(localPath);
             var botFolder = BotFolder(folder, botName);
@@ -166,15 +167,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
 
             await WriteChecksum(client, copyPath + ChecksumSuffix, md5, cancellationToken);
             await MoveIntoPlace(client, partialPath, copyPath, cancellationToken);
-
-            var stored = await client.GetAttributesAsync(copyPath, cancellationToken);
-            return new CloudBackupCopy
-            {
-                Name = backupName,
-                Size = stored.Size,
-                Date = BackupArchiveName.GetDate(backupName, stored.LastWriteTimeUtc.ToLocalTime()),
-                Md5 = md5.ToLowerInvariant()
-            };
+            return null;
         }, cancellationToken);
 
     /// <inheritdoc />

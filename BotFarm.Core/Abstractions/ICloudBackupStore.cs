@@ -32,12 +32,15 @@ public interface ICloudBackupStore
     /// <summary>
     /// Stores the archive at <paramref name="localPath"/> as a copy of <paramref name="botName"/>, named after the
     /// archive's file name, with <paramref name="md5"/> as its checksum, replacing a copy with the same name. The copy
-    /// appears complete in one step, so an interrupted upload never looks like a copy.
+    /// appears complete in one step and only with the archive's size, so an interrupted or incomplete upload never
+    /// looks like a copy.
     /// </summary>
-    /// <param name="md5">The archive's MD5 checksum as lowercase hex, from <c>ArchiveChecksum</c>.</param>
-    /// <returns>The stored copy, whose size the caller verifies.</returns>
-    /// <exception cref="CloudStorageException">The upload failed.</exception>
-    Task<CloudBackupCopy> Upload(string botName, string localPath, string md5, CancellationToken cancellationToken);
+    /// <param name="md5">The archive's MD5 checksum as 32 lowercase hex digits.</param>
+    /// <exception cref="CloudStorageException">
+    /// The upload failed, or the uploaded file's size did not match the archive's
+    /// (<see cref="BackupOperationFailure.ChecksumMismatch"/>).
+    /// </exception>
+    Task Upload(string botName, string localPath, string md5, CancellationToken cancellationToken);
 
     /// <summary>
     /// Downloads the bot's copy <paramref name="backupName"/> to <paramref name="destinationPath"/>, replacing any
