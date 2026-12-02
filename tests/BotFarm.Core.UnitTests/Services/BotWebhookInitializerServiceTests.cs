@@ -5,6 +5,7 @@ using BotFarm.TestKit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Telegram.Bot;
@@ -46,13 +47,14 @@ public class BotWebhookInitializerServiceTests
     private BotWebhookInitializerService CreateSut(IConfiguration configuration, IEnumerable<IWebhookUrlResolver> resolvers)
     {
         var services = new ServiceCollection();
+        services.AddOptions<WebhookOptions>().Bind(configuration);
         foreach (var handler in _commandHandlers)
         {
             services.AddKeyedSingleton("TestBot", handler);
         }
 
         _serviceProvider = services.BuildServiceProvider();
-        return new BotWebhookInitializerService(configuration, resolvers,
+        return new BotWebhookInitializerService(_serviceProvider.GetRequiredService<IOptionsMonitor<WebhookOptions>>(), resolvers,
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(), _localization, _notificationService, _logger);
     }
 

@@ -1,20 +1,16 @@
 using System.Globalization;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Services;
+using Microsoft.Extensions.Options;
 
 namespace BotFarm.HostedServices;
 
 /// <summary>
-/// Backs up every bot's database once a day at the time set in <c>ScheduledJobs:BackupTime</c>,
-/// read in the time zone set in <c>ScheduledJobs:TimeZone</c>.
+/// Backs up every bot's database once a day at <see cref="ScheduledJobsOptions.BackupTime"/>, read in
+/// <see cref="ScheduledJobsOptions.TimeZone"/>.
 /// </summary>
 public class NightlyBackupService : BackgroundService
 {
-    internal const string BackupTimeKey = "ScheduledJobs:BackupTime";
-    internal const string TimeZoneKey = "ScheduledJobs:TimeZone";
-    private const string DefaultBackupTime = "05:00";
-    private const string DefaultTimeZone = "UTC";
-
     private readonly IBackupService _backupService;
     private readonly IEnumerable<IBotModule> _botModules;
     private readonly INotificationService _notificationService;
@@ -24,17 +20,17 @@ public class NightlyBackupService : BackgroundService
     private readonly TimeZoneInfo _timeZone;
 
     /// <summary>
-    /// Creates the backup service and reads the backup time and time zone from configuration.
+    /// Creates the backup service with the backup time and time zone from <paramref name="options"/>.
     /// </summary>
     /// <param name="retention">
     /// Taken so the retention settings are read, and any invalid one reported, when the service starts.
     /// </param>
-    /// <exception cref="InvalidOperationException">The backup time or time zone setting is not valid.</exception>
+    /// <exception cref="OptionsValidationException">The backup time or time zone setting is not valid.</exception>
     public NightlyBackupService(
         IBackupService backupService,
         IEnumerable<IBotModule> botModules,
         INotificationService notificationService,
-        IConfiguration configuration,
+        IOptions<ScheduledJobsOptions> options,
         TimeProvider timeProvider,
         ILogger<NightlyBackupService> logger,
         BackupRetention retention)
@@ -45,21 +41,9 @@ public class NightlyBackupService : BackgroundService
         _timeProvider = timeProvider;
         _logger = logger;
 
-        var backupTime = configuration[BackupTimeKey] ?? DefaultBackupTime;
-        if (!TimeOnly.TryParseExact(backupTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _backupTime))
-        {
-            throw new InvalidOperationException(
-                $"Setting '{BackupTimeKey}' has invalid value '{backupTime}'. Use 24-hour HH:mm format, for example 05:00.");
-        }
-
-        var timeZoneId = configuration[TimeZoneKey] ?? DefaultTimeZone;
-        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone))
-        {
-            throw new InvalidOperationException(
-                $"Setting '{TimeZoneKey}' has invalid value '{timeZoneId}'. Use an IANA time zone ID, for example Europe/Berlin or UTC.");
-        }
-
-        _timeZone = timeZone;
+        var settings = options.Value;
+        _backupTime = TimeOnly.ParseExact(settings.BackupTime, ScheduledJobsOptions.BackupTimeFormat, CultureInfo.InvariantCulture);
+        _timeZone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
     }
 
     /// <summary>

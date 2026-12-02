@@ -6,6 +6,7 @@ using FluentResults;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using static BotFarm.UnitTests.HostedServices.HostedServiceTestHelpers;
@@ -43,8 +44,8 @@ public class NightlyBackupServiceTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                [NightlyBackupService.BackupTimeKey] = backupTime,
-                [NightlyBackupService.TimeZoneKey] = timeZone,
+                ["ScheduledJobs:BackupTime"] = backupTime,
+                ["ScheduledJobs:TimeZone"] = timeZone,
                 ["Backups:KeepOnServer"] = keepOnServer
             })
             .Build();
@@ -53,7 +54,7 @@ public class NightlyBackupServiceTests
             _backupService,
             (botNames ?? ["BotA"]).Select(TestBotModules.Create),
             _notificationService,
-            configuration,
+            ScheduledJobsFrom(configuration),
             _timeProvider,
             _logger,
             new BackupRetention(configuration, new FakeLogger<BackupRetention>(_retentionLogs)));
@@ -153,17 +154,19 @@ public class NightlyBackupServiceTests
     [TestCase("five")]
     public void Constructor_InvalidBackupTime_ThrowsNamingTheSetting(string value)
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => CreateService(backupTime: value));
+        var exception = Assert.Throws<OptionsValidationException>(() => CreateService(backupTime: value));
 
-        Assert.That(exception!.Message, Does.Contain(NightlyBackupService.BackupTimeKey).And.Contain(value));
+        Assert.That(exception!.Message, Is.EqualTo(
+            $"Setting 'ScheduledJobs:BackupTime' has invalid value '{value}'. Use 24-hour HH:mm format, for example 05:00."));
     }
 
     [Test]
     public void Constructor_InvalidTimeZone_ThrowsNamingTheSetting()
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => CreateService(timeZone: "Mars/Olympus_Mons"));
+        var exception = Assert.Throws<OptionsValidationException>(() => CreateService(timeZone: "Mars/Olympus_Mons"));
 
-        Assert.That(exception!.Message, Does.Contain(NightlyBackupService.TimeZoneKey).And.Contain("Mars/Olympus_Mons"));
+        Assert.That(exception!.Message, Is.EqualTo(
+            "Setting 'ScheduledJobs:TimeZone' has invalid value 'Mars/Olympus_Mons'. Use an IANA time zone ID, for example Europe/Berlin or UTC."));
     }
 
     [Test]

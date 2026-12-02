@@ -1,7 +1,7 @@
 using BotFarm.Core.Abstractions;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Exceptions;
 
@@ -11,7 +11,7 @@ namespace BotFarm.Core.Services;
 /// Applies bot lifecycle transitions using the configured webhook URL resolver.
 /// </summary>
 public class BotWebhookInitializerService(
-    IConfiguration configuration,
+    IOptionsMonitor<WebhookOptions> webhookOptions,
     IEnumerable<IWebhookUrlResolver> resolvers,
     IServiceScopeFactory scopeFactory,
     ILocalizationService localizationService,
@@ -24,7 +24,7 @@ public class BotWebhookInitializerService(
     /// </summary>
     public async Task EnableAsync(IBotService botService, CancellationToken cancellationToken = default)
     {
-        var webHookUrl = configuration.GetValue<string>("WebHookUrl") ?? string.Empty;
+        var webHookUrl = webhookOptions.CurrentValue.WebHookUrl;
 
         await botService.Initialize(cancellationToken);
         var baseUrl = await ResolveBaseUrl(webHookUrl, cancellationToken);

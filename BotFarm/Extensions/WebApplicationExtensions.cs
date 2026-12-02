@@ -16,6 +16,8 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.WebEncoders;
 using MudBlazor;
 using MudBlazor.Services;
@@ -35,7 +37,7 @@ public static class WebApplicationExtensions
     /// components, an HTML encoder that leaves
     /// Cyrillic text unescaped, MudBlazor and its translations, hosted services, core and bot services, admin UI
     /// localization, metrics export when an OTLP endpoint is configured, health checks, MongoDB Identity, authorization
-    /// and authentication.
+    /// and authentication. Settings in the <c>ScheduledJobs</c> section are checked at startup.
     /// </summary>
     /// <remarks>
     /// Bots are found through the <see cref="IBotModule"/> each referenced bot project declares with
@@ -94,8 +96,7 @@ public static class WebApplicationExtensions
         services.AddSingleton<SetupCodeService>();
         services.AddHostedService<SetupAnnouncementHostedService>();
         services.AddHostedService<BotControlStartupService>();
-        services.AddHostedService<NightlyBackupService>();
-        services.AddHostedService<PeriodicShutdownService>();
+        services.AddScheduledJobs(configuration);
 
         services.AddCoreServices(configuration, environment);
         services.AddBotFarmTelemetry(configuration);
@@ -226,5 +227,22 @@ public static class WebApplicationExtensions
             .RequireAuthorization();
 
         return app;
+    }
+
+    /// <summary>
+    /// Adds the nightly backup and periodic shutdown services, with their <see cref="ScheduledJobsOptions"/> bound to
+    /// the <c>ScheduledJobs</c> section and checked at startup.
+    /// </summary>
+    internal static IServiceCollection AddScheduledJobs(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<ScheduledJobsOptions>()
+            .Bind(configuration.GetSection(ScheduledJobsOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<ScheduledJobsOptions>, ScheduledJobsOptionsValidator>());
+        services.AddHostedService<NightlyBackupService>();
+        services.AddHostedService<PeriodicShutdownService>();
+
+        return services;
     }
 }

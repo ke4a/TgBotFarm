@@ -28,11 +28,11 @@ public class PeriodicShutdownServiceTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                [PeriodicShutdownService.ShutdownEveryHoursKey] = shutdownEveryHours
+                ["ScheduledJobs:ShutdownEveryHours"] = shutdownEveryHours
             })
             .Build();
 
-        return new PeriodicShutdownService(_appLifetime, configuration, _timeProvider, _logger);
+        return new PeriodicShutdownService(_appLifetime, ScheduledJobsFrom(configuration), _timeProvider, _logger);
     }
 
     [TestCase(null)]

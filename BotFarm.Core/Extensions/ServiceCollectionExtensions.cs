@@ -28,7 +28,8 @@ public static class ServiceCollectionExtensions
     /// Adds the shared services used by the host app and bot implementations, including <see cref="UpdateMetrics"/> and
     /// <see cref="BotEventMetrics"/>,
     /// the <see cref="TelemetryOptions"/> bound to the <c>Telemetry</c> section and checked at startup, the
-    /// <see cref="IMetricsLinks"/> built from them, the stored bot settings that fill each bot's
+    /// <see cref="IMetricsLinks"/> built from them, the <see cref="WebhookOptions"/> read from the root of
+    /// configuration, the stored bot settings that fill each bot's
     /// <see cref="BotConfig"/>, the <see cref="BackupRetention"/> read from the <c>Backups</c> section, the backup copy
     /// storage with its <see cref="SftpOptions"/> bound to the <c>Sftp</c> section, the stored copy status and the
     /// status service, the hosted <see cref="BackupCopyWorker"/> that copies backups to cloud storage, and the merged
@@ -57,6 +58,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IMetricsLinks, MetricsLinks>();
         services.AddDataProtection();
         services.AddOptions<SftpOptions>().Bind(configuration.GetSection(SftpOptions.SectionName));
+        services.AddOptions<WebhookOptions>().Bind(configuration);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<BotConfig>, BotSettingsOptionsSetup>());
 
         services.AddSingleton<IAppDataPaths>(new AppDataPaths(configuration))
