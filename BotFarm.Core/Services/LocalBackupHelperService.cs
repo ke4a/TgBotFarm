@@ -15,12 +15,8 @@ public class LocalBackupHelperService : ILocalBackupHelperService
 {
     private readonly ILogger<LocalBackupHelperService> _logger;
     private readonly BackupOperationGate _gate;
+    private readonly TimeProvider _timeProvider;
     private readonly string backupsPath;
-
-    /// <summary>
-    /// The extension added to an archive's name while it is being downloaded, as in <c>20261128050000.zip.partial</c>.
-    /// </summary>
-    public const string PartialExtension = ".partial";
 
     /// <summary>
     /// How long a partial download must go unwritten before cleanup removes it.
@@ -33,10 +29,12 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     public LocalBackupHelperService(
         ILogger<LocalBackupHelperService> logger,
         IAppDataPaths dataPaths,
-        BackupOperationGate gate)
+        BackupOperationGate gate,
+        TimeProvider timeProvider)
     {
         _logger = logger;
         _gate = gate;
+        _timeProvider = timeProvider;
         backupsPath = dataPaths.Backups;
     }
 
@@ -93,7 +91,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     private void RemoveStalePartialFiles(string botBackupPath)
     {
         var staleBefore = DateTime.UtcNow - StalePartialAge;
-        foreach (var file in new DirectoryInfo(botBackupPath).EnumerateFiles($"*{PartialExtension}"))
+        foreach (var file in new DirectoryInfo(botBackupPath).EnumerateFiles($"*{BackupArchiveName.PartialExtension}"))
         {
             if (file.LastWriteTimeUtc >= staleBefore)
             {
@@ -111,15 +109,16 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     private static IEnumerable<FileInfo> GetArchiveFiles(string botBackupPath) =>
         new DirectoryInfo(botBackupPath)
             .EnumerateFiles($"*{BackupArchiveName.Extension}")
-            .Where(file => file.Name.EndsWith(BackupArchiveName.Extension, StringComparison.OrdinalIgnoreCase));
+            .Where(file => BackupArchiveName.HasExtension(file.Name));
 
     /// <summary>
-    /// The path of a new archive in the bot's backups folder, named after the server's local time.
+    /// The path of a new archive in the bot's backups folder, named with <see cref="BackupArchiveName.Create"/> after
+    /// the server's local time from the <see cref="TimeProvider"/>.
     /// </summary>
     public string CreateArchivePath(string botName)
     {
         Directory.CreateDirectory(GetBotFolder(botName));
-        return GetArchivePath(botName, $"{DateTime.Now:yyyyMMddHHmmss}{BackupArchiveName.Extension}");
+        return GetArchivePath(botName, BackupArchiveName.Create(_timeProvider.GetLocalNow().DateTime));
     }
 
     /// <summary>
@@ -202,7 +201,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// </summary>
     public string? FindArchivePath(string botName, string backupName)
     {
-        if (!IsPlainFileName(backupName))
+        if (!BackupArchiveName.IsPlainName(backupName))
         {
             return null;
         }
@@ -212,18 +211,18 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     }
 
     /// <summary>
-    /// The bot's archive <paramref name="backupName"/> with <see cref="PartialExtension"/> added, in the bot's
-    /// backups folder, which is created when missing.
+    /// The bot's archive <paramref name="backupName"/> with <see cref="BackupArchiveName.PartialExtension"/> added, in
+    /// the bot's backups folder, which is created when missing.
     /// </summary>
     public string? PrepareDownloadPath(string botName, string backupName)
     {
-        if (!IsPlainFileName(backupName))
+        if (!BackupArchiveName.IsPlainName(backupName))
         {
             return null;
         }
 
         Directory.CreateDirectory(GetBotFolder(botName));
-        return GetArchivePath(botName, backupName + PartialExtension);
+        return GetArchivePath(botName, backupName + BackupArchiveName.PartialExtension);
     }
 
     /// <summary>
@@ -236,7 +235,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// </remarks>
     public Result<string> AddDownloadedArchive(string botName, string partialPath, string backupName)
     {
-        if (!IsPlainFileName(backupName))
+        if (!BackupArchiveName.IsPlainName(backupName))
         {
             _logger.LogWarning(
                 "Downloaded archive name '{BackupName}' of bot {BotName} is not a plain file name.",
@@ -288,13 +287,4 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// </summary>
     private string GetArchivePath(string botName, string backupName) =>
         Path.Combine(GetBotFolder(botName), backupName);
-
-    /// <summary>
-    /// Whether <paramref name="name"/> names a file directly in a folder, without any folder part.
-    /// </summary>
-    private static bool IsPlainFileName(string name) =>
-        !string.IsNullOrWhiteSpace(name)
-        && name is not ("." or "..")
-        && name.IndexOfAny(['/', '\\']) < 0
-        && Path.GetFileName(name) == name;
 }

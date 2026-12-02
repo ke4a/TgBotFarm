@@ -3,12 +3,13 @@ using System.Globalization;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Reads the time a backup was made from its archive name, such as <c>20261128050000.zip</c>, orders backups by it,
-/// and chooses which backups retention removes.
+/// The naming rules of backup archives, such as <c>20261128050000.zip</c>: makes new names, checks that a name is a
+/// plain file name, reads the time a backup was made from its name, orders backups by it, and chooses which backups
+/// retention removes.
 /// </summary>
 /// <remarks>
 /// The name holds the server's local time when the archive was created. Names without that time count as older than
-/// every name with one.
+/// every name with one. The <see cref="Extension"/> is matched in lower case only, as the app writes it.
 /// </remarks>
 public static class BackupArchiveName
 {
@@ -19,10 +20,36 @@ public static class BackupArchiveName
     public const string Extension = ".zip";
 
     /// <summary>
+    /// The extension added to an archive's name while it is being transferred, as in
+    /// <c>20261128050000.zip.partial</c>. A file with it is never listed as a backup.
+    /// </summary>
+    public const string PartialExtension = ".partial";
+
+    /// <summary>
     /// Orders archive names newest first by the time in the name. Names without a time come last, in descending
     /// ordinal order.
     /// </summary>
     public static IComparer<string> NewestFirst { get; } = new NewestFirstComparer();
+
+    /// <summary>
+    /// The name of an archive created at <paramref name="localTime"/>, the server's local time.
+    /// </summary>
+    public static string Create(DateTime localTime) =>
+        localTime.ToString(DateFormat, CultureInfo.InvariantCulture) + Extension;
+
+    /// <summary>
+    /// Whether <paramref name="name"/> names a file directly in a folder, without any folder part.
+    /// </summary>
+    public static bool IsPlainName(string name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && name is not ("." or "..")
+        && name.IndexOfAny(['/', '\\']) < 0
+        && Path.GetFileName(name) == name;
+
+    /// <summary>
+    /// Whether <paramref name="name"/> ends with <see cref="Extension"/>.
+    /// </summary>
+    public static bool HasExtension(string name) => name.EndsWith(Extension, StringComparison.Ordinal);
 
     /// <summary>
     /// Reads the time in <paramref name="name"/> as server local time.
@@ -31,7 +58,7 @@ public static class BackupArchiveName
     public static bool TryParseDate(string name, out DateTime date)
     {
         date = default;
-        if (!name.EndsWith(Extension, StringComparison.OrdinalIgnoreCase))
+        if (!HasExtension(name))
         {
             return false;
         }

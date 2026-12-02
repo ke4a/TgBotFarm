@@ -50,9 +50,6 @@ public sealed class SftpBackupStore : ICloudBackupStore
     /// <summary>Suffix of the file that holds a copy's MD5 checksum.</summary>
     internal const string ChecksumSuffix = ".md5";
 
-    /// <summary>Suffix of an upload in progress.</summary>
-    internal const string PartialSuffix = ".partial";
-
     private const string Sha256Prefix = "SHA256:";
     private const string NoSpaceMessage = "No space left on device";
     private const int Md5HexLength = 32;
@@ -103,7 +100,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
                         continue;
                     }
 
-                    if (file.Name.EndsWith(BackupArchiveName.Extension, StringComparison.Ordinal))
+                    if (BackupArchiveName.HasExtension(file.Name))
                     {
                         archives.Add(file);
                     }
@@ -143,7 +140,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
             var backupName = Path.GetFileName(localPath);
             var botFolder = BotFolder(folder, botName);
             var copyPath = CopyPath(botFolder, backupName);
-            var partialPath = copyPath + PartialSuffix;
+            var partialPath = copyPath + BackupArchiveName.PartialExtension;
 
             await EnsureFolder(client, botFolder, cancellationToken);
 
@@ -365,7 +362,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
 
     private static void ValidateName(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.IndexOfAny(['/', '\\']) >= 0)
+        if (!BackupArchiveName.IsPlainName(name))
         {
             throw new CloudStorageException(BackupOperationFailure.NotFound);
         }

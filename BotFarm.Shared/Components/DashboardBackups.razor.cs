@@ -66,7 +66,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
 
     private void OnCopyFinished(string botName, string backupName)
     {
-        if (!string.Equals(botName, BotName, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(botName, BotName, StringComparison.Ordinal))
         {
             return;
         }

@@ -61,7 +61,8 @@ public class MongoDbBackupServiceTests
             new LocalBackupHelperService(
                 NullLogger<LocalBackupHelperService>.Instance,
                 dataPaths,
-                gate),
+                gate,
+                TimeProvider.System),
             _bot.Cache,
             dataPaths,
             new BotEventMetrics(new ServiceCollection().AddMetrics().BuildServiceProvider()

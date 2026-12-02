@@ -42,7 +42,8 @@ public class BackupCatalogDownloadTests
         _local = new LocalBackupHelperService(
             Substitute.For<ILogger<LocalBackupHelperService>>(),
             dataPaths,
-            _gate);
+            _gate,
+            TimeProvider.System);
 
         _cloudCopies = [CopyOf(BackupName, Content)];
         _downloadedContent = Content;

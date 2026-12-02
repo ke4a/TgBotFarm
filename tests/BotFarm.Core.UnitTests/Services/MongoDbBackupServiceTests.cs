@@ -1238,7 +1238,7 @@ public class MongoDbBackupServiceTests
         var botFolder = Path.Combine(_testTempPath, "backups", TestBotName);
         Directory.CreateDirectory(botFolder);
         var archivePath = Path.Combine(botFolder, backupName);
-        var partialPath = archivePath + LocalBackupHelperService.PartialExtension;
+        var partialPath = archivePath + BackupArchiveName.PartialExtension;
         _localBackupHelperService.PrepareDownloadPath(TestBotName, backupName).Returns(partialPath);
         _localBackupHelperService.FindArchivePath(TestBotName, backupName)
             .Returns(_ => File.Exists(archivePath) ? archivePath : null);

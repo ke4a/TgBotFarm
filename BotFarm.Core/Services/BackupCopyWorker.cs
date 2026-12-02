@@ -67,11 +67,11 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<BackupCopyWorker> _logger;
 
-    private readonly Channel<ArchiveKey> _queue =
-        Channel.CreateUnbounded<ArchiveKey>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<BackupKey> _queue =
+        Channel.CreateUnbounded<BackupKey>(new UnboundedChannelOptions { SingleReader = true });
 
     private readonly object _pendingSync = new();
-    private readonly HashSet<ArchiveKey> _pending = new(ArchiveKeyComparer.Instance);
+    private readonly HashSet<BackupKey> _pending = [];
 
     public BackupCopyWorker(
         ICloudCopyStatusStore statusStore,
@@ -103,7 +103,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
     /// <inheritdoc />
     public void QueueArchive(string botName, string backupName)
     {
-        var key = new ArchiveKey(botName, backupName);
+        var key = new BackupKey(botName, backupName);
         lock (_pendingSync)
         {
             if (!_pending.Add(key))
@@ -120,7 +120,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
     {
         lock (_pendingSync)
         {
-            return _pending.Contains(new ArchiveKey(botName, backupName));
+            return _pending.Contains(new BackupKey(botName, backupName));
         }
     }
 
@@ -162,7 +162,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         }
     }
 
-    private void Finish(ArchiveKey archive)
+    private void Finish(BackupKey archive)
     {
         lock (_pendingSync)
         {
@@ -338,7 +338,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         try
         {
             var status = await _statusStore.GetAsync();
-            return status?.AlertedBots.Contains(botName, StringComparer.OrdinalIgnoreCase) == true;
+            return status?.AlertedBots.Contains(botName) == true;
         }
         catch (PersistenceException ex)
         {
@@ -449,20 +449,5 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
                 "The failures of the copies removed by retention for bot {BotName} could not be removed.",
                 botName);
         }
-    }
-
-    private readonly record struct ArchiveKey(string BotName, string BackupName);
-
-    private sealed class ArchiveKeyComparer : IEqualityComparer<ArchiveKey>
-    {
-        public static readonly ArchiveKeyComparer Instance = new();
-
-        public bool Equals(ArchiveKey x, ArchiveKey y) =>
-            string.Equals(x.BotName, y.BotName, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(x.BackupName, y.BackupName, StringComparison.Ordinal);
-
-        public int GetHashCode(ArchiveKey key) => HashCode.Combine(
-            StringComparer.OrdinalIgnoreCase.GetHashCode(key.BotName),
-            StringComparer.Ordinal.GetHashCode(key.BackupName));
     }
 }

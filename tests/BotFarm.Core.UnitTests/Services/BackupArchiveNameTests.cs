@@ -21,6 +21,7 @@ public class BackupArchiveNameTests
     }
 
     [TestCase("backup.zip")]
+    [TestCase("20261128050000.ZIP")]
     [TestCase("20261128050000.zip.partial")]
     [TestCase("20261128050000.tar")]
     [TestCase("20261332050000.zip")]
@@ -29,6 +30,49 @@ public class BackupArchiveNameTests
     public void TryParseDate_NameWithoutAnArchiveTime_ReturnsFalse(string name)
     {
         Assert.That(BackupArchiveName.TryParseDate(name, out _), Is.False);
+    }
+
+    [Test]
+    public void Create_NamesTheArchiveAfterTheTime()
+    {
+        var name = BackupArchiveName.Create(new DateTime(2026, 11, 28, 5, 4, 3));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(name, Is.EqualTo("20261128050403.zip"));
+            Assert.That(BackupArchiveName.TryParseDate(name, out var date), Is.True);
+            Assert.That(date, Is.EqualTo(new DateTime(2026, 11, 28, 5, 4, 3)));
+        }
+    }
+
+    [TestCase("20261128050000.zip")]
+    [TestCase("manual copy.zip")]
+    [TestCase("20261128050000.zip.partial")]
+    public void IsPlainName_FileName_ReturnsTrue(string name)
+    {
+        Assert.That(BackupArchiveName.IsPlainName(name), Is.True);
+    }
+
+    [TestCase("")]
+    [TestCase(" ")]
+    [TestCase(".")]
+    [TestCase("..")]
+    [TestCase("../20261128050000.zip")]
+    [TestCase("folder/20261128050000.zip")]
+    [TestCase("folder\\20261128050000.zip")]
+    public void IsPlainName_NameWithAFolderPart_ReturnsFalse(string name)
+    {
+        Assert.That(BackupArchiveName.IsPlainName(name), Is.False);
+    }
+
+    [TestCase("20261128050000.zip", true)]
+    [TestCase("manual-copy.zip", true)]
+    [TestCase("20261128050000.ZIP", false)]
+    [TestCase("20261128050000.zip.partial", false)]
+    [TestCase("20261128050000.zip.md5", false)]
+    public void HasExtension_MatchesTheLowerCaseZipExtensionOnly(string name, bool expected)
+    {
+        Assert.That(BackupArchiveName.HasExtension(name), Is.EqualTo(expected));
     }
 
     [Test]

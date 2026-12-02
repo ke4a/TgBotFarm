@@ -10,14 +10,14 @@ namespace BotFarm.Core.Services;
 /// <remarks>
 /// Copying waits for the lock. Restoring, downloading and deleting take it only when it is free and otherwise fail
 /// with <see cref="BackupOperationFailure.Busy"/>. Server and cloud retention skip a backup whose lock is held until
-/// their next run. A backup is identified by its bot name, compared ignoring case, and its archive name, compared
-/// exactly. Each lock is kept only while someone holds or waits for it. Disposing a returned hold releases the lock;
-/// disposing it again does nothing. Safe to use from several threads.
+/// their next run. A backup is identified by its bot name and its archive name, both compared exactly. Each lock is
+/// kept only while someone holds or waits for it. Disposing a returned hold releases the lock; disposing it again does
+/// nothing. Safe to use from several threads.
 /// </remarks>
 public sealed class BackupOperationGate
 {
     private readonly object _sync = new();
-    private readonly Dictionary<BackupKey, Entry> _entries = new(BackupKeyComparer.Instance);
+    private readonly Dictionary<BackupKey, Entry> _entries = new();
 
     /// <summary>
     /// Takes the lock of the backup when it is free, without waiting.
@@ -106,21 +106,6 @@ public sealed class BackupOperationGate
         }
 
         Leave(key, entry);
-    }
-
-    private readonly record struct BackupKey(string BotName, string BackupName);
-
-    private sealed class BackupKeyComparer : IEqualityComparer<BackupKey>
-    {
-        public static readonly BackupKeyComparer Instance = new();
-
-        public bool Equals(BackupKey x, BackupKey y) =>
-            string.Equals(x.BotName, y.BotName, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(x.BackupName, y.BackupName, StringComparison.Ordinal);
-
-        public int GetHashCode(BackupKey key) => HashCode.Combine(
-            StringComparer.OrdinalIgnoreCase.GetHashCode(key.BotName),
-            StringComparer.Ordinal.GetHashCode(key.BackupName));
     }
 
     private sealed class Entry

@@ -105,11 +105,13 @@ public class BackupOperationGateTests
     }
 
     [Test]
-    public void TryAcquire_ForTheSameBotInAnotherCase_Fails()
+    public void TryAcquire_ForABotNameInAnotherCase_Succeeds()
     {
         using var held = _gate.TryAcquire(BotName, BackupName);
 
-        Assert.That(_gate.TryAcquire(BotName.ToUpperInvariant(), BackupName), Is.Null);
+        using var other = _gate.TryAcquire(BotName.ToUpperInvariant(), BackupName);
+
+        Assert.That(other, Is.Not.Null);
     }
 
     [Test]

@@ -15,6 +15,7 @@ public class LocalBackupHelperServiceTests
     private LocalBackupHelperService _service = null!;
     private ILogger<LocalBackupHelperService> _logger = null!;
     private BackupOperationGate _gate = null!;
+    private ManualTimeProvider _time = null!;
     private string _testBackupsPath = null!;
     private const string TestBotName = "TestBot";
 
@@ -27,7 +28,8 @@ public class LocalBackupHelperServiceTests
         var dataPaths = Substitute.For<IAppDataPaths>();
         dataPaths.Backups.Returns(_testBackupsPath);
         _gate = new BackupOperationGate();
-        _service = new LocalBackupHelperService(_logger, dataPaths, _gate);
+        _time = new ManualTimeProvider();
+        _service = new LocalBackupHelperService(_logger, dataPaths, _gate, _time);
     }
 
     [TearDown]
@@ -190,7 +192,7 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public void CreateArchivePath_CreatesTheBotFolderAndReturnsATimestampedPathWithoutAFile()
+    public void CreateArchivePath_CreatesTheBotFolderAndReturnsAPathNamedAfterTheLocalTimeWithoutAFile()
     {
         var archivePath = _service.CreateArchivePath(TestBotName);
 
@@ -199,8 +201,9 @@ public class LocalBackupHelperServiceTests
         {
             Assert.That(Directory.Exists(botBackupPath), Is.True);
             Assert.That(Path.GetDirectoryName(archivePath), Is.EqualTo(botBackupPath));
-            Assert.That(Path.GetFileNameWithoutExtension(archivePath), Does.Match(@"^\d{14}$"));
-            Assert.That(Path.GetExtension(archivePath), Is.EqualTo(".zip"));
+            Assert.That(
+                Path.GetFileName(archivePath),
+                Is.EqualTo(BackupArchiveName.Create(_time.GetLocalNow().DateTime)));
             Assert.That(File.Exists(archivePath), Is.False);
         }
     }
@@ -318,6 +321,19 @@ public class LocalBackupHelperServiceTests
 
         // Assert
         Assert.That(result.Value.Count(), Is.EqualTo(2));
+    }
+
+    [Test]
+    public void GetBackupsList_LeavesOutAnArchiveWithAnUpperCaseExtension()
+    {
+        var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
+        Directory.CreateDirectory(botBackupPath);
+        CreateTestBackupFiles(botBackupPath, 1);
+        File.WriteAllText(Path.Combine(botBackupPath, "20261201050000.ZIP"), "test");
+
+        var result = _service.GetBackupsList(TestBotName);
+
+        Assert.That(result.Value.Select(backup => backup.Name), Is.EqualTo(new[] { "20261101050000.zip" }));
     }
 
     [Test]
@@ -498,7 +514,7 @@ public class LocalBackupHelperServiceTests
         {
             Assert.That(Directory.Exists(botBackupPath), Is.True);
             Assert.That(Path.GetDirectoryName(path), Is.EqualTo(botBackupPath));
-            Assert.That(path, Is.EqualTo(Path.Combine(botBackupPath, "20261128050000.zip" + LocalBackupHelperService.PartialExtension)));
+            Assert.That(path, Is.EqualTo(Path.Combine(botBackupPath, "20261128050000.zip" + BackupArchiveName.PartialExtension)));
             Assert.That(File.Exists(path), Is.False);
         }
     }
@@ -572,7 +588,7 @@ public class LocalBackupHelperServiceTests
     [Test]
     public void AddDownloadedArchive_ForAPartialFileOutsideTheBotFolder_FailsAndMovesNothing()
     {
-        var outsidePath = Path.Combine(_testBackupsPath, "20261128050000.zip" + LocalBackupHelperService.PartialExtension);
+        var outsidePath = Path.Combine(_testBackupsPath, "20261128050000.zip" + BackupArchiveName.PartialExtension);
         File.WriteAllText(outsidePath, "downloaded");
         Directory.CreateDirectory(Path.Combine(_testBackupsPath, TestBotName));
 
