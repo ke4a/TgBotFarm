@@ -123,7 +123,7 @@ public class SendMessageDialogRenderTests : AdminUiTestFixture
         ClickAction("Send");
 
         _provider.WaitForNUnitAssertion(() =>
-            Assert.That(Snackbars().Select(s => s.Message), Does.Contain("Failed to send message: boom")));
+            Assert.That(Snackbars().Select(s => s.Message), Does.Contain("Failed to send message.")));
         Assert.That(_provider.FindAll(".mud-dialog"), Has.Count.EqualTo(1));
         Assert.That(ActionButton("Send").HasAttribute("disabled"), Is.False);
     }

@@ -47,7 +47,7 @@ public partial class HealthDashboard
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to run health checks.");
-            Snackbar.Add(L["Health.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Health.Error"], Severity.Error);
         }
         finally
         {

@@ -67,7 +67,7 @@ public partial class DashboardStats : DashboardComponentBase
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load stats");
-            Snackbar.Add(L["Stats.Error.Load", ex.Message], Severity.Error);
+            Snackbar.Add(L["Stats.Error.Load"], Severity.Error);
         }
         finally
         {

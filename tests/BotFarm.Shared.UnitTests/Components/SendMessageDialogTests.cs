@@ -168,7 +168,7 @@ public class SendMessageDialogTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Forbidden")),
+            "Failed to send message.",
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());

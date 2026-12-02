@@ -238,7 +238,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Test exception")),
+            Text("Backups.Create.Error"),
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
@@ -310,7 +310,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Load failed")),
+            Text("Backups.Load.Error"),
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
@@ -459,7 +459,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Delete failed")),
+            Text("Backups.Delete.Error"),
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
@@ -564,7 +564,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Restore failed")),
+            Text("Backups.Restore.Error"),
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());

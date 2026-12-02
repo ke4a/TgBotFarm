@@ -162,7 +162,7 @@ public class DashboardStatsTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Database error")),
+            "Failed to load stats.",
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());

@@ -124,6 +124,20 @@ public class LogViewerDialogRenderTests : AdminUiTestFixture
         Assert.That(_provider.Find(".log-viewer").TextContent, Does.Contain("(File is empty)"));
     }
 
+    [Test]
+    public async Task UnreadableFile_ShowsTheTranslatedErrorWithoutTheExceptionText()
+    {
+        var path = _scope.GetPath("missing.log");
+
+        var parameters = new DialogParameters<LogViewerDialog> { { x => x.FilePath, path } };
+        var dialogService = _context.Services.GetRequiredService<IDialogService>();
+        await _provider.InvokeAsync(() => dialogService.ShowAsync<LogViewerDialog>("missing.log", parameters));
+        _provider.WaitForElement(".log-viewer[aria-busy='false']");
+
+        Assert.That(_provider.Find(".log-viewer .log-entry--error").TextContent.Trim(),
+            Is.EqualTo("Failed to read log file."));
+    }
+
     private async Task<string> OpenAsync(string fileName, string content)
     {
         var path = _scope.GetPath(fileName);

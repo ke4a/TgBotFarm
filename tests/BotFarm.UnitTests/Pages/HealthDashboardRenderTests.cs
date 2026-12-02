@@ -74,6 +74,20 @@ public class HealthDashboardRenderTests : AdminUiTestFixture
     }
 
     [Test]
+    public void Render_WhenTheChecksCannotRun_ShowsTheTranslatedErrorWithoutTheExceptionText()
+    {
+        _healthChecks.CheckHealthAsync(Arg.Any<Func<HealthCheckRegistration, bool>?>(), Arg.Any<CancellationToken>())
+            .Returns<Task<HealthReport>>(_ => throw new InvalidOperationException("driver internals"));
+
+        _context.Render<HealthDashboard>();
+
+        var messages = _context.Services.GetRequiredService<MudBlazor.ISnackbar>().ShownSnackbars
+            .Select(snackbar => snackbar.Message)
+            .ToList();
+        Assert.That(messages, Is.EqualTo(new[] { "Failed to run health checks." }));
+    }
+
+    [Test]
     public void Refresh_RunsChecksAgain()
     {
         _healthChecks.CheckHealthAsync(Arg.Any<Func<HealthCheckRegistration, bool>?>(), Arg.Any<CancellationToken>())

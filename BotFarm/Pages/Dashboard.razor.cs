@@ -153,7 +153,7 @@ public partial class Dashboard : IAsyncDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load health data.");
-            Snackbar.Add(L["Dashboard.Error.Health", ex.Message], Severity.Error);
+            Snackbar.Add(L["Dashboard.Error.Health"], Severity.Error);
         }
         finally
         {
@@ -184,7 +184,7 @@ public partial class Dashboard : IAsyncDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load log files.");
-            Snackbar.Add(L["Dashboard.Error.Logs", ex.Message], Severity.Error);
+            Snackbar.Add(L["Dashboard.Error.Logs"], Severity.Error);
         }
         finally
         {
@@ -288,7 +288,7 @@ public partial class Dashboard : IAsyncDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to shut down application.");
-            Snackbar.Add(L["Dashboard.Shutdown.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Dashboard.Shutdown.Error"], Severity.Error);
             _shuttingDown = false;
         }
     }

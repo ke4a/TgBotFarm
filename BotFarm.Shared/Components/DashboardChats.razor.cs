@@ -118,7 +118,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load chats");
-            Snackbar.Add(L["Chats.Load.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Chats.Load.Error"], Severity.Error);
             return [];
         }
     }
@@ -254,7 +254,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete chat '{ChatId}'", chat.Id);
-            Snackbar.Add(L["Chats.Delete.Error", chat.Id, ex.Message], Severity.Error);
+            Snackbar.Add(L["Chats.Delete.Error", chat.Id], Severity.Error);
         }
         finally
         {
@@ -282,7 +282,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Failed to load chats");
-                Snackbar.Add(L["Chats.Load.Error", ex.Message], Severity.Error);
+                Snackbar.Add(L["Chats.Load.Error"], Severity.Error);
                 return;
             }
 
@@ -410,7 +410,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load chats");
-            Snackbar.Add(L["Chats.Load.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Chats.Load.Error"], Severity.Error);
             return;
         }
 
@@ -474,7 +474,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
             Logger.LogError(ex, "Failed to send message to all chats");
             if (!_isDisposed)
             {
-                Snackbar.Add(L["Chats.Broadcast.Error", ex.Message], Severity.Error);
+                Snackbar.Add(L["Chats.Broadcast.Error"], Severity.Error);
             }
         }
         finally

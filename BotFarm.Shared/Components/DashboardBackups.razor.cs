@@ -103,7 +103,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to create backup");
-            Snackbar.Add(L["Backups.Create.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Backups.Create.Error"], Severity.Error);
         }
         finally
         {
@@ -130,7 +130,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load backups");
-            Snackbar.Add(L["Backups.Load.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Backups.Load.Error"], Severity.Error);
         }
         finally
         {
@@ -197,7 +197,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete backup");
-            Snackbar.Add(L["Backups.Delete.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Backups.Delete.Error"], Severity.Error);
         }
         finally
         {
@@ -232,7 +232,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to restore backup");
-            Snackbar.Add(L["Backups.Restore.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Backups.Restore.Error"], Severity.Error);
         }
         finally
         {
@@ -287,7 +287,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to restore backup from the SFTP server");
-            Snackbar.Add(L["Backups.Restore.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Backups.Restore.Error"], Severity.Error);
         }
         finally
         {
@@ -322,7 +322,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to download backup from the SFTP server");
-            Snackbar.Add(L["Backups.Download.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["Backups.Download.Error"], Severity.Error);
         }
         finally
         {

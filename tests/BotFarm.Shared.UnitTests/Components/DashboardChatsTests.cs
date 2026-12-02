@@ -200,7 +200,7 @@ public class DashboardChatsTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Database error")),
+            "Failed to load chats.",
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
@@ -444,7 +444,7 @@ public class DashboardChatsTests : AdminUiTestFixture
         await _component.InvokeDeleteChat(123, "Test Chat");
 
         // Assert
-        _snackbar.Received(1).Add("Failed to delete chat 123: db down", Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        _snackbar.Received(1).Add("Failed to delete chat 123.", Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
     }
 
     [Test]
@@ -630,7 +630,7 @@ public class DashboardChatsTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(m => m.Contains("Bot not found")),
+            "Failed to send message to all chats.",
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());

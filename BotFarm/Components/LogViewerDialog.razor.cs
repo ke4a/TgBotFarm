@@ -64,7 +64,7 @@ public partial class LogViewerDialog : IAsyncDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Logger.LogError(ex, "Failed to read log file {LogFile}.", FilePath);
-            _error = L["Logs.Error.Read", ex.Message];
+            _error = L["Logs.Error.Read"];
             _canTail = false;
             return;
         }
@@ -172,7 +172,7 @@ public partial class LogViewerDialog : IAsyncDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Logger.LogWarning(ex, "Stopped following log file {LogFile}.", FilePath);
-            _error = L["Logs.Error.Follow", ex.Message];
+            _error = L["Logs.Error.Follow"];
             StopTailing();
             _canTail = false;
             StateHasChanged();

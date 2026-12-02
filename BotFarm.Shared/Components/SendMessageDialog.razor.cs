@@ -130,7 +130,7 @@ public partial class SendMessageDialog : DashboardComponentBase, IAsyncDisposabl
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to send message");
-            Snackbar.Add(L["SendMessage.Error", ex.Message], Severity.Error);
+            Snackbar.Add(L["SendMessage.Error"], Severity.Error);
         }
         finally
         {
