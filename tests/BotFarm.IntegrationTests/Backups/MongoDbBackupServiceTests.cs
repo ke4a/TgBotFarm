@@ -59,7 +59,6 @@ public class MongoDbBackupServiceTests
             notificationService,
             new LocalBackupHelperService(
                 NullLogger<LocalBackupHelperService>.Instance,
-                notificationService,
                 dataPaths),
             _bot.Cache,
             dataPaths,

@@ -67,7 +67,7 @@ public class BackupCatalogDeleteTests
             Server = BackupDeleteOutcome.Deleted,
             Cloud = BackupDeleteOutcome.Deleted
         }));
-        await _local.Received(1).RemoveBackup(BackupName, BotName);
+        _local.Received(1).RemoveBackup(BackupName, BotName);
         await _cloudStore.Received(1).Delete(BotName, BackupName, Arg.Any<CancellationToken>());
         await ReceivedFailureRemovalOnce();
     }
@@ -89,7 +89,7 @@ public class BackupCatalogDeleteTests
             Cloud = BackupDeleteOutcome.Failed,
             CloudFailure = reason
         }));
-        await _local.Received(1).RemoveBackup(BackupName, BotName);
+        _local.Received(1).RemoveBackup(BackupName, BotName);
         await ReceivedFailureRemovalOnce();
     }
 
@@ -148,7 +148,7 @@ public class BackupCatalogDeleteTests
             Server = BackupDeleteOutcome.NotRequested,
             Cloud = BackupDeleteOutcome.Deleted
         }));
-        await _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
+        _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
         _copyQueue.DidNotReceiveWithAnyArgs().QueueArchive(default!, default!);
     }
 
@@ -158,7 +158,7 @@ public class BackupCatalogDeleteTests
         var result = await _catalog.Delete(BotName, BackupName, BackupLocations.None, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult()));
-        await _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
+        _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
         await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
         await _statusStore.DidNotReceiveWithAnyArgs().RemoveFailuresAsync(default!, default!, default);
     }
@@ -195,7 +195,7 @@ public class BackupCatalogDeleteTests
             Cloud = BackupDeleteOutcome.Failed,
             CloudFailure = BackupOperationFailure.Busy
         }));
-        await _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
+        _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
         await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
         await _statusStore.DidNotReceiveWithAnyArgs().RemoveFailuresAsync(default!, default!, default);
     }

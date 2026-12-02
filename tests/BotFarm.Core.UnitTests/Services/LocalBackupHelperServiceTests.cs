@@ -14,7 +14,6 @@ public class LocalBackupHelperServiceTests
 {
     private LocalBackupHelperService _service = null!;
     private ILogger<LocalBackupHelperService> _logger = null!;
-    private INotificationService _notificationService = null!;
     private string _testBackupsPath = null!;
     private const string TestBotName = "TestBot";
 
@@ -22,15 +21,11 @@ public class LocalBackupHelperServiceTests
     public void SetUp()
     {
         _logger = Substitute.For<ILogger<LocalBackupHelperService>>();
-        _notificationService = Substitute.For<INotificationService>();
         _testBackupsPath = Path.Combine(Path.GetTempPath(), "BotFarm_Tests", Guid.NewGuid().ToString());
         Directory.CreateDirectory(_testBackupsPath);
         var dataPaths = Substitute.For<IAppDataPaths>();
         dataPaths.Backups.Returns(_testBackupsPath);
-        _service = new LocalBackupHelperService(
-            _logger,
-            _notificationService,
-            dataPaths);
+        _service = new LocalBackupHelperService(_logger, dataPaths);
     }
 
     [TearDown]
@@ -43,19 +38,19 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task CleanupBackups_WithNoBackupDirectory_RemovesNothing()
+    public void CleanupBackups_WithNoBackupDirectory_RemovesNothing()
     {
         // Arrange
         var nonExistentBot = "NonExistentBot";
 
         // Act
-        var removed = await _service.CleanupBackups(nonExistentBot, maxBackupsToKeep: 7);
+        var removed = _service.CleanupBackups(nonExistentBot, maxBackupsToKeep: 7).Removed;
 
         Assert.That(removed, Is.Empty);
     }
 
     [Test]
-    public async Task CleanupBackups_WithFewerBackupsThanMax_DoesNotDeleteAny()
+    public void CleanupBackups_WithFewerBackupsThanMax_DoesNotDeleteAny()
     {
         // Arrange
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
@@ -64,7 +59,7 @@ public class LocalBackupHelperServiceTests
         var initialFileCount = Directory.GetFiles(botBackupPath, "*.zip").Length;
 
         // Act
-        var removed = await _service.CleanupBackups(TestBotName, maxBackupsToKeep: 7);
+        var removed = _service.CleanupBackups(TestBotName, maxBackupsToKeep: 7).Removed;
 
         // Assert
         var finalFileCount = Directory.GetFiles(botBackupPath, "*.zip").Length;
@@ -73,7 +68,7 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task CleanupBackups_KeepsTheNewestArchivesByNameDate_WhateverTheFileTimesAre()
+    public void CleanupBackups_KeepsTheNewestArchivesByNameDate_WhateverTheFileTimesAre()
     {
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
@@ -87,7 +82,7 @@ public class LocalBackupHelperServiceTests
             files[i].LastWriteTime = time;
         }
 
-        var removed = await _service.CleanupBackups(TestBotName, maxBackupsToKeep: 3);
+        var removed = _service.CleanupBackups(TestBotName, maxBackupsToKeep: 3).Removed;
 
         var remainingFiles = Directory.GetFiles(botBackupPath, "*.zip").Select(Path.GetFileName).ToList();
         using (Assert.EnterMultipleScope())
@@ -98,14 +93,14 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task CleanupBackups_RemovesArchivesWhoseNamesDoNotParseBeforeDatedOnes()
+    public void CleanupBackups_RemovesArchivesWhoseNamesDoNotParseBeforeDatedOnes()
     {
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
         CreateTestBackupFiles(botBackupPath, 2);
         File.WriteAllText(Path.Combine(botBackupPath, "manual-copy.zip"), "manual");
 
-        var removed = await _service.CleanupBackups(TestBotName, maxBackupsToKeep: 2);
+        var removed = _service.CleanupBackups(TestBotName, maxBackupsToKeep: 2).Removed;
 
         Assert.That(removed, Is.EqualTo(new[] { "manual-copy.zip" }));
         Assert.That(File.Exists(Path.Combine(botBackupPath, "manual-copy.zip")), Is.False);
@@ -113,7 +108,7 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task CleanupBackups_RemovesStalePartialFiles()
+    public void CleanupBackups_RemovesStalePartialFiles()
     {
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
@@ -122,7 +117,7 @@ public class LocalBackupHelperServiceTests
         File.WriteAllText(stalePartial, "interrupted download");
         File.SetLastWriteTime(stalePartial, DateTime.Now.AddDays(-1));
 
-        var removed = await _service.CleanupBackups(TestBotName, maxBackupsToKeep: 7);
+        var removed = _service.CleanupBackups(TestBotName, maxBackupsToKeep: 7).Removed;
 
         using (Assert.EnterMultipleScope())
         {
@@ -133,58 +128,68 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task CleanupBackups_KeepsAPartialFileThatIsStillBeingWritten()
+    public void CleanupBackups_KeepsAPartialFileThatIsStillBeingWritten()
     {
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
         var activePartial = Path.Combine(botBackupPath, "20261101050000.zip.partial");
         File.WriteAllText(activePartial, "download in progress");
 
-        await _service.CleanupBackups(TestBotName, maxBackupsToKeep: 7);
+        _service.CleanupBackups(TestBotName, maxBackupsToKeep: 7);
 
         Assert.That(File.Exists(activePartial), Is.True);
     }
 
     [Test]
-    public async Task CreateArchive_WithValidBotName_CreatesZipFileAndReturnsPath()
+    [UnsupportedOSPlatform("windows")]
+    public void CleanupBackups_WhenAnArchiveCannotBeDeleted_ReturnsTheErrorAndKeepsTheArchives()
     {
-        // Act
-        var archivePath = await _service.CreateArchive(TestBotName);
-        var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
+        Assume.That(OperatingSystem.IsWindows(), Is.False, "Folder permissions are set with Unix file modes.");
 
-        // Assert
-        using (Assert.EnterMultipleScope())
+        var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
+        Directory.CreateDirectory(botBackupPath);
+        CreateTestBackupFiles(botBackupPath, 3);
+        var originalMode = File.GetUnixFileMode(botBackupPath);
+        File.SetUnixFileMode(botBackupPath, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+
+        try
         {
-            Assert.That(Directory.Exists(botBackupPath), Is.True);
-            Assert.That(archivePath, Is.Not.Empty);
-            Assert.That(File.Exists(archivePath), Is.True);
-            Assert.That(Path.GetExtension(archivePath), Is.EqualTo(".zip"));
-            Assert.That(archivePath, Does.Contain(TestBotName));
+            var cleanup = _service.CleanupBackups(TestBotName, maxBackupsToKeep: 1);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(cleanup.Removed, Is.Empty);
+                Assert.That(cleanup.Error, Is.InstanceOf<UnauthorizedAccessException>().Or.InstanceOf<IOException>());
+                Assert.That(Directory.GetFiles(botBackupPath, "*.zip"), Has.Length.EqualTo(3));
+            }
+        }
+        finally
+        {
+            File.SetUnixFileMode(botBackupPath, originalMode);
         }
     }
 
     [Test]
-    public async Task CreateArchive_CreatesValidZipFile()
+    public void CreateArchivePath_CreatesTheBotFolderAndReturnsATimestampedPathWithoutAFile()
     {
-        // Act
-        var archivePath = await _service.CreateArchive(TestBotName);
-        var fileName = Path.GetFileNameWithoutExtension(archivePath);
+        var archivePath = _service.CreateArchivePath(TestBotName);
 
-        // Assert
-        Assert.That(fileName, Does.Match(@"^\d{14}$")); // yyyyMMddHHmmss format
-        // Verify file can be opened as zip
-        Assert.DoesNotThrow(() =>
+        var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
+        using (Assert.EnterMultipleScope())
         {
-            using var fileStream = File.OpenRead(archivePath);
-            using var zipStream = new ICSharpCode.SharpZipLib.Zip.ZipInputStream(fileStream);
-        });
+            Assert.That(Directory.Exists(botBackupPath), Is.True);
+            Assert.That(Path.GetDirectoryName(archivePath), Is.EqualTo(botBackupPath));
+            Assert.That(Path.GetFileNameWithoutExtension(archivePath), Does.Match(@"^\d{14}$"));
+            Assert.That(Path.GetExtension(archivePath), Is.EqualTo(".zip"));
+            Assert.That(File.Exists(archivePath), Is.False);
+        }
     }
 
     [Test]
-    public async Task GetBackupsList_WithNoBackupDirectory_ReturnsEmptyList()
+    public void GetBackupsList_WithNoBackupDirectory_ReturnsEmptyList()
     {
         // Act
-        var result = await _service.GetBackupsList("NonExistentBot");
+        var result = _service.GetBackupsList("NonExistentBot");
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -195,7 +200,7 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task GetBackupsList_WithBackupFiles_ReturnsBackupInfoList()
+    public void GetBackupsList_WithBackupFiles_ReturnsBackupInfoList()
     {
         // Arrange
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
@@ -203,7 +208,7 @@ public class LocalBackupHelperServiceTests
         CreateTestBackupFiles(botBackupPath, 3);
 
         // Act
-        var result = await _service.GetBackupsList(TestBotName);
+        var result = _service.GetBackupsList(TestBotName);
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -221,21 +226,21 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task GetBackupsList_ReturnsBackupsNewestFirstByNameDate()
+    public void GetBackupsList_ReturnsBackupsNewestFirstByNameDate()
     {
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
         var files = CreateTestBackupFiles(botBackupPath, 5);
         File.WriteAllText(Path.Combine(botBackupPath, "manual-copy.zip"), "manual");
 
-        var result = await _service.GetBackupsList(TestBotName);
+        var result = _service.GetBackupsList(TestBotName);
 
         var expected = files.Select(file => file.Name).Reverse().Append("manual-copy.zip");
         Assert.That(result.Value.Select(backup => backup.Name), Is.EqualTo(expected));
     }
 
     [Test]
-    public async Task GetBackupsList_TakesDatesFromArchiveNames()
+    public void GetBackupsList_TakesDatesFromArchiveNames()
     {
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
@@ -244,13 +249,13 @@ public class LocalBackupHelperServiceTests
         File.SetCreationTime(path, new DateTime(2025, 1, 1));
         File.SetLastWriteTime(path, new DateTime(2025, 1, 1));
 
-        var result = await _service.GetBackupsList(TestBotName);
+        var result = _service.GetBackupsList(TestBotName);
 
         Assert.That(result.Value.Single().Date, Is.EqualTo(new DateTime(2026, 11, 28, 5, 0, 0)));
     }
 
     [Test]
-    public async Task GetBackupsList_ForANameThatDoesNotParse_UsesTheLastWriteTime()
+    public void GetBackupsList_ForANameThatDoesNotParse_UsesTheLastWriteTime()
     {
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
@@ -259,27 +264,27 @@ public class LocalBackupHelperServiceTests
         var lastWrite = new DateTime(2025, 3, 4, 5, 6, 7, DateTimeKind.Local);
         File.SetLastWriteTime(path, lastWrite);
 
-        var result = await _service.GetBackupsList(TestBotName);
+        var result = _service.GetBackupsList(TestBotName);
 
         Assert.That(result.Value.Single().Date, Is.EqualTo(lastWrite));
     }
 
     [Test]
-    public async Task GetBackupsList_LeavesOutPartialFiles()
+    public void GetBackupsList_LeavesOutPartialFiles()
     {
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
         CreateTestBackupFiles(botBackupPath, 1);
         File.WriteAllText(Path.Combine(botBackupPath, "20261101050000.zip.partial"), "download");
 
-        var result = await _service.GetBackupsList(TestBotName);
+        var result = _service.GetBackupsList(TestBotName);
 
         Assert.That(result.Value.Select(backup => backup.Name), Has.None.EndsWith(".partial"));
         Assert.That(result.Value.Count(), Is.EqualTo(1));
     }
 
     [Test]
-    public async Task GetBackupsList_OnlyReturnsZipFiles()
+    public void GetBackupsList_OnlyReturnsZipFiles()
     {
         // Arrange
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
@@ -289,7 +294,7 @@ public class LocalBackupHelperServiceTests
         File.WriteAllText(Path.Combine(botBackupPath, "alsonotazip.db"), "test");
 
         // Act
-        var result = await _service.GetBackupsList(TestBotName);
+        var result = _service.GetBackupsList(TestBotName);
 
         // Assert
         Assert.That(result.Value.Count(), Is.EqualTo(2));
@@ -297,7 +302,7 @@ public class LocalBackupHelperServiceTests
 
     [Test]
     [UnsupportedOSPlatform("windows")]
-    public async Task GetBackupsList_WhenTheBackupFolderCannotBeRead_FailsAsUnexpectedAndAlerts()
+    public void GetBackupsList_WhenTheBackupFolderCannotBeRead_FailsAsUnexpectedAndLogsTheException()
     {
         Assume.That(OperatingSystem.IsWindows(), Is.False, "Folder permissions are set with Unix file modes.");
 
@@ -311,7 +316,7 @@ public class LocalBackupHelperServiceTests
         try
         {
             // Act
-            var result = await _service.GetBackupsList(TestBotName);
+            var result = _service.GetBackupsList(TestBotName);
 
             // Assert
             using (Assert.EnterMultipleScope())
@@ -320,9 +325,6 @@ public class LocalBackupHelperServiceTests
                 Assert.That(result.Errors[0].Message, Is.EqualTo(BackupOperationFailure.Unexpected.ToEnglishText()));
             }
 
-            await _notificationService.Received(1).SendErrorNotification(
-                Arg.Is<string>(message => message.StartsWith("Failed to get backups list. Error: '", StringComparison.Ordinal)),
-                TestBotName);
             var error = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error);
             using (Assert.EnterMultipleScope())
             {
@@ -337,7 +339,7 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task RemoveBackup_WithExistingFile_DeletesFileAndReturnsSuccess()
+    public void RemoveBackup_WithExistingFile_DeletesFileAndReturnsSuccess()
     {
         // Arrange
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
@@ -347,7 +349,7 @@ public class LocalBackupHelperServiceTests
         File.WriteAllText(filePath, "test backup");
 
         // Act
-        var result = await _service.RemoveBackup(fileName, TestBotName);
+        var result = _service.RemoveBackup(fileName, TestBotName);
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -358,7 +360,7 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task RemoveBackup_WithNonExistentFile_ReturnsFailure()
+    public void RemoveBackup_WithNonExistentFile_ReturnsFailure()
     {
         // Arrange
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
@@ -366,7 +368,7 @@ public class LocalBackupHelperServiceTests
         var fileName = "nonexistent.zip";
 
         // Act
-        var result = await _service.RemoveBackup(fileName, TestBotName);
+        var result = _service.RemoveBackup(fileName, TestBotName);
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -376,12 +378,11 @@ public class LocalBackupHelperServiceTests
             Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.NotFound));
         }
 
-        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
     }
 
     [Test]
     [UnsupportedOSPlatform("windows")]
-    public async Task RemoveBackup_WhenTheFileCannotBeDeleted_FailsAsUnexpectedWithoutAnAlert()
+    public void RemoveBackup_WhenTheFileCannotBeDeleted_FailsAsUnexpected()
     {
         Assume.That(OperatingSystem.IsWindows(), Is.False, "Folder permissions are set with Unix file modes.");
 
@@ -396,12 +397,11 @@ public class LocalBackupHelperServiceTests
         try
         {
             // Act
-            var result = await _service.RemoveBackup(fileName, TestBotName);
+            var result = _service.RemoveBackup(fileName, TestBotName);
 
             // Assert
             Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
             Assert.That(result.Errors[0].Message, Is.EqualTo(BackupOperationFailure.Unexpected.ToEnglishText()));
-            await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
         }
         finally
         {
@@ -442,14 +442,13 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task FindArchivePath_ForAMissingArchive_ReturnsNullWithoutAlertOrLog()
+    public void FindArchivePath_ForAMissingArchive_ReturnsNullWithoutALog()
     {
         Directory.CreateDirectory(Path.Combine(_testBackupsPath, TestBotName));
 
         var path = _service.FindArchivePath(TestBotName, "20261128050000.zip");
 
         Assert.That(path, Is.Null);
-        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
         Assert.That(_logger.LoggedEntries(), Is.Empty);
     }
 
@@ -494,17 +493,18 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task AddDownloadedArchive_RenamesThePartialFileToTheBackupName()
+    public void AddDownloadedArchive_RenamesThePartialFileToTheBackupName()
     {
         var partialPath = _service.PrepareDownloadPath(TestBotName, "20261128050000.zip")!;
         File.WriteAllText(partialPath, "archive");
 
-        var result = await _service.AddDownloadedArchive(TestBotName, partialPath, "20261128050000.zip");
+        var result = _service.AddDownloadedArchive(TestBotName, partialPath, "20261128050000.zip");
 
         var archivePath = Path.Combine(_testBackupsPath, TestBotName, "20261128050000.zip");
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Value, Is.EqualTo(archivePath));
             Assert.That(File.Exists(partialPath), Is.False);
             Assert.That(File.ReadAllText(archivePath), Is.EqualTo("archive"));
             Assert.That(_service.FindArchivePath(TestBotName, "20261128050000.zip"), Is.EqualTo(archivePath));
@@ -512,18 +512,18 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task AddDownloadedArchive_WhenTheBackupNameExists_FailsAndLeavesBothFiles()
+    public void AddDownloadedArchive_WhenTheBackupNameExists_FailsAndLeavesBothFiles()
     {
         var partialPath = _service.PrepareDownloadPath(TestBotName, "20261128050000.zip")!;
         File.WriteAllText(partialPath, "downloaded");
         var archivePath = Path.Combine(_testBackupsPath, TestBotName, "20261128050000.zip");
         File.WriteAllText(archivePath, "existing");
 
-        var result = await _service.AddDownloadedArchive(TestBotName, partialPath, "20261128050000.zip");
+        var result = _service.AddDownloadedArchive(TestBotName, partialPath, "20261128050000.zip");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsFailed, Is.True);
+            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
             Assert.That(File.ReadAllText(partialPath), Is.EqualTo("downloaded"));
             Assert.That(File.ReadAllText(archivePath), Is.EqualTo("existing"));
         }
@@ -532,17 +532,17 @@ public class LocalBackupHelperServiceTests
     [TestCase("../20261128050000.zip")]
     [TestCase("nested/20261128050000.zip")]
     [TestCase("..")]
-    public async Task AddDownloadedArchive_ForANameOutsideTheBotFolder_FailsAndMovesNothing(string name)
+    public void AddDownloadedArchive_ForANameOutsideTheBotFolder_FailsAndMovesNothing(string name)
     {
         var partialPath = _service.PrepareDownloadPath(TestBotName, "20261128050000.zip")!;
         File.WriteAllText(partialPath, "downloaded");
         Directory.CreateDirectory(Path.Combine(_testBackupsPath, TestBotName, "nested"));
 
-        var result = await _service.AddDownloadedArchive(TestBotName, partialPath, name);
+        var result = _service.AddDownloadedArchive(TestBotName, partialPath, name);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsFailed, Is.True);
+            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.NotFound));
             Assert.That(File.ReadAllText(partialPath), Is.EqualTo("downloaded"));
             Assert.That(File.Exists(Path.Combine(_testBackupsPath, "20261128050000.zip")), Is.False);
             Assert.That(File.Exists(Path.Combine(_testBackupsPath, TestBotName, "nested", "20261128050000.zip")), Is.False);
@@ -550,17 +550,17 @@ public class LocalBackupHelperServiceTests
     }
 
     [Test]
-    public async Task AddDownloadedArchive_ForAPartialFileOutsideTheBotFolder_FailsAndMovesNothing()
+    public void AddDownloadedArchive_ForAPartialFileOutsideTheBotFolder_FailsAndMovesNothing()
     {
         var outsidePath = Path.Combine(_testBackupsPath, "20261128050000.zip" + LocalBackupHelperService.PartialExtension);
         File.WriteAllText(outsidePath, "downloaded");
         Directory.CreateDirectory(Path.Combine(_testBackupsPath, TestBotName));
 
-        var result = await _service.AddDownloadedArchive(TestBotName, outsidePath, "20261128050000.zip");
+        var result = _service.AddDownloadedArchive(TestBotName, outsidePath, "20261128050000.zip");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsFailed, Is.True);
+            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
             Assert.That(File.Exists(outsidePath), Is.True);
             Assert.That(_service.FindArchivePath(TestBotName, "20261128050000.zip"), Is.Null);
         }

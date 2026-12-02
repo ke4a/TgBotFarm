@@ -121,9 +121,8 @@ public sealed class CloudArchiveDownloader
                 return Fail(BackupOperationFailure.ChecksumMismatch, botName, backupName, userName, null);
             }
 
-            var added = await _localBackups.AddDownloadedArchive(botName, partialPath, backupName);
-            var archivePath = added.IsSuccess ? _localBackups.FindArchivePath(botName, backupName) : null;
-            if (archivePath == null)
+            var added = _localBackups.AddDownloadedArchive(botName, partialPath, backupName);
+            if (added.IsFailed)
             {
                 DeletePartial(partialPath);
                 return Fail(BackupOperationFailure.Unexpected, botName, backupName, userName, null);
@@ -134,7 +133,7 @@ public sealed class CloudArchiveDownloader
                 backupName,
                 botName,
                 userName);
-            return Result.Ok(archivePath);
+            return Result.Ok(added.Value);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

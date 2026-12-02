@@ -79,7 +79,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(new[] { "backup1.zip" })));
         await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
-        await _localBackupService.DidNotReceiveWithAnyArgs().GetBackupsList(default!);
+        _localBackupService.DidNotReceiveWithAnyArgs().GetBackupsList(default!);
     }
 
     [Test]
@@ -372,7 +372,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await _dialogService.Received(1).ShowAsync<DeleteBackupDialog>(
             Arg.Any<string?>(), Arg.Any<DialogParameters>(), Arg.Any<DialogOptions?>());
         await _catalog.DidNotReceiveWithAnyArgs().Delete(default!, default!, default, default!);
-        await _localBackupService.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
+        _localBackupService.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
     }
 
     [TestCaseSource(nameof(AllFailures))]

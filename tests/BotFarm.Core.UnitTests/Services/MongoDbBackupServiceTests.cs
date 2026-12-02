@@ -54,7 +54,7 @@ public class MongoDbBackupServiceTests
         _localBackupHelperService = Substitute.For<ILocalBackupHelperService>();
         _copyQueue = Substitute.For<IBackupCopyQueue>();
         _statusStore = Substitute.For<ICloudCopyStatusStore>();
-        _localBackupHelperService.CleanupBackups(Arg.Any<string>(), Arg.Any<int>()).Returns([]);
+        _localBackupHelperService.CleanupBackups(Arg.Any<string>(), Arg.Any<int>()).Returns(new BackupCleanupResult([], null));
         _cloudStore = Substitute.For<ICloudBackupStore>();
         _diskSpace = Substitute.For<IDiskSpace>();
         _diskSpace.GetAvailableBytes(Arg.Any<string>()).Returns(long.MaxValue);
@@ -210,7 +210,7 @@ public class MongoDbBackupServiceTests
         Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.UpdatesNotPaused));
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
-        await _localBackupHelperService.DidNotReceive().CreateArchive(Arg.Any<string>());
+        _localBackupHelperService.DidNotReceive().CreateArchivePath(Arg.Any<string>());
         await _mockDatabaseService.DidNotReceive().GetCollectionNames();
         await _notificationService.Received(1).SendErrorNotification(
             Arg.Is<string>(message => message.Contains("could not be paused", StringComparison.Ordinal)),
@@ -223,7 +223,7 @@ public class MongoDbBackupServiceTests
         // Arrange
         var fileName = "20240101120000.zip";
         var archivePath = Path.Combine(_testTempPath, fileName);
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(archivePath);
         var collections = new List<string> { "collection1", "collection2", "collection3" };
         var tempFilesObservedDuringRead = new List<bool>();
         _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(collections));
@@ -278,7 +278,7 @@ public class MongoDbBackupServiceTests
             }
         }
 
-        await _localBackupHelperService.Received(1).CreateArchive(TestBotName);
+        _localBackupHelperService.Received(1).CreateArchivePath(TestBotName);
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
         await _mockDatabaseService.Received(1).GetCollectionNames();
@@ -286,7 +286,7 @@ public class MongoDbBackupServiceTests
         {
             _mockDatabaseService.Received(1).GetCollectionData(collection);
         }
-        await _localBackupHelperService.Received(1).CleanupBackups(TestBotName, ConfiguredKeepOnServer);
+        _localBackupHelperService.Received(1).CleanupBackups(TestBotName, ConfiguredKeepOnServer);
     }
 
     [Test]
@@ -294,7 +294,7 @@ public class MongoDbBackupServiceTests
     {
         var fileName = "20240101120000.zip";
         var archivePath = Path.Combine(_testTempPath, fileName);
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(archivePath);
         _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
         _mockDatabaseService.GetCollectionData("collection1")
             .Returns(AsyncEnumerableFactory.Create(new[] { new BsonDocument { ["_id"] = 1 } }));
@@ -315,7 +315,7 @@ public class MongoDbBackupServiceTests
     {
         SetupSuccessfulBackup();
         string[] removed = ["20240101100000.zip", "20240101110000.zip"];
-        _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer).Returns(removed);
+        _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer).Returns(new BackupCleanupResult(removed, null));
 
         var result = await _service.BackupDatabase(TestBotName);
 
@@ -324,6 +324,35 @@ public class MongoDbBackupServiceTests
             TestBotName,
             Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(removed)),
             Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task BackupDatabase_WhenCleanupStops_LogsAndAlertsOnceAndStillQueuesTheNewArchive()
+    {
+        var fileName = SetupSuccessfulBackup();
+        var cleanupError = new IOException("File in use.");
+        string[] removed = ["20240101100000.zip"];
+        _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer)
+            .Returns(new BackupCleanupResult(removed, cleanupError));
+
+        var result = await _service.BackupDatabase(TestBotName);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(_logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error).Exception,
+                Is.SameAs(cleanupError));
+        }
+
+        await _notificationService.Received(1).SendErrorNotification(Arg.Any<string>(), Arg.Any<string>());
+        await _notificationService.Received(1).SendErrorNotification(
+            "Failed to clean up backups. Error: 'File in use.'",
+            TestBotName);
+        await _statusStore.Received(1).RemoveFailuresAsync(
+            TestBotName,
+            Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(removed)),
+            Arg.Any<CancellationToken>());
+        _copyQueue.Received(1).QueueArchive(TestBotName, fileName);
     }
 
     [Test]
@@ -341,7 +370,7 @@ public class MongoDbBackupServiceTests
     public async Task BackupDatabase_WhenTheCopyFailuresCannotBeRemoved_LogsItAndStillQueuesTheNewArchive()
     {
         var fileName = SetupSuccessfulBackup();
-        _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer).Returns(["20240101100000.zip"]);
+        _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer).Returns(new BackupCleanupResult(["20240101100000.zip"], null));
         var storeFailure = new PersistenceException("Store down.");
         _statusStore.RemoveFailuresAsync(TestBotName, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(storeFailure);
@@ -365,7 +394,7 @@ public class MongoDbBackupServiceTests
     private string SetupSuccessfulBackup()
     {
         var fileName = "20240101120000.zip";
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(Path.Combine(_testTempPath, fileName));
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(Path.Combine(_testTempPath, fileName));
         _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
         _mockDatabaseService.GetCollectionData("collection1")
             .Returns(AsyncEnumerableFactory.Create(new[] { new BsonDocument { ["_id"] = 1 } }));
@@ -376,7 +405,7 @@ public class MongoDbBackupServiceTests
     public async Task BackupDatabase_WhenTheBackupFails_QueuesNothing()
     {
         var archivePath = Path.Combine(_testTempPath, "failed-backup.zip");
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(archivePath);
         _mockDatabaseService.GetCollectionNames()
             .Returns<Task<IEnumerable<string>>>(_ => throw new InvalidOperationException("Collection listing failed."));
 
@@ -400,7 +429,7 @@ public class MongoDbBackupServiceTests
     public async Task BackupDatabase_WhenCollectionListingFails_ReturnsFailureWithOneAlert()
     {
         var archivePath = Path.Combine(_testTempPath, "failed-backup.zip");
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(archivePath);
         _mockDatabaseService.GetCollectionNames()
             .Returns<Task<IEnumerable<string>>>(_ => throw new InvalidOperationException("Collection listing failed."));
         using (var fileStream = File.Create(archivePath))
@@ -431,7 +460,7 @@ public class MongoDbBackupServiceTests
     public async Task BackupDatabase_WhenCollectionReadFails_ReturnsFailureRemovesArchiveAndAlertsOnce()
     {
         var archivePath = Path.Combine(_testTempPath, "failed-backup.zip");
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(archivePath);
         _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
         _mockDatabaseService.GetCollectionData("collection1").Returns(FailAfterDocument());
         using (var fileStream = File.Create(archivePath))
@@ -458,7 +487,7 @@ public class MongoDbBackupServiceTests
         using var cts = new CancellationTokenSource();
         SetupMaintenanceWithCallerToken();
         var archivePath = Path.Combine(_testTempPath, "token-backup.zip");
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(archivePath);
         _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
         _mockDatabaseService.GetCollectionData("collection1", cts.Token)
             .Returns(AsyncEnumerableFactory.Create(new[] { new BsonDocument { ["_id"] = 1 } }));
@@ -479,7 +508,7 @@ public class MongoDbBackupServiceTests
         using var cts = new CancellationTokenSource();
         SetupMaintenanceWithCallerToken();
         var archivePath = Path.Combine(_testTempPath, "cancelled-backup.zip");
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(archivePath);
         _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
         _mockDatabaseService.GetCollectionData("collection1", cts.Token).Returns(CancelAfterDocument(cts));
 
@@ -488,7 +517,7 @@ public class MongoDbBackupServiceTests
         Assert.That(File.Exists(archivePath), Is.False);
         Assert.That(RecordedEvents(), Is.Empty);
         await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
-        await _localBackupHelperService.DidNotReceiveWithAnyArgs().CleanupBackups(default!, default);
+        _localBackupHelperService.DidNotReceiveWithAnyArgs().CleanupBackups(default!, default);
         _copyQueue.DidNotReceiveWithAnyArgs().QueueArchive(default!, default!);
     }
 
@@ -509,23 +538,26 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task BackupDatabase_WhenNoArchiveIsCreated_ReturnsFailureWithoutAnotherAlert()
+    public async Task BackupDatabase_WhenTheBackupsFolderCannotBeCreated_ReturnsFailureWithOneAlert()
     {
-        // Arrange
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(string.Empty);
+        var folderError = new UnauthorizedAccessException("Access denied.");
+        _localBackupHelperService.CreateArchivePath(TestBotName).Throws(folderError);
 
-        // Act
         var result = await _service.BackupDatabase(TestBotName);
 
-        // Assert
         using (Assert.EnterMultipleScope())
         {
             Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.BackupFailed));
             Assert.That(result.Errors.Single().Message, Is.EqualTo(BackupOperationFailure.BackupFailed.ToEnglishText()));
+            Assert.That(_logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error).Exception,
+                Is.SameAs(folderError));
         }
 
-        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
-        await _localBackupHelperService.DidNotReceiveWithAnyArgs().CleanupBackups(default!, default);
+        await _notificationService.Received(1).SendErrorNotification(Arg.Any<string>(), Arg.Any<string>());
+        await _notificationService.Received(1).SendErrorNotification(
+            "Failed to create backup. Error: 'Access denied.'",
+            TestBotName);
+        _localBackupHelperService.DidNotReceiveWithAnyArgs().CleanupBackups(default!, default);
     }
 
     [Test]
@@ -533,7 +565,7 @@ public class MongoDbBackupServiceTests
     {
         // Arrange
         var archivePath = Path.Combine(_testTempPath, "20240101120000.zip");
-        _localBackupHelperService.CreateArchive(Arg.Any<string>()).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(Arg.Any<string>()).Returns(archivePath);
         _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
         _mockDatabaseService.GetCollectionData("collection1").Returns(AsyncEnumerableFactory.Create(new[]
         {
@@ -619,7 +651,7 @@ public class MongoDbBackupServiceTests
     public async Task BackupDatabase_WritesEachCollectionsIndexDefinitions()
     {
         var archivePath = Path.Combine(_testTempPath, "20240101120000.zip");
-        _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
+        _localBackupHelperService.CreateArchivePath(TestBotName).Returns(archivePath);
         _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["withIndex", "withoutIndex"]));
         _mockDatabaseService.GetCollectionData(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(AsyncEnumerableFactory.Create(Array.Empty<BsonDocument>()));
@@ -1175,7 +1207,7 @@ public class MongoDbBackupServiceTests
         _localBackupHelperService.AddDownloadedArchive(TestBotName, partialPath, backupName).Returns(_ =>
         {
             File.Move(partialPath, archivePath);
-            return Result.Ok();
+            return Result.Ok(archivePath);
         });
 
         return archivePath;

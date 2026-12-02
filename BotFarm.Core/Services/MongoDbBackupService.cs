@@ -81,7 +81,7 @@ public sealed class MongoDbBackupService : IBackupService
     /// After a successful backup, the bot's archives beyond <see cref="BackupRetention.KeepOnServer"/> are removed
     /// along with their stored copy failures, then the new archive, and only that one, is queued for copying to cloud
     /// storage. When the copy failures cannot be removed, this is logged and the backup still succeeds. A failed
-    /// backup is logged with its exception and sent as one alert.
+    /// backup, and a failed removal of old archives, are each logged with their exception and sent as one alert.
     /// Cancelling stops the backup, removes the partial archive and resumes the bot's updates. A finished backup is
     /// counted as <see cref="BotEvent.BackupCreated"/> or <see cref="BotEvent.BackupFailed"/>; a cancelled one is not
     /// counted.
@@ -133,14 +133,16 @@ public sealed class MongoDbBackupService : IBackupService
             return Fail<string>(BackupOperationFailure.BackupFailed);
         }
 
-        // The archive helper has already logged and reported why no archive could be created.
-        if (string.IsNullOrEmpty(archivePath))
+        var cleanup = _localBackupHelperService.CleanupBackups(botName, _retention.KeepOnServer);
+        if (cleanup.Error != null)
         {
-            return Fail<string>(BackupOperationFailure.BackupFailed);
+            _logger.LogError(cleanup.Error, "Failed to clean up backups.");
+            await _notificationService.SendErrorNotification(
+                $"Failed to clean up backups. Error: '{cleanup.Error.Message}'",
+                botName);
         }
 
-        var removed = await _localBackupHelperService.CleanupBackups(botName, _retention.KeepOnServer);
-        await RemoveCopyFailures(botName, removed);
+        await RemoveCopyFailures(botName, cleanup.Removed);
 
         var fileName = Path.GetFileName(archivePath);
         _copyQueue.QueueArchive(botName, fileName);
@@ -173,18 +175,12 @@ public sealed class MongoDbBackupService : IBackupService
     }
 
     /// <summary>
-    /// Writes every collection of the bot's database and its indexes to a new archive and returns its path, or an
-    /// empty path when the archive helper could not create the archive. A partially written archive is removed before
-    /// the exception propagates.
+    /// Writes every collection of the bot's database and its indexes to a new archive and returns its path. A
+    /// partially written archive is removed before the exception propagates.
     /// </summary>
     private async Task<string> CreateBackupArchive(string botName, CancellationToken cancellationToken)
     {
-        var archivePath = await _localBackupHelperService.CreateArchive(botName);
-        if (string.IsNullOrEmpty(archivePath))
-        {
-            return archivePath;
-        }
-
+        var archivePath = _localBackupHelperService.CreateArchivePath(botName);
         try
         {
             using (var fileStream = File.Create(archivePath))

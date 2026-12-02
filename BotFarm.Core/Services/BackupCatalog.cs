@@ -70,7 +70,7 @@ public sealed class BackupCatalog : IBackupCatalog
     /// <inheritdoc />
     public async Task<Result<BackupList>> List(string botName, CancellationToken cancellationToken = default)
     {
-        var localResult = await _localBackups.GetBackupsList(botName);
+        var localResult = _localBackups.GetBackupsList(botName);
         if (localResult.IsFailed)
         {
             return localResult.ToResult<BackupList>();
@@ -254,7 +254,7 @@ public sealed class BackupCatalog : IBackupCatalog
         Result removal;
         try
         {
-            removal = await _localBackups.RemoveBackup(backupName, botName);
+            removal = _localBackups.RemoveBackup(backupName, botName);
         }
         catch (Exception ex)
         {

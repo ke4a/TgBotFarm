@@ -1,18 +1,19 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using FluentResults;
-using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Extensions.Logging;
 
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Handles retention, lookup, and archive file creation for on-disk backups.
+/// Handles retention, lookup, and archive paths for on-disk backups.
 /// </summary>
+/// <remarks>
+/// Failures are logged and returned; none is sent as an alert.
+/// </remarks>
 public class LocalBackupHelperService : ILocalBackupHelperService
 {
     private readonly ILogger<LocalBackupHelperService> _logger;
-    private readonly INotificationService _notificationService;
     private readonly string backupsPath;
 
     /// <summary>
@@ -30,11 +31,9 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// </summary>
     public LocalBackupHelperService(
         ILogger<LocalBackupHelperService> logger,
-        INotificationService notificationService,
         IAppDataPaths dataPaths)
     {
         _logger = logger;
-        _notificationService = notificationService;
         backupsPath = dataPaths.Backups;
     }
 
@@ -44,10 +43,10 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// </summary>
     /// <remarks>
     /// A partial download counts as stale when it has not been written to for <see cref="StalePartialAge"/>, so a
-    /// download that is still running keeps its file. When a deletion fails, the failure is logged and sent to the
-    /// bot's admin chat, and the archives removed before it are returned.
+    /// download that is still running keeps its file. A failed deletion is returned with the archives removed before
+    /// it and is not logged here.
     /// </remarks>
-    public async Task<IReadOnlyList<string>> CleanupBackups(string botName, int maxBackupsToKeep)
+    public BackupCleanupResult CleanupBackups(string botName, int maxBackupsToKeep)
     {
         var removed = new List<string>();
         try
@@ -57,7 +56,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             if (!Directory.Exists(botBackupPath))
             {
                 _logger.LogWarning("Backup folder not found for bot '{BotName}'", botName);
-                return removed;
+                return new BackupCleanupResult(removed, null);
             }
 
             var archiveNames = GetArchiveFiles(botBackupPath).Select(file => file.Name);
@@ -72,12 +71,10 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
         catch (Exception ex)
         {
-            var message = $"Failed to clean up backups. Error: '{ex.Message}'";
-            _logger.LogError(ex, "Failed to clean up backups.");
-            await _notificationService.SendErrorNotification(message, botName);
+            return new BackupCleanupResult(removed, ex);
         }
 
-        return removed;
+        return new BackupCleanupResult(removed, null);
     }
 
     private void RemoveStalePartialFiles(string botBackupPath)
@@ -104,39 +101,19 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             .Where(file => file.Name.EndsWith(BackupArchiveName.Extension, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// Creates an empty timestamped zip archive for a bot.
+    /// The path of a new archive in the bot's backups folder, named after the server's local time.
     /// </summary>
-    public async Task<string> CreateArchive(string botName)
+    public string CreateArchivePath(string botName)
     {
-        try
-        {
-            Directory.CreateDirectory(GetBotFolder(botName));
-            var archivePath = GetArchivePath(botName, $"{DateTime.Now:yyyyMMddHHmmss}{BackupArchiveName.Extension}");
-
-            using (FileStream fs = File.Create(archivePath)) //create empty archive
-            using (ZipOutputStream zipStream = new(fs))
-            {
-                zipStream.IsStreamOwner = true;
-                zipStream.Close();
-            }
-
-            return archivePath;
-        }
-        catch (Exception ex)
-        {
-            var message = $"Failed to create backup archive. Error: '{ex.Message}'";
-            _logger.LogError(ex, "Failed to create backup archive.");
-            await _notificationService.SendErrorNotification(message, botName);
-
-            return string.Empty;
-        }
+        Directory.CreateDirectory(GetBotFolder(botName));
+        return GetArchivePath(botName, $"{DateTime.Now:yyyyMMddHHmmss}{BackupArchiveName.Extension}");
     }
 
     /// <summary>
     /// Returns metadata for all backup archives currently stored for a bot, newest first. Each date comes from the
     /// archive name, or from the file's last write time when the name holds none.
     /// </summary>
-    public async Task<Result<IEnumerable<BackupInfo>>> GetBackupsList(string botName)
+    public Result<IEnumerable<BackupInfo>> GetBackupsList(string botName)
     {
         try
         {
@@ -162,9 +139,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
         catch (Exception ex)
         {
-            var message = $"Failed to get backups list. Error: '{ex.Message}'";
             _logger.LogError(ex, "Failed to get backups list.");
-            await _notificationService.SendErrorNotification(message, botName);
 
             return Result.Fail(new ReasonError<BackupOperationFailure>(
                 BackupOperationFailure.Unexpected,
@@ -176,10 +151,9 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// Deletes a single backup archive from disk.
     /// </summary>
     /// <remarks>
-    /// The archive is looked up with <see cref="FindArchivePath"/>. Failures are logged and send no alert; the caller
-    /// reports them.
+    /// The archive is looked up with <see cref="FindArchivePath"/>.
     /// </remarks>
-    public Task<Result> RemoveBackup(string fileName, string botName)
+    public Result RemoveBackup(string fileName, string botName)
     {
         try
         {
@@ -191,10 +165,9 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                     "Backup file '{BackupName}' not found for bot '{BotName}'.",
                     fileName,
                     botName);
-                return Task.FromResult(Result.Fail(
-                    new ReasonError<BackupOperationFailure>(
-                        BackupOperationFailure.NotFound,
-                        BackupOperationFailure.NotFound.ToEnglishText())));
+                return Result.Fail(new ReasonError<BackupOperationFailure>(
+                    BackupOperationFailure.NotFound,
+                    BackupOperationFailure.NotFound.ToEnglishText()));
             }
 
             File.Delete(filePath);
@@ -204,16 +177,15 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 fileName,
                 botName);
 
-            return Task.FromResult(Result.Ok());
+            return Result.Ok();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to remove backup '{BackupName}'.", fileName);
 
-            return Task.FromResult(Result.Fail(
-                new ReasonError<BackupOperationFailure>(
-                    BackupOperationFailure.Unexpected,
-                    BackupOperationFailure.Unexpected.ToEnglishText())));
+            return Result.Fail(new ReasonError<BackupOperationFailure>(
+                BackupOperationFailure.Unexpected,
+                BackupOperationFailure.Unexpected.ToEnglishText()));
         }
     }
 
@@ -253,9 +225,9 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// </summary>
     /// <remarks>
     /// The rename never replaces an existing file, so an archive that appears meanwhile is kept and the rename
-    /// fails. Failures are logged as warnings and send no alert; the caller reports them.
+    /// fails. Failures are logged as warnings.
     /// </remarks>
-    public Task<Result> AddDownloadedArchive(string botName, string partialPath, string backupName)
+    public Result<string> AddDownloadedArchive(string botName, string partialPath, string backupName)
     {
         if (!IsPlainFileName(backupName))
         {
@@ -263,7 +235,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded archive name '{BackupName}' of bot {BotName} is not a plain file name.",
                 backupName,
                 botName);
-            return Task.FromResult(Result.Fail($"Backup name '{backupName}' is not a plain file name."));
+            return Fail(BackupOperationFailure.NotFound);
         }
 
         var botFolder = Path.GetFullPath(GetBotFolder(botName));
@@ -274,8 +246,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded file for backup '{BackupName}' is not in the backups folder of bot {BotName}.",
                 backupName,
                 botName);
-            return Task.FromResult(Result.Fail(
-                $"The downloaded file is not in the backups folder of bot '{botName}'."));
+            return Fail(BackupOperationFailure.Unexpected);
         }
 
         var archivePath = GetArchivePath(botName, backupName);
@@ -290,15 +261,17 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded backup '{BackupName}' of bot {BotName} could not be added.",
                 backupName,
                 botName);
-            return Task.FromResult(Result.Fail(
-                $"Downloaded backup '{backupName}' of bot '{botName}' could not be added."));
+            return Fail(BackupOperationFailure.Unexpected);
         }
 
         _logger.LogInformation(
             "Added downloaded backup '{BackupName}' of bot {BotName}.",
             backupName,
             botName);
-        return Task.FromResult(Result.Ok());
+        return Result.Ok(archivePath);
+
+        static Result<string> Fail(BackupOperationFailure reason) =>
+            Result.Fail<string>(new ReasonError<BackupOperationFailure>(reason, reason.ToEnglishText()));
     }
 
     /// <summary>

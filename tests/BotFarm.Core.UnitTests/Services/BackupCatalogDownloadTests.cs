@@ -40,7 +40,6 @@ public class BackupCatalogDownloadTests
         dataPaths.Backups.Returns(_directory.RootPath);
         _local = new LocalBackupHelperService(
             Substitute.For<ILogger<LocalBackupHelperService>>(),
-            Substitute.For<INotificationService>(),
             dataPaths);
 
         _cloudCopies = [CopyOf(BackupName, Content)];
