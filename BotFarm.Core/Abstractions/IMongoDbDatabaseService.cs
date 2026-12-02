@@ -20,22 +20,26 @@ public interface IMongoDbDatabaseService : IDatabaseService
     /// <summary>
     /// Deletes the named collection.
     /// </summary>
-    Task<bool> DropCollection(string collectionName);
+    /// <exception cref="Exception">The collection could not be deleted.</exception>
+    Task DropCollection(string collectionName);
 
     /// <summary>
     /// Creates an empty collection with the specified name.
     /// </summary>
-    Task<bool> CreateCollection(string collectionName);
+    /// <exception cref="Exception">The collection could not be created.</exception>
+    Task CreateCollection(string collectionName);
 
     /// <summary>
-    /// Creates the named collection content from raw BSON documents.
+    /// Adds raw BSON documents to the named collection, creating it when it does not exist.
     /// </summary>
-    Task<bool> CreateAndPopulateCollection(string collectionName, IEnumerable<BsonDocument> data);
+    /// <exception cref="Exception">The documents could not be added.</exception>
+    Task CreateAndPopulateCollection(string collectionName, IEnumerable<BsonDocument> data);
 
     /// <summary>
     /// Renames a collection, optionally replacing the destination collection.
     /// </summary>
-    Task<bool> RenameCollection(string sourceCollectionName, string targetCollectionName, bool dropTarget);
+    /// <exception cref="Exception">The collection could not be renamed.</exception>
+    Task RenameCollection(string sourceCollectionName, string targetCollectionName, bool dropTarget);
 
     /// <summary>
     /// Reads the definitions of the named collection's indexes, leaving out the automatic <c>_id</c> index.
@@ -46,5 +50,6 @@ public interface IMongoDbDatabaseService : IDatabaseService
     /// <summary>
     /// Creates indexes on the named collection from definitions read by <see cref="GetIndexDefinitions"/>.
     /// </summary>
-    Task<bool> CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions);
+    /// <exception cref="Exception">The indexes could not be created.</exception>
+    Task CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions);
 }

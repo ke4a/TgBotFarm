@@ -337,27 +337,4 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         && name is not ("." or "..")
         && name.IndexOfAny(['/', '\\']) < 0
         && Path.GetFileName(name) == name;
-
-    /// <summary>
-    /// Resolves a backup archive path and reports a missing file through notifications.
-    /// </summary>
-    public async Task<string> GetBackupPath(string fileName, string botName)
-    {
-        var filePath = FindArchivePath(botName, fileName);
-
-        if (filePath == null)
-        {
-            var notFoundMessage = $"{logPrefix} Backup file '{fileName}' not found for bot '{botName}'.";
-            _logger.LogWarning(
-                "{LogPrefix} Backup file '{BackupName}' not found for bot '{BotName}'.",
-                logPrefix,
-                fileName,
-                botName);
-            await _notificationService.SendErrorNotification(notFoundMessage, botName);
-
-            return string.Empty;
-        }
-
-        return filePath;
-    }
 }

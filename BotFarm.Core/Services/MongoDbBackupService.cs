@@ -334,7 +334,19 @@ public sealed class MongoDbBackupService : IBackupService
 
     private async Task<Result> Restore(string backupName, string botName)
     {
-        var backupPath = await _localBackupHelperService.GetBackupPath(backupName, botName);
+        var backupPath = _localBackupHelperService.FindArchivePath(botName, backupName);
+        if (backupPath == null)
+        {
+            _logger.LogWarning(
+                "{LogPrefix} Backup '{BackupName}' of bot {BotName} was not restored: {Reason}",
+                logPrefix,
+                backupName,
+                botName,
+                BackupOperationFailure.NotFound.ToEnglishText());
+
+            return Fail(BackupOperationFailure.NotFound);
+        }
+
         return await RestoreArchive(backupPath, botName);
     }
 
@@ -378,23 +390,14 @@ public sealed class MongoDbBackupService : IBackupService
                                 foreach (var documents in ReadBsonDocumentBatches(tempFilePath))
                                 {
                                     stagingCollectionCreated = true;
-                                    if (!await dbService.CreateAndPopulateCollection(stagingCollectionName, documents))
-                                    {
-                                        throw new InvalidOperationException(
-                                            $"Could not populate staging collection '{stagingCollectionName}'.");
-                                    }
-
+                                    await dbService.CreateAndPopulateCollection(stagingCollectionName, documents);
                                     hasDocuments = true;
                                 }
 
                                 if (!hasDocuments)
                                 {
                                     stagingCollectionCreated = true;
-                                    if (!await dbService.CreateCollection(stagingCollectionName))
-                                    {
-                                        throw new InvalidOperationException(
-                                            $"Could not create empty staging collection '{stagingCollectionName}'.");
-                                    }
+                                    await dbService.CreateCollection(stagingCollectionName);
                                 }
 
                                 if (stagingCollectionCreated)
@@ -403,31 +406,20 @@ public sealed class MongoDbBackupService : IBackupService
                                     // collection keeps the indexes it has now.
                                     var indexes = await ReadIndexDefinitions(zipFile, collectionName)
                                                   ?? await dbService.GetIndexDefinitions(collectionName);
-                                    if (indexes.Count > 0
-                                        && !await dbService.CreateIndexes(stagingCollectionName, indexes))
+                                    if (indexes.Count > 0)
                                     {
-                                        throw new InvalidOperationException(
-                                            $"Could not create the indexes of collection '{collectionName}'.");
+                                        await dbService.CreateIndexes(stagingCollectionName, indexes);
                                     }
 
-                                    if (!await dbService.RenameCollection(stagingCollectionName, collectionName, dropTarget: true))
-                                    {
-                                        throw new InvalidOperationException(
-                                            $"Could not replace collection '{collectionName}' with the staged restore.");
-                                    }
-
+                                    await dbService.RenameCollection(stagingCollectionName, collectionName, dropTarget: true);
                                     stagingCollectionCreated = false;
                                 }
                             }
                             finally
                             {
-                                if (stagingCollectionCreated
-                                    && !await dbService.DropCollection(stagingCollectionName))
+                                if (stagingCollectionCreated)
                                 {
-                                    _logger.LogError(
-                                        "{LogPrefix} Failed to remove temporary restore collection '{CollectionName}'.",
-                                        logPrefix,
-                                        stagingCollectionName);
+                                    await DropStagingCollection(dbService, stagingCollectionName);
                                 }
 
                                 if (File.Exists(tempFilePath))
@@ -478,6 +470,26 @@ public sealed class MongoDbBackupService : IBackupService
         _logger.LogError("{LogPrefix} Database restore finished with errors.", logPrefix);
 
         return Fail(failure);
+    }
+
+    /// <summary>
+    /// Removes a staging collection left by a failed restore step. A failure is logged and does not replace the
+    /// error that ended the step.
+    /// </summary>
+    private async Task DropStagingCollection(IMongoDbDatabaseService dbService, string stagingCollectionName)
+    {
+        try
+        {
+            await dbService.DropCollection(stagingCollectionName);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "{LogPrefix} Failed to remove temporary restore collection '{CollectionName}'.",
+                logPrefix,
+                stagingCollectionName);
+        }
     }
 
     private static Result Fail(BackupOperationFailure reason) =>

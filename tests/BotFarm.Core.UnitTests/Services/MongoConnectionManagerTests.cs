@@ -1,4 +1,3 @@
-using BotFarm.Core.Abstractions;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using Microsoft.Extensions.Logging;
@@ -11,19 +10,16 @@ namespace BotFarm.Core.UnitTests.Services;
 [TestFixture]
 public class MongoConnectionManagerTests
 {
-    private const string ServiceName = "TestService";
     private const string LogPrefix = "[TestService]";
     private const string DatabaseName = "TestDatabase";
 
     private ILogger _logger = null!;
-    private INotificationService _notificationService = null!;
     private IMongoClient _client = null!;
 
     [SetUp]
     public void SetUp()
     {
         _logger = Substitute.For<ILogger>();
-        _notificationService = Substitute.For<INotificationService>();
         _client = Substitute.For<IMongoClient>();
     }
 
@@ -156,36 +152,30 @@ public class MongoConnectionManagerTests
     }
 
     [Test]
-    public async Task DropCollection_WithValidCollection_ReturnsTrue()
+    public async Task DropCollection_WithValidCollection_DropsIt()
     {
         var database = Substitute.For<IMongoDatabase>();
         database.DropCollectionAsync("items", Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         var manager = CreateManager(database);
 
-        var result = await manager.DropCollection("items");
+        await manager.DropCollection("items");
 
-        Assert.That(result, Is.True);
         await database.Received(1).DropCollectionAsync("items", Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task DropCollection_WhenExceptionOccurs_ReturnsFalseAndSendsNotification()
+    public async Task DropCollection_WhenExceptionOccurs_PropagatesException()
     {
         var database = Substitute.For<IMongoDatabase>();
         database.DropCollectionAsync("items", Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new MongoException("Boom"));
         var manager = CreateManager(database);
 
-        var result = await manager.DropCollection("items");
-
-        Assert.That(result, Is.False);
-        await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(message => message.Contains("Could not drop collection 'items'")),
-            ServiceName);
+        await Assert.ThrowsAsync<MongoException>(() => manager.DropCollection("items"));
     }
 
     [Test]
-    public async Task CreateAndPopulateCollection_WithValidData_ReturnsTrue()
+    public async Task CreateAndPopulateCollection_WithValidData_InsertsDocuments()
     {
         var documents = new List<BsonDocument> { new() { ["_id"] = 1 }, new() { ["_id"] = 2 } };
         var collection = Substitute.For<IMongoCollection<BsonDocument>>();
@@ -198,28 +188,26 @@ public class MongoConnectionManagerTests
 
         var manager = CreateManager(database);
 
-        var result = await manager.CreateAndPopulateCollection("items", documents);
+        await manager.CreateAndPopulateCollection("items", documents);
 
-        Assert.That(result, Is.True);
         await collection.Received(1).InsertManyAsync(documents, Arg.Any<InsertManyOptions>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task CreateCollection_WithValidName_ReturnsTrue()
+    public async Task CreateCollection_WithValidName_CreatesIt()
     {
         var database = Substitute.For<IMongoDatabase>();
         database.CreateCollectionAsync("items", null, Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
         var manager = CreateManager(database);
 
-        var result = await manager.CreateCollection("items");
+        await manager.CreateCollection("items");
 
-        Assert.That(result, Is.True);
         await database.Received(1).CreateCollectionAsync("items", null, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task CreateAndPopulateCollection_WhenExceptionOccurs_ReturnsFalseAndSendsNotification()
+    public async Task CreateAndPopulateCollection_WhenExceptionOccurs_PropagatesException()
     {
         var documents = new List<BsonDocument> { new() { ["_id"] = 1 } };
         var collection = Substitute.For<IMongoCollection<BsonDocument>>();
@@ -232,16 +220,11 @@ public class MongoConnectionManagerTests
 
         var manager = CreateManager(database);
 
-        var result = await manager.CreateAndPopulateCollection("items", documents);
-
-        Assert.That(result, Is.False);
-        await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(message => message.Contains("Could not create and populate collection 'items'")),
-            ServiceName);
+        await Assert.ThrowsAsync<MongoException>(() => manager.CreateAndPopulateCollection("items", documents));
     }
 
     [Test]
-    public async Task RenameCollection_WithDropTarget_ReturnsTrue()
+    public async Task RenameCollection_WithDropTarget_RenamesReplacingTheTarget()
     {
         var database = Substitute.For<IMongoDatabase>();
         database.RenameCollectionAsync(
@@ -252,9 +235,8 @@ public class MongoConnectionManagerTests
             .Returns(Task.CompletedTask);
         var manager = CreateManager(database);
 
-        var result = await manager.RenameCollection("staging", "items", dropTarget: true);
+        await manager.RenameCollection("staging", "items", dropTarget: true);
 
-        Assert.That(result, Is.True);
         await database.Received(1).RenameCollectionAsync(
             "staging",
             "items",
@@ -263,21 +245,21 @@ public class MongoConnectionManagerTests
     }
 
     [Test]
-    public async Task GetDatabaseStats_WhenCommandFails_ReturnsNullAndLogsErrorWithoutNotification()
+    public async Task GetDatabaseStats_WhenCommandFails_ReturnsNullAndLogsTheException()
     {
+        var exception = new MongoException("Boom");
         var database = Substitute.For<IMongoDatabase>();
         database.RunCommandAsync(
                 Arg.Any<Command<BsonDocument>>(),
                 Arg.Any<ReadPreference>(),
                 Arg.Any<CancellationToken>())
-            .Returns<Task<BsonDocument>>(_ => throw new MongoException("Boom"));
+            .Returns<Task<BsonDocument>>(_ => throw exception);
         var manager = CreateManager(database);
 
         var result = await manager.GetDatabaseStats();
 
         Assert.That(result, Is.Null);
-        Assert.That(HasLogged(LogLevel.Error, $"Error getting database stats for '{DatabaseName}'"), Is.True);
-        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
+        Assert.That(HasLogged(LogLevel.Error, $"Error getting database stats for '{DatabaseName}'", exception), Is.True);
     }
 
     [Test]
@@ -302,23 +284,18 @@ public class MongoConnectionManagerTests
     }
 
     [Test]
-    public async Task CreateCollection_WhenExceptionOccurs_ReturnsFalseAndSendsNotification()
+    public async Task CreateCollection_WhenExceptionOccurs_PropagatesException()
     {
         var database = Substitute.For<IMongoDatabase>();
         database.CreateCollectionAsync("items", null, Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new MongoException("Boom"));
         var manager = CreateManager(database);
 
-        var result = await manager.CreateCollection("items");
-
-        Assert.That(result, Is.False);
-        await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(message => message.Contains("Could not create collection 'items'")),
-            ServiceName);
+        await Assert.ThrowsAsync<MongoException>(() => manager.CreateCollection("items"));
     }
 
     [Test]
-    public async Task RenameCollection_WhenExceptionOccurs_ReturnsFalseAndSendsNotification()
+    public async Task RenameCollection_WhenExceptionOccurs_PropagatesException()
     {
         var database = Substitute.For<IMongoDatabase>();
         database.RenameCollectionAsync(
@@ -329,30 +306,25 @@ public class MongoConnectionManagerTests
             .Returns<Task>(_ => throw new MongoException("Boom"));
         var manager = CreateManager(database);
 
-        var result = await manager.RenameCollection("staging", "items", dropTarget: false);
-
-        Assert.That(result, Is.False);
-        await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(message => message.Contains("Could not rename collection 'staging' to 'items'")),
-            ServiceName);
+        await Assert.ThrowsAsync<MongoException>(() => manager.RenameCollection("staging", "items", dropTarget: false));
     }
 
     private MongoConnectionManager CreateManager(IMongoDatabase database)
     {
         _client.GetDatabase(DatabaseName, null).Returns(database);
-        return new MongoConnectionManager(_client, _logger, _notificationService, ServiceName, LogPrefix, DatabaseName);
+        return new MongoConnectionManager(_client, _logger, LogPrefix, DatabaseName);
     }
 
-    private bool HasLogged(LogLevel level, string messageSubstring)
+    private bool HasLogged(LogLevel level, string messageSubstring, Exception exception)
     {
         return _logger.ReceivedCalls().Any(call =>
         {
             var arguments = call.GetArguments();
-            return arguments.Length >= 3
+            return arguments.Length >= 4
                 && arguments[0] is LogLevel loggedLevel
                 && loggedLevel == level
-                && arguments[2]?.ToString()?.Contains(messageSubstring) == true;
+                && arguments[2]?.ToString()?.Contains(messageSubstring) == true
+                && ReferenceEquals(arguments[3], exception);
         });
     }
-
 }

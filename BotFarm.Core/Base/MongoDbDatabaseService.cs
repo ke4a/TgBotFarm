@@ -53,8 +53,6 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
         _connection = new MongoConnectionManager(
             client,
             logger,
-            notificationService,
-            identity.Name,
             identity.LogPrefix,
             DatabaseName);
 
@@ -107,25 +105,25 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <inheritdoc />
-    public Task<bool> DropCollection(string collectionName)
+    public Task DropCollection(string collectionName)
     {
         return _connection.DropCollection(collectionName);
     }
 
     /// <inheritdoc />
-    public Task<bool> CreateCollection(string collectionName)
+    public Task CreateCollection(string collectionName)
     {
         return _connection.CreateCollection(collectionName);
     }
 
     /// <inheritdoc />
-    public Task<bool> CreateAndPopulateCollection(string collectionName, IEnumerable<BsonDocument> data)
+    public Task CreateAndPopulateCollection(string collectionName, IEnumerable<BsonDocument> data)
     {
         return _connection.CreateAndPopulateCollection(collectionName, data);
     }
 
     /// <inheritdoc />
-    public Task<bool> RenameCollection(string sourceCollectionName, string targetCollectionName, bool dropTarget)
+    public Task RenameCollection(string sourceCollectionName, string targetCollectionName, bool dropTarget)
     {
         return _connection.RenameCollection(sourceCollectionName, targetCollectionName, dropTarget);
     }
@@ -137,7 +135,7 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <inheritdoc />
-    public Task<bool> CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions)
+    public Task CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions)
     {
         return _connection.CreateIndexes(collectionName, indexDefinitions);
     }

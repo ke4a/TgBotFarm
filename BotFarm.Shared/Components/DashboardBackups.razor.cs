@@ -248,9 +248,9 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
 
     protected async Task DownloadBackup(string fileName)
     {
-        var filePath = await LocalBackupService.GetBackupPath(fileName, BotName);
+        var filePath = LocalBackupService.FindArchivePath(BotName, fileName);
 
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (filePath == null)
         {
             Snackbar.Add(L["Backups.NotFound"], Severity.Error);
             return;

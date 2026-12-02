@@ -405,39 +405,6 @@ public class LocalBackupHelperServiceTests
     private static BackupOperationFailure? ReasonOf(ResultBase result) =>
         result.Errors.OfType<ReasonError<BackupOperationFailure>>().SingleOrDefault()?.Reason;
 
-    [Test]
-    public async Task GetBackupPath_WithExistingFile_ReturnsFilePath()
-    {
-        // Arrange
-        var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
-        Directory.CreateDirectory(botBackupPath);
-        var fileName = "backup.zip";
-        var expectedPath = Path.Combine(botBackupPath, fileName);
-        File.WriteAllText(expectedPath, "test");
-
-        // Act
-        var result = await _service.GetBackupPath(fileName, TestBotName);
-
-        // Assert
-        Assert.That(result, Is.EqualTo(expectedPath));
-    }
-
-    [Test]
-    public async Task GetBackupPath_WithNonExistentFile_ReturnsEmptyString()
-    {
-        // Arrange
-        var fileName = "nonexistent.zip";
-
-        // Act
-        var result = await _service.GetBackupPath(fileName, TestBotName);
-
-        // Assert
-        Assert.That(result, Is.Empty);
-        await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(s => s.Contains($"Backup file '{fileName}' not found")),
-            TestBotName);
-    }
-
     /// <summary>
     /// Creates <paramref name="count"/> archives named a day apart, oldest first.
     /// </summary>

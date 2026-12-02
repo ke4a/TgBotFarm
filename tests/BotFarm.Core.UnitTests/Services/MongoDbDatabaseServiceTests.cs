@@ -393,7 +393,7 @@ public class MongoDbDatabaseServiceTests
     }
 
     [Test]
-    public async Task DropCollection_WithValidCollection_ReturnsTrue()
+    public async Task DropCollection_WithValidCollection_DropsIt()
     {
         // Arrange
         var collectionName = "testCollection";
@@ -401,33 +401,27 @@ public class MongoDbDatabaseServiceTests
                      .Returns(Task.CompletedTask);
 
         // Act
-        var result = await _service.DropCollection(collectionName);
+        await _service.DropCollection(collectionName);
 
         // Assert
-        Assert.That(result, Is.True);
         await _mockDatabase.Received(1).DropCollectionAsync(collectionName, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task DropCollection_WhenExceptionOccurs_ReturnsFalseAndSendsNotification()
+    public async Task DropCollection_WhenExceptionOccurs_PropagatesItWithoutNotification()
     {
         // Arrange
         var collectionName = "testCollection";
         _mockDatabase.DropCollectionAsync(collectionName, Arg.Any<CancellationToken>())
                      .Returns<Task>(x => throw new MongoException("Drop failed"));
 
-        // Act
-        var result = await _service.DropCollection(collectionName);
-
-        // Assert
-        Assert.That(result, Is.False);
-        await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(s => s.Contains($"Could not drop collection '{collectionName}'")),
-            "TestService");
+        // Act & Assert
+        await Assert.ThrowsAsync<MongoException>(() => _service.DropCollection(collectionName));
+        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
     }
 
     [Test]
-    public async Task CreateAndPopulateCollection_WithValidData_ReturnsTrue()
+    public async Task CreateAndPopulateCollection_WithValidData_InsertsDocuments()
     {
         // Arrange
         var collectionName = "newCollection";
@@ -443,15 +437,14 @@ public class MongoDbDatabaseServiceTests
                       .Returns(Task.CompletedTask);
 
         // Act
-        var result = await _service.CreateAndPopulateCollection(collectionName, documents);
+        await _service.CreateAndPopulateCollection(collectionName, documents);
 
         // Assert
-        Assert.That(result, Is.True);
         await mockCollection.Received(1).InsertManyAsync(documents, Arg.Any<InsertManyOptions>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task CreateAndPopulateCollection_WhenExceptionOccurs_ReturnsFalseAndSendsNotification()
+    public async Task CreateAndPopulateCollection_WhenExceptionOccurs_PropagatesItWithoutNotification()
     {
         // Arrange
         var collectionName = "newCollection";
@@ -462,14 +455,9 @@ public class MongoDbDatabaseServiceTests
         mockCollection.InsertManyAsync(documents, Arg.Any<InsertManyOptions>(), Arg.Any<CancellationToken>())
                       .Returns<Task>(x => throw new MongoException("Insert failed"));
 
-        // Act
-        var result = await _service.CreateAndPopulateCollection(collectionName, documents);
-
-        // Assert
-        Assert.That(result, Is.False);
-        await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(s => s.Contains($"Could not create and populate collection '{collectionName}'")),
-            "TestService");
+        // Act & Assert
+        await Assert.ThrowsAsync<MongoException>(() => _service.CreateAndPopulateCollection(collectionName, documents));
+        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
     }
 
     [Test]
@@ -484,9 +472,8 @@ public class MongoDbDatabaseServiceTests
                 Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
 
-        var result = await _service.RenameCollection(sourceCollectionName, targetCollectionName, dropTarget: true);
+        await _service.RenameCollection(sourceCollectionName, targetCollectionName, dropTarget: true);
 
-        Assert.That(result, Is.True);
         await _mockDatabase.Received(1).RenameCollectionAsync(
             sourceCollectionName,
             targetCollectionName,

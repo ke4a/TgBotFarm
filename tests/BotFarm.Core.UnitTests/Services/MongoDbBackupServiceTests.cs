@@ -551,7 +551,7 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         SetupPauseFailure();
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns("somepath.zip");
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns("somepath.zip");
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -574,7 +574,7 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(backupPath);
         var collections = new Dictionary<string, BsonDocument[]>
         {
             { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } },
@@ -582,8 +582,6 @@ public class MongoDbBackupServiceTests
             { "collection3", new[] { new BsonDocument { ["_id"] = 3 } } }
         };
         CreateTestBackupFile(backupPath, collections);
-        _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>()).Returns(true);
-        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(true);
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -638,14 +636,11 @@ public class MongoDbBackupServiceTests
     public async Task RestoreBackup_CreatesTheArchivedIndexesBeforeReplacingTheCollection()
     {
         var backupPath = Path.Combine(_testTempPath, "backup.zip");
-        _localBackupHelperService.GetBackupPath("backup.zip", TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, "backup.zip").Returns(backupPath);
         CreateTestBackupFile(
             backupPath,
             new Dictionary<string, BsonDocument[]> { ["collection1"] = [new BsonDocument("_id", 1)] },
             new Dictionary<string, BsonDocument[]> { ["collection1"] = [UniqueIndex("userId")] });
-        _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>()).Returns(true);
-        _mockDatabaseService.CreateIndexes(Arg.Any<string>(), Arg.Any<IReadOnlyList<BsonDocument>>()).Returns(true);
-        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(true);
 
         var result = await _service.RestoreBackup("backup.zip", TestBotName);
 
@@ -667,14 +662,11 @@ public class MongoDbBackupServiceTests
     public async Task RestoreBackup_FromArchiveWithoutIndexDefinitions_KeepsTheCollectionsCurrentIndexes()
     {
         var backupPath = Path.Combine(_testTempPath, "backup.zip");
-        _localBackupHelperService.GetBackupPath("backup.zip", TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, "backup.zip").Returns(backupPath);
         CreateTestBackupFile(
             backupPath,
             new Dictionary<string, BsonDocument[]> { ["collection1"] = [new BsonDocument("_id", 1)] });
         _mockDatabaseService.GetIndexDefinitions("collection1").Returns([UniqueIndex("userId")]);
-        _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>()).Returns(true);
-        _mockDatabaseService.CreateIndexes(Arg.Any<string>(), Arg.Any<IReadOnlyList<BsonDocument>>()).Returns(true);
-        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(true);
 
         var result = await _service.RestoreBackup("backup.zip", TestBotName);
 
@@ -688,14 +680,13 @@ public class MongoDbBackupServiceTests
     public async Task RestoreBackup_WhenIndexCreationFails_LeavesTargetAndCleansStagingCollection()
     {
         var backupPath = Path.Combine(_testTempPath, "backup.zip");
-        _localBackupHelperService.GetBackupPath("backup.zip", TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, "backup.zip").Returns(backupPath);
         CreateTestBackupFile(
             backupPath,
             new Dictionary<string, BsonDocument[]> { ["collection1"] = [new BsonDocument("_id", 1)] },
             new Dictionary<string, BsonDocument[]> { ["collection1"] = [UniqueIndex("userId")] });
-        _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>()).Returns(true);
-        _mockDatabaseService.CreateIndexes(Arg.Any<string>(), Arg.Any<IReadOnlyList<BsonDocument>>()).Returns(false);
-        _mockDatabaseService.DropCollection(Arg.Any<string>()).Returns(true);
+        _mockDatabaseService.CreateIndexes(Arg.Any<string>(), Arg.Any<IReadOnlyList<BsonDocument>>())
+            .ThrowsAsync(new InvalidOperationException("index creation failed"));
 
         var result = await _service.RestoreBackup("backup.zip", TestBotName);
 
@@ -717,7 +708,7 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(backupPath);
         CreateTestBackupFile(backupPath, new Dictionary<string, BsonDocument[]>
         {
             { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } }
@@ -728,9 +719,8 @@ public class MongoDbBackupServiceTests
             .Returns(_ =>
             {
                 extractedFileExistedDuringRestore = File.Exists(extractedFile);
-                return true;
+                return Task.CompletedTask;
             });
-        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(true);
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -750,7 +740,7 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(backupPath);
         var documents = Enumerable.Range(1, MongoDbBackupService.RestoreBatchSize + 1)
             .Select(id => new BsonDocument { ["_id"] = id })
             .ToArray();
@@ -762,11 +752,7 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.CreateAndPopulateCollection(
                 Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)),
                 Arg.Do<IEnumerable<BsonDocument>>(batch => batchSizes.Add(batch.Count())))
-            .Returns(true);
-        _mockDatabaseService.RenameCollection(
-            Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)),
-            "collection1",
-            dropTarget: true).Returns(true);
+            .Returns(Task.CompletedTask);
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -786,18 +772,15 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(backupPath);
         CreateTestBackupFile(backupPath, new Dictionary<string, BsonDocument[]>
         {
             { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } }
         });
-        _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>())
-            .Returns(true);
         _mockDatabaseService.RenameCollection(
             Arg.Any<string>(),
             "collection1",
-            dropTarget: true).Returns(false);
-        _mockDatabaseService.DropCollection(Arg.Any<string>()).Returns(true);
+            dropTarget: true).ThrowsAsync(new InvalidOperationException("rename failed"));
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -819,14 +802,13 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(backupPath);
         CreateTestBackupFile(backupPath, new Dictionary<string, BsonDocument[]>
         {
             { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } }
         });
         _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>())
-            .Returns(false);
-        _mockDatabaseService.DropCollection(Arg.Any<string>()).Returns(true);
+            .ThrowsAsync(new InvalidOperationException("insert failed"));
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -848,13 +830,11 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(backupPath);
         CreateTestBackupFile(backupPath, new Dictionary<string, BsonDocument[]>
         {
             { "collection1", Array.Empty<BsonDocument>() }
         });
-        _mockDatabaseService.CreateCollection(Arg.Any<string>()).Returns(true);
-        _mockDatabaseService.RenameCollection(Arg.Any<string>(), "collection1", dropTarget: true).Returns(true);
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -877,13 +857,12 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(backupPath);
         CreateTestBackupFile(backupPath, new Dictionary<string, BsonDocument[]>
         {
             { "collection1", Array.Empty<BsonDocument>() }
         });
-        _mockDatabaseService.CreateCollection(Arg.Any<string>()).Returns(false);
-        _mockDatabaseService.DropCollection(Arg.Any<string>()).Returns(true);
+        _mockDatabaseService.CreateCollection(Arg.Any<string>()).ThrowsAsync(new InvalidOperationException("create failed"));
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -904,7 +883,7 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "backup.zip";
         var invalidPath = "invalid\\path\\backup.zip";
-        _localBackupHelperService.GetBackupPath(backupName, TestBotName).Returns(invalidPath);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(invalidPath);
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName);
@@ -919,18 +898,72 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
+    public async Task RestoreBackup_WhenACollectionOperationFails_LogsItAndSendsExactlyOneAlert()
+    {
+        // Arrange
+        var backupName = "backup.zip";
+        var backupPath = Path.Combine(_testTempPath, backupName);
+        _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(backupPath);
+        CreateTestBackupFile(backupPath, new Dictionary<string, BsonDocument[]>
+        {
+            { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } }
+        });
+        var failure = new InvalidOperationException("rename failed");
+        _mockDatabaseService.RenameCollection(Arg.Any<string>(), "collection1", dropTarget: true).ThrowsAsync(failure);
+        _mockDatabaseService.DropCollection(Arg.Any<string>()).ThrowsAsync(new InvalidOperationException("drop failed"));
+
+        // Act
+        var result = await _service.RestoreBackup(backupName, TestBotName);
+
+        // Assert
+        var errors = _logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Error).ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.RestoreFailed));
+            Assert.That(errors.Any(entry => ReferenceEquals(entry.Exception, failure)), Is.True);
+            Assert.That(errors.Any(entry => entry.Message.Contains("Failed to remove temporary restore collection")
+                                            && entry.Exception?.Message == "drop failed"), Is.True);
+        }
+        await _notificationService.Received(1).SendErrorNotification(Arg.Any<string>(), Arg.Any<string>());
+        await _notificationService.Received(1).SendErrorNotification(
+            Arg.Is<string>(message => message.Contains("Could not restore backup")),
+            TestBotName);
+    }
+
+    [Test]
+    public async Task RestoreBackup_WhenTheArchiveIsMissing_ReturnsNotFoundWithoutAlertOrPause()
+    {
+        // Arrange
+        _localBackupHelperService.FindArchivePath(TestBotName, "missing.zip").Returns((string?)null);
+
+        // Act
+        var result = await _service.RestoreBackup("missing.zip", TestBotName);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.NotFound));
+            Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
+        }
+        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
+        await _botControlService.DidNotReceive().RunWithUpdatesPausedAsync(
+            Arg.Any<string>(),
+            Arg.Any<Func<CancellationToken, Task<bool>>>(),
+            Arg.Any<CancellationToken>());
+        await _mockDatabaseService.DidNotReceiveWithAnyArgs().CreateAndPopulateCollection(default!, default!);
+    }
+
+    [Test]
     public async Task RestoreBackup_CaseInsensitiveBotName_WorksCorrectly()
     {
         // Arrange
         var backupName = "backup.zip";
         var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.GetBackupPath(backupName, Arg.Any<string>()).Returns(backupPath);
+        _localBackupHelperService.FindArchivePath(Arg.Any<string>(), backupName).Returns(backupPath);
         CreateTestBackupFile(backupPath, new Dictionary<string, BsonDocument[]>
         {
             { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } }
         });
-        _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>()).Returns(true);
-        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(true);
 
         // Act
         var result = await _service.RestoreBackup(backupName, TestBotName.ToLower()); // lowercase
@@ -1008,8 +1041,10 @@ public class MongoDbBackupServiceTests
             Assert.That(IsHeld(backupName), Is.False);
         }
 
-        await _botControlService.DidNotReceiveWithAnyArgs()
-            .RunWithUpdatesPausedAsync<bool>(default!, default!, default);
+        await _botControlService.DidNotReceive().RunWithUpdatesPausedAsync(
+            Arg.Any<string>(),
+            Arg.Any<Func<CancellationToken, Task<bool>>>(),
+            Arg.Any<CancellationToken>());
         await _mockDatabaseService.DidNotReceiveWithAnyArgs().RenameCollection(default!, default!, default);
     }
 
@@ -1033,8 +1068,10 @@ public class MongoDbBackupServiceTests
         }
 
         await _cloudStore.DidNotReceiveWithAnyArgs().Download(default!, default!, default!, default);
-        await _botControlService.DidNotReceiveWithAnyArgs()
-            .RunWithUpdatesPausedAsync<bool>(default!, default!, default);
+        await _botControlService.DidNotReceive().RunWithUpdatesPausedAsync(
+            Arg.Any<string>(),
+            Arg.Any<Func<CancellationToken, Task<bool>>>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -1061,7 +1098,8 @@ public class MongoDbBackupServiceTests
         // Arrange
         var backupName = "20261128050000.zip";
         SetupCloudCopy(backupName);
-        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(false);
+        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true)
+            .ThrowsAsync(new InvalidOperationException("rename failed"));
 
         // Act
         var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
@@ -1132,8 +1170,6 @@ public class MongoDbBackupServiceTests
             File.Move(partialPath, archivePath);
             return Result.Ok();
         });
-        _mockDatabaseService.CreateAndPopulateCollection(Arg.Any<string>(), Arg.Any<IEnumerable<BsonDocument>>()).Returns(true);
-        _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true).Returns(true);
 
         return archivePath;
     }

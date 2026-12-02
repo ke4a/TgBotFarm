@@ -553,7 +553,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         using var tempDirectory = new TempDirectoryScope(nameof(DashboardBackupsTests));
         var filePath = tempDirectory.GetPath(fileName);
         File.WriteAllText(filePath, "test content");
-        _localBackupService.GetBackupPath(fileName, TestBotName).Returns(filePath);
+        _localBackupService.FindArchivePath(TestBotName, fileName).Returns(filePath);
 
         // Act
         await _component.InvokeDownloadBackup(fileName);
@@ -569,17 +569,18 @@ public class DashboardBackupsTests : AdminUiTestFixture
     {
         // Arrange
         var fileName = "backup_test.zip";
-        _localBackupService.GetBackupPath(fileName, TestBotName).Returns(string.Empty);
+        _localBackupService.FindArchivePath(TestBotName, fileName).Returns((string?)null);
 
         // Act
         await _component.InvokeDownloadBackup(fileName);
 
         // Assert
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("not found")),
+            Text("Backups.NotFound"),
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
+        await _jsRuntime.DidNotReceiveWithAnyArgs().InvokeAsync<object>(default!, default(object?[]));
     }
 
     [Test]
@@ -699,7 +700,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
                 "downloadFileFromStream",
                 Arg.Is<object?[]>(args => args.Length == 2 && args[0] as string == fileName && args[1] is DotNetStreamReference));
         });
-        await _localBackupService.DidNotReceiveWithAnyArgs().GetBackupPath(default!, default!);
+        _localBackupService.DidNotReceiveWithAnyArgs().FindArchivePath(default!, default!);
         Assert.That(_component.IsWorkingBackup, Is.False);
     }
 

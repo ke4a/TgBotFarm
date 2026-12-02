@@ -4,8 +4,6 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Runtime.CompilerServices;
 
-using BotFarm.Core.Abstractions;
-
 namespace BotFarm.Core.Services;
 
 /// <summary>
@@ -18,22 +16,16 @@ internal sealed class MongoConnectionManager
     private const int NamespaceNotFoundCode = 26;
 
     private readonly ILogger _logger;
-    private readonly INotificationService _notificationService;
-    private readonly string _name;
     private readonly string _logPrefix;
     private readonly string _databaseName;
 
     public MongoConnectionManager(
         IMongoClient client,
         ILogger logger,
-        INotificationService notificationService,
-        string name,
         string logPrefix,
         string databaseName)
     {
         _logger = logger;
-        _notificationService = notificationService;
-        _name = name;
         _logPrefix = logPrefix;
         _databaseName = databaseName;
         Instance = client.GetDatabase(databaseName);
@@ -41,15 +33,28 @@ internal sealed class MongoConnectionManager
 
     public IMongoDatabase Instance { get; }
 
+    /// <summary>
+    /// Reads the database's size statistics, or returns <see langword="null"/> after logging the error when they
+    /// cannot be read.
+    /// </summary>
     public async Task<DatabaseStats?> GetDatabaseStats()
     {
-        return await TryExecute(
-            async () =>
-            {
-                var statsDocument = await Instance.RunCommandAsync<BsonDocument>(new BsonDocument("dbStats", 1));
-                return (DatabaseStats?)MapStats(statsDocument);
-            },
-            $"Error getting database stats for '{_databaseName}'");
+        try
+        {
+            var statsDocument = await Instance.RunCommandAsync<BsonDocument>(new BsonDocument("dbStats", 1));
+            return MapStats(statsDocument);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "{LogPrefix} Error getting database stats for '{DatabaseName}'. Error: '{ErrorMessage}'",
+                _logPrefix,
+                _databaseName,
+                ex.Message);
+
+            return null;
+        }
     }
 
     public async Task<IEnumerable<string>> GetCollectionNames(CancellationToken cancellationToken = default)
@@ -75,60 +80,28 @@ internal sealed class MongoConnectionManager
         }
     }
 
-    public async Task<bool> DropCollection(string collectionName)
+    public Task DropCollection(string collectionName)
     {
-        return await TryExecute(
-            async () =>
-            {
-                await Instance.DropCollectionAsync(collectionName);
-                return true;
-            },
-            $"Could not drop collection '{collectionName}'",
-            fallback: false,
-            notify: true);
+        return Instance.DropCollectionAsync(collectionName);
     }
 
-    public Task<bool> CreateCollection(string collectionName)
+    public Task CreateCollection(string collectionName)
     {
-        return TryExecute(
-            async () =>
-            {
-                await Instance.CreateCollectionAsync(collectionName);
-                return true;
-            },
-            $"Could not create collection '{collectionName}'",
-            fallback: false,
-            notify: true);
+        return Instance.CreateCollectionAsync(collectionName);
     }
 
-    public async Task<bool> CreateAndPopulateCollection(string collectionName, IEnumerable<BsonDocument> data)
+    public Task CreateAndPopulateCollection(string collectionName, IEnumerable<BsonDocument> data)
     {
-        return await TryExecute(
-            async () =>
-            {
-                var collection = Instance.GetCollection<BsonDocument>(collectionName);
-                await collection.InsertManyAsync(data);
-                return true;
-            },
-            $"Could not create and populate collection '{collectionName}'",
-            fallback: false,
-            notify: true);
+        var collection = Instance.GetCollection<BsonDocument>(collectionName);
+        return collection.InsertManyAsync(data);
     }
 
-    public async Task<bool> RenameCollection(string sourceCollectionName, string targetCollectionName, bool dropTarget)
+    public Task RenameCollection(string sourceCollectionName, string targetCollectionName, bool dropTarget)
     {
-        return await TryExecute(
-            async () =>
-            {
-                await Instance.RenameCollectionAsync(
-                    sourceCollectionName,
-                    targetCollectionName,
-                    new RenameCollectionOptions { DropTarget = dropTarget });
-                return true;
-            },
-            $"Could not rename collection '{sourceCollectionName}' to '{targetCollectionName}'",
-            fallback: false,
-            notify: true);
+        return Instance.RenameCollectionAsync(
+            sourceCollectionName,
+            targetCollectionName,
+            new RenameCollectionOptions { DropTarget = dropTarget });
     }
 
     public async Task<IReadOnlyList<BsonDocument>> GetIndexDefinitions(string collectionName)
@@ -158,50 +131,13 @@ internal sealed class MongoConnectionManager
             .ToList();
     }
 
-    public Task<bool> CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions)
+    public Task CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions)
     {
-        return TryExecute(
-            async () =>
-            {
-                await Instance.RunCommandAsync<BsonDocument>(new BsonDocument
-                {
-                    { "createIndexes", collectionName },
-                    { "indexes", new BsonArray(indexDefinitions) }
-                });
-                return true;
-            },
-            $"Could not create indexes on collection '{collectionName}'",
-            fallback: false,
-            notify: true);
-    }
-
-    private async Task<T?> TryExecute<T>(
-        Func<Task<T>> action,
-        string errorContext,
-        T? fallback = default,
-        bool notify = false)
-    {
-        try
+        return Instance.RunCommandAsync<BsonDocument>(new BsonDocument
         {
-            return await action();
-        }
-        catch (Exception ex)
-        {
-            var message = $"{_logPrefix} {errorContext}. Error: '{ex.Message}'";
-            _logger.LogError(
-                ex,
-                "{LogPrefix} {ErrorContext}. Error: '{ErrorMessage}'",
-                _logPrefix,
-                errorContext,
-                ex.Message);
-
-            if (notify)
-            {
-                await _notificationService.SendErrorNotification(message, _name);
-            }
-
-            return fallback;
-        }
+            { "createIndexes", collectionName },
+            { "indexes", new BsonArray(indexDefinitions) }
+        });
     }
 
     private static DatabaseStats MapStats(BsonDocument statsDocument)

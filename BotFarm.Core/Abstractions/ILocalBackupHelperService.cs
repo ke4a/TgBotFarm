@@ -37,11 +37,6 @@ public interface ILocalBackupHelperService
     string? FindArchivePath(string botName, string backupName);
 
     /// <summary>
-    /// Resolves the full path to a stored backup archive.
-    /// </summary>
-    Task<string> GetBackupPath(string fileName, string botName);
-
-    /// <summary>
     /// Lists the named bot's stored backup archives, newest first by archive date. Partial downloads are not listed.
     /// </summary>
     /// <returns>
