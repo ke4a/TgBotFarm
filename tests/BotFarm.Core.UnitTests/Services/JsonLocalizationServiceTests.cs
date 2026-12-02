@@ -89,6 +89,42 @@ public class JsonLocalizationServiceTests
         Assert.That(_service.GetLocalizedString("Bot3", "missing", "fr"), Is.Empty);
     }
 
+    [Test]
+    public void GetAvailableLanguages_ForABotWithoutAFolder_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => _service.GetAvailableLanguages("UnknownBot"));
+    }
+
+    [Test]
+    public void Constructor_WithANonStringValue_ThrowsInvalidDataExceptionNamingTheFile()
+    {
+        var path = Path.Combine(_languagesPath, "Bot2", "es.json");
+        File.WriteAllText(path, "{\"hello\": 1}");
+
+        var exception = Assert.Throws<InvalidDataException>(() => _ = new JsonLocalizationService());
+
+        Assert.That(exception!.Message, Does.Contain(path).And.Contain("hello"));
+    }
+
+    [Test]
+    public void Constructor_WithMalformedJson_ThrowsInvalidDataExceptionNamingTheFile()
+    {
+        var path = Path.Combine(_languagesPath, "Bot2", "es.json");
+        File.WriteAllText(path, "{\"hello\": ");
+
+        var exception = Assert.Throws<InvalidDataException>(() => _ = new JsonLocalizationService());
+
+        Assert.That(exception!.Message, Does.Contain(path));
+    }
+
+    [Test]
+    public void Constructor_WithoutALanguagesFolder_ThrowsDirectoryNotFoundException()
+    {
+        Directory.Delete(_languagesPath, true);
+
+        Assert.Throws<DirectoryNotFoundException>(() => _ = new JsonLocalizationService());
+    }
+
     [TearDown]
     public void TearDown()
     {

@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
-using System.Text.Json;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
@@ -94,63 +93,9 @@ public sealed class JsonAdminStringLocalizerFactory : IStringLocalizerFactory
     private JsonAdminStringLocalizer CreateForSet(string set) =>
         new(this, set, sets.TryGetValue(set, out var cultures) ? cultures : EmptySet);
 
-    private static FrozenDictionary<string, FrozenDictionary<string, FrozenDictionary<string, string>>> Load(string rootPath)
-    {
-        var result = new Dictionary<string, FrozenDictionary<string, FrozenDictionary<string, string>>>(
+    private static FrozenDictionary<string, FrozenDictionary<string, FrozenDictionary<string, string>>> Load(string rootPath) =>
+        TranslationFiles.Load(rootPath).ToFrozenDictionary(
+            set => set.Key,
+            set => set.Value.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase),
             StringComparer.OrdinalIgnoreCase);
-        if (!Directory.Exists(rootPath))
-        {
-            return result.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
-        }
-
-        foreach (var setDirectory in Directory.EnumerateDirectories(rootPath))
-        {
-            var cultures = new Dictionary<string, FrozenDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var file in Directory.EnumerateFiles(setDirectory, "*.json"))
-            {
-                cultures[Path.GetFileNameWithoutExtension(file)] = ReadFile(file);
-            }
-
-            result[Path.GetFileName(setDirectory)] = cultures.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
-        }
-
-        return result.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private static FrozenDictionary<string, string> ReadFile(string path)
-    {
-        JsonDocument document;
-        try
-        {
-            // StreamReader detects and skips a UTF-8 BOM.
-            using var reader = new StreamReader(path);
-            document = JsonDocument.Parse(reader.ReadToEnd());
-        }
-        catch (JsonException exception)
-        {
-            throw new InvalidDataException($"Admin translation file '{path}' is not valid JSON: {exception.Message}", exception);
-        }
-
-        using (document)
-        {
-            if (document.RootElement.ValueKind != JsonValueKind.Object)
-            {
-                throw new InvalidDataException($"Admin translation file '{path}' must contain a JSON object.");
-            }
-
-            var strings = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var property in document.RootElement.EnumerateObject())
-            {
-                if (property.Value.ValueKind != JsonValueKind.String)
-                {
-                    throw new InvalidDataException(
-                        $"Admin translation file '{path}' has a non-string value for key '{property.Name}'.");
-                }
-
-                strings[property.Name] = property.Value.GetString()!;
-            }
-
-            return strings.ToFrozenDictionary(StringComparer.Ordinal);
-        }
-    }
 }

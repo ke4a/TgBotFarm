@@ -1,54 +1,45 @@
-﻿using BotFarm.Core.Abstractions;
-using BotFarm.Core.Models;
-using System.Text.Json;
+﻿using System.Collections.Frozen;
+using BotFarm.Core.Abstractions;
+using BotFarm.Core.Localization;
 
 namespace BotFarm.Core.Services;
 
 /// <summary>
 /// Loads per-bot translation files from disk and serves localized strings from memory.
 /// </summary>
+/// <remarks>
+/// Files are read from <c>Languages/&lt;bot&gt;/&lt;culture&gt;.json</c> under the application base directory, each a
+/// flat JSON object of string values. Bot and language names are matched ignoring case; keys are matched exactly.
+/// </remarks>
 internal sealed class JsonLocalizationService : ILocalizationService
 {
     private readonly string languagesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Languages");
-    private readonly List<Translation> Translations = [];
+    private readonly Dictionary<string, Dictionary<string, FrozenDictionary<string, string>>> translations;
 
     /// <summary>
     /// Reads every bot language file during startup.
     /// </summary>
+    /// <exception cref="DirectoryNotFoundException">The <c>Languages</c> folder does not exist.</exception>
+    /// <exception cref="InvalidDataException">A file is not a flat JSON object of string values.</exception>
     public JsonLocalizationService()
     {
-        var botDirectories = new DirectoryInfo(languagesPath).EnumerateDirectories();
-
-        foreach (var dir in botDirectories)
+        if (!Directory.Exists(languagesPath))
         {
-            var translation = new Translation
-            {
-                BotName = dir.Name,
-                Languages = []
-            };
-
-            foreach (var file in Directory.GetFiles(dir.FullName, "*.json"))
-            {
-                using var json = JsonDocument.Parse(File.ReadAllText(file));
-                translation.Languages.Add(new Language
-                {
-                    Locale = Path.GetFileNameWithoutExtension(file),
-                    Mapping = JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? []
-                });
-            }
-
-            Translations.Add(translation);
+            throw new DirectoryNotFoundException($"Bot translation folder '{languagesPath}' does not exist.");
         }
+
+        translations = TranslationFiles.Load(languagesPath);
     }
 
     /// <summary>
     /// Lists the language codes available for the named bot.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The bot has no translation folder.</exception>
     public IEnumerable<string> GetAvailableLanguages(string botName)
     {
-        return Translations.First(t => t.BotName.Equals(botName, StringComparison.OrdinalIgnoreCase))
-                           .Languages
-                           .Select(l => l.Locale);
+        return translations.TryGetValue(botName, out var languages)
+            ? languages.Keys
+            : throw new InvalidOperationException($"Bot '{botName}' has no translation folder.");
     }
 
     /// <summary>
@@ -65,8 +56,10 @@ internal sealed class JsonLocalizationService : ILocalizationService
 
     private string? FindString(string botName, string key, string language)
     {
-        return Translations.FirstOrDefault(t => t.BotName.Equals(botName, StringComparison.OrdinalIgnoreCase))?
-                           .Languages.FirstOrDefault(l => l.Locale.Equals(language, StringComparison.OrdinalIgnoreCase))?
-                           .Mapping?.GetValueOrDefault(key);
+        return translations.TryGetValue(botName, out var languages)
+               && languages.TryGetValue(language, out var strings)
+               && strings.TryGetValue(key, out var value)
+            ? value
+            : null;
     }
 }
