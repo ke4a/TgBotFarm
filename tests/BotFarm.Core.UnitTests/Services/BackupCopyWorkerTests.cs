@@ -460,6 +460,29 @@ public class BackupCopyWorkerTests
     }
 
     [Test]
+    public async Task QueueArchive_WhenAnotherActionHoldsAnExpiredCopy_KeepsThatCopy()
+    {
+        WriteArchive(NewArchive, "new backup");
+        _cloudCopies.AddRange(
+        [
+            Copy("20261127050000.zip"),
+            Copy("20261126050000.zip"),
+            Copy("20261125050000.zip"),
+            Copy("20261124050000.zip")
+        ]);
+        using var held = _gate.TryAcquire(BotName, "20261125050000.zip");
+
+        await QueueAndWaitAsync(NewArchive);
+
+        await _cloudStore.Received(1).Delete(BotName, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _cloudStore.Received(1).Delete(BotName, "20261124050000.zip", Arg.Any<CancellationToken>());
+        await _statusStore.Received(1).RemoveFailuresAsync(
+            BotName,
+            Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(new[] { "20261124050000.zip" })),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task QueueArchive_WithinTheCloudLimit_DeletesNothing()
     {
         WriteArchive(NewArchive, "new backup");

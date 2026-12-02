@@ -264,7 +264,9 @@ public sealed class MongoDbBackupService : IBackupService
     /// chat settings, and re-applies the bot's desired state.
     /// </summary>
     /// <remarks>
-    /// The result is counted as <see cref="BotEvent.BackupRestored"/> or <see cref="BotEvent.RestoreFailed"/>.
+    /// The backup's lock from <see cref="BackupOperationGate"/> is held for the whole restore; while another action
+    /// holds it, the request fails with <see cref="BackupOperationFailure.Busy"/>. The result is counted as
+    /// <see cref="BotEvent.BackupRestored"/> or <see cref="BotEvent.RestoreFailed"/>.
     /// </remarks>
     public async Task<Result> RestoreBackup(string backupName, string botName)
     {
@@ -294,8 +296,8 @@ public sealed class MongoDbBackupService : IBackupService
 
     private async Task<Result> RestoreFromCloudHeld(string backupName, string botName, string userName)
     {
-        using var hold = _gate.TryAcquire(botName, backupName);
-        if (hold == null)
+        var hold = _gate.TryHold(botName, backupName);
+        if (hold.IsFailed)
         {
             _logger.LogWarning(
                 "Backup '{BackupName}' of bot {BotName} was not restored from cloud storage for {UserName}: {Reason}",
@@ -303,9 +305,10 @@ public sealed class MongoDbBackupService : IBackupService
                 botName,
                 userName,
                 BackupOperationFailure.Busy.ToEnglishText());
-            return Result.Fail(BackupOperationFailure.Busy.ToFailure());
+            return hold.ToResult();
         }
 
+        using var held = hold.Value;
         var download = await _downloader.Download(botName, backupName, userName, CancellationToken.None);
         if (download.IsFailed)
         {
@@ -335,6 +338,19 @@ public sealed class MongoDbBackupService : IBackupService
 
     private async Task<Result> Restore(string backupName, string botName)
     {
+        var hold = _gate.TryHold(botName, backupName);
+        if (hold.IsFailed)
+        {
+            _logger.LogWarning(
+                "Backup '{BackupName}' of bot {BotName} was not restored: {Reason}",
+                backupName,
+                botName,
+                BackupOperationFailure.Busy.ToEnglishText());
+
+            return hold.ToResult();
+        }
+
+        using var held = hold.Value;
         var backupPath = _localBackupHelperService.FindArchivePath(botName, backupName);
         if (backupPath == null)
         {

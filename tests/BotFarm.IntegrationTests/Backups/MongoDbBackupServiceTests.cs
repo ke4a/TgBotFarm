@@ -51,6 +51,7 @@ public class MongoDbBackupServiceTests
         var dataPaths = new AppDataPaths(configuration);
         _dataPaths = dataPaths;
         var notificationService = Substitute.For<INotificationService>();
+        var gate = new BackupOperationGate();
 
         _backupService = new MongoDbBackupService(
             registry,
@@ -59,7 +60,8 @@ public class MongoDbBackupServiceTests
             notificationService,
             new LocalBackupHelperService(
                 NullLogger<LocalBackupHelperService>.Instance,
-                dataPaths),
+                dataPaths,
+                gate),
             _bot.Cache,
             dataPaths,
             new BotEventMetrics(new ServiceCollection().AddMetrics().BuildServiceProvider()
@@ -67,7 +69,7 @@ public class MongoDbBackupServiceTests
             new BackupRetention(configuration, NullLogger<BackupRetention>.Instance),
             Substitute.For<IBackupCopyQueue>(),
             Substitute.For<ICloudCopyStatusStore>(),
-            new BackupOperationGate(),
+            gate,
             new CloudArchiveDownloader(
                 Substitute.For<ILocalBackupHelperService>(),
                 Substitute.For<ICloudBackupStore>(),

@@ -10,7 +10,8 @@ public interface ILocalBackupHelperService
 {
     /// <summary>
     /// Removes the bot's archives beyond the newest <paramref name="maxBackupsToKeep"/>, ordered by archive date, and
-    /// partial downloads left over from interrupted transfers. Stops at the first file that cannot be removed.
+    /// partial downloads left over from interrupted transfers. An archive another backup operation is working on is
+    /// kept until a later cleanup. Stops at the first file that cannot be removed.
     /// </summary>
     /// <returns>The archives that were removed, and the error that stopped the cleanup, if any.</returns>
     BackupCleanupResult CleanupBackups(string botName, int maxBackupsToKeep);

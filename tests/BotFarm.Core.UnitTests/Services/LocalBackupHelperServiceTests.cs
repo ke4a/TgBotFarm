@@ -14,6 +14,7 @@ public class LocalBackupHelperServiceTests
 {
     private LocalBackupHelperService _service = null!;
     private ILogger<LocalBackupHelperService> _logger = null!;
+    private BackupOperationGate _gate = null!;
     private string _testBackupsPath = null!;
     private const string TestBotName = "TestBot";
 
@@ -25,7 +26,8 @@ public class LocalBackupHelperServiceTests
         Directory.CreateDirectory(_testBackupsPath);
         var dataPaths = Substitute.For<IAppDataPaths>();
         dataPaths.Backups.Returns(_testBackupsPath);
-        _service = new LocalBackupHelperService(_logger, dataPaths);
+        _gate = new BackupOperationGate();
+        _service = new LocalBackupHelperService(_logger, dataPaths, _gate);
     }
 
     [TearDown]
@@ -89,6 +91,24 @@ public class LocalBackupHelperServiceTests
         {
             Assert.That(remainingFiles, Is.EquivalentTo(files.TakeLast(3).Select(file => file.Name)));
             Assert.That(removed, Is.EquivalentTo(files.SkipLast(3).Select(file => file.Name)));
+        }
+    }
+
+    [Test]
+    public void CleanupBackups_SkipsAnArchiveAnotherOperationHolds()
+    {
+        var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
+        Directory.CreateDirectory(botBackupPath);
+        var files = CreateTestBackupFiles(botBackupPath, 4);
+        using var held = _gate.TryAcquire(TestBotName, files[0].Name);
+
+        var removed = _service.CleanupBackups(TestBotName, maxBackupsToKeep: 2).Removed;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(removed, Is.EqualTo(new[] { files[1].Name }));
+            Assert.That(File.Exists(files[0].FullName), Is.True);
+            Assert.That(_gate.TryAcquire(TestBotName, files[1].Name), Is.Not.Null);
         }
     }
 

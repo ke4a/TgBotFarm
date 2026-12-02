@@ -993,6 +993,44 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
+    public async Task RestoreBackup_WhileAnotherActionHoldsTheBackup_FailsAsBusyWithoutRestoring()
+    {
+        // Arrange
+        var backupName = "20261128050000.zip";
+        using var hold = _gate.TryAcquire(TestBotName, backupName);
+
+        // Act
+        var result = await _service.RestoreBackup(backupName, TestBotName);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.Busy));
+            Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
+        }
+
+        _localBackupHelperService.DidNotReceiveWithAnyArgs().FindArchivePath(default!, default!);
+        await _botControlService.DidNotReceive().RunWithUpdatesPausedAsync(
+            Arg.Any<string>(),
+            Arg.Any<Func<CancellationToken, Task<bool>>>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task RestoreBackup_ReleasesTheBackupWhenItEnds()
+    {
+        // Arrange
+        _localBackupHelperService.FindArchivePath(TestBotName, "missing.zip").Returns((string?)null);
+
+        // Act
+        await _service.RestoreBackup("missing.zip", TestBotName);
+
+        // Assert
+        using var again = _gate.TryAcquire(TestBotName, "missing.zip");
+        Assert.That(again, Is.Not.Null);
+    }
+
+    [Test]
     public async Task RestoreBackup_CaseInsensitiveBotName_WorksCorrectly()
     {
         // Arrange

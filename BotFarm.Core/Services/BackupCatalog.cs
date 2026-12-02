@@ -174,8 +174,8 @@ public sealed class BackupCatalog : IBackupCatalog
             return new BackupDeleteResult();
         }
 
-        using var hold = _gate.TryAcquire(botName, backupName);
-        if (hold == null)
+        var hold = _gate.TryHold(botName, backupName);
+        if (hold.IsFailed)
         {
             _logger.LogWarning(
                 "Backup '{BackupName}' of bot {BotName} was not deleted for {UserName}: {Reason}",
@@ -192,6 +192,7 @@ public sealed class BackupCatalog : IBackupCatalog
             };
         }
 
+        using var held = hold.Value;
         var result = new BackupDeleteResult();
         if (deleteServer)
         {
@@ -228,8 +229,8 @@ public sealed class BackupCatalog : IBackupCatalog
         string userName,
         CancellationToken cancellationToken = default)
     {
-        using var hold = _gate.TryAcquire(botName, backupName);
-        if (hold == null)
+        var hold = _gate.TryHold(botName, backupName);
+        if (hold.IsFailed)
         {
             _logger.LogWarning(
                 "Backup '{BackupName}' of bot {BotName} was not downloaded for {UserName}: {Reason}",
@@ -237,9 +238,10 @@ public sealed class BackupCatalog : IBackupCatalog
                 botName,
                 userName,
                 BackupOperationFailure.Busy.ToEnglishText());
-            return Result.Fail<string>(BackupOperationFailure.Busy.ToFailure());
+            return hold.ToResult<string>();
         }
 
+        using var held = hold.Value;
         return await _downloader.Download(botName, backupName, userName, cancellationToken);
     }
 

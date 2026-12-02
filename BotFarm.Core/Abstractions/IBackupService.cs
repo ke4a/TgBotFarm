@@ -24,10 +24,12 @@ public interface IBackupService
     Task<Result<string>> BackupDatabase(string botName, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Restores the named backup archive into the bot database.
+    /// Restores the named backup archive into the bot database. No other action can run on the backup until the
+    /// restore ends.
     /// </summary>
     /// <returns>
     /// Success, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>:
+    /// <see cref="BackupOperationFailure.Busy"/> when another action is running on the backup,
     /// <see cref="BackupOperationFailure.NotFound"/> when the bot has no stored archive with that name,
     /// <see cref="BackupOperationFailure.UpdatesNotPaused"/> when the bot's updates could not be paused, and
     /// <see cref="BackupOperationFailure.RestoreFailed"/> when the archive could not be restored.

@@ -32,7 +32,8 @@ namespace BotFarm.Core.Services;
 /// A verified copy is recorded with <see cref="ICloudCopyStatusStore.RecordCopySuccessAsync"/>, which also ends any
 /// earlier alert for the bot, and, when it was
 /// uploaded, counted as <see cref="BotEvent.BackupUploaded"/>. Then the bot's copies beyond
-/// <see cref="BackupRetention.KeepRemote"/>, chosen by <see cref="BackupArchiveName.SelectExpired"/>, are deleted.
+/// <see cref="BackupRetention.KeepRemote"/>, chosen by <see cref="BackupArchiveName.SelectExpired"/>, are deleted;
+/// a copy whose <see cref="BackupOperationGate"/> lock another operation holds is kept until a later copy.
 /// </item>
 /// <item>
 /// A failed attempt is recorded with <see cref="ICloudCopyStatusStore.RecordCopyFailureAsync"/>. A failure with
@@ -248,7 +249,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         }
 
         await RecordSuccess(botName, backupName, copy, uploaded, cancellationToken);
-        await ApplyRetention(botName, copies.Select(c => c.Name).Append(backupName), cancellationToken);
+        await ApplyRetention(botName, backupName, copies.Select(c => c.Name).Append(backupName), cancellationToken);
     }
 
     private async Task DeleteMismatchedCopy(string botName, string backupName, CancellationToken cancellationToken)
@@ -402,8 +403,13 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             botName);
     }
 
+    /// <summary>
+    /// Deletes the bot's copies beyond <see cref="BackupRetention.KeepRemote"/>. A copy whose lock another operation
+    /// holds is kept until a later run; <paramref name="heldBackupName"/> is the archive whose lock the caller holds.
+    /// </summary>
     private async Task ApplyRetention(
         string botName,
+        string heldBackupName,
         IEnumerable<string> copyNames,
         CancellationToken cancellationToken)
     {
@@ -416,6 +422,17 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         var removed = new List<string>();
         foreach (var name in expired)
         {
+            var heldByCaller = string.Equals(name, heldBackupName, StringComparison.Ordinal);
+            using var hold = heldByCaller ? null : _gate.TryAcquire(botName, name);
+            if (!heldByCaller && hold == null)
+            {
+                _logger.LogInformation(
+                    "Cloud retention kept copy '{BackupName}' of bot {BotName} because another action is running on it.",
+                    name,
+                    botName);
+                continue;
+            }
+
             try
             {
                 await _cloudStore.Delete(botName, name, cancellationToken);

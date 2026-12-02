@@ -38,9 +38,11 @@ public class BackupCatalogDownloadTests
         _directory = new TempDirectoryScope("BotFarmCatalogDownloadTests");
         var dataPaths = Substitute.For<IAppDataPaths>();
         dataPaths.Backups.Returns(_directory.RootPath);
+        _gate = new BackupOperationGate();
         _local = new LocalBackupHelperService(
             Substitute.For<ILogger<LocalBackupHelperService>>(),
-            dataPaths);
+            dataPaths,
+            _gate);
 
         _cloudCopies = [CopyOf(BackupName, Content)];
         _downloadedContent = Content;
@@ -56,7 +58,6 @@ public class BackupCatalogDownloadTests
 
         _diskSpace = Substitute.For<IDiskSpace>();
         _diskSpace.GetAvailableBytes(Arg.Any<string>()).Returns(long.MaxValue);
-        _gate = new BackupOperationGate();
         _downloadLogger = new FakeLogger<CloudArchiveDownloader>();
         var checksum = new ArchiveChecksum();
 

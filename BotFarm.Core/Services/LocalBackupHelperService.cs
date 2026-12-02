@@ -14,6 +14,7 @@ namespace BotFarm.Core.Services;
 public class LocalBackupHelperService : ILocalBackupHelperService
 {
     private readonly ILogger<LocalBackupHelperService> _logger;
+    private readonly BackupOperationGate _gate;
     private readonly string backupsPath;
 
     /// <summary>
@@ -31,9 +32,11 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// </summary>
     public LocalBackupHelperService(
         ILogger<LocalBackupHelperService> logger,
-        IAppDataPaths dataPaths)
+        IAppDataPaths dataPaths,
+        BackupOperationGate gate)
     {
         _logger = logger;
+        _gate = gate;
         backupsPath = dataPaths.Backups;
     }
 
@@ -42,9 +45,10 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// <see cref="BackupArchiveName.NewestFirst"/>, and stale partial downloads.
     /// </summary>
     /// <remarks>
-    /// A partial download counts as stale when it has not been written to for <see cref="StalePartialAge"/>, so a
-    /// download that is still running keeps its file. A failed deletion is returned with the archives removed before
-    /// it and is not logged here.
+    /// An archive is deleted only while its <see cref="BackupOperationGate"/> lock is free, taken without waiting;
+    /// an archive another operation holds is kept until a later cleanup. A partial download counts as stale when it
+    /// has not been written to for <see cref="StalePartialAge"/>, so a download that is still running keeps its file.
+    /// A failed deletion is returned with the archives removed before it and is not logged here.
     /// </remarks>
     public BackupCleanupResult CleanupBackups(string botName, int maxBackupsToKeep)
     {
@@ -62,6 +66,15 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             var archiveNames = GetArchiveFiles(botBackupPath).Select(file => file.Name);
             foreach (var name in BackupArchiveName.SelectExpired(archiveNames, maxBackupsToKeep))
             {
+                using var hold = _gate.TryAcquire(botName, name);
+                if (hold == null)
+                {
+                    _logger.LogInformation(
+                        "Keeping old backup file '{BackupName}' because another action is running on it.",
+                        name);
+                    continue;
+                }
+
                 _logger.LogInformation("Deleting old backup file: '{BackupName}'", name);
                 File.Delete(GetArchivePath(botName, name));
                 removed.Add(name);

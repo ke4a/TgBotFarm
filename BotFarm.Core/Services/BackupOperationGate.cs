@@ -1,13 +1,18 @@
+using BotFarm.Core.Models;
+using FluentResults;
+
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// The per-backup lock that keeps copying, restoring, downloading and deleting one backup from running at the same
-/// time.
+/// The per-backup lock that keeps copying, restoring, downloading, deleting and retention from working on one backup
+/// at the same time.
 /// </summary>
 /// <remarks>
-/// A backup is identified by its bot name, compared ignoring case, and its archive name, compared exactly. Each lock
-/// is kept only while someone holds or waits for it. Disposing a returned hold releases the lock; disposing it again
-/// does nothing. Safe to use from several threads.
+/// Copying waits for the lock. Restoring, downloading and deleting take it only when it is free and otherwise fail
+/// with <see cref="BackupOperationFailure.Busy"/>. Server and cloud retention skip a backup whose lock is held until
+/// their next run. A backup is identified by its bot name, compared ignoring case, and its archive name, compared
+/// exactly. Each lock is kept only while someone holds or waits for it. Disposing a returned hold releases the lock;
+/// disposing it again does nothing. Safe to use from several threads.
 /// </remarks>
 public sealed class BackupOperationGate
 {
@@ -30,6 +35,18 @@ public sealed class BackupOperationGate
         Leave(key, entry);
         return null;
     }
+
+    /// <summary>
+    /// Takes the lock of the backup when it is free, without waiting.
+    /// </summary>
+    /// <returns>
+    /// The hold, to dispose when the operation ends; while another operation holds the lock, a failure carrying a
+    /// <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure.Busy"/>.
+    /// </returns>
+    public Result<IDisposable> TryHold(string botName, string backupName) =>
+        TryAcquire(botName, backupName) is { } hold
+            ? Result.Ok(hold)
+            : Result.Fail<IDisposable>(BackupOperationFailure.Busy.ToFailure());
 
     /// <summary>
     /// Takes the lock of the backup, waiting until any other operation on it has released it.

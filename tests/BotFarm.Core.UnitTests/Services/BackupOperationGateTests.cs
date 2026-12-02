@@ -1,3 +1,4 @@
+using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 
 namespace BotFarm.Core.UnitTests.Services;
@@ -109,5 +110,32 @@ public class BackupOperationGateTests
         using var held = _gate.TryAcquire(BotName, BackupName);
 
         Assert.That(_gate.TryAcquire(BotName.ToUpperInvariant(), BackupName), Is.Null);
+    }
+
+    [Test]
+    public void TryHold_WhenFree_ReturnsAHoldThatReleasesTheLock()
+    {
+        var hold = _gate.TryHold(BotName, BackupName);
+
+        Assert.That(hold.IsSuccess, Is.True);
+        Assert.That(_gate.TryAcquire(BotName, BackupName), Is.Null);
+
+        hold.Value.Dispose();
+        using var again = _gate.TryAcquire(BotName, BackupName);
+        Assert.That(again, Is.Not.Null);
+    }
+
+    [Test]
+    public void TryHold_WhileTheSameBackupIsHeld_FailsWithBusy()
+    {
+        using var held = _gate.TryAcquire(BotName, BackupName);
+
+        var hold = _gate.TryHold(BotName, BackupName);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(hold.IsFailed, Is.True);
+            Assert.That(hold.GetReason<BackupOperationFailure>(), Is.EqualTo(BackupOperationFailure.Busy));
+        }
     }
 }
