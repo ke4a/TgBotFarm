@@ -34,11 +34,23 @@ public class Constants
     /// </summary>
     public struct WebhookProviders
     {
-        /// <summary>Visual Studio Dev Tunnels. See <see cref="Services.WebhookUrlResolvers.DevTunnelWebhookUrlResolver"/>.</summary>
+        /// <summary>
+        /// Visual Studio Dev Tunnels, whose URL is read from <see cref="DevTunnelVariable"/>. See
+        /// <see cref="Services.WebhookUrlResolvers.EnvironmentTunnelWebhookUrlResolver"/>.
+        /// </summary>
         public const string DevTunnel = "devtunnel";
 
-        /// <summary>LocalTunnel docker-compose service. See <see cref="Services.WebhookUrlResolvers.LocalTunnelWebhookUrlResolver"/>.</summary>
+        /// <summary>The environment variable that holds the Visual Studio Dev Tunnel URL.</summary>
+        public const string DevTunnelVariable = "VS_TUNNEL_URL";
+
+        /// <summary>
+        /// LocalTunnel docker-compose service, whose URL is read from <see cref="LocalTunnelVariable"/>. See
+        /// <see cref="Services.WebhookUrlResolvers.EnvironmentTunnelWebhookUrlResolver"/>.
+        /// </summary>
         public const string LocalTunnel = "localtunnel";
+
+        /// <summary>The environment variable that holds the LocalTunnel URL, set by docker-compose.</summary>
+        public const string LocalTunnelVariable = "LOCALTUNNEL_URL";
 
         /// <summary>ngrok docker-compose service. See <see cref="Services.WebhookUrlResolvers.NgrokWebhookUrlResolver"/>.</summary>
         public const string Ngrok = "ngrok";

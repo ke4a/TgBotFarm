@@ -83,8 +83,10 @@ public static class ServiceCollectionExtensions
         // relevant for local development, so they're excluded entirely from production DI.
         if (environment.IsDevelopment())
         {
-            services.AddSingleton<IWebhookUrlResolver, DevTunnelWebhookUrlResolver>()
-                .AddSingleton<IWebhookUrlResolver, LocalTunnelWebhookUrlResolver>()
+            services.AddSingleton<IWebhookUrlResolver>(new EnvironmentTunnelWebhookUrlResolver(
+                    Constants.WebhookProviders.DevTunnel, Constants.WebhookProviders.DevTunnelVariable))
+                .AddSingleton<IWebhookUrlResolver>(new EnvironmentTunnelWebhookUrlResolver(
+                    Constants.WebhookProviders.LocalTunnel, Constants.WebhookProviders.LocalTunnelVariable))
                 .AddSingleton<IWebhookUrlResolver, NgrokWebhookUrlResolver>();
         }
 

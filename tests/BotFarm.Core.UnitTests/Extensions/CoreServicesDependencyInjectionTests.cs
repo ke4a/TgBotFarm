@@ -68,21 +68,26 @@ public class CoreServicesDependencyInjectionTests
     [Test]
     public void AddCoreServices_InDevelopment_RegistersTunnelResolversBeforeStaticFallback()
     {
-        var resolverTypes = GetResolverTypes(Environments.Development);
+        var resolvers = GetResolvers(Environments.Development);
 
-        Assert.That(resolverTypes, Is.EqualTo(new[]
+        using (Assert.EnterMultipleScope())
         {
-            typeof(DevTunnelWebhookUrlResolver),
-            typeof(LocalTunnelWebhookUrlResolver),
-            typeof(NgrokWebhookUrlResolver),
-            typeof(StaticWebhookUrlResolver)
-        }));
+            Assert.That(resolvers.Select(resolver => resolver.GetType()), Is.EqualTo(new[]
+            {
+                typeof(EnvironmentTunnelWebhookUrlResolver),
+                typeof(EnvironmentTunnelWebhookUrlResolver),
+                typeof(NgrokWebhookUrlResolver),
+                typeof(StaticWebhookUrlResolver)
+            }));
+            Assert.That(resolvers[0].CanResolve(Constants.WebhookProviders.DevTunnel), Is.True);
+            Assert.That(resolvers[1].CanResolve(Constants.WebhookProviders.LocalTunnel), Is.True);
+        }
     }
 
     [Test]
     public void AddCoreServices_InProduction_RegistersOnlyStaticResolver()
     {
-        var resolverTypes = GetResolverTypes(Environments.Production);
+        var resolverTypes = GetResolvers(Environments.Production).Select(resolver => resolver.GetType());
 
         Assert.That(resolverTypes, Is.EqualTo(new[] { typeof(StaticWebhookUrlResolver) }));
     }
@@ -109,7 +114,7 @@ public class CoreServicesDependencyInjectionTests
         }
     }
 
-    private static Type[] GetResolverTypes(string environmentName)
+    private static IWebhookUrlResolver[] GetResolvers(string environmentName)
     {
         var environment = Substitute.For<IHostEnvironment>();
         environment.EnvironmentName.Returns(environmentName);
@@ -118,7 +123,7 @@ public class CoreServicesDependencyInjectionTests
 
         using var provider = services.BuildServiceProvider();
 
-        return provider.GetServices<IWebhookUrlResolver>().Select(resolver => resolver.GetType()).ToArray();
+        return provider.GetServices<IWebhookUrlResolver>().ToArray();
     }
 
     [Test]
