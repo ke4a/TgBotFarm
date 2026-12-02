@@ -1,10 +1,10 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
 using MudBlazor;
 
 namespace BotFarm.Shared.Components;
@@ -250,10 +250,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             return;
         }
 
-        using var reader = File.OpenRead(filePath);
-        using var streamRef = new DotNetStreamReference(stream: reader);
-
-        await JSRuntime.InvokeAsync<object>("downloadFileFromStream", [fileName, streamRef]);
+        await JSRuntime.DownloadAsync(filePath, fileName);
     }
 
     /// <summary>
@@ -311,11 +308,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
                 return;
             }
 
-            await using (var reader = File.OpenRead(result.Value))
-            using (var streamRef = new DotNetStreamReference(stream: reader))
-            {
-                await JSRuntime.InvokeAsync<object>("downloadFileFromStream", [fileName, streamRef]);
-            }
+            await JSRuntime.DownloadAsync(result.Value, fileName);
 
             await LoadBackups(true);
         }

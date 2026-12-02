@@ -250,10 +250,7 @@ public partial class Dashboard : IAsyncDisposable
             return;
         }
 
-        await using var reader = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var streamRef = new DotNetStreamReference(stream: reader);
-
-        await JSRuntime.InvokeVoidAsync("downloadFileFromStream", logFile.Name, streamRef);
+        await JSRuntime.DownloadAsync(filePath, logFile.Name);
     }
 
     private async Task ConfirmShutdown()

@@ -1,11 +1,13 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
+using BotFarm.Shared.Utilities;
 using BotFarm.TestKit;
 using FluentResults;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using Microsoft.JSInterop.Infrastructure;
 using MudBlazor;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -23,6 +25,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     private IBackupCopyQueue _copyQueue = default!;
     private ILogger<DashboardBackups> _logger = default!;
     private IJSRuntime _jsRuntime = default!;
+    private IJSObjectReference _downloadModule = default!;
     private ISnackbar _snackbar = default!;
     private IDialogService _dialogService = default!;
     private AuthenticationStateProvider _authenticationStateProvider = default!;
@@ -99,6 +102,8 @@ public class DashboardBackupsTests : AdminUiTestFixture
         _copyQueue = Substitute.For<IBackupCopyQueue>();
         _logger = Substitute.For<ILogger<DashboardBackups>>();
         _jsRuntime = Substitute.For<IJSRuntime>();
+        _downloadModule = Substitute.For<IJSObjectReference>();
+        _jsRuntime.InvokeAsync<IJSObjectReference>("import", Arg.Any<object?[]?>()).Returns(_downloadModule);
         _snackbar = Substitute.For<ISnackbar>();
         _dialogService = Substitute.For<IDialogService>();
         _authenticationStateProvider = Substitute.For<AuthenticationStateProvider>();
@@ -585,9 +590,12 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await _component.InvokeDownloadBackup(fileName);
 
         // Assert
-        await _jsRuntime.Received(1).InvokeAsync<object>(
-            "downloadFileFromStream",
-            Arg.Is<object?[]>(args => args.Length == 2 && args[0] as string == fileName && args[1] is DotNetStreamReference));
+        await _jsRuntime.Received(1).InvokeAsync<IJSObjectReference>(
+            "import",
+            Arg.Is<object?[]?>(args => args != null && args[0] as string == BrowserFile.ModulePath));
+        await _downloadModule.Received(1).InvokeAsync<IJSVoidResult>(
+            "download",
+            Arg.Is<object?[]?>(args => args != null && args.Length == 2 && args[0] as string == fileName && args[1] is DotNetStreamReference));
     }
 
     [Test]
@@ -606,7 +614,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
-        await _jsRuntime.DidNotReceiveWithAnyArgs().InvokeAsync<object>(default!, default(object?[]));
+        await _jsRuntime.DidNotReceiveWithAnyArgs().InvokeAsync<IJSObjectReference>(default!, default(object?[]));
     }
 
     [Test]
@@ -722,9 +730,9 @@ public class DashboardBackupsTests : AdminUiTestFixture
         Received.InOrder(() =>
         {
             _catalog.DownloadFromCloud(TestBotName, fileName, UserName, Arg.Any<CancellationToken>());
-            _jsRuntime.InvokeAsync<object>(
-                "downloadFileFromStream",
-                Arg.Is<object?[]>(args => args.Length == 2 && args[0] as string == fileName && args[1] is DotNetStreamReference));
+            _downloadModule.InvokeAsync<IJSVoidResult>(
+                "download",
+                Arg.Is<object?[]?>(args => args != null && args.Length == 2 && args[0] as string == fileName && args[1] is DotNetStreamReference));
         });
         _localBackupService.DidNotReceiveWithAnyArgs().FindArchivePath(default!, default!);
         Assert.That(_component.IsWorkingBackup, Is.False);
@@ -743,7 +751,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         // Assert
         _snackbar.Received(1).Add(FailureText(reason), Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
-        await _jsRuntime.DidNotReceiveWithAnyArgs().InvokeAsync<object>(default!, default(object?[]));
+        await _jsRuntime.DidNotReceiveWithAnyArgs().InvokeAsync<IJSObjectReference>(default!, default(object?[]));
         Assert.That(_component.IsWorkingBackup, Is.False);
     }
 
