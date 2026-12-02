@@ -30,12 +30,12 @@ namespace BotFarm.Core.Services;
 /// </para>
 /// <para>
 /// Listing reads the <c>.zip</c> files of the bot's folder with their checksum files; a copy without a checksum file
-/// is listed with an empty <see cref="CloudBackupCopy.Md5"/>, and partial and other files are ignored. A missing bot
+/// is listed with an empty <see cref="RemoteBackupCopy.Md5"/>, and partial and other files are ignored. A missing bot
 /// folder lists as empty, and only uploads and the access check create folders. A copy's date is the time in its name,
 /// or the remote file's modification time. Deleting removes the copy and its checksum file only.
 /// </para>
 /// <para>
-/// This is the single place where SSH.NET errors are turned into <see cref="CloudStorageException"/>: a rejected host
+/// This is the single place where SSH.NET errors are turned into <see cref="RemoteStorageException"/>: a rejected host
 /// key gives <see cref="BackupOperationFailure.HostKeyMismatch"/>; a rejected sign-in or denied permission
 /// <see cref="BackupOperationFailure.AccessRejected"/>; a missing file or folder
 /// <see cref="BackupOperationFailure.NotFound"/>; a failure <see cref="TransientErrors"/> recognizes
@@ -45,7 +45,7 @@ namespace BotFarm.Core.Services;
 /// anything is sent. Cancellation is never translated.
 /// </para>
 /// </remarks>
-public sealed class SftpBackupStore : ICloudBackupStore
+public sealed class SftpBackupStore : IRemoteBackupStore
 {
     /// <summary>Suffix of the file that holds a copy's MD5 checksum.</summary>
     internal const string ChecksumSuffix = ".md5";
@@ -70,12 +70,12 @@ public sealed class SftpBackupStore : ICloudBackupStore
     /// Read from <see cref="SftpOptions.IsConfigured"/>, <see cref="SftpOptions.Target"/> and
     /// <see cref="SftpOptions.MissingSetting"/>.
     /// </remarks>
-    public CloudStorageSetup Setup
+    public RemoteStorageSetup Setup
     {
         get
         {
             var options = _options.Value;
-            return new CloudStorageSetup
+            return new RemoteStorageSetup
             {
                 IsConfigured = options.IsConfigured,
                 Target = options.IsConfigured ? options.Target : null,
@@ -85,8 +85,8 @@ public sealed class SftpBackupStore : ICloudBackupStore
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<CloudBackupCopy>> List(string botName, CancellationToken cancellationToken) =>
-        Run<IReadOnlyList<CloudBackupCopy>>(async (client, folder) =>
+    public Task<IReadOnlyList<RemoteBackupCopy>> List(string botName, CancellationToken cancellationToken) =>
+        Run<IReadOnlyList<RemoteBackupCopy>>(async (client, folder) =>
         {
             var botFolder = BotFolder(folder, botName);
             var archives = new List<Renci.SshNet.Sftp.ISftpFile>();
@@ -115,13 +115,13 @@ public sealed class SftpBackupStore : ICloudBackupStore
                 return [];
             }
 
-            var copies = new List<CloudBackupCopy>(archives.Count);
+            var copies = new List<RemoteBackupCopy>(archives.Count);
             foreach (var archive in archives)
             {
                 var md5 = checksumFiles.Contains(archive.Name + ChecksumSuffix)
                     ? await ReadChecksum(client, $"{botFolder}/{archive.Name}{ChecksumSuffix}", cancellationToken)
                     : string.Empty;
-                copies.Add(new CloudBackupCopy
+                copies.Add(new RemoteBackupCopy
                 {
                     Name = archive.Name,
                     Size = archive.Length,
@@ -161,7 +161,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
             if (uploaded.Size != localSize)
             {
                 await TryDelete(client, partialPath, cancellationToken);
-                throw new CloudStorageException(BackupOperationFailure.ChecksumMismatch);
+                throw new RemoteStorageException(BackupOperationFailure.ChecksumMismatch);
             }
 
             await WriteChecksum(client, copyPath + ChecksumSuffix, md5, cancellationToken);
@@ -229,7 +229,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
         var options = _options.Value;
         if (!options.IsConfigured)
         {
-            throw new CloudStorageException(
+            throw new RemoteStorageException(
                 BackupOperationFailure.Unexpected,
                 new InvalidOperationException("Backup copies are not set up."));
         }
@@ -257,7 +257,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
                 client.Disconnect();
             }
         }
-        catch (CloudStorageException)
+        catch (RemoteStorageException)
         {
             throw;
         }
@@ -269,7 +269,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
         {
             var reason = Translate(ex, hostKeyRejected);
             _logger.LogDebug(ex, "SFTP request to {Target} failed: {Reason}.", options.Target, reason);
-            throw new CloudStorageException(reason, ex);
+            throw new RemoteStorageException(reason, ex);
         }
     }
 
@@ -286,7 +286,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
             }
             catch (Exception ex)
             {
-                throw new CloudStorageException(
+                throw new RemoteStorageException(
                     BackupOperationFailure.PrivateKeyUnreadable,
                     new InvalidOperationException("The SFTP private key could not be read.", ex));
             }
@@ -364,7 +364,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
     {
         if (!BackupArchiveName.IsPlainName(name))
         {
-            throw new CloudStorageException(BackupOperationFailure.NotFound);
+            throw new RemoteStorageException(BackupOperationFailure.NotFound);
         }
     }
 

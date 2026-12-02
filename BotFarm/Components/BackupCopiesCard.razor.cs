@@ -17,7 +17,7 @@ namespace BotFarm.Components;
 /// </summary>
 public partial class BackupCopiesCard
 {
-    private CloudStorageView? _view;
+    private RemoteStorageView? _view;
     private bool _loading;
     private bool _checking;
 
@@ -26,7 +26,7 @@ public partial class BackupCopiesCard
     /// </summary>
     [CascadingParameter] private DisplayTimeZone DisplayTimeZone { get; set; } = DisplayTimeZone.ServerLocal;
 
-    [Inject] private ICloudStorageStatusService StatusService { get; set; } = default!;
+    [Inject] private IRemoteStorageStatusService StatusService { get; set; } = default!;
     [Inject] private BackupRetention Retention { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;

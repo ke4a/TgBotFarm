@@ -31,7 +31,7 @@ public static class ServiceCollectionExtensions
     /// the root of configuration, the stored bot settings that fill each bot's <see cref="BotConfig"/>, the
     /// <see cref="BackupRetention"/> built from the <see cref="BackupRetentionOptions"/> of the <c>Backups</c> section,
     /// the backup copy storage with its <see cref="SftpOptions"/> bound to the <c>Sftp</c> section, the stored copy
-    /// status and the status service, the hosted <see cref="BackupCopyWorker"/> that copies backups to cloud storage,
+    /// status and the status service, the hosted <see cref="BackupCopyWorker"/> that copies backups to remote storage,
     /// and the merged <see cref="IBackupCatalog"/>.
     /// </summary>
     public static IServiceCollection AddCoreServices(
@@ -106,12 +106,12 @@ public static class ServiceCollectionExtensions
             .AddSingleton<BackupRetention>()
             .AddSingleton<ArchiveChecksum>()
             .AddSingleton<IDiskSpace, DiskSpace>()
-            .AddSingleton<ICloudCopyStatusStore>(serviceProvider =>
-                new MongoCloudCopyStatusStore(serviceProvider.GetRequiredService<ControlDatabase>()))
-            .AddSingleton<ICloudBackupStore, SftpBackupStore>()
-            .AddSingleton<ICloudStorageStatusService, CloudStorageStatusService>()
+            .AddSingleton<IRemoteCopyStatusStore>(serviceProvider =>
+                new MongoRemoteCopyStatusStore(serviceProvider.GetRequiredService<ControlDatabase>()))
+            .AddSingleton<IRemoteBackupStore, SftpBackupStore>()
+            .AddSingleton<IRemoteStorageStatusService, RemoteStorageStatusService>()
             .AddSingleton<BackupOperationGate>()
-            .AddSingleton<CloudArchiveDownloader>()
+            .AddSingleton<RemoteArchiveDownloader>()
             .AddSingleton<BackupCopyWorker>()
             .AddSingleton<IBackupCopyQueue>(serviceProvider => serviceProvider.GetRequiredService<BackupCopyWorker>())
             .AddHostedService(serviceProvider => serviceProvider.GetRequiredService<BackupCopyWorker>())

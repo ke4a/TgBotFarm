@@ -14,11 +14,11 @@
                              Color="Color.Error"
                              Class="delete-from-server" />
                 <MudCheckBox T="bool"
-                             @bind-Value="_fromCloud"
-                             Label="@L["Backups.Delete.FromCloud"]"
-                             AriaLabel="@L["Backups.Delete.FromCloud"]"
+                             @bind-Value="_fromRemote"
+                             Label="@L["Backups.Delete.FromRemote"]"
+                             AriaLabel="@L["Backups.Delete.FromRemote"]"
                              Color="Color.Error"
-                             Class="delete-from-cloud" />
+                             Class="delete-from-remote" />
             </MudStack>
         }
         else

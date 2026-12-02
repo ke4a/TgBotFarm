@@ -4,20 +4,20 @@ using BotFarm.Core.Models;
 namespace BotFarm.Core.Abstractions;
 
 /// <summary>
-/// Persists the farm's single <see cref="CloudCopyStatus"/>. Every update creates the record when it does not exist
+/// Persists the farm's single <see cref="RemoteCopyStatus"/>. Every update creates the record when it does not exist
 /// yet.
 /// </summary>
-public interface ICloudCopyStatusStore
+public interface IRemoteCopyStatusStore
 {
     /// <summary>
     /// Reads the stored copy status, or <see langword="null"/> when there has been no copy outcome yet.
     /// </summary>
     /// <exception cref="PersistenceException">The status could not be read.</exception>
-    Task<CloudCopyStatus?> GetAsync(CancellationToken cancellationToken = default);
+    Task<RemoteCopyStatus?> GetAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records a verified copy: removes the archive's failure, removes the bot from
-    /// <see cref="CloudCopyStatus.AlertedBots"/> and sets <see cref="CloudCopyStatus.LastSuccessAt"/> to
+    /// <see cref="RemoteCopyStatus.AlertedBots"/> and sets <see cref="RemoteCopyStatus.LastSuccessAt"/> to
     /// <paramref name="at"/>.
     /// </summary>
     /// <exception cref="PersistenceException">The write failed or could not be confirmed.</exception>
@@ -48,7 +48,7 @@ public interface ICloudCopyStatusStore
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds <paramref name="botName"/> to <see cref="CloudCopyStatus.AlertedBots"/>.
+    /// Adds <paramref name="botName"/> to <see cref="RemoteCopyStatus.AlertedBots"/>.
     /// </summary>
     /// <returns>
     /// <see langword="true"/> when the bot was added; <see langword="false"/> when it was already listed.

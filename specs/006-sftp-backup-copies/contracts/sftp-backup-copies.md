@@ -6,23 +6,23 @@ backup services.
 
 ## Services (BotFarm.Core)
 
-### ICloudStorageStatusService
+### IRemoteStorageStatusService
 
 | Member | Contract |
 |--------|----------|
-| `Task<CloudStorageView> GetView(CancellationToken)` | The store's `Setup` and the latest outcomes. Never contains a secret. |
+| `Task<RemoteStorageView> GetView(CancellationToken)` | The store's `Setup` and the latest outcomes. Never contains a secret. |
 | `Task<Result> CheckConnection(string userName, CancellationToken)` | Signs in to the SFTP server, creates the remote folder if it is missing, and confirms it is writable. Fails with a `ReasonError<BackupOperationFailure>` naming the reason, or when backup copies are not set up. Logged with the administrator. |
 
-### ICloudBackupStore
+### IRemoteBackupStore
 
 The off-server store for backup copies. Callers address copies by bot name and backup name only.
-Every method throws `CloudStorageException` with a `BackupOperationFailure`.
+Every method throws `RemoteStorageException` with a `BackupOperationFailure`.
 
 | Member | Contract |
 |--------|----------|
-| `Setup` | A `CloudStorageSetup`: whether copies are set up, the target (`user@host:port/folder`) or the first missing setting. Never a secret. Core services use it for "set up" instead of reading provider settings. |
-| `List(botName, cancellationToken)` | The bot's copies as `CloudBackupCopy` (a `BackupInfo` with `Md5`, empty when the copy has no checksum file); empty when the bot has none yet. Never creates anything. |
-| `Upload(botName, localPath, md5, cancellationToken)` | Stores the archive under its file name with `md5` as its checksum, replacing a same-name copy, so it appears complete in one step. Returns the stored `CloudBackupCopy`, whose size the caller verifies. The caller computes `md5` with `ArchiveChecksum`. |
+| `Setup` | A `RemoteStorageSetup`: whether copies are set up, the target (`user@host:port/folder`) or the first missing setting. Never a secret. Core services use it for "set up" instead of reading provider settings. |
+| `List(botName, cancellationToken)` | The bot's copies as `RemoteBackupCopy` (a `BackupInfo` with `Md5`, empty when the copy has no checksum file); empty when the bot has none yet. Never creates anything. |
+| `Upload(botName, localPath, md5, cancellationToken)` | Stores the archive under its file name with `md5` as its checksum, replacing a same-name copy, so it appears complete in one step. Returns the stored `RemoteBackupCopy`, whose size the caller verifies. The caller computes `md5` with `ArchiveChecksum`. |
 | `Download(botName, backupName, destinationPath, cancellationToken)` | Streams the copy to the destination file. `NotFound` when there is none. |
 | `Delete(botName, backupName, cancellationToken)` | Deletes a copy the app created and its checksum. `NotFound` when there is none. |
 | `CheckAccess(cancellationToken)` | Signs in, creates the remote folder if it is missing, and confirms it can be written, leaving no test file behind. |
@@ -38,7 +38,7 @@ checksum files of research R3, and is the single place where SSH.NET errors are 
 - a generic failure whose message contains "No space left on device" → `StorageFull`;
 - anything else → `Unexpected`.
 
-### ICloudCopyStatusStore
+### IRemoteCopyStatusStore
 
 | Member | Contract |
 |--------|----------|
@@ -63,16 +63,16 @@ update creates the record when it does not exist yet.
 
 | Member | Contract |
 |--------|----------|
-| `Task<BackupList> List(string botName, CancellationToken)` | The merged backups and `CloudStatus` from the data model. When the SFTP server cannot be read, only the server's archives are listed and the status is `Unavailable`. |
+| `Task<BackupList> List(string botName, CancellationToken)` | The merged backups and `RemoteStatus` from the data model. When the SFTP server cannot be read, only the server's archives are listed and the status is `Unavailable`. |
 | `Task<BackupDeleteResult> Delete(string botName, string backupName, BackupLocations locations, string userName)` | Deletes from each chosen place independently. Reports per place: `Deleted`, `NotFound`, `Failed` with a `BackupOperationFailure`, or `NotRequested`. Never causes a copy. |
-| `Task<Result<string>> DownloadFromCloud(string botName, string backupName, string userName, CancellationToken)` | Ensures a verified local archive of the copy and returns its path. Fails with a `ReasonError<BackupOperationFailure>`. |
+| `Task<Result<string>> DownloadFromRemote(string botName, string backupName, string userName, CancellationToken)` | Ensures a verified local archive of the copy and returns its path. Fails with a `ReasonError<BackupOperationFailure>`. |
 
 ### IBackupService
 
 | Member | Contract |
 |--------|----------|
 | `BackupDatabase` | Unchanged result. A successful backup also removes the bot's oldest archives beyond the server limit and, while backup copies are set up, starts copying the new archive in the background without waiting for it. |
-| `Task<Result> RestoreFromCloud(string backupName, string botName, string userName)` | Downloads the copy with the same routine as `DownloadFromCloud`, then runs the existing restore, all under one per-backup lock. Records `BackupRestored` or `RestoreFailed` like `RestoreBackup`. |
+| `Task<Result> RestoreFromRemote(string backupName, string botName, string userName)` | Downloads the copy with the same routine as `DownloadFromRemote`, then runs the existing restore, all under one per-backup lock. Records `BackupRestored` or `RestoreFailed` like `RestoreBackup`. |
 
 ### ILocalBackupHelperService
 
@@ -117,7 +117,7 @@ The invalid-retention warning reads:
   - **Always:** both retention limits, read from `BackupRetention`.
 - **Backup card (each bot):**
   - **"Stored in" values:** "Server · SFTP", "Server", "Copying…", "Copy failed: {reason}" or
-    "SFTP only". **Copy now** appears when `CanCopyToCloud` is true.
+    "SFTP only". **Copy now** appears when `CanCopyToRemote` is true.
   - **Actions:** Download, Delete and Restore on every row.
   - **When the SFTP server can't be read:** a note above the table.
 - **Restore confirmation:** names the SFTP server for remote-only rows.

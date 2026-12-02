@@ -109,7 +109,7 @@ public class SftpOptionsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(setup, Is.EqualTo(new CloudStorageSetup
+            Assert.That(setup, Is.EqualTo(new RemoteStorageSetup
             {
                 IsConfigured = true,
                 Target = "botfarm@sftp.example.com:22/botfarm-backups"
@@ -124,7 +124,7 @@ public class SftpOptionsTests
         var options = Complete();
         options.UserName = null;
 
-        Assert.That(CreateStore(options).Setup, Is.EqualTo(new CloudStorageSetup
+        Assert.That(CreateStore(options).Setup, Is.EqualTo(new RemoteStorageSetup
         {
             IsConfigured = false,
             MissingSetting = "Sftp:UserName"
@@ -140,7 +140,7 @@ public class SftpOptionsTests
         options.PrivateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\nkey-text-marker\n-----END OPENSSH PRIVATE KEY-----";
         options.PrivateKeyPath = "/keys/missing";
 
-        var exception = await Assert.ThrowsAsync<CloudStorageException>(
+        var exception = await Assert.ThrowsAsync<RemoteStorageException>(
             () => CreateStore(options).CheckAccess(CancellationToken.None));
 
         using (Assert.EnterMultipleScope())

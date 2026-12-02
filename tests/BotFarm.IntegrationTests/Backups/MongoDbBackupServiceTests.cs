@@ -70,14 +70,14 @@ public class MongoDbBackupServiceTests
                 .GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>()),
             new BackupRetention(Options.Create(new BackupRetentionOptions())),
             Substitute.For<IBackupCopyQueue>(),
-            Substitute.For<ICloudCopyStatusStore>(),
+            Substitute.For<IRemoteCopyStatusStore>(),
             gate,
-            new CloudArchiveDownloader(
+            new RemoteArchiveDownloader(
                 Substitute.For<ILocalBackupHelperService>(),
-                Substitute.For<ICloudBackupStore>(),
+                Substitute.For<IRemoteBackupStore>(),
                 Substitute.For<IDiskSpace>(),
                 new ArchiveChecksum(),
-                NullLogger<CloudArchiveDownloader>.Instance));
+                NullLogger<RemoteArchiveDownloader>.Instance));
     }
 
     [TearDown]

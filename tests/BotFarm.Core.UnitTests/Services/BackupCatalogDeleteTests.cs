@@ -19,8 +19,8 @@ public class BackupCatalogDeleteTests
     private const string UserName = "admin";
 
     private ILocalBackupHelperService _local = null!;
-    private ICloudBackupStore _cloudStore = null!;
-    private ICloudCopyStatusStore _statusStore = null!;
+    private IRemoteBackupStore _remoteStore = null!;
+    private IRemoteCopyStatusStore _statusStore = null!;
     private IBackupCopyQueue _copyQueue = null!;
     private BackupOperationGate _gate = null!;
     private FakeLogger<BackupCatalog> _logger = null!;
@@ -31,8 +31,8 @@ public class BackupCatalogDeleteTests
     {
         _local = Substitute.For<ILocalBackupHelperService>();
         _local.RemoveBackup(BackupName, BotName).Returns(Result.Ok());
-        _cloudStore = Substitute.For<ICloudBackupStore>();
-        _statusStore = Substitute.For<ICloudCopyStatusStore>();
+        _remoteStore = Substitute.For<IRemoteBackupStore>();
+        _statusStore = Substitute.For<IRemoteCopyStatusStore>();
         _copyQueue = Substitute.For<IBackupCopyQueue>();
         _gate = new BackupOperationGate();
         _logger = new FakeLogger<BackupCatalog>();
@@ -40,7 +40,7 @@ public class BackupCatalogDeleteTests
         _catalog = new BackupCatalogBuilder
         {
             LocalBackups = _local,
-            CloudStore = _cloudStore,
+            RemoteStore = _remoteStore,
             StatusStore = _statusStore,
             CopyQueue = _copyQueue,
             Gate = _gate,
@@ -51,54 +51,54 @@ public class BackupCatalogDeleteTests
     [Test]
     public async Task Delete_FromBothPlaces_DeletesEachAndReportsBothDeleted()
     {
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName);
+        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult
         {
             Server = BackupDeleteOutcome.Deleted,
-            Cloud = BackupDeleteOutcome.Deleted
+            Remote = BackupDeleteOutcome.Deleted
         }));
         _local.Received(1).RemoveBackup(BackupName, BotName);
-        await _cloudStore.Received(1).Delete(BotName, BackupName, Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Delete(BotName, BackupName, Arg.Any<CancellationToken>());
         await ReceivedFailureRemovalOnce();
     }
 
     [TestCase(BackupOperationFailure.Network)]
     [TestCase(BackupOperationFailure.AccessRejected)]
     [TestCase(BackupOperationFailure.Unexpected)]
-    public async Task Delete_WhenTheCloudDeleteFails_StillDeletesTheServerArchiveAndReportsTheCloudReason(
+    public async Task Delete_WhenTheRemoteDeleteFails_StillDeletesTheServerArchiveAndReportsTheRemoteReason(
         BackupOperationFailure reason)
     {
-        _cloudStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(reason));
+        _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(reason));
 
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName);
+        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult
         {
             Server = BackupDeleteOutcome.Deleted,
-            Cloud = BackupDeleteOutcome.Failed,
-            CloudFailure = reason
+            Remote = BackupDeleteOutcome.Failed,
+            RemoteFailure = reason
         }));
         _local.Received(1).RemoveBackup(BackupName, BotName);
         await ReceivedFailureRemovalOnce();
     }
 
     [Test]
-    public async Task Delete_WhenTheServerDeleteFails_StillDeletesTheCloudCopyAndReportsTheServerFailure()
+    public async Task Delete_WhenTheServerDeleteFails_StillDeletesTheRemoteCopyAndReportsTheServerFailure()
     {
         _local.RemoveBackup(BackupName, BotName).Returns(Result.Fail(
             new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, "Access denied")));
 
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName);
+        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult
         {
             Server = BackupDeleteOutcome.Failed,
             ServerFailure = BackupOperationFailure.Unexpected,
-            Cloud = BackupDeleteOutcome.Deleted
+            Remote = BackupDeleteOutcome.Deleted
         }));
-        await _cloudStore.Received(1).Delete(BotName, BackupName, Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Delete(BotName, BackupName, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -116,28 +116,28 @@ public class BackupCatalogDeleteTests
     }
 
     [Test]
-    public async Task Delete_FromTheServerOnly_ReportsTheCloudAsNotRequestedAndLeavesTheCopy()
+    public async Task Delete_FromTheServerOnly_ReportsTheRemoteAsNotRequestedAndLeavesTheCopy()
     {
         var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult
         {
             Server = BackupDeleteOutcome.Deleted,
-            Cloud = BackupDeleteOutcome.NotRequested
+            Remote = BackupDeleteOutcome.NotRequested
         }));
-        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
         await ReceivedFailureRemovalOnce();
     }
 
     [Test]
-    public async Task Delete_FromTheCloudOnly_ReportsTheServerAsNotRequestedAndQueuesNoCopy()
+    public async Task Delete_FromTheRemoteOnly_ReportsTheServerAsNotRequestedAndQueuesNoCopy()
     {
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Cloud, UserName);
+        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult
         {
             Server = BackupDeleteOutcome.NotRequested,
-            Cloud = BackupDeleteOutcome.Deleted
+            Remote = BackupDeleteOutcome.Deleted
         }));
         _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
         _copyQueue.DidNotReceiveWithAnyArgs().QueueArchive(default!, default!);
@@ -150,7 +150,7 @@ public class BackupCatalogDeleteTests
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult()));
         _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
-        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
         await _statusStore.DidNotReceiveWithAnyArgs().RemoveFailuresAsync(default!, default!, default);
     }
 
@@ -159,15 +159,15 @@ public class BackupCatalogDeleteTests
     {
         _local.RemoveBackup(BackupName, BotName).Returns(Result.Fail(
             new ReasonError<BackupOperationFailure>(BackupOperationFailure.NotFound, "Not found")));
-        _cloudStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.NotFound));
+        _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.NotFound));
 
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName);
+        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult
         {
             Server = BackupDeleteOutcome.NotFound,
-            Cloud = BackupDeleteOutcome.NotFound
+            Remote = BackupDeleteOutcome.NotFound
         }));
         await ReceivedFailureRemovalOnce();
     }
@@ -177,17 +177,17 @@ public class BackupCatalogDeleteTests
     {
         using var hold = _gate.TryAcquire(BotName, BackupName);
 
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName);
+        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult
         {
             Server = BackupDeleteOutcome.Failed,
             ServerFailure = BackupOperationFailure.Busy,
-            Cloud = BackupDeleteOutcome.Failed,
-            CloudFailure = BackupOperationFailure.Busy
+            Remote = BackupDeleteOutcome.Failed,
+            RemoteFailure = BackupOperationFailure.Busy
         }));
         _local.DidNotReceiveWithAnyArgs().RemoveBackup(default!, default!);
-        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
         await _statusStore.DidNotReceiveWithAnyArgs().RemoveFailuresAsync(default!, default!, default);
     }
 
@@ -196,13 +196,13 @@ public class BackupCatalogDeleteTests
     {
         using var hold = _gate.TryAcquire(BotName, BackupName);
 
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Cloud, UserName);
+        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
 
         Assert.That(result, Is.EqualTo(new BackupDeleteResult
         {
             Server = BackupDeleteOutcome.NotRequested,
-            Cloud = BackupDeleteOutcome.Failed,
-            CloudFailure = BackupOperationFailure.Busy
+            Remote = BackupDeleteOutcome.Failed,
+            RemoteFailure = BackupOperationFailure.Busy
         }));
     }
 
@@ -219,32 +219,32 @@ public class BackupCatalogDeleteTests
     public async Task Delete_HoldsTheBackupWhileDeleting()
     {
         IDisposable? concurrentHold = null;
-        _cloudStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>()).Returns(_ =>
+        _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>()).Returns(_ =>
         {
             concurrentHold = _gate.TryAcquire(BotName, BackupName);
             return Task.CompletedTask;
         });
 
-        await _catalog.Delete(BotName, BackupName, BackupLocations.Cloud, UserName);
+        await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
 
         Assert.That(concurrentHold, Is.Null);
     }
 
     [Test]
-    public async Task Delete_FromTheCloud_RemovesTheArchivesStoredFailure()
+    public async Task Delete_FromTheRemote_RemovesTheArchivesStoredFailure()
     {
-        await _catalog.Delete(BotName, BackupName, BackupLocations.Cloud, UserName);
+        await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
 
         await ReceivedFailureRemovalOnce();
     }
 
     [Test]
-    public async Task Delete_WhenTheCloudCopyIsAlreadyGone_RemovesTheArchivesStoredFailure()
+    public async Task Delete_WhenTheRemoteCopyIsAlreadyGone_RemovesTheArchivesStoredFailure()
     {
-        _cloudStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.NotFound));
+        _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.NotFound));
 
-        await _catalog.Delete(BotName, BackupName, BackupLocations.Cloud, UserName);
+        await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
 
         await ReceivedFailureRemovalOnce();
     }
@@ -256,11 +256,11 @@ public class BackupCatalogDeleteTests
         _statusStore.RemoveFailuresAsync(BotName, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(error);
 
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Cloud, UserName);
+        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Cloud, Is.EqualTo(BackupDeleteOutcome.Deleted));
+            Assert.That(result.Remote, Is.EqualTo(BackupDeleteOutcome.Deleted));
             Assert.That(_logger.Collector.GetSnapshot().Single(entry => entry.Level == LogLevel.Error).Exception,
                 Is.SameAs(error));
         }
@@ -269,7 +269,7 @@ public class BackupCatalogDeleteTests
     [Test]
     public async Task Delete_LogsEachDeleteWithThePlaceAndTheAdministrator()
     {
-        await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName);
+        await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
         var deletes = _logger.Collector.GetSnapshot()
             .Where(entry => entry.Level == LogLevel.Information)
@@ -278,26 +278,26 @@ public class BackupCatalogDeleteTests
         {
             Assert.That(deletes, Has.Count.EqualTo(2));
             Assert.That(deletes.Select(entry => entry.StructuredState!.Single(pair => pair.Key == "Place").Value),
-                Is.EquivalentTo(new[] { nameof(BackupLocations.Server), nameof(BackupLocations.Cloud) }));
+                Is.EquivalentTo(new[] { nameof(BackupLocations.Server), nameof(BackupLocations.Remote) }));
             Assert.That(deletes.Select(entry => entry.Message),
                 Has.All.Contains(BotName).And.All.Contains(BackupName).And.All.Contains(UserName));
         }
     }
 
     [Test]
-    public async Task Delete_WhenTheCloudDeleteFails_LogsTheExceptionWithThePlaceAndTheAdministrator()
+    public async Task Delete_WhenTheRemoteDeleteFails_LogsTheExceptionWithThePlaceAndTheAdministrator()
     {
-        var error = new CloudStorageException(BackupOperationFailure.Network);
-        _cloudStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>()).ThrowsAsync(error);
+        var error = new RemoteStorageException(BackupOperationFailure.Network);
+        _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>()).ThrowsAsync(error);
 
-        await _catalog.Delete(BotName, BackupName, BackupLocations.Cloud, UserName);
+        await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
 
         var warning = _logger.Collector.GetSnapshot().Single(entry => entry.Level == LogLevel.Warning);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(warning.Exception, Is.SameAs(error));
             Assert.That(warning.StructuredState!.Single(pair => pair.Key == "Place").Value,
-                Is.EqualTo(nameof(BackupLocations.Cloud)));
+                Is.EqualTo(nameof(BackupLocations.Remote)));
             Assert.That(warning.Message, Does.Contain(UserName).And.Contain(BackupName));
         }
     }
@@ -319,7 +319,7 @@ public class BackupCatalogDeleteTests
         var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server, UserName);
 
         Assert.That(result.Server, Is.EqualTo(BackupDeleteOutcome.Deleted));
-        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
         await ReceivedFailureRemovalOnce();
     }
 
@@ -328,10 +328,10 @@ public class BackupCatalogDeleteTests
     {
         _local.RemoveBackup(BackupName, BotName).Returns(Result.Fail(
             new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, "Access denied")));
-        _cloudStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+        _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
-        await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName);
+        await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
         await _statusStore.DidNotReceiveWithAnyArgs().RemoveFailuresAsync(default!, default!, default);
     }

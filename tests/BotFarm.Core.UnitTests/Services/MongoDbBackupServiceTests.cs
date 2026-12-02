@@ -32,8 +32,8 @@ public class MongoDbBackupServiceTests
     private IBotRegistry _botRegistry = null!;
     private IBotControlService _botControlService = null!;
     private IBackupCopyQueue _copyQueue = null!;
-    private ICloudCopyStatusStore _statusStore = null!;
-    private ICloudBackupStore _cloudStore = null!;
+    private IRemoteCopyStatusStore _statusStore = null!;
+    private IRemoteBackupStore _remoteStore = null!;
     private IDiskSpace _diskSpace = null!;
     private BackupOperationGate _gate = null!;
     private IBotService _mockBotService = null!;
@@ -53,9 +53,9 @@ public class MongoDbBackupServiceTests
         _notificationService = Substitute.For<INotificationService>();
         _localBackupHelperService = Substitute.For<ILocalBackupHelperService>();
         _copyQueue = Substitute.For<IBackupCopyQueue>();
-        _statusStore = Substitute.For<ICloudCopyStatusStore>();
+        _statusStore = Substitute.For<IRemoteCopyStatusStore>();
         _localBackupHelperService.CleanupBackups(Arg.Any<string>(), Arg.Any<int>()).Returns(new BackupCleanupResult([], null));
-        _cloudStore = Substitute.For<ICloudBackupStore>();
+        _remoteStore = Substitute.For<IRemoteBackupStore>();
         _diskSpace = Substitute.For<IDiskSpace>();
         _diskSpace.GetAvailableBytes(Arg.Any<string>()).Returns(long.MaxValue);
         _gate = new BackupOperationGate();
@@ -95,7 +95,7 @@ public class MongoDbBackupServiceTests
             new BackupCatalogBuilder
             {
                 LocalBackups = _localBackupHelperService,
-                CloudStore = _cloudStore,
+                RemoteStore = _remoteStore,
                 DiskSpace = _diskSpace
             }.BuildDownloader());
     }
@@ -1041,15 +1041,15 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task RestoreFromCloud_DownloadsThenRestoresInsideOneHoldOfTheBackup()
+    public async Task RestoreFromRemote_DownloadsThenRestoresInsideOneHoldOfTheBackup()
     {
         // Arrange
         var backupName = "20261128050000.zip";
-        var archivePath = SetupCloudCopy(backupName);
+        var archivePath = SetupRemoteCopy(backupName);
         var heldDuringDownload = false;
         var heldDuringRestore = false;
         var steps = new List<string>();
-        _cloudStore.When(store => store.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>()))
+        _remoteStore.When(store => store.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>()))
             .Do(_ =>
             {
                 steps.Add("download");
@@ -1067,7 +1067,7 @@ public class MongoDbBackupServiceTests
             });
 
         // Act
-        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -1089,16 +1089,16 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task RestoreFromCloud_WhenTheDownloadFails_RunsNoRestoreAndRecordsRestoreFailed()
+    public async Task RestoreFromRemote_WhenTheDownloadFails_RunsNoRestoreAndRecordsRestoreFailed()
     {
         // Arrange
         var backupName = "20261128050000.zip";
-        SetupCloudCopy(backupName);
-        _cloudStore.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+        SetupRemoteCopy(backupName);
+        _remoteStore.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
         // Act
-        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -1117,15 +1117,15 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task RestoreFromCloud_WhileAnotherActionHoldsTheBackup_FailsAsBusyWithoutDownloading()
+    public async Task RestoreFromRemote_WhileAnotherActionHoldsTheBackup_FailsAsBusyWithoutDownloading()
     {
         // Arrange
         var backupName = "20261128050000.zip";
-        SetupCloudCopy(backupName);
+        SetupRemoteCopy(backupName);
         using var hold = _gate.TryAcquire(TestBotName, backupName);
 
         // Act
-        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -1135,7 +1135,7 @@ public class MongoDbBackupServiceTests
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().Download(default!, default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Download(default!, default!, default!, default);
         await _botControlService.DidNotReceive().RunWithUpdatesPausedAsync(
             Arg.Any<string>(),
             Arg.Any<Func<CancellationToken, Task<bool>>>(),
@@ -1143,14 +1143,14 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task RestoreFromCloud_WhenTheRestoreSucceeds_RecordsBackupRestored()
+    public async Task RestoreFromRemote_WhenTheRestoreSucceeds_RecordsBackupRestored()
     {
         // Arrange
         var backupName = "20261128050000.zip";
-        SetupCloudCopy(backupName);
+        SetupRemoteCopy(backupName);
 
         // Act
-        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -1161,16 +1161,16 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task RestoreFromCloud_WhenTheRestoreFails_RecordsRestoreFailed()
+    public async Task RestoreFromRemote_WhenTheRestoreFails_RecordsRestoreFailed()
     {
         // Arrange
         var backupName = "20261128050000.zip";
-        SetupCloudCopy(backupName);
+        SetupRemoteCopy(backupName);
         _mockDatabaseService.RenameCollection(Arg.Any<string>(), Arg.Any<string>(), dropTarget: true)
             .ThrowsAsync(new InvalidOperationException("rename failed"));
 
         // Act
-        var result = await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -1181,14 +1181,14 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task RestoreFromCloud_LogsTheBotTheArchiveAndTheAdministrator()
+    public async Task RestoreFromRemote_LogsTheBotTheArchiveAndTheAdministrator()
     {
         // Arrange
         var backupName = "20261128050000.zip";
-        SetupCloudCopy(backupName);
+        SetupRemoteCopy(backupName);
 
         // Act
-        await _service.RestoreFromCloud(backupName, TestBotName, "admin");
+        await _service.RestoreFromRemote(backupName, TestBotName, "admin");
 
         // Assert
         var entry = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Information
@@ -1197,19 +1197,19 @@ public class MongoDbBackupServiceTests
     }
 
     /// <summary>
-    /// Puts a restorable copy of <paramref name="backupName"/> in the substitute cloud store and lets the substitute
+    /// Puts a restorable copy of <paramref name="backupName"/> in the substitute remote store and lets the substitute
     /// local helper place downloads in a test folder.
     /// </summary>
     /// <returns>Where the downloaded archive ends up.</returns>
-    private string SetupCloudCopy(string backupName)
+    private string SetupRemoteCopy(string backupName)
     {
-        var sourcePath = Path.Combine(_testTempPath, "cloud-" + backupName);
+        var sourcePath = Path.Combine(_testTempPath, "remote-" + backupName);
         CreateTestBackupFile(sourcePath, new Dictionary<string, BsonDocument[]>
         {
             { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } }
         });
         var bytes = File.ReadAllBytes(sourcePath);
-        _cloudStore.List(TestBotName, Arg.Any<CancellationToken>()).Returns(new List<CloudBackupCopy>
+        _remoteStore.List(TestBotName, Arg.Any<CancellationToken>()).Returns(new List<RemoteBackupCopy>
         {
             new()
             {
@@ -1219,7 +1219,7 @@ public class MongoDbBackupServiceTests
                 Md5 = Convert.ToHexStringLower(MD5.HashData(bytes))
             }
         });
-        _cloudStore.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _remoteStore.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 File.Copy(sourcePath, call.ArgAt<string>(2), overwrite: true);

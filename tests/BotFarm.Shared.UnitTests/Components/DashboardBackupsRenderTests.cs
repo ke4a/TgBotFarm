@@ -36,7 +36,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
 
         _list = new BackupList
         {
-            CloudStatus = CloudListStatus.Available,
+            RemoteStatus = RemoteListStatus.Available,
             Entries =
             [
                 new BackupEntry
@@ -117,11 +117,11 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         {
             Entries =
             [
-                Entry("1.zip", BackupLocation.ServerAndCloud),
+                Entry("1.zip", BackupLocation.ServerAndRemote),
                 Entry("2.zip", BackupLocation.ServerOnly),
                 Entry("3.zip", BackupLocation.Copying),
                 Entry("4.zip", BackupLocation.CopyFailed) with { FailureReason = BackupOperationFailure.StorageFull },
-                Entry("5.zip", BackupLocation.CloudOnly),
+                Entry("5.zip", BackupLocation.RemoteOnly),
             ]
         };
 
@@ -145,14 +145,14 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         {
             Entries =
             [
-                Entry("1.zip", BackupLocation.ServerOnly) with { CanCopyToCloud = true },
+                Entry("1.zip", BackupLocation.ServerOnly) with { CanCopyToRemote = true },
                 Entry("2.zip", BackupLocation.ServerOnly),
                 Entry("3.zip", BackupLocation.CopyFailed) with
                 {
                     FailureReason = BackupOperationFailure.Network,
-                    CanCopyToCloud = true
+                    CanCopyToRemote = true
                 },
-                Entry("4.zip", BackupLocation.ServerAndCloud),
+                Entry("4.zip", BackupLocation.ServerAndRemote),
             ]
         };
 
@@ -172,11 +172,11 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         {
             Entries =
             [
-                Entry("1.zip", BackupLocation.ServerAndCloud),
+                Entry("1.zip", BackupLocation.ServerAndRemote),
                 Entry("2.zip", BackupLocation.CopyFailed) with
                 {
                     FailureReason = BackupOperationFailure.Network,
-                    CanCopyToCloud = true
+                    CanCopyToRemote = true
                 },
             ]
         };
@@ -189,9 +189,9 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
     }
 
     [Test]
-    public void Render_WhenCloudStatusIsUnavailable_ShowsTheNote()
+    public void Render_WhenRemoteStatusIsUnavailable_ShowsTheNote()
     {
-        _list = _list with { CloudStatus = CloudListStatus.Unavailable };
+        _list = _list with { RemoteStatus = RemoteListStatus.Unavailable };
 
         var cut = RenderCard();
 
@@ -199,11 +199,11 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
             Does.Contain("SFTP server status is unavailable")));
     }
 
-    [TestCase(CloudListStatus.Available)]
-    [TestCase(CloudListStatus.NotConnected)]
-    public void Render_WhenCloudStatusIsKnown_ShowsNoNote(CloudListStatus status)
+    [TestCase(RemoteListStatus.Available)]
+    [TestCase(RemoteListStatus.NotConnected)]
+    public void Render_WhenRemoteStatusIsKnown_ShowsNoNote(RemoteListStatus status)
     {
-        _list = _list with { CloudStatus = status };
+        _list = _list with { RemoteStatus = status };
 
         var cut = RenderCard();
 
@@ -212,9 +212,9 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
     }
 
     [Test]
-    public void Render_ForACloudOnlyBackup_EnablesDownloadDeleteAndRestore()
+    public void Render_ForARemoteOnlyBackup_EnablesDownloadDeleteAndRestore()
     {
-        _list = _list with { Entries = [Entry("1.zip", BackupLocation.CloudOnly)] };
+        _list = _list with { Entries = [Entry("1.zip", BackupLocation.RemoteOnly)] };
 
         var cut = RenderCard();
 
@@ -246,7 +246,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
     {
         var cut = RenderCard();
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
-        _list = _list with { Entries = [.. _list.Entries, Entry("2.zip", BackupLocation.ServerAndCloud)] };
+        _list = _list with { Entries = [.. _list.Entries, Entry("2.zip", BackupLocation.ServerAndRemote)] };
 
         _copyQueue.CopyFinished += Raise.Event<Action<string, string>>(TestBotName, "2.zip");
 
@@ -260,7 +260,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         using var _ = new CultureScope("ru-RU");
         var cut = RenderCard();
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
-        _list = _list with { Entries = [.. _list.Entries, Entry("2.zip", BackupLocation.ServerAndCloud) with { Size = 1536 }] };
+        _list = _list with { Entries = [.. _list.Entries, Entry("2.zip", BackupLocation.ServerAndRemote) with { Size = 1536 }] };
 
         await Task.Run(() =>
         {

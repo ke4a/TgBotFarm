@@ -9,23 +9,23 @@ namespace BotFarm.IntegrationTests.Persistence;
 /// Runs the store of the farm's copy status against a real MongoDB server.
 /// </summary>
 [TestFixture]
-public class MongoCloudCopyStatusStoreTests
+public class MongoRemoteCopyStatusStoreTests
 {
     private static readonly DateTime FailedAt = new(2026, 11, 28, 6, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime LaterAt = new(2026, 11, 28, 7, 0, 0, DateTimeKind.Utc);
 
     private string _databaseName = null!;
-    private MongoCloudCopyStatusStore _store = null!;
+    private MongoRemoteCopyStatusStore _store = null!;
 
     private IMongoCollection<BsonDocument> Documents =>
         MongoServer.Client.GetDatabase(_databaseName)
-            .GetCollection<BsonDocument>(MongoCloudCopyStatusStore.CollectionName);
+            .GetCollection<BsonDocument>(MongoRemoteCopyStatusStore.CollectionName);
 
     [SetUp]
     public void SetUp()
     {
         _databaseName = $"copystatus_{Guid.NewGuid():N}";
-        _store = new MongoCloudCopyStatusStore(MongoServer.Client.GetDatabase(_databaseName));
+        _store = new MongoRemoteCopyStatusStore(MongoServer.Client.GetDatabase(_databaseName));
     }
 
     [TearDown]
@@ -35,6 +35,15 @@ public class MongoCloudCopyStatusStoreTests
     public async Task GetAsync_WithNoOutcomeYet_ReturnsNull()
     {
         Assert.That(await _store.GetAsync(), Is.Null);
+    }
+
+    [Test]
+    public async Task RecordCopyFailureAsync_StoresTheStatusInTheCloudCopyStatusCollection()
+    {
+        await _store.RecordCopyFailureAsync("TestBot", "20261128050000.zip", BackupOperationFailure.Network, FailedAt);
+
+        var names = await (await MongoServer.Client.GetDatabase(_databaseName).ListCollectionNamesAsync()).ToListAsync();
+        Assert.That(names, Is.EqualTo(new[] { "CloudCopyStatus" }));
     }
 
     [Test]

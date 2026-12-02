@@ -123,6 +123,6 @@ public class ArchiveChecksumTests
         return path;
     }
 
-    private static CloudBackupCopy Copy(string name, long size, string md5) =>
+    private static RemoteBackupCopy Copy(string name, long size, string md5) =>
         new() { Name = name, Size = size, Md5 = md5, Date = DateTime.Now };
 }

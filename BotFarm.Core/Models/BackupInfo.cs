@@ -13,7 +13,7 @@ public record BackupInfo
 
     /// <summary>
     /// When the backup was made: the server local time in the archive name, or, for a name without one, the time the
-    /// archive file was last written or the cloud copy was stored.
+    /// archive file was last written or the remote copy was stored.
     /// </summary>
     public DateTime Date { get; init; }
 }

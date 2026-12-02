@@ -6,7 +6,7 @@ using BotFarm.Core.Services;
 namespace BotFarm.TestKit;
 
 /// <summary>
-/// Builds the cloud backup copies that backup tests list, compare and download.
+/// Builds the remote backup copies that backup tests list, compare and download.
 /// </summary>
 public static class BackupTestData
 {
@@ -14,19 +14,19 @@ public static class BackupTestData
     /// A copy of the archive file at <paramref name="path"/>, with its name, size and MD5 checksum, so it matches
     /// that file.
     /// </summary>
-    public static CloudBackupCopy CopyOf(string path) => Describe(Path.GetFileName(path), File.ReadAllBytes(path));
+    public static RemoteBackupCopy CopyOf(string path) => Describe(Path.GetFileName(path), File.ReadAllBytes(path));
 
     /// <summary>
     /// A copy named <paramref name="name"/> that holds <paramref name="content"/> as UTF-8, with its size and MD5
     /// checksum.
     /// </summary>
-    public static CloudBackupCopy CopyOf(string name, string content) => Describe(name, Encoding.UTF8.GetBytes(content));
+    public static RemoteBackupCopy CopyOf(string name, string content) => Describe(name, Encoding.UTF8.GetBytes(content));
 
     /// <summary>
     /// A copy named <paramref name="name"/> of 10 bytes whose checksum is the MD5 of its name, so it matches no
     /// archive file and no copy of another name.
     /// </summary>
-    public static CloudBackupCopy Copy(string name) => new()
+    public static RemoteBackupCopy Copy(string name) => new()
     {
         Name = name,
         Size = 10,
@@ -34,7 +34,7 @@ public static class BackupTestData
         Md5 = Md5Of(Encoding.UTF8.GetBytes(name))
     };
 
-    private static CloudBackupCopy Describe(string name, byte[] content) => new()
+    private static RemoteBackupCopy Describe(string name, byte[] content) => new()
     {
         Name = name,
         Size = content.Length,

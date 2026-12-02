@@ -20,7 +20,7 @@ public partial class DeleteBackupDialog : ComponentBase
     };
 
     private bool _fromServer = true;
-    private bool _fromCloud = true;
+    private bool _fromRemote = true;
 
     [CascadingParameter]
     protected IMudDialogInstance MudDialog { get; set; } = default!;
@@ -67,17 +67,17 @@ public partial class DeleteBackupDialog : ComponentBase
         return result is { Canceled: false, Data: BackupLocations chosen } ? chosen : BackupLocations.None;
     }
 
-    private bool StoredInBothPlaces => Stored == (BackupLocations.Server | BackupLocations.Cloud);
+    private bool StoredInBothPlaces => Stored == (BackupLocations.Server | BackupLocations.Remote);
 
     /// <summary>
     /// The places that will be deleted when the dialog is confirmed.
     /// </summary>
     private BackupLocations Chosen => StoredInBothPlaces
-        ? (_fromServer ? BackupLocations.Server : BackupLocations.None) | (_fromCloud ? BackupLocations.Cloud : BackupLocations.None)
+        ? (_fromServer ? BackupLocations.Server : BackupLocations.None) | (_fromRemote ? BackupLocations.Remote : BackupLocations.None)
         : Stored;
 
-    private string ConfirmText => Stored == BackupLocations.Cloud
-        ? L["Backups.Delete.ConfirmCloud", BackupName]
+    private string ConfirmText => Stored == BackupLocations.Remote
+        ? L["Backups.Delete.ConfirmRemote", BackupName]
         : L["Backups.Delete.ConfirmServer", BackupName];
 
     private void Confirm()

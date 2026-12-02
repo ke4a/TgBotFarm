@@ -7,39 +7,39 @@ using Microsoft.Extensions.Logging;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Reports whether backup copies are set up and how they went, and checks the connection to cloud storage on request.
+/// Reports whether backup copies are set up and how they went, and checks the connection to remote storage on request.
 /// </summary>
 /// <remarks>
-/// The setup is <see cref="ICloudBackupStore.Setup"/> as the store reports it; the latest outcomes come from
-/// <see cref="ICloudCopyStatusStore"/>. The latest failure is the newest stored failure when it is later than the
-/// latest success. The connection check is <see cref="ICloudBackupStore.CheckAccess"/>, logged with the target and the
+/// The setup is <see cref="IRemoteBackupStore.Setup"/> as the store reports it; the latest outcomes come from
+/// <see cref="IRemoteCopyStatusStore"/>. The latest failure is the newest stored failure when it is later than the
+/// latest success. The connection check is <see cref="IRemoteBackupStore.CheckAccess"/>, logged with the target and the
 /// administrator, never with a secret.
 /// </remarks>
-public sealed class CloudStorageStatusService : ICloudStorageStatusService
+public sealed class RemoteStorageStatusService : IRemoteStorageStatusService
 {
 
-    private readonly ICloudCopyStatusStore _statusStore;
-    private readonly ICloudBackupStore _cloudStore;
-    private readonly ILogger<CloudStorageStatusService> _logger;
+    private readonly IRemoteCopyStatusStore _statusStore;
+    private readonly IRemoteBackupStore _remoteStore;
+    private readonly ILogger<RemoteStorageStatusService> _logger;
 
-    public CloudStorageStatusService(
-        ICloudCopyStatusStore statusStore,
-        ICloudBackupStore cloudStore,
-        ILogger<CloudStorageStatusService> logger)
+    public RemoteStorageStatusService(
+        IRemoteCopyStatusStore statusStore,
+        IRemoteBackupStore remoteStore,
+        ILogger<RemoteStorageStatusService> logger)
     {
         _statusStore = statusStore;
-        _cloudStore = cloudStore;
+        _remoteStore = remoteStore;
         _logger = logger;
     }
 
     /// <inheritdoc />
-    public async Task<CloudStorageView> GetView(CancellationToken cancellationToken = default)
+    public async Task<RemoteStorageView> GetView(CancellationToken cancellationToken = default)
     {
         var status = await _statusStore.GetAsync(cancellationToken);
 
-        return new CloudStorageView
+        return new RemoteStorageView
         {
-            Setup = _cloudStore.Setup,
+            Setup = _remoteStore.Setup,
             LastSuccessAt = status?.LastSuccessAt,
             LastFailure = status == null ? null : FindLastFailure(status)
         };
@@ -48,7 +48,7 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
     /// <inheritdoc />
     public async Task<Result> CheckConnection(string userName, CancellationToken cancellationToken = default)
     {
-        var setup = _cloudStore.Setup;
+        var setup = _remoteStore.Setup;
         if (!setup.IsConfigured)
         {
             _logger.LogWarning(
@@ -60,9 +60,9 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
 
         try
         {
-            await _cloudStore.CheckAccess(cancellationToken);
+            await _remoteStore.CheckAccess(cancellationToken);
         }
-        catch (CloudStorageException ex)
+        catch (RemoteStorageException ex)
         {
             return Fail(ex.Reason, setup.Target, userName, ex);
         }
@@ -76,7 +76,7 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
         }
 
         _logger.LogInformation(
-            "Connection to cloud storage {Target} checked by {UserName}: it can be written.",
+            "Connection to remote storage {Target} checked by {UserName}: it can be written.",
             setup.Target,
             userName);
         return Result.Ok();
@@ -86,14 +86,14 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
     {
         _logger.LogWarning(
             exception,
-            "Connection check of cloud storage {Target} by {UserName} failed: {Reason}",
+            "Connection check of remote storage {Target} by {UserName} failed: {Reason}",
             target,
             userName,
             reason.ToEnglishText());
         return Result.Fail(reason.ToFailure());
     }
 
-    private static LastCopyFailure? FindLastFailure(CloudCopyStatus status)
+    private static LastCopyFailure? FindLastFailure(RemoteCopyStatus status)
     {
         var newest = status.FailedCopies
             .SelectMany(bot => bot.Value.Select(failure => (BotName: bot.Key, Failure: failure)))

@@ -9,7 +9,7 @@ namespace BotFarm.Core.Services;
 /// </summary>
 /// <remarks>
 /// Copying waits for the lock. Restoring, downloading and deleting take it only when it is free and otherwise fail
-/// with <see cref="BackupOperationFailure.Busy"/>. Server and cloud retention skip a backup whose lock is held until
+/// with <see cref="BackupOperationFailure.Busy"/>. Server and remote retention skip a backup whose lock is held until
 /// their next run. A backup is identified by its bot name and its archive name, both compared exactly. Each lock is
 /// kept only while someone holds or waits for it. Disposing a returned hold releases the lock; disposing it again does
 /// nothing. Safe to use from several threads.

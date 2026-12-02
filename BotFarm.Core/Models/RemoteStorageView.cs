@@ -21,10 +21,10 @@ public sealed record LastCopyFailure
 /// <summary>
 /// The status of backup copies. Never contains a secret.
 /// </summary>
-public sealed record CloudStorageView
+public sealed record RemoteStorageView
 {
     /// <summary>Whether backup copies are set up, where they are stored, or the first setting that is missing.</summary>
-    public CloudStorageSetup Setup { get; init; } = new();
+    public RemoteStorageSetup Setup { get; init; } = new();
 
     /// <summary>Time of the latest verified copy, in UTC.</summary>
     public DateTime? LastSuccessAt { get; init; }

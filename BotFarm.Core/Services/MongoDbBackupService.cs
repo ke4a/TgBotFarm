@@ -33,9 +33,9 @@ public sealed class MongoDbBackupService : IBackupService
     private readonly BotEventMetrics _eventMetrics;
     private readonly BackupRetention _retention;
     private readonly IBackupCopyQueue _copyQueue;
-    private readonly ICloudCopyStatusStore _statusStore;
+    private readonly IRemoteCopyStatusStore _statusStore;
     private readonly BackupOperationGate _gate;
-    private readonly CloudArchiveDownloader _downloader;
+    private readonly RemoteArchiveDownloader _downloader;
     private readonly string tempPath;
 
     /// <summary>
@@ -52,9 +52,9 @@ public sealed class MongoDbBackupService : IBackupService
         BotEventMetrics eventMetrics,
         BackupRetention retention,
         IBackupCopyQueue copyQueue,
-        ICloudCopyStatusStore statusStore,
+        IRemoteCopyStatusStore statusStore,
         BackupOperationGate gate,
-        CloudArchiveDownloader downloader)
+        RemoteArchiveDownloader downloader)
     {
         _botRegistry = botRegistry;
         _botControlService = botControlService;
@@ -79,7 +79,7 @@ public sealed class MongoDbBackupService : IBackupService
     /// </summary>
     /// <remarks>
     /// After a successful backup, the bot's archives beyond <see cref="BackupRetention.KeepOnServer"/> are removed
-    /// along with their stored copy failures, then the new archive, and only that one, is queued for copying to cloud
+    /// along with their stored copy failures, then the new archive, and only that one, is queued for copying to remote
     /// storage. When the copy failures cannot be removed, this is logged and the backup still succeeds. A failed
     /// backup, and a failed removal of old archives, are each logged with their exception and sent as one alert.
     /// Cancelling stops the backup, removes the partial archive and resumes the bot's updates. A finished backup is
@@ -277,7 +277,7 @@ public sealed class MongoDbBackupService : IBackupService
     }
 
     /// <summary>
-    /// Downloads the cloud copy through <see cref="CloudArchiveDownloader"/>, then restores the downloaded archive
+    /// Downloads the remote copy through <see cref="RemoteArchiveDownloader"/>, then restores the downloaded archive
     /// the same way as <see cref="RestoreBackup"/>.
     /// </summary>
     /// <remarks>
@@ -286,21 +286,21 @@ public sealed class MongoDbBackupService : IBackupService
     /// download restores nothing. The result is counted as <see cref="BotEvent.BackupRestored"/> or
     /// <see cref="BotEvent.RestoreFailed"/>, a failed download included.
     /// </remarks>
-    public async Task<Result> RestoreFromCloud(string backupName, string botName, string userName)
+    public async Task<Result> RestoreFromRemote(string backupName, string botName, string userName)
     {
-        var result = await RestoreFromCloudHeld(backupName, botName, userName);
+        var result = await RestoreFromRemoteHeld(backupName, botName, userName);
         _eventMetrics.Record(botName, result.IsSuccess ? BotEvent.BackupRestored : BotEvent.RestoreFailed);
 
         return result;
     }
 
-    private async Task<Result> RestoreFromCloudHeld(string backupName, string botName, string userName)
+    private async Task<Result> RestoreFromRemoteHeld(string backupName, string botName, string userName)
     {
         var hold = _gate.TryHold(botName, backupName);
         if (hold.IsFailed)
         {
             _logger.LogWarning(
-                "Backup '{BackupName}' of bot {BotName} was not restored from cloud storage for {UserName}: {Reason}",
+                "Backup '{BackupName}' of bot {BotName} was not restored from remote storage for {UserName}: {Reason}",
                 backupName,
                 botName,
                 userName,
@@ -319,7 +319,7 @@ public sealed class MongoDbBackupService : IBackupService
         if (result.IsSuccess)
         {
             _logger.LogInformation(
-                "Restored backup '{BackupName}' of bot {BotName} from cloud storage for {UserName}.",
+                "Restored backup '{BackupName}' of bot {BotName} from remote storage for {UserName}.",
                 backupName,
                 botName,
                 userName);
@@ -327,7 +327,7 @@ public sealed class MongoDbBackupService : IBackupService
         else
         {
             _logger.LogWarning(
-                "Backup '{BackupName}' of bot {BotName} downloaded from cloud storage for {UserName} could not be restored.",
+                "Backup '{BackupName}' of bot {BotName} downloaded from remote storage for {UserName} could not be restored.",
                 backupName,
                 botName,
                 userName);

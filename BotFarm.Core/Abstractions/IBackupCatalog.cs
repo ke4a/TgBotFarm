@@ -4,14 +4,14 @@ using FluentResults;
 namespace BotFarm.Core.Abstractions;
 
 /// <summary>
-/// A bot's backups across the server and cloud storage.
+/// A bot's backups across the server and remote storage.
 /// </summary>
 public interface IBackupCatalog
 {
     /// <summary>
-    /// The bot's backups from the server and cloud storage, merged by name and sorted newest first. When cloud
+    /// The bot's backups from the server and remote storage, merged by name and sorted newest first. When remote
     /// storage cannot be read, only the server's archives are listed and
-    /// <see cref="BackupList.CloudStatus"/> is <see cref="CloudListStatus.Unavailable"/>.
+    /// <see cref="BackupList.RemoteStatus"/> is <see cref="RemoteListStatus.Unavailable"/>.
     /// </summary>
     /// <returns>
     /// The list, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>
@@ -21,7 +21,7 @@ public interface IBackupCatalog
 
     /// <summary>
     /// Deletes the backup from each place in <paramref name="locations"/>. A failure in one place does not stop the
-    /// delete in the other. Deleting the cloud copy never causes the backup to be copied again.
+    /// delete in the other. Deleting the remote copy never causes the backup to be copied again.
     /// </summary>
     /// <param name="userName">The administrator who requested the delete.</param>
     /// <returns>
@@ -37,7 +37,7 @@ public interface IBackupCatalog
         string userName);
 
     /// <summary>
-    /// Ensures a verified local archive of the cloud copy <paramref name="backupName"/> and returns its
+    /// Ensures a verified local archive of the remote copy <paramref name="backupName"/> and returns its
     /// path.
     /// </summary>
     /// <param name="userName">The administrator who requested the download.</param>
@@ -45,7 +45,7 @@ public interface IBackupCatalog
     /// The local archive's path, or a failure carrying a <see cref="ReasonError{TReason}"/> of
     /// <see cref="BackupOperationFailure"/>.
     /// </returns>
-    Task<Result<string>> DownloadFromCloud(
+    Task<Result<string>> DownloadFromRemote(
         string botName,
         string backupName,
         string userName,

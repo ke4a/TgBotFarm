@@ -29,8 +29,8 @@ public class BackupCopyWorkerTests
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
 
     private TempDirectoryScope _directory = null!;
-    private ICloudCopyStatusStore _statusStore = null!;
-    private ICloudBackupStore _cloudStore = null!;
+    private IRemoteCopyStatusStore _statusStore = null!;
+    private IRemoteBackupStore _remoteStore = null!;
     private INotificationService _notifications = null!;
     private BackupOperationGate _gate = null!;
     private FakeLogger<BackupCopyWorker> _logger = null!;
@@ -38,7 +38,7 @@ public class BackupCopyWorkerTests
     private MetricCollector<long> _events = null!;
     private BackupCopyWorker _worker = null!;
     private ConcurrentQueue<(string BotName, string BackupName)> _finished = null!;
-    private List<CloudBackupCopy> _cloudCopies = null!;
+    private List<RemoteBackupCopy> _remoteCopies = null!;
 
     [SetUp]
     public async Task SetUp()
@@ -52,12 +52,12 @@ public class BackupCopyWorkerTests
             return File.Exists(path) ? path : null;
         });
 
-        _statusStore = Substitute.For<ICloudCopyStatusStore>();
-        _cloudCopies = [];
-        _cloudStore = Substitute.For<ICloudBackupStore>();
-        _cloudStore.Setup.Returns(new CloudStorageSetup { IsConfigured = true, Target = "botfarm@sftp.example.com:22/botfarm-backups" });
-        _cloudStore.List(BotName, Arg.Any<CancellationToken>())
-            .Returns(_ => (IReadOnlyList<CloudBackupCopy>)_cloudCopies.ToList());
+        _statusStore = Substitute.For<IRemoteCopyStatusStore>();
+        _remoteCopies = [];
+        _remoteStore = Substitute.For<IRemoteBackupStore>();
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { IsConfigured = true, Target = "botfarm@sftp.example.com:22/botfarm-backups" });
+        _remoteStore.List(BotName, Arg.Any<CancellationToken>())
+            .Returns(_ => (IReadOnlyList<RemoteBackupCopy>)_remoteCopies.ToList());
         _notifications = Substitute.For<INotificationService>();
         _gate = new BackupOperationGate();
         _logger = new FakeLogger<BackupCopyWorker>();
@@ -68,7 +68,7 @@ public class BackupCopyWorkerTests
 
         _worker = new BackupCopyWorker(
             _statusStore,
-            _cloudStore,
+            _remoteStore,
             _gate,
             new ArchiveChecksum(),
             new BackupRetention(Options.Create(new BackupRetentionOptions { KeepRemote = KeepRemote })),
@@ -100,7 +100,7 @@ public class BackupCopyWorkerTests
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _statusStore.Received(1).RecordCopySuccessAsync(
             BotName, NewArchive, Now.UtcDateTime, Arg.Any<CancellationToken>());
         await _statusStore.DidNotReceiveWithAnyArgs().RecordCopyFailureAsync(default!, default!, default, default);
@@ -113,13 +113,13 @@ public class BackupCopyWorkerTests
     [Test]
     public async Task QueueArchive_WhileNotSetUp_UploadsNothingAndAlertsNothing()
     {
-        _cloudStore.Setup.Returns(new CloudStorageSetup { MissingSetting = "Host" });
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Host" });
         WriteArchive(NewArchive, "new backup");
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
-        await _cloudStore.DidNotReceiveWithAnyArgs().List(default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().List(default!, default);
         await _statusStore.DidNotReceiveWithAnyArgs().RecordCopyFailureAsync(default!, default!, default, default);
         await _notifications.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
         Assert.That(RecordedEvents(), Is.Empty);
@@ -143,8 +143,8 @@ public class BackupCopyWorkerTests
         await Task.Delay(100);
 
         Assert.That(_finished.Select(item => item.BackupName), Is.EqualTo(new[] { NewArchive, OlderArchive }));
-        await _cloudStore.Received(1).Upload(BotName, _directory.GetPath(BotName, NewArchive), Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _cloudStore.Received(1).Upload(BotName, olderPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, _directory.GetPath(BotName, NewArchive), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, olderPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -152,23 +152,23 @@ public class BackupCopyWorkerTests
     {
         var path = WriteArchive(NewArchive, "new backup");
         WriteArchive(OlderArchive, "never copied");
-        WriteArchive(OldestArchive, "copy deleted from cloud storage");
+        WriteArchive(OldestArchive, "copy deleted from remote storage");
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.Received(1).Upload(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _cloudStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
     public async Task QueueArchive_WithAMatchingCopyOfTheSameName_SkipsTheUpload()
     {
         var path = WriteArchive(NewArchive, "new backup");
-        _cloudCopies.Add(CopyOf(path));
+        _remoteCopies.Add(CopyOf(path));
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
         await _statusStore.DidNotReceiveWithAnyArgs().RecordCopyFailureAsync(default!, default!, default, default);
         await _notifications.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
         Assert.That(RecordedEvents(), Is.Empty);
@@ -181,18 +181,18 @@ public class BackupCopyWorkerTests
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.Received(1).Upload(BotName, path, CopyOf(path).Md5, Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, CopyOf(path).Md5, Arg.Any<CancellationToken>());
     }
 
     [Test]
     public async Task QueueArchive_WithACopyOfTheSameNameWithoutAChecksum_ReplacesIt()
     {
         var path = WriteArchive(NewArchive, "new backup");
-        _cloudCopies.Add(CopyOf(path) with { Md5 = string.Empty });
+        _remoteCopies.Add(CopyOf(path) with { Md5 = string.Empty });
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _statusStore.Received(1).RecordCopySuccessAsync(
             BotName, NewArchive, Now.UtcDateTime, Arg.Any<CancellationToken>());
     }
@@ -201,11 +201,11 @@ public class BackupCopyWorkerTests
     public async Task QueueArchive_WithAMismatchingCopyOfTheSameName_ReplacesIt()
     {
         var path = WriteArchive(NewArchive, "new backup");
-        _cloudCopies.Add(CopyOf(path) with { Md5 = "00000000000000000000000000000000" });
+        _remoteCopies.Add(CopyOf(path) with { Md5 = "00000000000000000000000000000000" });
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _statusStore.Received(1).RecordCopySuccessAsync(
             BotName, NewArchive, Now.UtcDateTime, Arg.Any<CancellationToken>());
     }
@@ -218,13 +218,13 @@ public class BackupCopyWorkerTests
 
         _worker.QueueArchive(BotName, NewArchive);
         await Task.Delay(200);
-        await _cloudStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
         Assert.That(_finished, Is.Empty);
 
         held.Dispose();
         await WaitForFinishedAsync(1);
 
-        await _cloudStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -249,7 +249,7 @@ public class BackupCopyWorkerTests
     {
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
         await _statusStore.DidNotReceiveWithAnyArgs().RecordCopyFailureAsync(default!, default!, default, default);
         await _statusStore.DidNotReceiveWithAnyArgs().RecordCopySuccessAsync(default!, default!, default, default);
         await _notifications.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
@@ -260,12 +260,12 @@ public class BackupCopyWorkerTests
     public async Task QueueArchive_WhenTheStoreRejectsTheUploadedSize_RecordsChecksumMismatch()
     {
         var path = WriteArchive(NewArchive, "new backup");
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.ChecksumMismatch));
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.ChecksumMismatch));
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
         await _statusStore.Received(1).RecordCopyFailureAsync(
             BotName, NewArchive, BackupOperationFailure.ChecksumMismatch, Now.UtcDateTime, Arg.Any<CancellationToken>());
         await _statusStore.DidNotReceiveWithAnyArgs().RecordCopySuccessAsync(default!, default!, default, default);
@@ -284,8 +284,8 @@ public class BackupCopyWorkerTests
         BackupOperationFailure reason)
     {
         var path = WriteArchive(NewArchive, "new backup");
-        var exception = new CloudStorageException(reason);
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(exception);
+        var exception = new RemoteStorageException(reason);
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(exception);
 
         await QueueAndWaitAsync(NewArchive);
 
@@ -314,8 +314,8 @@ public class BackupCopyWorkerTests
         BackupOperationFailure reason)
     {
         var path = WriteArchive(NewArchive, "new backup");
-        var exception = new CloudStorageException(reason);
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(exception);
+        var exception = new RemoteStorageException(reason);
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(exception);
         _statusStore.TryAddAlertedBotAsync(BotName, Arg.Any<CancellationToken>()).Returns(true);
 
         await QueueAndWaitAsync(NewArchive);
@@ -340,8 +340,8 @@ public class BackupCopyWorkerTests
     {
         WriteArchive(OlderArchive, "older backup");
         WriteArchive(NewArchive, "new backup");
-        _cloudStore.Upload(BotName, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.AccessRejected));
+        _remoteStore.Upload(BotName, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.AccessRejected));
         _statusStore.TryAddAlertedBotAsync(BotName, Arg.Any<CancellationToken>()).Returns(true, false);
 
         _worker.QueueArchive(BotName, OlderArchive);
@@ -361,8 +361,8 @@ public class BackupCopyWorkerTests
     public async Task QueueArchive_WhenTheAlertedBotsCannotBeUpdated_StillSendsTheSettingsAlert()
     {
         var path = WriteArchive(NewArchive, "new backup");
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.AccessRejected));
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.AccessRejected));
         var storeFailure = new PersistenceException("Store down.");
         _statusStore.TryAddAlertedBotAsync(BotName, Arg.Any<CancellationToken>()).ThrowsAsync(storeFailure);
 
@@ -381,8 +381,8 @@ public class BackupCopyWorkerTests
     {
         var rejectedPath = WriteArchive(OlderArchive, "older backup");
         var accessRejected = true;
-        _cloudStore.Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ => accessRejected
-            ? Task.FromException(new CloudStorageException(BackupOperationFailure.AccessRejected))
+        _remoteStore.Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ => accessRejected
+            ? Task.FromException(new RemoteStorageException(BackupOperationFailure.AccessRejected))
             : Task.CompletedTask);
         await QueueAndWaitAsync(OlderArchive);
 
@@ -391,17 +391,17 @@ public class BackupCopyWorkerTests
         _worker.QueueArchive(BotName, NewArchive);
         await WaitForFinishedAsync(2);
 
-        await _cloudStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _statusStore.Received(1).RecordCopySuccessAsync(
             BotName, NewArchive, Now.UtcDateTime, Arg.Any<CancellationToken>());
-        await _cloudStore.Received(1).Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _statusStore.DidNotReceive().RecordCopySuccessAsync(
             BotName, OlderArchive, Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
 
         _worker.QueueArchive(BotName, OlderArchive);
         await WaitForFinishedAsync(3);
 
-        await _cloudStore.Received(2).Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(2).Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _statusStore.Received(1).RecordCopySuccessAsync(
             BotName, OlderArchive, Now.UtcDateTime, Arg.Any<CancellationToken>());
     }
@@ -410,7 +410,7 @@ public class BackupCopyWorkerTests
     public async Task QueueArchive_WhenReadingTheArchiveFails_RecordsAnUnexpectedFailure()
     {
         var path = WriteArchive(NewArchive, "new backup");
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("disk error"));
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("disk error"));
 
         await QueueAndWaitAsync(NewArchive);
 
@@ -420,10 +420,10 @@ public class BackupCopyWorkerTests
     }
 
     [Test]
-    public async Task QueueArchive_AfterAVerifiedCopy_DeletesTheCopiesBeyondTheCloudLimit()
+    public async Task QueueArchive_AfterAVerifiedCopy_DeletesTheCopiesBeyondTheRemoteLimit()
     {
         WriteArchive(NewArchive, "new backup");
-        _cloudCopies.AddRange(
+        _remoteCopies.AddRange(
         [
             Copy("20261127050000.zip"),
             Copy("20261126050000.zip"),
@@ -433,9 +433,9 @@ public class BackupCopyWorkerTests
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.Received(2).Delete(BotName, Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _cloudStore.Received(1).Delete(BotName, "20261125050000.zip", Arg.Any<CancellationToken>());
-        await _cloudStore.Received(1).Delete(BotName, "20261124050000.zip", Arg.Any<CancellationToken>());
+        await _remoteStore.Received(2).Delete(BotName, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Delete(BotName, "20261125050000.zip", Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Delete(BotName, "20261124050000.zip", Arg.Any<CancellationToken>());
         await _statusStore.Received(1).RemoveFailuresAsync(
             BotName,
             Arg.Is<IEnumerable<string>>(names => names.Order().SequenceEqual(new[] { "20261124050000.zip", "20261125050000.zip" })),
@@ -452,7 +452,7 @@ public class BackupCopyWorkerTests
     public async Task QueueArchive_WhenAnotherActionHoldsAnExpiredCopy_KeepsThatCopy()
     {
         WriteArchive(NewArchive, "new backup");
-        _cloudCopies.AddRange(
+        _remoteCopies.AddRange(
         [
             Copy("20261127050000.zip"),
             Copy("20261126050000.zip"),
@@ -463,8 +463,8 @@ public class BackupCopyWorkerTests
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.Received(1).Delete(BotName, Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _cloudStore.Received(1).Delete(BotName, "20261124050000.zip", Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Delete(BotName, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Delete(BotName, "20261124050000.zip", Arg.Any<CancellationToken>());
         await _statusStore.Received(1).RemoveFailuresAsync(
             BotName,
             Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(new[] { "20261124050000.zip" })),
@@ -472,26 +472,26 @@ public class BackupCopyWorkerTests
     }
 
     [Test]
-    public async Task QueueArchive_WithinTheCloudLimit_DeletesNothing()
+    public async Task QueueArchive_WithinTheRemoteLimit_DeletesNothing()
     {
         WriteArchive(NewArchive, "new backup");
-        _cloudCopies.AddRange([Copy("20261127050000.zip"), Copy("20261126050000.zip")]);
+        _remoteCopies.AddRange([Copy("20261127050000.zip"), Copy("20261126050000.zip")]);
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
     }
 
     [Test]
     public async Task QueueArchive_WhenRetentionFails_StillCountsTheCopyAsVerified()
     {
         WriteArchive(NewArchive, "new backup");
-        _cloudCopies.AddRange(
+        _remoteCopies.AddRange(
         [
             Copy("20261127050000.zip"), Copy("20261126050000.zip"), Copy("20261125050000.zip")
         ]);
-        _cloudStore.Delete(BotName, "20261125050000.zip", Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+        _remoteStore.Delete(BotName, "20261125050000.zip", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
         await QueueAndWaitAsync(NewArchive);
 
@@ -505,16 +505,16 @@ public class BackupCopyWorkerTests
     public async Task QueueArchive_AfterAFailedCopy_DeletesNothing()
     {
         var path = WriteArchive(NewArchive, "new backup");
-        _cloudCopies.AddRange(
+        _remoteCopies.AddRange(
         [
             Copy("20261127050000.zip"), Copy("20261126050000.zip"), Copy("20261125050000.zip"), Copy("20261124050000.zip")
         ]);
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
         await QueueAndWaitAsync(NewArchive);
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
     }
 
     [Test]
@@ -522,14 +522,14 @@ public class BackupCopyWorkerTests
     {
         var failingPath = WriteArchive(OlderArchive, "older backup");
         var path = WriteArchive(NewArchive, "new backup");
-        _cloudStore.Upload(BotName, failingPath, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+        _remoteStore.Upload(BotName, failingPath, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
         _worker.QueueArchive(BotName, OlderArchive);
         _worker.QueueArchive(BotName, NewArchive);
         await WaitForFinishedAsync(2);
 
-        await _cloudStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _statusStore.Received(1).RecordCopySuccessAsync(
             BotName, NewArchive, Now.UtcDateTime, Arg.Any<CancellationToken>());
     }
@@ -539,9 +539,9 @@ public class BackupCopyWorkerTests
     {
         var path = WriteArchive(NewArchive, "new backup");
         _statusStore.GetAsync(Arg.Any<CancellationToken>())
-            .Returns(new CloudCopyStatus { AlertedBots = [BotName] });
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+            .Returns(new RemoteCopyStatus { AlertedBots = [BotName] });
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
         await QueueAndWaitAsync(NewArchive);
 
@@ -555,9 +555,9 @@ public class BackupCopyWorkerTests
     {
         var path = WriteArchive(NewArchive, "new backup");
         _statusStore.GetAsync(Arg.Any<CancellationToken>())
-            .Returns(new CloudCopyStatus { AlertedBots = ["OtherBot"] });
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+            .Returns(new RemoteCopyStatus { AlertedBots = ["OtherBot"] });
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
         await QueueAndWaitAsync(NewArchive);
 
@@ -575,8 +575,8 @@ public class BackupCopyWorkerTests
         var path = WriteArchive(NewArchive, "new backup");
         var storeFailure = new PersistenceException("Store down.");
         _statusStore.GetAsync(Arg.Any<CancellationToken>()).ThrowsAsync(storeFailure);
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
         await QueueAndWaitAsync(NewArchive);
 
@@ -592,7 +592,7 @@ public class BackupCopyWorkerTests
     {
         var alertedBots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         _statusStore.GetAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => new CloudCopyStatus { AlertedBots = alertedBots.ToList() });
+            .Returns(_ => new RemoteCopyStatus { AlertedBots = alertedBots.ToList() });
         _statusStore.TryAddAlertedBotAsync(BotName, Arg.Any<CancellationToken>())
             .Returns(_ => alertedBots.Add(BotName));
         _statusStore.RecordCopySuccessAsync(BotName, Arg.Any<string>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
@@ -604,17 +604,17 @@ public class BackupCopyWorkerTests
         var rejectedPath = WriteArchive(OldestArchive, "oldest backup");
         var copiedPath = WriteArchive(OlderArchive, "older backup");
         var failingPath = WriteArchive(NewArchive, "new backup");
-        _cloudStore.Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.AccessRejected));
-        _cloudStore.Upload(BotName, failingPath, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+        _remoteStore.Upload(BotName, rejectedPath, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.AccessRejected));
+        _remoteStore.Upload(BotName, failingPath, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
 
         _worker.QueueArchive(BotName, OldestArchive);
         _worker.QueueArchive(BotName, OlderArchive);
         _worker.QueueArchive(BotName, NewArchive);
         await WaitForFinishedAsync(3);
 
-        await _cloudStore.Received(1).Upload(BotName, copiedPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, copiedPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _notifications.Received(2).SendErrorNotification(Arg.Any<string>(), BotName);
         await _notifications.Received(1).SendErrorNotification(
             Arg.Is<string>(text => text.Contains(NewArchive)
@@ -657,8 +657,8 @@ public class BackupCopyWorkerTests
     {
         var failingPath = WriteArchive(OlderArchive, "older backup");
         WriteArchive(NewArchive, "new backup");
-        _cloudStore.Upload(BotName, failingPath, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new CloudStorageException(BackupOperationFailure.Network));
+        _remoteStore.Upload(BotName, failingPath, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
         var copyingWhenFinished = new ConcurrentQueue<bool>();
         _worker.CopyFinished += (bot, backup) => copyingWhenFinished.Enqueue(_worker.IsCopying(bot, backup));
 
@@ -684,7 +684,7 @@ public class BackupCopyWorkerTests
         _worker.QueueArchive(BotName, NewArchive);
         await WaitForFinishedAsync(2);
 
-        await _cloudStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -693,7 +693,7 @@ public class BackupCopyWorkerTests
         var path = WriteArchive(NewArchive, "new backup");
         var uploadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var uploadCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(async call =>
         {
             var token = call.ArgAt<CancellationToken>(3);
             uploadStarted.SetResult();
@@ -752,7 +752,7 @@ public class BackupCopyWorkerTests
         var path = _directory.GetPath(BotName, backupName);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _cloudStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(async _ =>
+        _remoteStore.Upload(BotName, path, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(async _ =>
         {
             started.TrySetResult();
             await release.Task;

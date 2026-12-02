@@ -41,58 +41,58 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
     [Test]
     public async Task ForBothPlaces_ShowsBothPlacesTicked()
     {
-        var (provider, _) = await OpenAsync(BackupLocations.Server | BackupLocations.Cloud);
+        var (provider, _) = await OpenAsync(BackupLocations.Server | BackupLocations.Remote);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(provider.Find(".delete-from-server").TextContent, Does.Contain("From the server"));
-            Assert.That(provider.Find(".delete-from-cloud").TextContent, Does.Contain("From the SFTP server"));
+            Assert.That(provider.Find(".delete-from-remote").TextContent, Does.Contain("From the SFTP server"));
             Assert.That(IsChecked(ServerBox(provider)), Is.True);
-            Assert.That(IsChecked(CloudBox(provider)), Is.True);
+            Assert.That(IsChecked(RemoteBox(provider)), Is.True);
             Assert.That(DeleteButton(provider).HasAttribute("disabled"), Is.False);
         }
     }
 
     [TestCase("en-US", "From the server", "From the SFTP server")]
     [TestCase("ru-RU", null, null)]
-    public async Task ForBothPlaces_NamesEachCheckboxByItsLabel(string culture, string? server, string? cloud)
+    public async Task ForBothPlaces_NamesEachCheckboxByItsLabel(string culture, string? server, string? remote)
     {
         using var _ = new CultureScope(culture);
         var localizer = _context.Services.GetRequiredService<IStringLocalizer<DeleteBackupDialog>>();
         server ??= localizer["Backups.Delete.FromServer"];
-        cloud ??= localizer["Backups.Delete.FromCloud"];
+        remote ??= localizer["Backups.Delete.FromRemote"];
 
-        var (provider, _) = await OpenAsync(BackupLocations.Server | BackupLocations.Cloud);
+        var (provider, _) = await OpenAsync(BackupLocations.Server | BackupLocations.Remote);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(AccessibleName(ServerBox(provider)), Is.EqualTo(server));
-            Assert.That(AccessibleName(CloudBox(provider)), Is.EqualTo(cloud));
+            Assert.That(AccessibleName(RemoteBox(provider)), Is.EqualTo(remote));
         }
     }
 
     [Test]
     public async Task ForBothPlaces_WithNeitherTicked_CannotBeConfirmed()
     {
-        var (provider, dialog) = await OpenAsync(BackupLocations.Server | BackupLocations.Cloud);
+        var (provider, dialog) = await OpenAsync(BackupLocations.Server | BackupLocations.Remote);
 
         ServerBox(provider).Change(false);
-        CloudBox(provider).Change(false);
+        RemoteBox(provider).Change(false);
 
         provider.WaitForNUnitAssertion(() =>
             Assert.That(DeleteButton(provider).HasAttribute("disabled"), Is.True));
         Assert.That(dialog.Result.IsCompleted, Is.False);
     }
 
-    [TestCase(false, true, BackupLocations.Cloud)]
+    [TestCase(false, true, BackupLocations.Remote)]
     [TestCase(true, false, BackupLocations.Server)]
-    [TestCase(true, true, BackupLocations.Server | BackupLocations.Cloud)]
-    public async Task ForBothPlaces_ReturnsThePlacesLeftTicked(bool server, bool cloud, BackupLocations expected)
+    [TestCase(true, true, BackupLocations.Server | BackupLocations.Remote)]
+    public async Task ForBothPlaces_ReturnsThePlacesLeftTicked(bool server, bool remote, BackupLocations expected)
     {
-        var (provider, dialog) = await OpenAsync(BackupLocations.Server | BackupLocations.Cloud);
+        var (provider, dialog) = await OpenAsync(BackupLocations.Server | BackupLocations.Remote);
 
         ServerBox(provider).Change(server);
-        CloudBox(provider).Change(cloud);
+        RemoteBox(provider).Change(remote);
         DeleteButton(provider).Click();
 
         var result = await dialog.Result;
@@ -104,7 +104,7 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
     }
 
     [TestCase(BackupLocations.Server, "from the server")]
-    [TestCase(BackupLocations.Cloud, "from the SFTP server")]
+    [TestCase(BackupLocations.Remote, "from the SFTP server")]
     public async Task ForOnePlace_AsksAPlainConfirmationNamingThePlace(BackupLocations stored, string place)
     {
         var (provider, _) = await OpenAsync(stored);
@@ -118,7 +118,7 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
     }
 
     [TestCase(BackupLocations.Server)]
-    [TestCase(BackupLocations.Cloud)]
+    [TestCase(BackupLocations.Remote)]
     public async Task ForOnePlace_ReturnsThatPlace(BackupLocations stored)
     {
         var (provider, dialog) = await OpenAsync(stored);
@@ -132,7 +132,7 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
     [Test]
     public async Task Cancel_ClosesWithoutAChoice()
     {
-        var (provider, dialog) = await OpenAsync(BackupLocations.Server | BackupLocations.Cloud);
+        var (provider, dialog) = await OpenAsync(BackupLocations.Server | BackupLocations.Remote);
 
         provider.FindAll("button").Single(button => button.TextContent.Trim() == "Cancel").Click();
 
@@ -148,9 +148,9 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
         var localizer = _context.Services.GetRequiredService<IStringLocalizer<DeleteBackupDialog>>();
 
         var choice = provider.InvokeAsync(() => DeleteBackupDialog.ShowAsync(
-            dialogService, localizer, BackupName, BackupLocations.Server | BackupLocations.Cloud));
-        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".delete-from-cloud input"), Has.Count.EqualTo(1)));
-        CloudBox(provider).Change(false);
+            dialogService, localizer, BackupName, BackupLocations.Server | BackupLocations.Remote));
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".delete-from-remote input"), Has.Count.EqualTo(1)));
+        RemoteBox(provider).Change(false);
         DeleteButton(provider).Click();
 
         Assert.That(await choice, Is.EqualTo(BackupLocations.Server));
@@ -190,8 +190,8 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
     private static IElement ServerBox(IRenderedComponent<MudDialogProvider> provider) =>
         provider.Find(".delete-from-server input");
 
-    private static IElement CloudBox(IRenderedComponent<MudDialogProvider> provider) =>
-        provider.Find(".delete-from-cloud input");
+    private static IElement RemoteBox(IRenderedComponent<MudDialogProvider> provider) =>
+        provider.Find(".delete-from-remote input");
 
     /// <summary>
     /// The accessible name of <paramref name="input"/>: its <c>aria-label</c>, the text of the elements named by its

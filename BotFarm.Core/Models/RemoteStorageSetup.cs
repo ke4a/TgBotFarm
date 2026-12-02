@@ -4,7 +4,7 @@ namespace BotFarm.Core.Models;
 /// Whether backup copies are set up, where they are stored, or the first setting that is missing. Never contains a
 /// secret.
 /// </summary>
-public sealed record CloudStorageSetup
+public sealed record RemoteStorageSetup
 {
     /// <summary>Whether every required setting is present, so backups are copied.</summary>
     public bool IsConfigured { get; init; }

@@ -75,7 +75,7 @@ public class SftpSecretExposureTests
         var backup = await app.Services.GetRequiredService<IBackupService>().BackupDatabase(BotName);
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(30));
 
-        var statusService = app.Services.GetRequiredService<ICloudStorageStatusService>();
+        var statusService = app.Services.GetRequiredService<IRemoteStorageStatusService>();
         var check = await statusService.CheckConnection("exposure-admin");
         var view = await statusService.GetView();
 

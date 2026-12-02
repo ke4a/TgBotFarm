@@ -15,30 +15,34 @@ namespace BotFarm.Core.Services;
 /// so concurrent writers never overwrite each other and the first outcome creates the document. Driver errors are
 /// rethrown as <see cref="PersistenceException"/> through <see cref="MongoErrors.Translate"/>.
 /// </remarks>
-public sealed class MongoCloudCopyStatusStore : ICloudCopyStatusStore
+public sealed class MongoRemoteCopyStatusStore : IRemoteCopyStatusStore
 {
+    /// <summary>
+    /// The collection that holds the status. The name is part of the stored data, so it does not follow the type's
+    /// name.
+    /// </summary>
     public const string CollectionName = "CloudCopyStatus";
 
     /// <summary>The key of the single stored document.</summary>
     internal const string DocumentId = "copy-status";
 
-    private const string FailedCopiesField = nameof(CloudCopyStatus.FailedCopies);
-    private const string AlertedBotsField = nameof(CloudCopyStatus.AlertedBots);
+    private const string FailedCopiesField = nameof(RemoteCopyStatus.FailedCopies);
+    private const string AlertedBotsField = nameof(RemoteCopyStatus.AlertedBots);
     private const string BackupNameField = nameof(BackupCopyFailure.BackupName);
 
-    private static readonly FilterDefinition<CloudCopyStatus> ByKey = new BsonDocument("_id", DocumentId);
+    private static readonly FilterDefinition<RemoteCopyStatus> ByKey = new BsonDocument("_id", DocumentId);
     private static readonly UpdateOptions Upsert = new() { IsUpsert = true };
 
     private readonly ControlDatabase _controlDatabase;
 
-    static MongoCloudCopyStatusStore() => MongoClassMaps.Register();
+    static MongoRemoteCopyStatusStore() => MongoClassMaps.Register();
 
-    public MongoCloudCopyStatusStore(IMongoDatabase database)
+    public MongoRemoteCopyStatusStore(IMongoDatabase database)
         : this(new ControlDatabase(() => database))
     {
     }
 
-    internal MongoCloudCopyStatusStore(ControlDatabase controlDatabase)
+    internal MongoRemoteCopyStatusStore(ControlDatabase controlDatabase)
     {
         ArgumentNullException.ThrowIfNull(controlDatabase);
         _controlDatabase = controlDatabase;
@@ -46,9 +50,9 @@ public sealed class MongoCloudCopyStatusStore : ICloudCopyStatusStore
 
     private IMongoDatabase Database => _controlDatabase.Database;
 
-    private IMongoCollection<CloudCopyStatus> Statuses => Database.GetCollection<CloudCopyStatus>(CollectionName);
+    private IMongoCollection<RemoteCopyStatus> Statuses => Database.GetCollection<RemoteCopyStatus>(CollectionName);
 
-    public async Task<CloudCopyStatus?> GetAsync(CancellationToken cancellationToken = default)
+    public async Task<RemoteCopyStatus?> GetAsync(CancellationToken cancellationToken = default)
     {
         try
         {
@@ -75,7 +79,7 @@ public sealed class MongoCloudCopyStatusStore : ICloudCopyStatusStore
                     { AlertedBotsField, botName }
                 }
             },
-            { "$set", new BsonDocument(nameof(CloudCopyStatus.LastSuccessAt), new BsonDateTime(at)) }
+            { "$set", new BsonDocument(nameof(RemoteCopyStatus.LastSuccessAt), new BsonDateTime(at)) }
         };
 
         return UpdateAsync(update, $"record a copy of backup {backupName} of bot {botName}", cancellationToken);
@@ -106,8 +110,8 @@ public sealed class MongoCloudCopyStatusStore : ICloudCopyStatusStore
             "$set",
             new BsonDocument(path, new BsonDocument("$concatArrays", new BsonArray { others, new BsonArray { failure } })));
 
-        var update = Builders<CloudCopyStatus>.Update.Pipeline(
-            PipelineDefinition<CloudCopyStatus, CloudCopyStatus>.Create(new[] { stage }));
+        var update = Builders<RemoteCopyStatus>.Update.Pipeline(
+            PipelineDefinition<RemoteCopyStatus, RemoteCopyStatus>.Create(new[] { stage }));
 
         return UpdateAsync(update, $"record a failed copy of backup {backupName} of bot {botName}", cancellationToken);
     }
@@ -140,12 +144,12 @@ public sealed class MongoCloudCopyStatusStore : ICloudCopyStatusStore
     }
 
     /// <summary>
-    /// The path of the bot's entry in <see cref="CloudCopyStatus.FailedCopies"/>.
+    /// The path of the bot's entry in <see cref="RemoteCopyStatus.FailedCopies"/>.
     /// </summary>
     private static string FailuresPath(string botName) => $"{FailedCopiesField}.{botName}";
 
     private async Task UpdateAsync(
-        UpdateDefinition<CloudCopyStatus> update,
+        UpdateDefinition<RemoteCopyStatus> update,
         string operation,
         CancellationToken cancellationToken)
     {

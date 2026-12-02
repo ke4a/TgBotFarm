@@ -10,7 +10,7 @@ public interface IBackupService
 {
     /// <summary>
     /// Creates a new backup archive for the bot named <paramref name="botName"/>. After a successful backup, the
-    /// bot's archives beyond the server limit are removed and the new archive is queued for copying to cloud storage.
+    /// bot's archives beyond the server limit are removed and the new archive is queued for copying to remote storage.
     /// </summary>
     /// <param name="botName">The bot whose database is backed up.</param>
     /// <param name="cancellationToken">Stops the backup; a partially written archive is removed.</param>
@@ -37,7 +37,7 @@ public interface IBackupService
     Task<Result> RestoreBackup(string backupName, string botName);
 
     /// <summary>
-    /// Downloads the cloud copy <paramref name="backupName"/> of the bot named <paramref name="botName"/> as a
+    /// Downloads the remote copy <paramref name="backupName"/> of the bot named <paramref name="botName"/> as a
     /// verified local archive, then restores it like <see cref="RestoreBackup"/>. The archive stays on the server
     /// afterwards. No other action can run on the backup until the restore ends.
     /// </summary>
@@ -46,5 +46,5 @@ public interface IBackupService
     /// Success, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>:
     /// the download's reason, after which nothing is restored, or the reasons of <see cref="RestoreBackup"/>.
     /// </returns>
-    Task<Result> RestoreFromCloud(string backupName, string botName, string userName);
+    Task<Result> RestoreFromRemote(string backupName, string botName, string userName);
 }

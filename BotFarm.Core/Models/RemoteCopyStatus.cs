@@ -18,7 +18,7 @@ public sealed record BackupCopyFailure
 /// <summary>
 /// The farm's shared record of backup copy outcomes.
 /// </summary>
-public sealed record CloudCopyStatus
+public sealed record RemoteCopyStatus
 {
     /// <summary>Time of the latest verified copy, in UTC, or <see langword="null"/> when there has been none.</summary>
     public DateTime? LastSuccessAt { get; init; }

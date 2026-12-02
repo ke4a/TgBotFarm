@@ -8,16 +8,16 @@ using NSubstitute;
 namespace BotFarm.TestKit;
 
 /// <summary>
-/// Builds a <see cref="BackupCatalog"/>, or the <see cref="CloudArchiveDownloader"/> it uses, from the dependencies a
+/// Builds a <see cref="BackupCatalog"/>, or the <see cref="RemoteArchiveDownloader"/> it uses, from the dependencies a
 /// test sets and substitutes or defaults for the rest.
 /// </summary>
 public sealed class BackupCatalogBuilder
 {
     public ILocalBackupHelperService LocalBackups { get; init; } = Substitute.For<ILocalBackupHelperService>();
 
-    public ICloudBackupStore CloudStore { get; init; } = Substitute.For<ICloudBackupStore>();
+    public IRemoteBackupStore RemoteStore { get; init; } = Substitute.For<IRemoteBackupStore>();
 
-    public ICloudCopyStatusStore StatusStore { get; init; } = Substitute.For<ICloudCopyStatusStore>();
+    public IRemoteCopyStatusStore StatusStore { get; init; } = Substitute.For<IRemoteCopyStatusStore>();
 
     public IBackupCopyQueue CopyQueue { get; init; } = Substitute.For<IBackupCopyQueue>();
 
@@ -31,14 +31,14 @@ public sealed class BackupCatalogBuilder
 
     public ILogger<BackupCatalog> Logger { get; init; } = NullLogger<BackupCatalog>.Instance;
 
-    public ILogger<CloudArchiveDownloader> DownloaderLogger { get; init; } = NullLogger<CloudArchiveDownloader>.Instance;
+    public ILogger<RemoteArchiveDownloader> DownloaderLogger { get; init; } = NullLogger<RemoteArchiveDownloader>.Instance;
 
     /// <summary>
     /// The catalog, with a downloader from <see cref="BuildDownloader"/>.
     /// </summary>
     public BackupCatalog Build() => new(
         LocalBackups,
-        CloudStore,
+        RemoteStore,
         StatusStore,
         CopyQueue,
         new ArchiveChecksum(),
@@ -49,8 +49,8 @@ public sealed class BackupCatalogBuilder
         Logger);
 
     /// <summary>
-    /// The downloader over <see cref="LocalBackups"/>, <see cref="CloudStore"/> and <see cref="DiskSpace"/>.
+    /// The downloader over <see cref="LocalBackups"/>, <see cref="RemoteStore"/> and <see cref="DiskSpace"/>.
     /// </summary>
-    public CloudArchiveDownloader BuildDownloader() =>
-        new(LocalBackups, CloudStore, DiskSpace, new ArchiveChecksum(), DownloaderLogger);
+    public RemoteArchiveDownloader BuildDownloader() =>
+        new(LocalBackups, RemoteStore, DiskSpace, new ArchiveChecksum(), DownloaderLogger);
 }

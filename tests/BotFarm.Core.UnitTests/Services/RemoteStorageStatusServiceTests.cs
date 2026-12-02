@@ -11,27 +11,27 @@ using NSubstitute.ExceptionExtensions;
 namespace BotFarm.Core.UnitTests.Services;
 
 [TestFixture]
-public class CloudStorageStatusServiceTests
+public class RemoteStorageStatusServiceTests
 {
     private static readonly DateTime SuccessAt = new(2026, 11, 28, 5, 0, 0, DateTimeKind.Utc);
 
-    private ICloudCopyStatusStore _statusStore = null!;
-    private ICloudBackupStore _cloudStore = null!;
-    private FakeLogger<CloudStorageStatusService> _logger = null!;
-    private CloudStorageStatusService _service = null!;
+    private IRemoteCopyStatusStore _statusStore = null!;
+    private IRemoteBackupStore _remoteStore = null!;
+    private FakeLogger<RemoteStorageStatusService> _logger = null!;
+    private RemoteStorageStatusService _service = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _statusStore = Substitute.For<ICloudCopyStatusStore>();
-        _cloudStore = Substitute.For<ICloudBackupStore>();
-        _cloudStore.Setup.Returns(new CloudStorageSetup
+        _statusStore = Substitute.For<IRemoteCopyStatusStore>();
+        _remoteStore = Substitute.For<IRemoteBackupStore>();
+        _remoteStore.Setup.Returns(new RemoteStorageSetup
         {
             IsConfigured = true,
             Target = "botfarm@sftp.example.com:2222/upload/botfarm"
         });
-        _logger = new FakeLogger<CloudStorageStatusService>();
-        _service = new CloudStorageStatusService(_statusStore, _cloudStore, _logger);
+        _logger = new FakeLogger<RemoteStorageStatusService>();
+        _service = new RemoteStorageStatusService(_statusStore, _remoteStore, _logger);
     }
 
     [Test]
@@ -50,7 +50,7 @@ public class CloudStorageStatusServiceTests
     [Test]
     public async Task GetView_WhenNotSetUp_IsNotConfiguredAndNamesTheMissingSetting()
     {
-        _cloudStore.Setup.Returns(new CloudStorageSetup { MissingSetting = "Sftp:HostKeyFingerprint" });
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Sftp:HostKeyFingerprint" });
 
         var view = await _service.GetView();
 
@@ -77,7 +77,7 @@ public class CloudStorageStatusServiceTests
     [Test]
     public async Task GetView_WhenTheNewestFailureIsLaterThanTheLastSuccess_ShowsIt()
     {
-        _statusStore.GetAsync(Arg.Any<CancellationToken>()).Returns(new CloudCopyStatus
+        _statusStore.GetAsync(Arg.Any<CancellationToken>()).Returns(new RemoteCopyStatus
         {
             LastSuccessAt = SuccessAt,
             FailedCopies = new Dictionary<string, IReadOnlyList<BackupCopyFailure>>
@@ -105,7 +105,7 @@ public class CloudStorageStatusServiceTests
     [Test]
     public async Task GetView_WhenTheLastSuccessIsNewerThanEveryFailure_ShowsNoFailure()
     {
-        _statusStore.GetAsync(Arg.Any<CancellationToken>()).Returns(new CloudCopyStatus
+        _statusStore.GetAsync(Arg.Any<CancellationToken>()).Returns(new RemoteCopyStatus
         {
             LastSuccessAt = SuccessAt,
             FailedCopies = new Dictionary<string, IReadOnlyList<BackupCopyFailure>>
@@ -133,7 +133,7 @@ public class CloudStorageStatusServiceTests
         var result = await _service.CheckConnection("admin");
 
         Assert.That(result.IsSuccess, Is.True);
-        await _cloudStore.Received(1).CheckAccess(Arg.Any<CancellationToken>());
+        await _remoteStore.Received(1).CheckAccess(Arg.Any<CancellationToken>());
         var entry = _logger.Collector.GetSnapshot().Single();
         using (Assert.EnterMultipleScope())
         {
@@ -148,8 +148,8 @@ public class CloudStorageStatusServiceTests
     [TestCase(BackupOperationFailure.Network)]
     public async Task CheckConnection_WhenTheCheckFails_ReturnsTheReasonAndLogsTheException(BackupOperationFailure reason)
     {
-        var exception = new CloudStorageException(reason);
-        _cloudStore.CheckAccess(Arg.Any<CancellationToken>()).ThrowsAsync(exception);
+        var exception = new RemoteStorageException(reason);
+        _remoteStore.CheckAccess(Arg.Any<CancellationToken>()).ThrowsAsync(exception);
 
         var result = await _service.CheckConnection("admin");
 
@@ -166,7 +166,7 @@ public class CloudStorageStatusServiceTests
     [Test]
     public async Task CheckConnection_WhenTheCheckThrowsAnythingElse_FailsAsUnexpected()
     {
-        _cloudStore.CheckAccess(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
+        _remoteStore.CheckAccess(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
 
         var result = await _service.CheckConnection("admin");
 
@@ -177,7 +177,7 @@ public class CloudStorageStatusServiceTests
     [Test]
     public async Task CheckConnection_WhenNotSetUp_FailsWithoutContactingTheStore()
     {
-        _cloudStore.Setup.Returns(new CloudStorageSetup { MissingSetting = "Sftp:Host" });
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Sftp:Host" });
 
         var result = await _service.CheckConnection("admin");
 
@@ -187,7 +187,7 @@ public class CloudStorageStatusServiceTests
             Assert.That(result.GetReason<BackupOperationFailure>(), Is.Null);
         }
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().CheckAccess(default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().CheckAccess(default);
     }
 
     private static BackupCopyFailure Failure(string name, BackupOperationFailure reason, DateTime at) =>

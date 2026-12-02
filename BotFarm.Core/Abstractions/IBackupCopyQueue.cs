@@ -1,12 +1,12 @@
 namespace BotFarm.Core.Abstractions;
 
 /// <summary>
-/// Copies backup archives to cloud storage in the background.
+/// Copies backup archives to remote storage in the background.
 /// </summary>
 public interface IBackupCopyQueue
 {
     /// <summary>
-    /// Requests that the archive <paramref name="backupName"/> of <paramref name="botName"/> be copied to cloud
+    /// Requests that the archive <paramref name="backupName"/> of <paramref name="botName"/> be copied to remote
     /// storage in the background. A repeated request while the archive is still waiting or uploading has no further
     /// effect, and a request while backup copies are not set up is ignored.
     /// </summary>

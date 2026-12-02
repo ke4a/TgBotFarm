@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Copies queued backup archives to cloud storage in the background, verifies each copy, applies the cloud retention
+/// Copies queued backup archives to remote storage in the background, verifies each copy, applies the remote retention
 /// limit and alerts the bot's admin chat when a copy fails or the storage settings must be fixed.
 /// </summary>
 /// <remarks>
@@ -18,31 +18,31 @@ namespace BotFarm.Core.Services;
 /// or uploading is collapsed into the pending one. Each queued archive is processed as follows:
 /// </para>
 /// <list type="number">
-/// <item>While <see cref="ICloudBackupStore.Setup"/> says backup copies are not set up, the request is dropped.</item>
+/// <item>While <see cref="IRemoteBackupStore.Setup"/> says backup copies are not set up, the request is dropped.</item>
 /// <item>The archive's <see cref="BackupOperationGate"/> lock is taken, waiting for any other operation on it.</item>
 /// <item>An archive whose local file is gone is skipped, with no failure recorded and no alert.</item>
 /// <item>
-/// A cloud copy with the same name, size and MD5 checksum, compared through <see cref="ArchiveChecksum"/>, counts as
+/// A remote copy with the same name, size and MD5 checksum, compared through <see cref="ArchiveChecksum"/>, counts as
 /// copied without uploading again; a copy without a checksum never matches. Otherwise the archive is uploaded with its
 /// MD5 checksum from <see cref="ArchiveChecksum"/>, replacing any same-name copy; the store keeps the copy only with
 /// the archive's size.
 /// </item>
 /// <item>
-/// A verified copy is recorded with <see cref="ICloudCopyStatusStore.RecordCopySuccessAsync"/>, which also ends any
+/// A verified copy is recorded with <see cref="IRemoteCopyStatusStore.RecordCopySuccessAsync"/>, which also ends any
 /// earlier alert for the bot, and, when it was
 /// uploaded, counted as <see cref="BotEvent.BackupUploaded"/>. Then the bot's copies beyond
 /// <see cref="BackupRetention.KeepRemote"/>, chosen by <see cref="BackupArchiveName.SelectExpired"/>, are deleted;
 /// a copy whose <see cref="BackupOperationGate"/> lock another operation holds is kept until a later copy.
 /// </item>
 /// <item>
-/// A failed attempt is recorded with <see cref="ICloudCopyStatusStore.RecordCopyFailureAsync"/>. A failure with
+/// A failed attempt is recorded with <see cref="IRemoteCopyStatusStore.RecordCopyFailureAsync"/>. A failure with
 /// <see cref="BackupOperationFailure.AccessRejected"/>, <see cref="BackupOperationFailure.HostKeyMismatch"/> or
 /// <see cref="BackupOperationFailure.PrivateKeyUnreadable"/> gets no
 /// alert of its own: instead the bot's admin chat is told once that the storage settings must be fixed, when
-/// <see cref="ICloudCopyStatusStore.TryAddAlertedBotAsync"/> adds the bot, until a copy for the bot succeeds again. If
+/// <see cref="IRemoteCopyStatusStore.TryAddAlertedBotAsync"/> adds the bot, until a copy for the bot succeeds again. If
 /// the alerted bots cannot be updated, the alert is sent anyway. Any other failure is alerted with the archive and the
 /// reason's <see cref="BackupOperationFailureTexts.ToEnglishText"/>, unless the bot is listed in
-/// <see cref="CloudCopyStatus.AlertedBots"/>: a server that has just rejected a sign-in may refuse new connections
+/// <see cref="RemoteCopyStatus.AlertedBots"/>: a server that has just rejected a sign-in may refuse new connections
 /// for a while, so the copies that follow fail with other reasons for a problem already reported. If the alerted bots
 /// cannot be read, the alert is sent. The archive is not copied again on its own; it stays failed until it is queued
 /// again.
@@ -56,8 +56,8 @@ namespace BotFarm.Core.Services;
 public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
 {
 
-    private readonly ICloudCopyStatusStore _statusStore;
-    private readonly ICloudBackupStore _cloudStore;
+    private readonly IRemoteCopyStatusStore _statusStore;
+    private readonly IRemoteBackupStore _remoteStore;
     private readonly BackupOperationGate _gate;
     private readonly ArchiveChecksum _checksum;
     private readonly BackupRetention _retention;
@@ -74,8 +74,8 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
     private readonly HashSet<BackupKey> _pending = [];
 
     public BackupCopyWorker(
-        ICloudCopyStatusStore statusStore,
-        ICloudBackupStore cloudStore,
+        IRemoteCopyStatusStore statusStore,
+        IRemoteBackupStore remoteStore,
         BackupOperationGate gate,
         ArchiveChecksum checksum,
         BackupRetention retention,
@@ -86,7 +86,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         ILogger<BackupCopyWorker> logger)
     {
         _statusStore = statusStore;
-        _cloudStore = cloudStore;
+        _remoteStore = remoteStore;
         _gate = gate;
         _checksum = checksum;
         _retention = retention;
@@ -185,7 +185,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
 
     private async Task CopyAsync(string botName, string backupName, CancellationToken cancellationToken)
     {
-        if (!_cloudStore.Setup.IsConfigured)
+        if (!_remoteStore.Setup.IsConfigured)
         {
             _logger.LogDebug(
                 "Backup '{BackupName}' of bot {BotName} is not copied because backup copies are not set up.",
@@ -206,12 +206,12 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             return;
         }
 
-        IReadOnlyList<CloudBackupCopy> copies;
+        IReadOnlyList<RemoteBackupCopy> copies;
         bool uploaded;
         long size;
         try
         {
-            copies = await _cloudStore.List(botName, cancellationToken);
+            copies = await _remoteStore.List(botName, cancellationToken);
             var existing = copies.FirstOrDefault(c => string.Equals(c.Name, backupName, StringComparison.Ordinal));
             if (existing != null && await _checksum.Matches(localPath, existing, cancellationToken))
             {
@@ -222,7 +222,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             {
                 var md5 = await _checksum.GetMd5Async(localPath, cancellationToken);
                 size = new FileInfo(localPath).Length;
-                await _cloudStore.Upload(botName, localPath, md5, cancellationToken);
+                await _remoteStore.Upload(botName, localPath, md5, cancellationToken);
                 uploaded = true;
             }
         }
@@ -230,7 +230,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             throw;
         }
-        catch (CloudStorageException ex)
+        catch (RemoteStorageException ex)
         {
             await RecordFailure(botName, backupName, ex.Reason, ex);
             return;
@@ -256,7 +256,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _eventMetrics.Record(botName, BotEvent.BackupUploaded);
             _logger.LogInformation(
-                "Backup '{BackupName}' of bot {BotName} copied to cloud storage ({Size} bytes).",
+                "Backup '{BackupName}' of bot {BotName} copied to remote storage ({Size} bytes).",
                 backupName,
                 botName,
                 size);
@@ -264,7 +264,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         else
         {
             _logger.LogInformation(
-                "Backup '{BackupName}' of bot {BotName} already has a matching copy in cloud storage.",
+                "Backup '{BackupName}' of bot {BotName} already has a matching copy in remote storage.",
                 backupName,
                 botName);
         }
@@ -292,7 +292,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
     {
         _logger.LogWarning(
             exception,
-            "Backup '{BackupName}' of bot {BotName} could not be copied to cloud storage: {Reason}.",
+            "Backup '{BackupName}' of bot {BotName} could not be copied to remote storage: {Reason}.",
             backupName,
             botName,
             reason);
@@ -371,7 +371,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         }
 
         _logger.LogError(
-            "Backups of bot {BotName} are not copied to cloud storage until its settings are fixed: {Reason}",
+            "Backups of bot {BotName} are not copied to remote storage until its settings are fixed: {Reason}",
             botName,
             reason.ToEnglishText());
         await _notificationService.SendErrorNotification(
@@ -403,7 +403,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             if (!heldByCaller && hold == null)
             {
                 _logger.LogInformation(
-                    "Cloud retention kept copy '{BackupName}' of bot {BotName} because another action is running on it.",
+                    "Remote retention kept copy '{BackupName}' of bot {BotName} because another action is running on it.",
                     name,
                     botName);
                 continue;
@@ -411,22 +411,22 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
 
             try
             {
-                await _cloudStore.Delete(botName, name, cancellationToken);
+                await _remoteStore.Delete(botName, name, cancellationToken);
                 removed.Add(name);
                 _logger.LogInformation(
-                    "Cloud retention removed copy '{BackupName}' of bot {BotName}.",
+                    "Remote retention removed copy '{BackupName}' of bot {BotName}.",
                     name,
                     botName);
             }
-            catch (CloudStorageException ex) when (ex.Reason == BackupOperationFailure.NotFound)
+            catch (RemoteStorageException ex) when (ex.Reason == BackupOperationFailure.NotFound)
             {
                 removed.Add(name);
             }
-            catch (CloudStorageException ex)
+            catch (RemoteStorageException ex)
             {
                 _logger.LogWarning(
                     ex,
-                    "Cloud retention could not remove copy '{BackupName}' of bot {BotName}: {Reason}.",
+                    "Remote retention could not remove copy '{BackupName}' of bot {BotName}: {Reason}.",
                     name,
                     botName,
                     ex.Reason);

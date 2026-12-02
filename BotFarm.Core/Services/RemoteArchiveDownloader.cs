@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Downloads a bot's cloud backup copy to the server as a verified local archive. Used by the operations that need a
-/// backup that is only in cloud storage on the server: downloading it to the dashboard and restoring it.
+/// Downloads a bot's remote backup copy to the server as a verified local archive. Used by the operations that need a
+/// backup that is only in remote storage on the server: downloading it to the dashboard and restoring it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,34 +26,34 @@ namespace BotFarm.Core.Services;
 /// cancellation.
 /// </para>
 /// </remarks>
-public sealed class CloudArchiveDownloader
+public sealed class RemoteArchiveDownloader
 {
     /// <summary>The share of the copy's size that must be free on top of the size itself.</summary>
     internal const double FreeSpaceMargin = 0.1;
 
 
     private readonly ILocalBackupHelperService _localBackups;
-    private readonly ICloudBackupStore _cloudStore;
+    private readonly IRemoteBackupStore _remoteStore;
     private readonly IDiskSpace _diskSpace;
     private readonly ArchiveChecksum _checksum;
-    private readonly ILogger<CloudArchiveDownloader> _logger;
+    private readonly ILogger<RemoteArchiveDownloader> _logger;
 
-    public CloudArchiveDownloader(
+    public RemoteArchiveDownloader(
         ILocalBackupHelperService localBackups,
-        ICloudBackupStore cloudStore,
+        IRemoteBackupStore remoteStore,
         IDiskSpace diskSpace,
         ArchiveChecksum checksum,
-        ILogger<CloudArchiveDownloader> logger)
+        ILogger<RemoteArchiveDownloader> logger)
     {
         _localBackups = localBackups;
-        _cloudStore = cloudStore;
+        _remoteStore = remoteStore;
         _diskSpace = diskSpace;
         _checksum = checksum;
         _logger = logger;
     }
 
     /// <summary>
-    /// Ensures the server has a verified archive of the bot's cloud copy <paramref name="backupName"/>. The caller
+    /// Ensures the server has a verified archive of the bot's remote copy <paramref name="backupName"/>. The caller
     /// must hold the backup's lock from <see cref="BackupOperationGate"/>.
     /// </summary>
     /// <param name="userName">The administrator who requested the operation.</param>
@@ -68,13 +68,13 @@ public sealed class CloudArchiveDownloader
         string userName,
         CancellationToken cancellationToken)
     {
-        CloudBackupCopy? copy;
+        RemoteBackupCopy? copy;
         try
         {
-            var copies = await _cloudStore.List(botName, cancellationToken);
+            var copies = await _remoteStore.List(botName, cancellationToken);
             copy = copies.FirstOrDefault(candidate => string.Equals(candidate.Name, backupName, StringComparison.Ordinal));
         }
-        catch (CloudStorageException ex)
+        catch (RemoteStorageException ex)
         {
             return Fail(ex.Reason, botName, backupName, userName, ex);
         }
@@ -114,7 +114,7 @@ public sealed class CloudArchiveDownloader
 
         try
         {
-            await _cloudStore.Download(botName, backupName, partialPath, cancellationToken);
+            await _remoteStore.Download(botName, backupName, partialPath, cancellationToken);
             if (!await _checksum.HasContentOf(partialPath, copy, cancellationToken))
             {
                 DeletePartial(partialPath);
@@ -129,7 +129,7 @@ public sealed class CloudArchiveDownloader
             }
 
             _logger.LogInformation(
-                "Downloaded backup '{BackupName}' of bot {BotName} from cloud storage for {UserName}.",
+                "Downloaded backup '{BackupName}' of bot {BotName} from remote storage for {UserName}.",
                 backupName,
                 botName,
                 userName);
@@ -140,7 +140,7 @@ public sealed class CloudArchiveDownloader
             DeletePartial(partialPath);
             throw;
         }
-        catch (CloudStorageException ex)
+        catch (RemoteStorageException ex)
         {
             DeletePartial(partialPath);
             return Fail(ex.Reason, botName, backupName, userName, ex);
@@ -161,7 +161,7 @@ public sealed class CloudArchiveDownloader
     {
         _logger.LogWarning(
             exception,
-            "Backup '{BackupName}' of bot {BotName} could not be downloaded from cloud storage for {UserName}: {Reason}",
+            "Backup '{BackupName}' of bot {BotName} could not be downloaded from remote storage for {UserName}: {Reason}",
             backupName,
             botName,
             userName,

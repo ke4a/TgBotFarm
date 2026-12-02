@@ -27,17 +27,17 @@ The repository's own layout: `BotFarm.Core/`, `BotFarm.Shared/`, `BotFarm/` (hos
 
 ## Component Map
 
-- `SftpBackupStore` (`ICloudBackupStore`): the SFTP implementation over SSH.NET. It describes its own
+- `SftpBackupStore` (`IRemoteBackupStore`): the SFTP implementation over SSH.NET. It describes its own
   setup through `Setup`, pins the host key, uses the layout, upload order and checksum files of
-  research R3, and is the single place where SSH errors become `CloudStorageException`.
-- `CloudStorageStatusService` (`ICloudStorageStatusService`): the status view from the store's
+  research R3, and is the single place where SSH errors become `RemoteStorageException`.
+- `RemoteStorageStatusService` (`IRemoteStorageStatusService`): the status view from the store's
   `Setup` and the copy status, and the connection check.
-- `MongoCloudCopyStatusStore` (`ICloudCopyStatusStore`): the single `CloudCopyStatus` record, changed
+- `MongoRemoteCopyStatusStore` (`IRemoteCopyStatusStore`): the single `RemoteCopyStatus` record, changed
   only with targeted, upserting updates.
 - `BackupCopyWorker` (`IBackupCopyQueue`): copies each requested archive, one at a time, and sends
   every copy alert.
 - `BackupCatalog` (`IBackupCatalog`): the merged list, deletes from chosen places, and downloads
-  through `CloudArchiveDownloader`.
+  through `RemoteArchiveDownloader`.
 - `BackupArchiveName`, `ArchiveChecksum`, `BackupRetention`, `BackupOperationGate`: dates and
   retention, checksums, retention limits, and the per-backup lock.
 - `BackupCopiesCard`: the main dashboard's card for backup copies.
@@ -50,10 +50,10 @@ Research R16 lists the shared mechanisms. Reuse them; do not add a second implem
 
 - [X] T001 Add `SSH.NET` 2026.0.1 to `Directory.Packages.props` and `BotFarm.Core/BotFarm.Core.csproj`, and `Testcontainers` 4.17.0 to `Directory.Packages.props` and `tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj`.
 - [X] T002 [P] Add `SftpOptions` (fields and defaults from data-model.md, section `Sftp`, `MissingSetting`, `Target`) in `BotFarm.Core/Services/SftpOptions.cs`.
-- [X] T003 [P] Add `CloudCopyStatus` and `BackupCopyFailure` in `BotFarm.Core/Models/CloudCopyStatus.cs`, `CloudStorageSetup` in `BotFarm.Core/Models/CloudStorageSetup.cs`, and `CloudStorageAvailability`, `LastCopyFailure` and `CloudStorageView` in `BotFarm.Core/Models/CloudStorageView.cs`.
-- [X] T004 [P] Add `BackupOperationFailure` (values from data-model.md, including `HostKeyMismatch`) with `ToEnglishText()` in `BotFarm.Core/Models/BackupOperationFailure.cs`, `ReasonError<TReason>` in `BotFarm.Core/Models/ReasonError.cs`, and `CloudStorageException` in `BotFarm.Core/Exceptions/CloudStorageException.cs`.
-- [X] T005 [P] Add `BackupEntry`, `BackupLocation`, `BackupLocations`, `CloudListStatus`, `BackupList`, `BackupDeleteOutcome` and `BackupDeleteResult` in `BotFarm.Core/Models/BackupEntry.cs`; make `BackupInfo` a record and add `CloudBackupCopy : BackupInfo` with `Md5` in `BotFarm.Core/Models/CloudBackupCopy.cs`.
-- [X] T006 [P] Add the interfaces from the contract: `ICloudBackupStore`, `ICloudCopyStatusStore`, `ICloudStorageStatusService`, `IBackupCopyQueue`, `IBackupCatalog` and `IDiskSpace` in `BotFarm.Core/Abstractions/`. Doc comments state the contract only.
+- [X] T003 [P] Add `RemoteCopyStatus` and `BackupCopyFailure` in `BotFarm.Core/Models/RemoteCopyStatus.cs`, `RemoteStorageSetup` in `BotFarm.Core/Models/RemoteStorageSetup.cs`, and `RemoteStorageAvailability`, `LastCopyFailure` and `RemoteStorageView` in `BotFarm.Core/Models/RemoteStorageView.cs`.
+- [X] T004 [P] Add `BackupOperationFailure` (values from data-model.md, including `HostKeyMismatch`) with `ToEnglishText()` in `BotFarm.Core/Models/BackupOperationFailure.cs`, `ReasonError<TReason>` in `BotFarm.Core/Models/ReasonError.cs`, and `RemoteStorageException` in `BotFarm.Core/Exceptions/RemoteStorageException.cs`.
+- [X] T005 [P] Add `BackupEntry`, `BackupLocation`, `BackupLocations`, `RemoteListStatus`, `BackupList`, `BackupDeleteOutcome` and `BackupDeleteResult` in `BotFarm.Core/Models/BackupEntry.cs`; make `BackupInfo` a record and add `RemoteBackupCopy : BackupInfo` with `Md5` in `BotFarm.Core/Models/RemoteBackupCopy.cs`.
+- [X] T006 [P] Add the interfaces from the contract: `IRemoteBackupStore`, `IRemoteCopyStatusStore`, `IRemoteStorageStatusService`, `IBackupCopyQueue`, `IBackupCatalog` and `IDiskSpace` in `BotFarm.Core/Abstractions/`. Doc comments state the contract only.
 - [X] T007 Add the `Backups` section (`KeepOnServer: 7`, `KeepRemote: 30`) and the `Sftp` section (empty values, `Port: 22`, `RemoteFolder: "botfarm-backups"`) to `BotFarm/appsettings.json`. Leave `BotFarm/appsettings.Development.json` untouched.
 
 ---
@@ -69,14 +69,14 @@ their registrations work and are tested.
 - [X] T009 [P] Update `tests/BotFarm.Core.UnitTests/Services/LocalBackupHelperServiceTests.cs`: dates from names, `.partial` files, configured cleanup, `FindArchivePath`, `PrepareDownloadPath`, `AddDownloadedArchive`, and `RemoveBackup` reasons with no alert.
 - [X] T010 [P] Add SFTP store integration tests in `tests/BotFarm.IntegrationTests/Backups/SftpBackupStoreTests.cs` with an `atmoz/sftp:alpine` fixture that reads the container's host key fingerprint: upload with its checksum file and no `.partial`, replace, list (checksums, ignored files, date fallback, missing folder), download, delete, `CheckAccess`, private-key sign-in, wrong fingerprint sends nothing, wrong password, read-only folder, unreachable port.
 - [X] T011 [P] Add `tests/BotFarm.Core.UnitTests/Services/{SftpOptionsTests,SshTransientErrorClassifierTests}.cs`.
-- [X] T012 [P] Add copy status store integration tests in `tests/BotFarm.IntegrationTests/Persistence/MongoCloudCopyStatusStoreTests.cs`, and update `MongoClassMapsTests.cs` and `CoreServicesDependencyInjectionTests.cs`.
+- [X] T012 [P] Add copy status store integration tests in `tests/BotFarm.IntegrationTests/Persistence/MongoRemoteCopyStatusStoreTests.cs`, and update `MongoClassMapsTests.cs` and `CoreServicesDependencyInjectionTests.cs`.
 
 ### Implementation for Phase 2
 
 - [X] T013 [P] Implement `BackupArchiveName`, `ArchiveChecksum`, `BackupRetention` (reading `Backups:KeepOnServer` and `Backups:KeepRemote`) and `BackupOperationGate` in `BotFarm.Core/Services/`, and give `NightlyBackupService` and `MongoDbBackupService` the retention.
 - [X] T014 Update `LocalBackupHelperService` and `ILocalBackupHelperService` for name dates, configured cleanup, archive paths, downloads and reason-carrying deletes.
 - [X] T015 Implement `SftpBackupStore` in `BotFarm.Core/Services/SftpBackupStore.cs` as in research R3, R6 and R7, including `Setup`, and `SshTransientErrorClassifier` in `BotFarm.Core/Services/SshTransientErrorClassifier.cs`.
-- [X] T016 Map `CloudCopyStatus` in `BotFarm.Core/Services/MongoClassMaps.cs` and implement `MongoCloudCopyStatusStore` in `BotFarm.Core/Services/MongoCloudCopyStatusStore.cs`.
+- [X] T016 Map `RemoteCopyStatus` in `BotFarm.Core/Services/MongoClassMaps.cs` and implement `MongoRemoteCopyStatusStore` in `BotFarm.Core/Services/MongoRemoteCopyStatusStore.cs`.
 - [X] T017 Register everything above in `BotFarm.Core/Extensions/ServiceCollectionExtensions.cs`.
 
 ---
@@ -85,8 +85,8 @@ their registrations work and are tested.
 
 **Independent Test**: Quickstart scenarios 1–3.
 
-- [X] T018 [P] [US1] Add `tests/BotFarm.Core.UnitTests/Services/CloudStorageStatusServiceTests.cs`, `tests/BotFarm.UnitTests/Components/BackupCopiesCardTests.cs` and `tests/BotFarm.IntegrationTests/Host/SftpStartupTests.cs`.
-- [X] T019 [US1] Implement `CloudStorageStatusService` in `BotFarm.Core/Services/CloudStorageStatusService.cs`, using only `ICloudBackupStore` and `ICloudCopyStatusStore`.
+- [X] T018 [P] [US1] Add `tests/BotFarm.Core.UnitTests/Services/RemoteStorageStatusServiceTests.cs`, `tests/BotFarm.UnitTests/Components/BackupCopiesCardTests.cs` and `tests/BotFarm.IntegrationTests/Host/SftpStartupTests.cs`.
+- [X] T019 [US1] Implement `RemoteStorageStatusService` in `BotFarm.Core/Services/RemoteStorageStatusService.cs`, using only `IRemoteBackupStore` and `IRemoteCopyStatusStore`.
 - [X] T020 [US1] Create `BotFarm/Components/BackupCopiesCard.razor(.cs)`, show it on `BotFarm/Pages/Dashboard.razor`, and add its strings and `BackupFailure.<Value>` strings in en-US, ru-RU and uk-UA.
 
 ---
@@ -107,7 +107,7 @@ their registrations work and are tested.
 **Independent Test**: Quickstart scenarios 7–8 and section 4.
 
 - [X] T025 [P] [US3] Add `tests/BotFarm.Core.UnitTests/Services/BackupCatalogDownloadTests.cs` and the restore tests in `MongoDbBackupServiceTests.cs`, including a copy with no checksum.
-- [X] T026 [US3] Implement `CloudArchiveDownloader`, `BackupCatalog.DownloadFromCloud` and `MongoDbBackupService.RestoreFromCloud` in `BotFarm.Core/Services/`.
+- [X] T026 [US3] Implement `RemoteArchiveDownloader`, `BackupCatalog.DownloadFromRemote` and `MongoDbBackupService.RestoreFromRemote` in `BotFarm.Core/Services/`.
 - [X] T027 [US3] Enable **Restore** and **Download** for "SFTP only" rows in `BotFarm.Shared/Components/DashboardBackups.razor.cs`, with the SFTP restore confirmation string.
 
 ---
@@ -155,5 +155,5 @@ their registrations work and are tested.
 - Pass exceptions to the logger. Never log or render the SFTP password, private key or passphrase,
   including in test failure messages.
 - SSH.NET types and SFTP concepts stay in `SftpBackupStore`, `SftpOptions` and
-  `SshTransientErrorClassifier`; core services use `ICloudBackupStore.Setup`.
+  `SshTransientErrorClassifier`; core services use `IRemoteBackupStore.Setup`.
 - Commit only when asked, directly to `master`.

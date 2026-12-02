@@ -172,7 +172,7 @@ public class SftpBackupStoreTests
     {
         var destination = Path.Combine(_directory.RootPath, "missing.partial");
 
-        var exception = await Assert.ThrowsAsync<CloudStorageException>(
+        var exception = await Assert.ThrowsAsync<RemoteStorageException>(
             () => CreateStore().Download(BotName, Archive, destination, CancellationToken.None));
 
         Assert.That(exception!.Reason, Is.EqualTo(BackupOperationFailure.NotFound));
@@ -200,7 +200,7 @@ public class SftpBackupStoreTests
         var path = WriteArchive(OlderArchive, 100);
         await store.Upload(BotName, path, await _checksum.GetMd5Async(path, CancellationToken.None), CancellationToken.None);
 
-        var exception = await Assert.ThrowsAsync<CloudStorageException>(
+        var exception = await Assert.ThrowsAsync<RemoteStorageException>(
             () => store.Delete(BotName, Archive, CancellationToken.None));
 
         Assert.That(exception!.Reason, Is.EqualTo(BackupOperationFailure.NotFound));
@@ -254,7 +254,7 @@ public class SftpBackupStoreTests
         var store = CreateStore(options =>
             options.HostKeyFingerprint = "SHA256:" + Convert.ToBase64String(SHA256.HashData([1, 2, 3])).TrimEnd('='));
 
-        var exception = await Assert.ThrowsAsync<CloudStorageException>(
+        var exception = await Assert.ThrowsAsync<RemoteStorageException>(
             () => store.Upload(BotName, path, "00000000000000000000000000000000", CancellationToken.None));
 
         using (Assert.EnterMultipleScope())
@@ -270,7 +270,7 @@ public class SftpBackupStoreTests
     {
         var store = CreateStore(options => options.Password = "wrong-password");
 
-        var exception = await Assert.ThrowsAsync<CloudStorageException>(() => store.CheckAccess(CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<RemoteStorageException>(() => store.CheckAccess(CancellationToken.None));
 
         Assert.That(exception!.Reason, Is.EqualTo(BackupOperationFailure.AccessRejected));
     }
@@ -281,7 +281,7 @@ public class SftpBackupStoreTests
         _remoteFolder = ReadOnlyFolder;
         var path = WriteArchive(Archive, 100);
 
-        var exception = await Assert.ThrowsAsync<CloudStorageException>(
+        var exception = await Assert.ThrowsAsync<RemoteStorageException>(
             () => CreateStore().Upload(BotName, path, "00000000000000000000000000000000", CancellationToken.None));
 
         Assert.That(exception!.Reason, Is.EqualTo(BackupOperationFailure.AccessRejected));
@@ -292,7 +292,7 @@ public class SftpBackupStoreTests
     {
         _remoteFolder = ReadOnlyFolder;
 
-        var exception = await Assert.ThrowsAsync<CloudStorageException>(() => CreateStore().CheckAccess(CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<RemoteStorageException>(() => CreateStore().CheckAccess(CancellationToken.None));
 
         Assert.That(exception!.Reason, Is.EqualTo(BackupOperationFailure.AccessRejected));
     }
@@ -306,14 +306,14 @@ public class SftpBackupStoreTests
             options.Port = 1;
         });
 
-        var exception = await Assert.ThrowsAsync<CloudStorageException>(() => store.List(BotName, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<RemoteStorageException>(() => store.List(BotName, CancellationToken.None));
 
         Assert.That(exception!.Reason, Is.EqualTo(BackupOperationFailure.Network));
     }
 
     private string RemoteBotFolder => $"{Home}/{_remoteFolder}/{BotName}";
 
-    private ICloudBackupStore CreateStore(Action<SftpOptions>? configure = null)
+    private IRemoteBackupStore CreateStore(Action<SftpOptions>? configure = null)
     {
         var options = new SftpOptions
         {

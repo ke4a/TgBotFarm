@@ -1,6 +1,6 @@
 # Data Model: SFTP Backup Copies
 
-## CloudCopyStatus (MongoDB, `BotFarmControl.CloudCopyStatus`)
+## RemoteCopyStatus (MongoDB, `BotFarmControl.RemoteCopyStatus`)
 
 A single record of copy outcomes shared by all bots. When it does not exist yet, there have been no
 copy outcomes. Field names are stored as the model's property names, like the other control
@@ -18,7 +18,7 @@ The latest failure is not stored separately: the latest attempt failed when the 
 `FailedCopies` entry is later than `LastSuccessAt`.
 
 `MongoClassMaps` maps the model, which carries no storage attributes and no key.
-`MongoCloudCopyStatusStore` owns the fixed key: every read and targeted update uses `_id`
+`MongoRemoteCopyStatusStore` owns the fixed key: every read and targeted update uses `_id`
 `"copy-status"`, and the updates create the record when it does not exist yet.
 
 ## SftpOptions (configuration `Sftp`)
@@ -38,9 +38,9 @@ The latest failure is not stored separately: the latest attempt failed when the 
 Backup copies are set up when every required setting is present. Secrets are kept out of tracked
 files and logs.
 
-## CloudStorageSetup
+## RemoteStorageSetup
 
-Returned by `ICloudBackupStore.Setup`, so core services never read provider settings.
+Returned by `IRemoteBackupStore.Setup`, so core services never read provider settings.
 
 | Field | Meaning |
 |-------|---------|
@@ -48,13 +48,13 @@ Returned by `ICloudBackupStore.Setup`, so core services never read provider sett
 | `Target` | When configured, `user@host:port/folder`. |
 | `MissingSetting` | When not configured, the first required setting that is missing. |
 
-## CloudStorageView
+## RemoteStorageView
 
-The status returned by `ICloudStorageStatusService.GetView`. It never contains a secret.
+The status returned by `IRemoteStorageStatusService.GetView`. It never contains a secret.
 
 | Field | Meaning |
 |-------|---------|
-| `Setup` | The store's `CloudStorageSetup`. |
+| `Setup` | The store's `RemoteStorageSetup`. |
 | `LastSuccessAt` | As stored. |
 | `LastFailure` | The newest `FailedCopies` entry with its bot name, when it is later than `LastSuccessAt`; otherwise none. |
 
@@ -72,16 +72,16 @@ A backup in a bot's backup list, built by `IBackupCatalog.List(botName)`. It ext
 | `Size` | Local size, or the copy's size for a remote-only backup. |
 | `Location` | See below. |
 | `FailureReason` | Set when `Location` is `CopyFailed`. |
-| `CanCopyToCloud` | Whether a copy can be requested (see Operation rules); the dashboard shows **Copy now** when it is true. |
+| `CanCopyToRemote` | Whether a copy can be requested (see Operation rules); the dashboard shows **Copy now** when it is true. |
 
 `Location` is one of:
-- `ServerAndCloud`: a local archive and a copy with the same name, size and MD5.
+- `ServerAndRemote`: a local archive and a copy with the same name, size and MD5.
 - `ServerOnly`: a local archive with no copy, no recorded failure and no copy in progress.
 - `Copying`: the archive is queued for copying or uploading now.
 - `CopyFailed`: a local archive with a `FailedCopies` entry and no matching copy.
-- `CloudOnly`: a copy with no local archive.
+- `RemoteOnly`: a copy with no local archive.
 
-The list also carries `CloudStatus`: `NotConnected` (not set up; server archives only), `Available`
+The list also carries `RemoteStatus`: `NotConnected` (not set up; server archives only), `Available`
 (remote copies included) or `Unavailable` (the SFTP server could not be read; server archives only,
 with a note). Backups are sorted by `Date`, newest first.
 
@@ -111,7 +111,7 @@ Retention and deletes remove only a copy and its checksum file. Other files are 
 ## BackupOperationFailure
 
 One reason enum for every backup operation that can fail: copying, downloading, restoring from the
-SFTP server, deleting, and checking the connection. `CloudStorageException`, stored copy failures,
+SFTP server, deleting, and checking the connection. `RemoteStorageException`, stored copy failures,
 `BackupEntry.FailureReason`, `BackupDeleteResult` and `ReasonError<BackupOperationFailure>` results all
 use it.
 
@@ -142,7 +142,7 @@ translation key, `BackupFailure.<Value>`, used by the backup list and the backup
 - **What gets copied:** a backup queues only the archive it created; any other archive is copied
   only through "Copy now". Requests while not set up are dropped. A queued archive whose local file
   is gone is skipped with no failure and no alert. Each copy then applies the remote retention.
-- **When a copy can be requested (`CanCopyToCloud`):** for `ServerOnly` and `CopyFailed` backups
+- **When a copy can be requested (`CanCopyToRemote`):** for `ServerOnly` and `CopyFailed` backups
   while set up, except an archive older than the oldest copy when the bot already has `KeepRemote`
   copies.
 - **Alerts:** an ordinary copy failure alerts the bot's admin chat with the archive and reason.

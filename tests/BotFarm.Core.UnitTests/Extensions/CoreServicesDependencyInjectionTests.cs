@@ -63,7 +63,7 @@ public class CoreServicesDependencyInjectionTests
         {
             Assert.That(provider.GetRequiredService<IBotControlStateStore>(), Is.InstanceOf<MongoBotControlStateStore>());
             Assert.That(provider.GetRequiredService<IBotSettingsStore>(), Is.InstanceOf<MongoBotSettingsStore>());
-            Assert.That(provider.GetRequiredService<ICloudCopyStatusStore>(), Is.InstanceOf<MongoCloudCopyStatusStore>());
+            Assert.That(provider.GetRequiredService<IRemoteCopyStatusStore>(), Is.InstanceOf<MongoRemoteCopyStatusStore>());
             Assert.That(provider.GetRequiredService<ControlDatabase>(), Is.SameAs(controlDatabase));
             Assert.That(() => controlDatabase.Database, Throws.InvalidOperationException);
         }
@@ -262,7 +262,7 @@ public class CoreServicesDependencyInjectionTests
     }
 
     [Test]
-    public void AddCoreServices_RegistersTheBackupRetentionAndCloudStorageBuildingBlocks()
+    public void AddCoreServices_RegistersTheBackupRetentionAndRemoteStorageBuildingBlocks()
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -295,12 +295,12 @@ public class CoreServicesDependencyInjectionTests
             Assert.That(provider.GetRequiredService<ArchiveChecksum>(),
                 Is.SameAs(provider.GetRequiredService<ArchiveChecksum>()));
             Assert.That(provider.GetRequiredService<IDiskSpace>(), Is.InstanceOf<DiskSpace>());
-            Assert.That(provider.GetRequiredService<ICloudCopyStatusStore>(), Is.InstanceOf<MongoCloudCopyStatusStore>()
-                .And.SameAs(provider.GetRequiredService<ICloudCopyStatusStore>()));
-            Assert.That(provider.GetRequiredService<ICloudBackupStore>(), Is.InstanceOf<SftpBackupStore>()
-                .And.SameAs(provider.GetRequiredService<ICloudBackupStore>()));
-            Assert.That(provider.GetRequiredService<ICloudStorageStatusService>(), Is.InstanceOf<CloudStorageStatusService>()
-                .And.SameAs(provider.GetRequiredService<ICloudStorageStatusService>()));
+            Assert.That(provider.GetRequiredService<IRemoteCopyStatusStore>(), Is.InstanceOf<MongoRemoteCopyStatusStore>()
+                .And.SameAs(provider.GetRequiredService<IRemoteCopyStatusStore>()));
+            Assert.That(provider.GetRequiredService<IRemoteBackupStore>(), Is.InstanceOf<SftpBackupStore>()
+                .And.SameAs(provider.GetRequiredService<IRemoteBackupStore>()));
+            Assert.That(provider.GetRequiredService<IRemoteStorageStatusService>(), Is.InstanceOf<RemoteStorageStatusService>()
+                .And.SameAs(provider.GetRequiredService<IRemoteStorageStatusService>()));
         }
     }
 
@@ -383,8 +383,8 @@ public class CoreServicesDependencyInjectionTests
             Assert.That(provider.GetRequiredService<BackupOperationGate>(),
                 Is.SameAs(provider.GetRequiredService<BackupOperationGate>()));
             Assert.That(provider.GetRequiredService<IBackupCatalog>(), Is.InstanceOf<BackupCatalog>());
-            Assert.That(provider.GetRequiredService<CloudArchiveDownloader>(),
-                Is.SameAs(provider.GetRequiredService<CloudArchiveDownloader>()));
+            Assert.That(provider.GetRequiredService<RemoteArchiveDownloader>(),
+                Is.SameAs(provider.GetRequiredService<RemoteArchiveDownloader>()));
         }
     }
 }

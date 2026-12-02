@@ -6,7 +6,7 @@ considered.
 ## R1. SFTP client library
 
 **Decision**: Use `SSH.NET` 2026.0.1 (MIT), referenced from BotFarm.Core only, and keep every call
-behind `ICloudBackupStore` in one implementation class, `SftpBackupStore`.
+behind `IRemoteBackupStore` in one implementation class, `SftpBackupStore`.
 
 **Rationale**: SSH.NET is the maintained, widely used managed SSH and SFTP client for .NET. It
 supports password and private-key sign-in, exposes the server's host key during the handshake for
@@ -72,10 +72,10 @@ interrupted upload never looks like a copy.
 
 ## R4. Copy status
 
-**Decision**: A single `CloudCopyStatus` record in the `BotFarmControl` database, collection
-`CloudCopyStatus`, holding `LastSuccessAt`, `FailedCopies` (per bot, per archive: reason and time)
-and `AlertedBots`. `ICloudCopyStatusStore` reads it and changes it only with targeted, atomic
-updates that create the record when it does not exist yet. `MongoCloudCopyStatusStore` owns the
+**Decision**: A single `RemoteCopyStatus` record in the `BotFarmControl` database, collection
+`RemoteCopyStatus`, holding `LastSuccessAt`, `FailedCopies` (per bot, per archive: reason and time)
+and `AlertedBots`. `IRemoteCopyStatusStore` reads it and changes it only with targeted, atomic
+updates that create the record when it does not exist yet. `MongoRemoteCopyStatusStore` owns the
 fixed key `copy-status`; the model has no key.
 
 **Rationale**: The dashboard needs the last outcome and the per-archive failures across restarts;
@@ -115,7 +115,7 @@ covers content in transit; the checksum file catches corruption at rest when the
 ## R7. Error translation
 
 **Decision**: `SftpBackupStore` is the single place that turns SSH.NET errors into
-`CloudStorageException` with a `BackupOperationFailure`:
+`RemoteStorageException` with a `BackupOperationFailure`:
 - a host key that does not match the fingerprint → `HostKeyMismatch` (new value);
 - a rejected sign-in (`SshAuthenticationException`) or permission denied → `AccessRejected`;
 - a missing file or folder (`SftpPathNotFoundException`) → `NotFound`;
@@ -132,7 +132,7 @@ core contracts, as `MongoErrors` does for MongoDB.
 
 **Decision**: On `AccessRejected` or `HostKeyMismatch`, the worker records the archive's failure,
 sends no per-archive alert, and sends one alert for the bot when
-`ICloudCopyStatusStore.TryAddAlertedBotAsync` adds it. A successful copy for the bot removes it from
+`IRemoteCopyStatusStore.TryAddAlertedBotAsync` adds it. A successful copy for the bot removes it from
 `AlertedBots`, so the next outage alerts again. While a bot is listed in `AlertedBots`, no other copy
 failure for it sends an alert either: failures are still recorded and shown on the dashboard. Other
 failures of a bot that is not listed alert per archive with the reason's English text.
@@ -144,9 +144,9 @@ would get one alert per archive for a problem already reported. The success path
 
 ## R9. Connection check
 
-**Decision**: `ICloudBackupStore.CheckAccess` connects, signs in, creates the remote folder if
-it is missing, writes and deletes a small test file, and throws `CloudStorageException` with the reason on
-failure. `ICloudStorageStatusService.CheckConnection(userName)` calls it, logs the outcome with the
+**Decision**: `IRemoteBackupStore.CheckAccess` connects, signs in, creates the remote folder if
+it is missing, writes and deletes a small test file, and throws `RemoteStorageException` with the reason on
+failure. `IRemoteStorageStatusService.CheckConnection(userName)` calls it, logs the outcome with the
 administrator and returns a `ReasonError<BackupOperationFailure>` on failure; the card shows it.
 
 **Rationale**: Configuration errors show up immediately instead of at the next nightly backup
@@ -178,8 +178,8 @@ name is the real timestamp on both sides.
 
 ## R12. Restoring and downloading "SFTP only" backups
 
-**Decision**: `IBackupService.RestoreFromCloud` and `IBackupCatalog.DownloadFromCloud` each take the
-per-backup lock once and call the shared `CloudArchiveDownloader`, which never takes the lock: find
+**Decision**: `IBackupService.RestoreFromRemote` and `IBackupCatalog.DownloadFromRemote` each take the
+per-backup lock once and call the shared `RemoteArchiveDownloader`, which never takes the lock: find
 the copy, return an identical local archive without a transfer, check free space (copy size plus
 10%), download to the `.partial` path from the local helper, verify (R6), and move it into place.
 A restore then runs the existing restore path under the same hold; a download streams the verified
@@ -207,7 +207,7 @@ recovering a fresh server; and a warning to keep the SFTP settings somewhere off
 ## R15. Testing
 
 **Decision**:
-- **Business rules:** unit tests substitute `ICloudBackupStore` and `ICloudCopyStatusStore`.
+- **Business rules:** unit tests substitute `IRemoteBackupStore` and `IRemoteCopyStatusStore`.
 - **The SFTP store:** integration tests run `SftpBackupStore` against a real SFTP server in a
   Testcontainers container (`atmoz/sftp`), read its host key fingerprint during setup, and cover
   upload, list, download, delete, the checksum files, atomic rename, a wrong fingerprint, a wrong
@@ -223,10 +223,10 @@ fake.
 ## R16. One mechanism per concern
 
 **Decision**: Each cross-cutting concern has one implementation:
-- **Provider out of core:** core contracts and models stay neutral (`ICloudBackupStore`,
-  `ICloudStorageStatusService`, `ICloudCopyStatusStore`, `CloudBackupCopy`, `CloudStorageSetup`, `CloudStorageException`,
-  `Cloud` location names). Core services learn whether copies are set up, and where they go, only
-  from `ICloudBackupStore.Setup`. SSH.NET types and SFTP concepts appear only in `SftpBackupStore`,
+- **Provider out of core:** core contracts and models stay neutral (`IRemoteBackupStore`,
+  `IRemoteStorageStatusService`, `IRemoteCopyStatusStore`, `RemoteBackupCopy`, `RemoteStorageSetup`, `RemoteStorageException`,
+  `Remote` location names). Core services learn whether copies are set up, and where they go, only
+  from `IRemoteBackupStore.Setup`. SSH.NET types and SFTP concepts appear only in `SftpBackupStore`,
   `SftpOptions` and `SshTransientErrorClassifier` in `BotFarm.Core/Services`, next to the `Mongo*`
   implementations.
 - **Error translation:** only in `SftpBackupStore` (R7).
@@ -234,10 +234,10 @@ fake.
 - **Failure reasons:** one `BackupOperationFailure` enum with one English text per value and one
   translation key per value.
 - **Checksums:** `ArchiveChecksum`; **retention:** `BackupArchiveName.SelectExpired`; **local
-  paths:** `ILocalBackupHelperService`; **downloads:** `CloudArchiveDownloader`; **locking:**
+  paths:** `ILocalBackupHelperService`; **downloads:** `RemoteArchiveDownloader`; **locking:**
   `BackupOperationGate`.
 - **Stored state:** nothing that can be derived is stored; the last failure is worked out from
   `FailedCopies`.
 
-**Kept apart on purpose**: `BackupInfo`, `CloudBackupCopy` and `BackupEntry` describe different
+**Kept apart on purpose**: `BackupInfo`, `RemoteBackupCopy` and `BackupEntry` describe different
 sources; there is one storage implementation and no provider selection.

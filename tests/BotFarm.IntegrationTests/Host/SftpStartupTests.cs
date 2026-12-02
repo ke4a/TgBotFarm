@@ -33,7 +33,7 @@ public class SftpStartupTests
     [Test]
     public async Task WithoutSftpSettings_TheStatusSaysNotSetUpAndNamesTheHost()
     {
-        var view = await _app.Services.GetRequiredService<ICloudStorageStatusService>().GetView();
+        var view = await _app.Services.GetRequiredService<IRemoteStorageStatusService>().GetView();
 
         using (Assert.EnterMultipleScope())
         {
@@ -56,12 +56,12 @@ public class SftpStartupTests
         var result = await backups.BackupDatabase(BotName);
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(10));
         var list = (await catalog.List(BotName)).Value;
-        var status = await _app.Services.GetRequiredService<ICloudCopyStatusStore>().GetAsync();
+        var status = await _app.Services.GetRequiredService<IRemoteCopyStatusStore>().GetAsync();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsSuccess, Is.True);
-            Assert.That(list.CloudStatus, Is.EqualTo(CloudListStatus.NotConnected));
+            Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.NotConnected));
             Assert.That(list.Entries, Is.Not.Empty);
             Assert.That(list.Entries.Select(entry => entry.Location), Is.All.EqualTo(BackupLocation.ServerOnly));
             Assert.That(status, Is.Null);
@@ -71,7 +71,7 @@ public class SftpStartupTests
     [Test]
     public async Task WithoutSftpSettings_CheckConnectionFailsWithoutContactingAServer()
     {
-        var result = await _app.Services.GetRequiredService<ICloudStorageStatusService>().CheckConnection("admin");
+        var result = await _app.Services.GetRequiredService<IRemoteStorageStatusService>().CheckConnection("admin");
 
         Assert.That(result.IsFailed, Is.True);
     }

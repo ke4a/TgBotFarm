@@ -29,7 +29,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     private static readonly DateTime SuccessAt = new(2026, 11, 28, 5, 0, 0, DateTimeKind.Utc);
 
     private BunitContext _context = default!;
-    private ICloudStorageStatusService _statusService = default!;
+    private IRemoteStorageStatusService _statusService = default!;
     private ISnackbar _snackbar = default!;
 
     [SetUp]
@@ -41,7 +41,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         _context.Services.AddMudServices();
         _context.Services.AddLogging();
 
-        _statusService = Substitute.For<ICloudStorageStatusService>();
+        _statusService = Substitute.For<IRemoteStorageStatusService>();
         _snackbar = Substitute.For<ISnackbar>();
         var authentication = Substitute.For<AuthenticationStateProvider>();
         authentication.GetAuthenticationStateAsync().Returns(new AuthenticationState(
@@ -64,9 +64,9 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     [Test]
     public void WhenNotSetUp_NamesTheMissingSettingAndTheReadmeSectionAndOffersNoCheck()
     {
-        _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new CloudStorageView
+        _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new RemoteStorageView
         {
-            Setup = new CloudStorageSetup { MissingSetting = "Sftp:HostKeyFingerprint" }
+            Setup = new RemoteStorageSetup { MissingSetting = "Sftp:HostKeyFingerprint" }
         });
 
         var cut = Render();
@@ -86,9 +86,9 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     [Test]
     public void WhenSetUp_ShowsTheTargetTheOutcomesAndBothLimits()
     {
-        _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new CloudStorageView
+        _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new RemoteStorageView
         {
-            Setup = new CloudStorageSetup { IsConfigured = true, Target = Target },
+            Setup = new RemoteStorageSetup { IsConfigured = true, Target = Target },
             LastSuccessAt = SuccessAt,
             LastFailure = new LastCopyFailure
             {
@@ -169,7 +169,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     {
         SetUpConfigured();
         _statusService.CheckConnection(UserName, Arg.Any<CancellationToken>())
-            .Returns(Result.Fail("[CloudStorageStatusService] raw text"));
+            .Returns(Result.Fail("[RemoteStorageStatusService] raw text"));
         var cut = Render();
 
         await cut.Find(".backup-copies-check").ClickAsync(new());
@@ -200,9 +200,9 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     }
 
     private void SetUpConfigured() =>
-        _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new CloudStorageView
+        _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new RemoteStorageView
         {
-            Setup = new CloudStorageSetup { IsConfigured = true, Target = Target }
+            Setup = new RemoteStorageSetup { IsConfigured = true, Target = Target }
         });
 
     private IRenderedComponent<BackupCopiesCard> Render() =>

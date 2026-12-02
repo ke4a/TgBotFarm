@@ -188,10 +188,10 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public void Render_WithBackups_KeepsTheCatalogsOrderAndCloudStatus()
+    public void Render_WithBackups_KeepsTheCatalogsOrderAndRemoteStatus()
     {
         _list = List(Entry("backup3.zip"), Entry("backup2.zip"), Entry("backup1.zip"))
-            with { CloudStatus = CloudListStatus.Unavailable };
+            with { RemoteStatus = RemoteListStatus.Unavailable };
 
         var cut = RenderWithRows(3);
 
@@ -201,7 +201,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Assert.That(
                 cut.FindAll("td[data-label='#']").Select(cell => cell.TextContent.Trim()),
                 Is.EqualTo(new[] { "1", "2", "3" }));
-            Assert.That(cut.Markup, Does.Contain(Text("Backups.CloudUnavailable")));
+            Assert.That(cut.Markup, Does.Contain(Text("Backups.RemoteUnavailable")));
         }
     }
 
@@ -281,11 +281,11 @@ public class DashboardBackupsTests : AdminUiTestFixture
         });
     }
 
-    [TestCase(BackupLocation.ServerAndCloud, BackupLocations.Server | BackupLocations.Cloud)]
+    [TestCase(BackupLocation.ServerAndRemote, BackupLocations.Server | BackupLocations.Remote)]
     [TestCase(BackupLocation.ServerOnly, BackupLocations.Server)]
     [TestCase(BackupLocation.Copying, BackupLocations.Server)]
     [TestCase(BackupLocation.CopyFailed, BackupLocations.Server)]
-    [TestCase(BackupLocation.CloudOnly, BackupLocations.Cloud)]
+    [TestCase(BackupLocation.RemoteOnly, BackupLocations.Remote)]
     public async Task Delete_OpensTheDeleteDialogWithTheRowsPlaces(BackupLocation location, BackupLocations expected)
     {
         _list = List(Entry(BackupName, location));
@@ -305,18 +305,18 @@ public class DashboardBackupsTests : AdminUiTestFixture
     [Test]
     public async Task Delete_WhenConfirmed_DeletesTheChosenPlacesAsTheSignedInUserAndReloads()
     {
-        _list = List(Entry(BackupName, BackupLocation.ServerAndCloud));
-        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Cloud));
-        _catalog.Delete(TestBotName, BackupName, BackupLocations.Cloud, UserName).Returns(new BackupDeleteResult
+        _list = List(Entry(BackupName, BackupLocation.ServerAndRemote));
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Remote));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Remote, UserName).Returns(new BackupDeleteResult
         {
-            Cloud = BackupDeleteOutcome.Deleted
+            Remote = BackupDeleteOutcome.Deleted
         });
         var cut = RenderWithRows(1);
         _list = List(Entry(BackupName, BackupLocation.ServerOnly));
 
         await RowButton(cut, BackupName, Text("Common.Delete")).ClickAsync(new MouseEventArgs());
 
-        await _catalog.Received(1).Delete(TestBotName, BackupName, BackupLocations.Cloud, UserName);
+        await _catalog.Received(1).Delete(TestBotName, BackupName, BackupLocations.Remote, UserName);
         await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
         Assert.That(Snackbars(), Is.EqualTo(new[] { ("Backup deleted", Severity.Success) }));
         cut.WaitForNUnitAssertion(() => Assert.That(StoredIn(cut), Is.EqualTo(new[] { "Server" })));
@@ -375,16 +375,16 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [TestCaseSource(nameof(AllFailures))]
-    public async Task Delete_WhenTheCloudCopyRemains_ShowsAWarningWithTheReason(BackupOperationFailure reason)
+    public async Task Delete_WhenTheRemoteCopyRemains_ShowsAWarningWithTheReason(BackupOperationFailure reason)
     {
-        _list = List(Entry(BackupName, BackupLocation.ServerAndCloud));
-        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server | BackupLocations.Cloud));
-        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName)
+        _list = List(Entry(BackupName, BackupLocation.ServerAndRemote));
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server | BackupLocations.Remote));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName)
             .Returns(new BackupDeleteResult
             {
                 Server = BackupDeleteOutcome.Deleted,
-                Cloud = BackupDeleteOutcome.Failed,
-                CloudFailure = reason
+                Remote = BackupDeleteOutcome.Failed,
+                RemoteFailure = reason
             });
         var cut = RenderWithRows(1);
 
@@ -399,15 +399,15 @@ public class DashboardBackupsTests : AdminUiTestFixture
     [Test]
     public async Task Delete_WhenTheServerArchiveRemains_ShowsAWarningWithTheReason()
     {
-        _list = List(Entry(BackupName, BackupLocation.ServerAndCloud));
-        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server | BackupLocations.Cloud));
-        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server | BackupLocations.Cloud, UserName)
+        _list = List(Entry(BackupName, BackupLocation.ServerAndRemote));
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server | BackupLocations.Remote));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName)
             .Returns(new BackupDeleteResult
             {
                 Server = BackupDeleteOutcome.Failed,
                 ServerFailure = BackupOperationFailure.Busy,
-                Cloud = BackupDeleteOutcome.Failed,
-                CloudFailure = BackupOperationFailure.Busy
+                Remote = BackupDeleteOutcome.Failed,
+                RemoteFailure = BackupOperationFailure.Busy
             });
         var cut = RenderWithRows(1);
 
@@ -443,7 +443,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
 
         await _backupService.Received(1).RestoreBackup(BackupName, TestBotName);
-        await _backupService.DidNotReceiveWithAnyArgs().RestoreFromCloud(default!, default!, default!);
+        await _backupService.DidNotReceiveWithAnyArgs().RestoreFromRemote(default!, default!, default!);
         Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Restore.Done"), Severity.Success) }));
         await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
     }
@@ -534,7 +534,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
 
         AssertDownloaded(BackupName, filePath);
-        await _catalog.DidNotReceiveWithAnyArgs().DownloadFromCloud(default!, default!, default!, default);
+        await _catalog.DidNotReceiveWithAnyArgs().DownloadFromRemote(default!, default!, default!, default);
     }
 
     [Test]
@@ -552,7 +552,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     [Test]
     public async Task CopyNow_QueuesTheArchiveAndReloadsTheList()
     {
-        _list = List(Entry(BackupName) with { CanCopyToCloud = true });
+        _list = List(Entry(BackupName) with { CanCopyToRemote = true });
         _copyQueue.When(queue => queue.QueueArchive(TestBotName, BackupName))
             .Do(_ => _list = List(Entry(BackupName, BackupLocation.Copying)));
         var cut = RenderWithRows(1);
@@ -565,9 +565,9 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task RestoreFromCloud_WhenUserConfirms_NamesTheSftpServerAndRestoresAsTheSignedInUser()
+    public async Task RestoreFromRemote_WhenUserConfirms_NamesTheSftpServerAndRestoresAsTheSignedInUser()
     {
-        _list = List(Entry(BackupName, BackupLocation.CloudOnly));
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
         _dialogService.ShowMessageBoxAsync(
             Arg.Any<string>(),
             Arg.Is<string>(message => message.Contains("SFTP server") && message.Contains(BackupName)),
@@ -575,12 +575,12 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<DialogOptions>()).Returns(true);
-        _backupService.RestoreFromCloud(BackupName, TestBotName, UserName).Returns(Result.Ok());
+        _backupService.RestoreFromRemote(BackupName, TestBotName, UserName).Returns(Result.Ok());
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
 
-        await _backupService.Received(1).RestoreFromCloud(BackupName, TestBotName, UserName);
+        await _backupService.Received(1).RestoreFromRemote(BackupName, TestBotName, UserName);
         await _backupService.DidNotReceiveWithAnyArgs().RestoreBackup(default!, default!);
         await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
         Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Restore.Done"), Severity.Success) }));
@@ -588,9 +588,9 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task RestoreFromCloud_WhenUserCancels_DoesNotRestore()
+    public async Task RestoreFromRemote_WhenUserCancels_DoesNotRestore()
     {
-        _list = List(Entry(BackupName, BackupLocation.CloudOnly));
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
         SetupConfirmation(null);
         var cut = RenderWithRows(1);
 
@@ -598,15 +598,15 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         await _dialogService.Received(1).ShowMessageBoxAsync(
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>());
-        await _backupService.DidNotReceiveWithAnyArgs().RestoreFromCloud(default!, default!, default!);
+        await _backupService.DidNotReceiveWithAnyArgs().RestoreFromRemote(default!, default!, default!);
     }
 
     [TestCaseSource(nameof(AllFailures))]
-    public async Task RestoreFromCloud_WhenItFails_ShowsTheReasonsText(BackupOperationFailure reason)
+    public async Task RestoreFromRemote_WhenItFails_ShowsTheReasonsText(BackupOperationFailure reason)
     {
-        _list = List(Entry(BackupName, BackupLocation.CloudOnly));
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
         ConfirmDialogs();
-        _backupService.RestoreFromCloud(BackupName, TestBotName, UserName)
+        _backupService.RestoreFromRemote(BackupName, TestBotName, UserName)
             .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
         var cut = RenderWithRows(1);
 
@@ -616,11 +616,11 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task RestoreFromCloud_WhenItFailsWithoutAReason_ShowsTheGenericTextAndNotTheMessage()
+    public async Task RestoreFromRemote_WhenItFailsWithoutAReason_ShowsTheGenericTextAndNotTheMessage()
     {
-        _list = List(Entry(BackupName, BackupLocation.CloudOnly));
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
         ConfirmDialogs();
-        _backupService.RestoreFromCloud(BackupName, TestBotName, UserName).Returns(Result.Fail(RawMessage));
+        _backupService.RestoreFromRemote(BackupName, TestBotName, UserName).Returns(Result.Fail(RawMessage));
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
@@ -629,30 +629,30 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task DownloadFromCloud_DownloadsAsTheSignedInUserThenStreamsTheReturnedFile()
+    public async Task DownloadFromRemote_DownloadsAsTheSignedInUserThenStreamsTheReturnedFile()
     {
-        _list = List(Entry(BackupName, BackupLocation.CloudOnly));
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
         using var tempDirectory = new TempDirectoryScope(nameof(DashboardBackupsTests));
         var filePath = tempDirectory.GetPath(BackupName);
         File.WriteAllText(filePath, "test content");
-        _catalog.DownloadFromCloud(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
+        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
             .Returns(Result.Ok(filePath));
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
 
-        await _catalog.Received(1).DownloadFromCloud(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>());
+        await _catalog.Received(1).DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>());
         AssertDownloaded(BackupName, filePath);
         _localBackupService.DidNotReceiveWithAnyArgs().FindArchivePath(default!, default!);
         cut.WaitForNUnitAssertion(() => AssertActionsEnabled(cut));
     }
 
     [Test]
-    public async Task DownloadFromCloud_WhileDownloading_DisablesTheActions()
+    public async Task DownloadFromRemote_WhileDownloading_DisablesTheActions()
     {
-        _list = List(Entry(BackupName, BackupLocation.CloudOnly));
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
         var pending = new TaskCompletionSource<Result<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _catalog.DownloadFromCloud(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
+        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
             .Returns(pending.Task);
         var cut = RenderWithRows(1);
 
@@ -672,10 +672,10 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [TestCaseSource(nameof(AllFailures))]
-    public async Task DownloadFromCloud_WhenItFails_ShowsTheReasonsTextAndStreamsNothing(BackupOperationFailure reason)
+    public async Task DownloadFromRemote_WhenItFails_ShowsTheReasonsTextAndStreamsNothing(BackupOperationFailure reason)
     {
-        _list = List(Entry(BackupName, BackupLocation.CloudOnly));
-        _catalog.DownloadFromCloud(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
+        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
             .Returns(Result.Fail<string>(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
         var cut = RenderWithRows(1);
 
@@ -687,10 +687,10 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task DownloadFromCloud_WhenItFailsWithoutAReason_ShowsTheDownloadFailedText()
+    public async Task DownloadFromRemote_WhenItFailsWithoutAReason_ShowsTheDownloadFailedText()
     {
-        _list = List(Entry(BackupName, BackupLocation.CloudOnly));
-        _catalog.DownloadFromCloud(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
+        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
             .Returns(Result.Fail<string>(RawMessage));
         var cut = RenderWithRows(1);
 
@@ -805,7 +805,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Arg.Any<DialogOptions>()).Returns(answer);
 
     private static BackupList List(params BackupEntry[] entries) =>
-        new() { Entries = entries, CloudStatus = CloudListStatus.Available };
+        new() { Entries = entries, RemoteStatus = RemoteListStatus.Available };
 
     private static BackupEntry Entry(string name, BackupLocation location = BackupLocation.ServerOnly) =>
         new() { Name = name, Date = DateTime.UtcNow, Location = location };

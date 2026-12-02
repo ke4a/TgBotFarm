@@ -46,7 +46,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(dataPaths);
         _context.Services.AddSingleton(controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
-        _context.Services.AddSingleton(Substitute.For<ICloudStorageStatusService>());
+        _context.Services.AddSingleton(Substitute.For<IRemoteStorageStatusService>());
         _context.Services.AddSingleton(new BackupRetention(
             Options.Create(new BackupRetentionOptions())));
     }

@@ -1,7 +1,7 @@
 namespace BotFarm.Core.Models;
 
 /// <summary>
-/// Why creating, listing, copying, downloading, restoring or deleting a backup, or checking cloud storage, failed.
+/// Why creating, listing, copying, downloading, restoring or deleting a backup, or checking remote storage, failed.
 /// </summary>
 public enum BackupOperationFailure
 {
@@ -11,19 +11,19 @@ public enum BackupOperationFailure
     /// <summary>The server does not have enough free disk space for the archive.</summary>
     NotEnoughSpace,
 
-    /// <summary>Cloud storage could not be reached or failed temporarily.</summary>
+    /// <summary>Remote storage could not be reached or failed temporarily.</summary>
     Network,
 
-    /// <summary>Cloud storage reported that it has no space left.</summary>
+    /// <summary>Remote storage reported that it has no space left.</summary>
     StorageFull,
 
-    /// <summary>Cloud storage rejected the sign-in or denied access.</summary>
+    /// <summary>Remote storage rejected the sign-in or denied access.</summary>
     AccessRejected,
 
-    /// <summary>Cloud storage presented a host key that does not match the configured fingerprint.</summary>
+    /// <summary>Remote storage presented a host key that does not match the configured fingerprint.</summary>
     HostKeyMismatch,
 
-    /// <summary>The configured private key for signing in to cloud storage could not be read or decrypted.</summary>
+    /// <summary>The configured private key for signing in to remote storage could not be read or decrypted.</summary>
     PrivateKeyUnreadable,
 
     /// <summary>The size or MD5 checksum of the transferred file did not match.</summary>

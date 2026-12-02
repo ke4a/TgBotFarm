@@ -18,9 +18,9 @@
         </MudStack>
     </MudStack>
 
-    @if (_cloudStatus == CloudListStatus.Unavailable)
+    @if (_remoteStatus == RemoteListStatus.Unavailable)
     {
-        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["Backups.CloudUnavailable"]</MudAlert>
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["Backups.RemoteUnavailable"]</MudAlert>
     }
 
     <MudTable Items="@_backups" Dense Hover="true" Loading="@_loadingBackups">
@@ -39,22 +39,22 @@
             <MudTd DataLabel="@L["Common.Size"]" Class="cell-muted">@FormatUtils.FormatBytes(context.Backup.Size, 1, L)</MudTd>
             <MudTd DataLabel="@L["Backups.StoredIn"]" Class="cell-muted">@LocationText(context.Backup)</MudTd>
             <MudTd DataLabel="@L["Common.Actions"]">
-                @{ var onServer = context.Backup.Location != BackupLocation.CloudOnly; }
+                @{ var onServer = context.Backup.Location != BackupLocation.RemoteOnly; }
                 <MudStack Row Spacing="1">
-                    @if (context.Backup.CanCopyToCloud)
+                    @if (context.Backup.CanCopyToRemote)
                     {
                         <MudTooltip Delay="500" Text="@L["Backups.CopyNow"]">
-                            <MudIconButton Class="action-btn" Color="Color.Info" Icon="@Icons.Material.Outlined.CloudUpload" Disabled="@_workingBackup" OnClick="() => CopyToCloud(context.Backup.Name)" aria-label="@L["Backups.CopyNow"]" />
+                            <MudIconButton Class="action-btn" Color="Color.Info" Icon="@Icons.Material.Outlined.CloudUpload" Disabled="@_workingBackup" OnClick="() => CopyToRemote(context.Backup.Name)" aria-label="@L["Backups.CopyNow"]" />
                         </MudTooltip>
                     }
                     <MudTooltip Delay="500" Text="@L["Common.Download"]">
-                        <MudIconButton Class="action-btn" Color="Color.Success" Icon="@Icons.Material.Outlined.FileDownload" Disabled="@(_workingBackup && !onServer)" OnClick="() => onServer ? DownloadBackup(context.Backup.Name) : DownloadFromCloud(context.Backup.Name)" aria-label="@L["Common.Download"]" />
+                        <MudIconButton Class="action-btn" Color="Color.Success" Icon="@Icons.Material.Outlined.FileDownload" Disabled="@(_workingBackup && !onServer)" OnClick="() => onServer ? DownloadBackup(context.Backup.Name) : DownloadFromRemote(context.Backup.Name)" aria-label="@L["Common.Download"]" />
                     </MudTooltip>
                     <MudTooltip Delay="500" Text="@L["Common.Delete"]">
                         <MudIconButton Class="action-btn" Color="Color.Error" Icon="@Icons.Material.Outlined.Delete" Disabled="@_workingBackup" OnClick="() => DeleteBackup(context.Backup)" aria-label="@L["Common.Delete"]" />
                     </MudTooltip>
                     <MudTooltip Delay="500" Text="@L["Backups.Restore.Action"]">
-                        <MudIconButton Class="action-btn" Color="Color.Warning" Icon="@Icons.Material.Outlined.Restore" Disabled="@_workingBackup" OnClick="() => onServer ? RestoreBackup(context.Backup.Name) : RestoreFromCloud(context.Backup.Name)" aria-label="@L["Backups.Restore.Action"]" />
+                        <MudIconButton Class="action-btn" Color="Color.Warning" Icon="@Icons.Material.Outlined.Restore" Disabled="@_workingBackup" OnClick="() => onServer ? RestoreBackup(context.Backup.Name) : RestoreFromRemote(context.Backup.Name)" aria-label="@L["Backups.Restore.Action"]" />
                     </MudTooltip>
                 </MudStack>
             </MudTd>

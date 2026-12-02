@@ -8,13 +8,13 @@
 
 The operator configures one SFTP server in a new `Sftp` configuration section: host, port, user name,
 a password or private key, the server's host key fingerprint and a remote folder. `SftpBackupStore`
-implements the neutral `ICloudBackupStore` over SSH.NET. It checks the host key on every connection,
+implements the neutral `IRemoteBackupStore` over SSH.NET. It checks the host key on every connection,
 uploads each archive to a partial file, writes a checksum file and renames the copy into place, and
 is the single place where SSH errors are translated.
 
 After each successful backup, the backup service queues the archive it just created. A hosted copy
 worker copies archives one at a time, verifies them, counts a `backup_uploaded` telemetry event,
-applies the remote retention, and records the outcome in a `CloudCopyStatus` record in the
+applies the remote retention, and records the outcome in a `RemoteCopyStatus` record in the
 `BotFarmControl` database. Only the new archive is copied automatically; anything else is copied only
 with "Copy now". A rejected sign-in or mismatched host key alerts each bot once until a copy for it
 succeeds.
@@ -37,14 +37,14 @@ in [research.md](research.md).
   `Testcontainers.MongoDb` already builds on, for an SFTP server container in the integration tests.
 
 **Storage**:
-- MongoDB: a `CloudCopyStatus` collection in the existing `BotFarmControl` database, holding a single
+- MongoDB: a `RemoteCopyStatus` collection in the existing `BotFarmControl` database, holding a single
   record created by the first copy outcome.
 - Files: local archives stay in `<data>/backups/<BotName>/`; downloads are written there under a
   partial name first.
 - SFTP server: copies in `<RemoteFolder>/<BotName>/`, each with a `.md5` checksum file.
 
 **Testing**:
-- NUnit 5 with NSubstitute. `ICloudBackupStore` and `ICloudCopyStatusStore` are substituted in the
+- NUnit 5 with NSubstitute. `IRemoteBackupStore` and `IRemoteCopyStatusStore` are substituted in the
   copy, list, delete, restore and retention tests.
 - `SftpBackupStore` runs against a real SFTP server (`atmoz/sftp`) in Testcontainers in
   `BotFarm.IntegrationTests`.
@@ -100,7 +100,7 @@ of backup copies, and a configurable server retention that defaults to seven arc
   archives per bot and backup copies are shown as not set up.
 - **Archive dates**: Dates and retention order come from the `yyyyMMddHHmmss` archive name; existing
   archives keep their order.
-- **Data**: The `CloudCopyStatus` collection is created by the first copy outcome.
+- **Data**: The `RemoteCopyStatus` collection is created by the first copy outcome.
 - **Rollback**: The previous version ignores the collection, the configuration sections and the
   remote copies.
 
@@ -129,30 +129,30 @@ BotFarm.Core/
 ├── Abstractions/
 │   ├── IBackupCatalog.cs             # merged list, delete, download
 │   ├── IBackupCopyQueue.cs           # request a copy in the background
-│   ├── IBackupService.cs             # RestoreFromCloud
-│   ├── ICloudBackupStore.cs          # neutral list, upload, download, delete, check access
-│   ├── ICloudCopyStatusStore.cs      # copy outcomes and alerted bots
-│   ├── ICloudStorageStatusService.cs # status view and connection check
+│   ├── IBackupService.cs             # RestoreFromRemote
+│   ├── IRemoteBackupStore.cs          # neutral list, upload, download, delete, check access
+│   ├── IRemoteCopyStatusStore.cs      # copy outcomes and alerted bots
+│   ├── IRemoteStorageStatusService.cs # status view and connection check
 │   ├── IDiskSpace.cs
 │   └── ILocalBackupHelperService.cs  # configured retention, archive paths, downloads
 ├── Models/
 │   ├── BackupInfo.cs, BackupEntry.cs # backups and where they are stored
 │   ├── BackupOperationFailure.cs     # the one failure reason enum and its English texts
-│   ├── CloudBackupCopy.cs
-│   ├── CloudCopyStatus.cs            # stored copy outcomes
-│   ├── CloudStorageView.cs           # status view
+│   ├── RemoteBackupCopy.cs
+│   ├── RemoteCopyStatus.cs            # stored copy outcomes
+│   ├── RemoteStorageView.cs           # status view
 │   └── ReasonError.cs
-├── Exceptions/CloudStorageException.cs
+├── Exceptions/RemoteStorageException.cs
 ├── Services/
 │   ├── ArchiveChecksum.cs, BackupArchiveName.cs, BackupRetention.cs
-│   ├── BackupCatalog.cs, BackupCopyWorker.cs, BackupOperationGate.cs, CloudArchiveDownloader.cs
-│   ├── CloudStorageStatusService.cs  # status view and connection check
-│   ├── SftpBackupStore.cs            # ICloudBackupStore over SSH.NET; the one SSH error translation
+│   ├── BackupCatalog.cs, BackupCopyWorker.cs, BackupOperationGate.cs, RemoteArchiveDownloader.cs
+│   ├── RemoteStorageStatusService.cs  # status view and connection check
+│   ├── SftpBackupStore.cs            # IRemoteBackupStore over SSH.NET; the one SSH error translation
 │   ├── SftpOptions.cs                # the Sftp settings section
 │   ├── SshTransientErrorClassifier.cs
 │   ├── LocalBackupHelperService.cs, MongoDbBackupService.cs
-│   ├── MongoClassMaps.cs             # CloudCopyStatus map
-│   └── MongoCloudCopyStatusStore.cs
+│   ├── MongoClassMaps.cs             # RemoteCopyStatus map
+│   └── MongoRemoteCopyStatusStore.cs
 └── Extensions/ServiceCollectionExtensions.cs
 
 BotFarm.Shared/

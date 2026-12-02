@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// How many backups are kept per bot on the server and in cloud storage, from <see cref="BackupRetentionOptions"/>.
+/// How many backups are kept per bot on the server and in remote storage, from <see cref="BackupRetentionOptions"/>.
 /// </summary>
 /// <remarks>
 /// Both values are read once, when the instance is created, so any invalid setting is reported then.
@@ -23,6 +23,6 @@ public sealed class BackupRetention
     /// <summary>Archives kept per bot on the server.</summary>
     public int KeepOnServer { get; }
 
-    /// <summary>Copies kept per bot in cloud storage.</summary>
+    /// <summary>Copies kept per bot in remote storage.</summary>
     public int KeepRemote { get; }
 }

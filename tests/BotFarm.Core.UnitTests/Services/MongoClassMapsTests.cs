@@ -131,9 +131,9 @@ public class MongoClassMapsTests
     }
 
     [Test]
-    public void CloudCopyStatus_IsStoredWithoutAKeyWithReasonsAsNames()
+    public void RemoteCopyStatus_IsStoredWithoutAKeyWithReasonsAsNames()
     {
-        var status = new CloudCopyStatus
+        var status = new RemoteCopyStatus
         {
             LastSuccessAt = UpdatedAt,
             FailedCopies = new Dictionary<string, IReadOnlyList<BackupCopyFailure>>
@@ -176,9 +176,9 @@ public class MongoClassMapsTests
     }
 
     [Test]
-    public void CloudCopyStatus_WithoutALastSuccess_LeavesItOut()
+    public void RemoteCopyStatus_WithoutALastSuccess_LeavesItOut()
     {
-        var document = new CloudCopyStatus().ToBsonDocument();
+        var document = new RemoteCopyStatus().ToBsonDocument();
 
         using (Assert.EnterMultipleScope())
         {
@@ -189,7 +189,7 @@ public class MongoClassMapsTests
     }
 
     [Test]
-    public void CloudCopyStatus_DeserializesTheStoredDocumentIgnoringItsKeyAndUnknownFields()
+    public void RemoteCopyStatus_DeserializesTheStoredDocumentIgnoringItsKeyAndUnknownFields()
     {
         var document = new BsonDocument
         {
@@ -214,7 +214,7 @@ public class MongoClassMapsTests
             { "RemovedField", true }
         };
 
-        var status = BsonSerializer.Deserialize<CloudCopyStatus>(document);
+        var status = BsonSerializer.Deserialize<RemoteCopyStatus>(document);
 
         using (Assert.EnterMultipleScope())
         {

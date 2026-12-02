@@ -7,56 +7,56 @@ using Microsoft.Extensions.Logging;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// A bot's backups across the server and cloud storage.
+/// A bot's backups across the server and remote storage.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The list merges the server's archives from <see cref="ILocalBackupHelperService.GetBackupsList"/>, the cloud
-/// copies from <see cref="ICloudBackupStore.List"/>, the stored failed copies and the archives
-/// <see cref="IBackupCopyQueue"/> is copying. A server archive and a cloud copy are the same backup when they share a
-/// name, size and MD5 checksum, compared through <see cref="ArchiveChecksum"/>. Reading cloud storage never creates
+/// The list merges the server's archives from <see cref="ILocalBackupHelperService.GetBackupsList"/>, the remote
+/// copies from <see cref="IRemoteBackupStore.List"/>, the stored failed copies and the archives
+/// <see cref="IBackupCopyQueue"/> is copying. A server archive and a remote copy are the same backup when they share a
+/// name, size and MD5 checksum, compared through <see cref="ArchiveChecksum"/>. Reading remote storage never creates
 /// anything there. When the server's archives cannot be read, the list fails with the reason from
-/// <see cref="ILocalBackupHelperService.GetBackupsList"/> and cloud storage is not read.
+/// <see cref="ILocalBackupHelperService.GetBackupsList"/> and remote storage is not read.
 /// </para>
 /// <para>
-/// Cloud storage is read only while <see cref="ICloudBackupStore.Setup"/> says backup copies are set up; the stored
+/// Remote storage is read only while <see cref="IRemoteBackupStore.Setup"/> says backup copies are set up; the stored
 /// failures come
-/// from <see cref="ICloudCopyStatusStore"/>. A read that fails, or that
-/// takes longer than <see cref="CloudReadTimeout"/>, gives <see cref="CloudListStatus.Unavailable"/>; the server's
+/// from <see cref="IRemoteCopyStatusStore"/>. A read that fails, or that
+/// takes longer than <see cref="RemoteReadTimeout"/>, gives <see cref="RemoteListStatus.Unavailable"/>; the server's
 /// archives are then listed with their stored failures and running copies, and a copy can still be requested.
 /// </para>
 /// </remarks>
 public sealed class BackupCatalog : IBackupCatalog
 {
-    /// <summary>The longest time the cloud part of a list may take.</summary>
-    internal static readonly TimeSpan CloudReadTimeout = TimeSpan.FromSeconds(10);
+    /// <summary>The longest time the remote part of a list may take.</summary>
+    internal static readonly TimeSpan RemoteReadTimeout = TimeSpan.FromSeconds(10);
 
 
     private readonly ILocalBackupHelperService _localBackups;
-    private readonly ICloudBackupStore _cloudStore;
-    private readonly ICloudCopyStatusStore _statusStore;
+    private readonly IRemoteBackupStore _remoteStore;
+    private readonly IRemoteCopyStatusStore _statusStore;
     private readonly IBackupCopyQueue _copyQueue;
     private readonly ArchiveChecksum _checksum;
     private readonly BackupRetention _retention;
     private readonly BackupOperationGate _gate;
-    private readonly CloudArchiveDownloader _downloader;
+    private readonly RemoteArchiveDownloader _downloader;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<BackupCatalog> _logger;
 
     public BackupCatalog(
         ILocalBackupHelperService localBackups,
-        ICloudBackupStore cloudStore,
-        ICloudCopyStatusStore statusStore,
+        IRemoteBackupStore remoteStore,
+        IRemoteCopyStatusStore statusStore,
         IBackupCopyQueue copyQueue,
         ArchiveChecksum checksum,
         BackupRetention retention,
         BackupOperationGate gate,
-        CloudArchiveDownloader downloader,
+        RemoteArchiveDownloader downloader,
         TimeProvider timeProvider,
         ILogger<BackupCatalog> logger)
     {
         _localBackups = localBackups;
-        _cloudStore = cloudStore;
+        _remoteStore = remoteStore;
         _statusStore = statusStore;
         _copyQueue = copyQueue;
         _checksum = checksum;
@@ -78,14 +78,14 @@ public sealed class BackupCatalog : IBackupCatalog
 
         var local = localResult.Value.ToList();
 
-        if (!_cloudStore.Setup.IsConfigured)
+        if (!_remoteStore.Setup.IsConfigured)
         {
             return Build(
                 local.Select(backup => ServerEntry(backup, BackupLocation.ServerOnly, null)),
-                CloudListStatus.NotConnected);
+                RemoteListStatus.NotConnected);
         }
 
-        CloudCopyStatus? status;
+        RemoteCopyStatus? status;
         try
         {
             status = await _statusStore.GetAsync(cancellationToken);
@@ -102,7 +102,7 @@ public sealed class BackupCatalog : IBackupCatalog
                 botName);
             return Build(
                 local.Select(backup => ServerEntry(backup, BackupLocation.ServerOnly, null)),
-                CloudListStatus.Unavailable);
+                RemoteListStatus.Unavailable);
         }
 
         var failures = FailuresOf(status, botName);
@@ -111,7 +111,7 @@ public sealed class BackupCatalog : IBackupCatalog
         {
             return Build(
                 local.Select(backup => WithCopyAllowed(LocalEntry(backup), null)),
-                CloudListStatus.Unavailable);
+                RemoteListStatus.Unavailable);
         }
 
         var copiesByName = copies.ToDictionary(copy => copy.Name, StringComparer.Ordinal);
@@ -121,7 +121,7 @@ public sealed class BackupCatalog : IBackupCatalog
             copiesByName.TryGetValue(backup.Name, out var copy);
             var matches = copy != null && await MatchesLocal(botName, copy, cancellationToken);
             var entry = matches
-                ? ServerEntry(backup, BackupLocation.ServerAndCloud, null)
+                ? ServerEntry(backup, BackupLocation.ServerAndRemote, null)
                 : LocalEntry(backup);
             entries.Add(WithCopyAllowed(entry, copies));
         }
@@ -134,10 +134,10 @@ public sealed class BackupCatalog : IBackupCatalog
                 Name = copy.Name,
                 Size = copy.Size,
                 Date = copy.Date,
-                Location = BackupLocation.CloudOnly
+                Location = BackupLocation.RemoteOnly
             }));
 
-        return Build(entries, CloudListStatus.Available);
+        return Build(entries, RemoteListStatus.Available);
 
         BackupEntry LocalEntry(BackupInfo backup)
         {
@@ -155,8 +155,8 @@ public sealed class BackupCatalog : IBackupCatalog
     /// <inheritdoc />
     /// <remarks>
     /// Runs under the backup's lock from <see cref="BackupOperationGate"/>, taken once for the whole delete. The
-    /// local archive is deleted with <see cref="ILocalBackupHelperService.RemoveBackup"/> and the cloud copy with
-    /// <see cref="ICloudBackupStore.Delete"/>, whose <see cref="CloudStorageException.Reason"/> is reported as is.
+    /// local archive is deleted with <see cref="ILocalBackupHelperService.RemoveBackup"/> and the remote copy with
+    /// <see cref="IRemoteBackupStore.Delete"/>, whose <see cref="RemoteStorageException.Reason"/> is reported as is.
     /// When at least one requested place no longer holds the backup, because it was deleted there or was already
     /// missing, the archive's stored copy failure is removed, once per delete; if that fails, the error is logged and
     /// the outcomes are reported unchanged. Nothing is queued for copying.
@@ -168,8 +168,8 @@ public sealed class BackupCatalog : IBackupCatalog
         string userName)
     {
         var deleteServer = locations.HasFlag(BackupLocations.Server);
-        var deleteCloud = locations.HasFlag(BackupLocations.Cloud);
-        if (!deleteServer && !deleteCloud)
+        var deleteRemote = locations.HasFlag(BackupLocations.Remote);
+        if (!deleteServer && !deleteRemote)
         {
             return new BackupDeleteResult();
         }
@@ -187,8 +187,8 @@ public sealed class BackupCatalog : IBackupCatalog
             {
                 Server = deleteServer ? BackupDeleteOutcome.Failed : BackupDeleteOutcome.NotRequested,
                 ServerFailure = deleteServer ? BackupOperationFailure.Busy : null,
-                Cloud = deleteCloud ? BackupDeleteOutcome.Failed : BackupDeleteOutcome.NotRequested,
-                CloudFailure = deleteCloud ? BackupOperationFailure.Busy : null
+                Remote = deleteRemote ? BackupDeleteOutcome.Failed : BackupDeleteOutcome.NotRequested,
+                RemoteFailure = deleteRemote ? BackupOperationFailure.Busy : null
             };
         }
 
@@ -200,13 +200,13 @@ public sealed class BackupCatalog : IBackupCatalog
             result = result with { Server = outcome, ServerFailure = failure };
         }
 
-        if (deleteCloud)
+        if (deleteRemote)
         {
-            var (outcome, failure) = await DeleteFromCloud(botName, backupName, userName);
-            result = result with { Cloud = outcome, CloudFailure = failure };
+            var (outcome, failure) = await DeleteFromRemote(botName, backupName, userName);
+            result = result with { Remote = outcome, RemoteFailure = failure };
         }
 
-        if (IsGone(result.Server) || IsGone(result.Cloud))
+        if (IsGone(result.Server) || IsGone(result.Remote))
         {
             await RemoveStoredFailure(botName, backupName);
         }
@@ -221,9 +221,9 @@ public sealed class BackupCatalog : IBackupCatalog
     /// <remarks>
     /// Runs under the backup's lock from <see cref="BackupOperationGate"/> and fails with
     /// <see cref="BackupOperationFailure.Busy"/> while another action holds it. The transfer and its checks are
-    /// <see cref="CloudArchiveDownloader.Download"/>.
+    /// <see cref="RemoteArchiveDownloader.Download"/>.
     /// </remarks>
-    public async Task<Result<string>> DownloadFromCloud(
+    public async Task<Result<string>> DownloadFromRemote(
         string botName,
         string backupName,
         string userName,
@@ -280,24 +280,24 @@ public sealed class BackupCatalog : IBackupCatalog
         return (BackupDeleteOutcome.Failed, reason);
     }
 
-    private async Task<(BackupDeleteOutcome Outcome, BackupOperationFailure? Failure)> DeleteFromCloud(
+    private async Task<(BackupDeleteOutcome Outcome, BackupOperationFailure? Failure)> DeleteFromRemote(
         string botName,
         string backupName,
         string userName)
     {
-        const string place = nameof(BackupLocations.Cloud);
+        const string place = nameof(BackupLocations.Remote);
         try
         {
-            await _cloudStore.Delete(botName, backupName, CancellationToken.None);
+            await _remoteStore.Delete(botName, backupName, CancellationToken.None);
             LogDeleted(botName, backupName, place, userName);
             return (BackupDeleteOutcome.Deleted, null);
         }
-        catch (CloudStorageException ex) when (ex.Reason == BackupOperationFailure.NotFound)
+        catch (RemoteStorageException ex) when (ex.Reason == BackupOperationFailure.NotFound)
         {
             LogNotFound(botName, backupName, place, userName);
             return (BackupDeleteOutcome.NotFound, null);
         }
-        catch (CloudStorageException ex)
+        catch (RemoteStorageException ex)
         {
             LogDeleteFailure(ex, botName, backupName, place, userName, ex.Reason);
             return (BackupDeleteOutcome.Failed, ex.Reason);
@@ -358,15 +358,15 @@ public sealed class BackupCatalog : IBackupCatalog
             reason.ToEnglishText());
 
     /// <summary>
-    /// The bot's cloud copies, or <see langword="null"/> when cloud storage could not be read in time.
+    /// The bot's remote copies, or <see langword="null"/> when remote storage could not be read in time.
     /// </summary>
-    private async Task<IReadOnlyList<CloudBackupCopy>?> ReadCopies(string botName, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<RemoteBackupCopy>?> ReadCopies(string botName, CancellationToken cancellationToken)
     {
-        using var timeout = new CancellationTokenSource(CloudReadTimeout, _timeProvider);
+        using var timeout = new CancellationTokenSource(RemoteReadTimeout, _timeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         try
         {
-            return await _cloudStore.List(botName, linked.Token).WaitAsync(CloudReadTimeout, _timeProvider, cancellationToken);
+            return await _remoteStore.List(botName, linked.Token).WaitAsync(RemoteReadTimeout, _timeProvider, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -376,22 +376,22 @@ public sealed class BackupCatalog : IBackupCatalog
         {
             _logger.LogWarning(
                 ex,
-                "Cloud storage did not list the copies of bot {BotName} within {Timeout}.",
+                "Remote storage did not list the copies of bot {BotName} within {Timeout}.",
                 botName,
-                CloudReadTimeout);
+                RemoteReadTimeout);
             return null;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(
                 ex,
-                "Cloud storage could not list the copies of bot {BotName}.",
+                "Remote storage could not list the copies of bot {BotName}.",
                 botName);
             return null;
         }
     }
 
-    private async Task<bool> MatchesLocal(string botName, CloudBackupCopy copy, CancellationToken cancellationToken)
+    private async Task<bool> MatchesLocal(string botName, RemoteBackupCopy copy, CancellationToken cancellationToken)
     {
         var path = _localBackups.FindArchivePath(botName, copy.Name);
         if (path == null)
@@ -407,7 +407,7 @@ public sealed class BackupCatalog : IBackupCatalog
         {
             _logger.LogWarning(
                 ex,
-                "Backup '{BackupName}' of bot {BotName} could not be compared with its cloud copy.",
+                "Backup '{BackupName}' of bot {BotName} could not be compared with its remote copy.",
                 copy.Name,
                 botName);
             return false;
@@ -415,11 +415,11 @@ public sealed class BackupCatalog : IBackupCatalog
     }
 
     /// <summary>
-    /// Sets <see cref="BackupEntry.CanCopyToCloud"/> for a server backup while backup copies are set up. With
+    /// Sets <see cref="BackupEntry.CanCopyToRemote"/> for a server backup while backup copies are set up. With
     /// <paramref name="copies"/> known, a copy is not offered when the bot already has
     /// <see cref="BackupRetention.KeepRemote"/> copies and the backup is older than the oldest of them.
     /// </summary>
-    private BackupEntry WithCopyAllowed(BackupEntry entry, IReadOnlyList<CloudBackupCopy>? copies)
+    private BackupEntry WithCopyAllowed(BackupEntry entry, IReadOnlyList<RemoteBackupCopy>? copies)
     {
         if (entry.Location is not (BackupLocation.ServerOnly or BackupLocation.CopyFailed))
         {
@@ -430,11 +430,11 @@ public sealed class BackupCatalog : IBackupCatalog
             && copies.Count >= _retention.KeepRemote
             && entry.Date < copies.Min(copy => copy.Date);
 
-        return entry with { CanCopyToCloud = !removedAtOnce };
+        return entry with { CanCopyToRemote = !removedAtOnce };
     }
 
     private static IReadOnlyDictionary<string, BackupOperationFailure> FailuresOf(
-        CloudCopyStatus? status,
+        RemoteCopyStatus? status,
         string botName)
     {
         if (status == null || !status.FailedCopies.TryGetValue(botName, out var failures))
@@ -457,12 +457,12 @@ public sealed class BackupCatalog : IBackupCatalog
             FailureReason = reason
         };
 
-    private static BackupList Build(IEnumerable<BackupEntry> entries, CloudListStatus status) => new()
+    private static BackupList Build(IEnumerable<BackupEntry> entries, RemoteListStatus status) => new()
     {
         Entries = entries
             .OrderByDescending(entry => entry.Date)
             .ThenBy(entry => entry.Name, BackupArchiveName.NewestFirst)
             .ToList(),
-        CloudStatus = status
+        RemoteStatus = status
     };
 }

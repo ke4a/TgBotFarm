@@ -20,14 +20,14 @@ public class BackupCatalogListTests
 
     private TempDirectoryScope _directory = null!;
     private ILocalBackupHelperService _local = null!;
-    private ICloudBackupStore _cloudStore = null!;
-    private ICloudCopyStatusStore _statusStore = null!;
+    private IRemoteBackupStore _remoteStore = null!;
+    private IRemoteCopyStatusStore _statusStore = null!;
     private IBackupCopyQueue _copyQueue = null!;
     private ManualTimeProvider _time = null!;
     private FakeLogger<BackupCatalog> _logger = null!;
     private List<BackupInfo> _localBackups = null!;
-    private List<CloudBackupCopy> _cloudCopies = null!;
-    private CloudCopyStatus _status = null!;
+    private List<RemoteBackupCopy> _remoteCopies = null!;
+    private RemoteCopyStatus _status = null!;
     private BackupCatalog _catalog = null!;
 
     [SetUp]
@@ -45,14 +45,14 @@ public class BackupCatalogListTests
             return File.Exists(path) ? path : null;
         });
 
-        _cloudCopies = [];
-        _cloudStore = Substitute.For<ICloudBackupStore>();
-        _cloudStore.Setup.Returns(new CloudStorageSetup { IsConfigured = true, Target = "botfarm@sftp.example.com:22/botfarm-backups" });
-        _cloudStore.List(BotName, Arg.Any<CancellationToken>())
-            .Returns(_ => (IReadOnlyList<CloudBackupCopy>)_cloudCopies.ToList());
+        _remoteCopies = [];
+        _remoteStore = Substitute.For<IRemoteBackupStore>();
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { IsConfigured = true, Target = "botfarm@sftp.example.com:22/botfarm-backups" });
+        _remoteStore.List(BotName, Arg.Any<CancellationToken>())
+            .Returns(_ => (IReadOnlyList<RemoteBackupCopy>)_remoteCopies.ToList());
 
-        _status = new CloudCopyStatus();
-        _statusStore = Substitute.For<ICloudCopyStatusStore>();
+        _status = new RemoteCopyStatus();
+        _statusStore = Substitute.For<IRemoteCopyStatusStore>();
         _statusStore.GetAsync(Arg.Any<CancellationToken>()).Returns(_ => _status);
 
         _copyQueue = Substitute.For<IBackupCopyQueue>();
@@ -62,7 +62,7 @@ public class BackupCatalogListTests
         _catalog = new BackupCatalogBuilder
         {
             LocalBackups = _local,
-            CloudStore = _cloudStore,
+            RemoteStore = _remoteStore,
             StatusStore = _statusStore,
             CopyQueue = _copyQueue,
             Retention = new BackupRetentionOptions { KeepRemote = KeepRemote },
@@ -77,7 +77,7 @@ public class BackupCatalogListTests
     [Test]
     public async Task List_WhileNotSetUp_ListsTheServerArchivesOnly()
     {
-        _cloudStore.Setup.Returns(new CloudStorageSetup { MissingSetting = "Host" });
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Host" });
         AddLocal("20261128050000.zip", "new");
         AddLocal("20261127050000.zip", "older");
         AddFailure("20261127050000.zip", BackupOperationFailure.Network);
@@ -87,29 +87,29 @@ public class BackupCatalogListTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(list.CloudStatus, Is.EqualTo(CloudListStatus.NotConnected));
+            Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.NotConnected));
             Assert.That(list.Entries.Select(entry => entry.Name),
                 Is.EqualTo(new[] { "20261128050000.zip", "20261127050000.zip" }));
             Assert.That(list.Entries.Select(entry => entry.Location), Is.All.EqualTo(BackupLocation.ServerOnly));
-            Assert.That(list.Entries.Select(entry => entry.CanCopyToCloud), Is.All.False);
+            Assert.That(list.Entries.Select(entry => entry.CanCopyToRemote), Is.All.False);
         }
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().List(default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().List(default!, default);
     }
 
     [Test]
     public async Task List_WhileConnected_SetsEachBackupsLocation()
     {
         var copied = AddLocal("20261128050000.zip", "copied");
-        _cloudCopies.Add(CopyOf(copied));
+        _remoteCopies.Add(CopyOf(copied));
         AddLocal("20261127050000.zip", "server only");
         AddLocal("20261126050000.zip", "copying");
         _copyQueue.IsCopying(BotName, "20261126050000.zip").Returns(true);
         AddLocal("20261125050000.zip", "failed");
         AddFailure("20261125050000.zip", BackupOperationFailure.StorageFull);
         var mismatched = AddLocal("20261124050000.zip", "mismatched");
-        _cloudCopies.Add(CopyOf(mismatched) with { Md5 = "00000000000000000000000000000000" });
-        _cloudCopies.Add(new CloudBackupCopy
+        _remoteCopies.Add(CopyOf(mismatched) with { Md5 = "00000000000000000000000000000000" });
+        _remoteCopies.Add(new RemoteBackupCopy
         {
             Name = "20261123050000.zip",
             Size = 4242,
@@ -122,15 +122,15 @@ public class BackupCatalogListTests
         var entries = list.Entries.ToDictionary(entry => entry.Name);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(list.CloudStatus, Is.EqualTo(CloudListStatus.Available));
+            Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.Available));
             Assert.That(entries, Has.Count.EqualTo(6));
-            Assert.That(entries["20261128050000.zip"].Location, Is.EqualTo(BackupLocation.ServerAndCloud));
+            Assert.That(entries["20261128050000.zip"].Location, Is.EqualTo(BackupLocation.ServerAndRemote));
             Assert.That(entries["20261127050000.zip"].Location, Is.EqualTo(BackupLocation.ServerOnly));
             Assert.That(entries["20261126050000.zip"].Location, Is.EqualTo(BackupLocation.Copying));
             Assert.That(entries["20261125050000.zip"].Location, Is.EqualTo(BackupLocation.CopyFailed));
             Assert.That(entries["20261125050000.zip"].FailureReason, Is.EqualTo(BackupOperationFailure.StorageFull));
             Assert.That(entries["20261124050000.zip"].Location, Is.EqualTo(BackupLocation.ServerOnly));
-            Assert.That(entries["20261123050000.zip"].Location, Is.EqualTo(BackupLocation.CloudOnly));
+            Assert.That(entries["20261123050000.zip"].Location, Is.EqualTo(BackupLocation.RemoteOnly));
             Assert.That(entries["20261123050000.zip"].Size, Is.EqualTo(4242));
             Assert.That(entries["20261123050000.zip"].Date, Is.EqualTo(new DateTime(2026, 11, 23, 5, 0, 0, DateTimeKind.Local)));
             Assert.That(entries.Values.Where(entry => entry.Location != BackupLocation.CopyFailed)
@@ -142,22 +142,22 @@ public class BackupCatalogListTests
     public async Task List_WhenACopyFailedButAMatchingCopyExists_ShowsTheBackupInBothPlaces()
     {
         var path = AddLocal("20261128050000.zip", "copied later");
-        _cloudCopies.Add(CopyOf(path));
+        _remoteCopies.Add(CopyOf(path));
         AddFailure("20261128050000.zip", BackupOperationFailure.Network);
 
         var list = (await _catalog.List(BotName)).Value;
 
-        Assert.That(list.Entries.Single().Location, Is.EqualTo(BackupLocation.ServerAndCloud));
+        Assert.That(list.Entries.Single().Location, Is.EqualTo(BackupLocation.ServerAndRemote));
     }
 
     [Test]
-    public async Task List_SortsTheServerArchivesAndCloudCopiesNewestFirstByDate()
+    public async Task List_SortsTheServerArchivesAndRemoteCopiesNewestFirstByDate()
     {
         AddLocal("20261126050000.zip", "server");
         AddLocal("20261128050000.zip", "server");
-        _cloudCopies.Add(Copy("20261127050000.zip"));
-        _cloudCopies.Add(Copy("20261125050000.zip"));
-        _cloudCopies.Add(Copy("20261129050000.zip"));
+        _remoteCopies.Add(Copy("20261127050000.zip"));
+        _remoteCopies.Add(Copy("20261125050000.zip"));
+        _remoteCopies.Add(Copy("20261129050000.zip"));
 
         var list = (await _catalog.List(BotName)).Value;
 
@@ -168,19 +168,19 @@ public class BackupCatalogListTests
     }
 
     [Test]
-    public async Task List_WhenCloudStorageFails_ListsTheServerArchivesAsUnavailable()
+    public async Task List_WhenRemoteStorageFails_ListsTheServerArchivesAsUnavailable()
     {
         AddLocal("20261128050000.zip", "server");
         AddLocal("20261127050000.zip", "failed");
         AddFailure("20261127050000.zip", BackupOperationFailure.Network);
-        var exception = new CloudStorageException(BackupOperationFailure.Network);
-        _cloudStore.List(BotName, Arg.Any<CancellationToken>()).ThrowsAsync(exception);
+        var exception = new RemoteStorageException(BackupOperationFailure.Network);
+        _remoteStore.List(BotName, Arg.Any<CancellationToken>()).ThrowsAsync(exception);
 
         var list = (await _catalog.List(BotName)).Value;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(list.CloudStatus, Is.EqualTo(CloudListStatus.Unavailable));
+            Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.Unavailable));
             Assert.That(list.Entries.Select(entry => entry.Name),
                 Is.EqualTo(new[] { "20261128050000.zip", "20261127050000.zip" }));
             Assert.That(list.Entries[0].Location, Is.EqualTo(BackupLocation.ServerOnly));
@@ -191,11 +191,11 @@ public class BackupCatalogListTests
     }
 
     [Test]
-    public async Task List_WhenCloudStorageTakesLongerThanTenSeconds_ListsTheServerArchivesAsUnavailable()
+    public async Task List_WhenRemoteStorageTakesLongerThanTenSeconds_ListsTheServerArchivesAsUnavailable()
     {
         AddLocal("20261128050000.zip", "server");
-        var neverAnswers = new TaskCompletionSource<IReadOnlyList<CloudBackupCopy>>();
-        _cloudStore.List(BotName, Arg.Any<CancellationToken>()).Returns(neverAnswers.Task);
+        var neverAnswers = new TaskCompletionSource<IReadOnlyList<RemoteBackupCopy>>();
+        _remoteStore.List(BotName, Arg.Any<CancellationToken>()).Returns(neverAnswers.Task);
 
         var listing = _catalog.List(BotName);
         _time.Advance(TimeSpan.FromSeconds(9));
@@ -206,7 +206,7 @@ public class BackupCatalogListTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(list.CloudStatus, Is.EqualTo(CloudListStatus.Unavailable));
+            Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.Unavailable));
             Assert.That(list.Entries.Select(entry => entry.Name), Is.EqualTo(new[] { "20261128050000.zip" }));
         }
     }
@@ -221,7 +221,7 @@ public class BackupCatalogListTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(list.CloudStatus, Is.EqualTo(CloudListStatus.Unavailable));
+            Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.Unavailable));
             Assert.That(list.Entries.Select(entry => entry.Name), Is.EqualTo(new[] { "20261128050000.zip" }));
         }
     }
@@ -235,29 +235,29 @@ public class BackupCatalogListTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(list.CloudStatus, Is.EqualTo(CloudListStatus.Available));
+            Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.Available));
             Assert.That(list.Entries.Select(entry => entry.Location), Is.EqualTo(new[] { BackupLocation.ServerOnly }));
         }
 
-        await _cloudStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
-        await _cloudStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().Delete(default!, default!, default);
     }
 
     [Test]
     public async Task List_WhileConnected_OffersACopyForServerOnlyAndFailedBackupsOnly()
     {
         var copied = AddLocal("20261128050000.zip", "copied");
-        _cloudCopies.Add(CopyOf(copied));
+        _remoteCopies.Add(CopyOf(copied));
         AddLocal("20261127050000.zip", "server only");
         AddLocal("20261126050000.zip", "copying");
         _copyQueue.IsCopying(BotName, "20261126050000.zip").Returns(true);
         AddLocal("20261125050000.zip", "failed");
         AddFailure("20261125050000.zip", BackupOperationFailure.Network);
-        _cloudCopies.Add(Copy("20261129050000.zip"));
+        _remoteCopies.Add(Copy("20261129050000.zip"));
 
         var list = (await _catalog.List(BotName)).Value;
 
-        Assert.That(list.Entries.ToDictionary(entry => entry.Name, entry => entry.CanCopyToCloud), Is.EquivalentTo(
+        Assert.That(list.Entries.ToDictionary(entry => entry.Name, entry => entry.CanCopyToRemote), Is.EquivalentTo(
             new Dictionary<string, bool>
             {
                 ["20261129050000.zip"] = false,
@@ -269,11 +269,11 @@ public class BackupCatalogListTests
     }
 
     [Test]
-    public async Task List_WhenTheBotHasTheCloudLimitOfCopies_OffersNoCopyForAnArchiveOlderThanTheOldest()
+    public async Task List_WhenTheBotHasTheRemoteLimitOfCopies_OffersNoCopyForAnArchiveOlderThanTheOldest()
     {
-        _cloudCopies.Add(Copy("20261128050000.zip"));
-        _cloudCopies.Add(Copy("20261127050000.zip"));
-        _cloudCopies.Add(Copy("20261125050000.zip"));
+        _remoteCopies.Add(Copy("20261128050000.zip"));
+        _remoteCopies.Add(Copy("20261127050000.zip"));
+        _remoteCopies.Add(Copy("20261125050000.zip"));
         AddLocal("20261126050000.zip", "newer than the oldest copy");
         AddLocal("20261124050000.zip", "older than the oldest copy");
         AddFailure("20261124050000.zip", BackupOperationFailure.Network);
@@ -283,22 +283,22 @@ public class BackupCatalogListTests
         var entries = list.Entries.ToDictionary(entry => entry.Name);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(entries["20261126050000.zip"].CanCopyToCloud, Is.True);
-            Assert.That(entries["20261124050000.zip"].CanCopyToCloud, Is.False);
+            Assert.That(entries["20261126050000.zip"].CanCopyToRemote, Is.True);
+            Assert.That(entries["20261124050000.zip"].CanCopyToRemote, Is.False);
             Assert.That(entries["20261124050000.zip"].Location, Is.EqualTo(BackupLocation.CopyFailed));
         }
     }
 
     [Test]
-    public async Task List_WhenTheBotHasFewerCopiesThanTheCloudLimit_OffersACopyForAnOlderArchive()
+    public async Task List_WhenTheBotHasFewerCopiesThanTheRemoteLimit_OffersACopyForAnOlderArchive()
     {
-        _cloudCopies.Add(Copy("20261128050000.zip"));
-        _cloudCopies.Add(Copy("20261127050000.zip"));
+        _remoteCopies.Add(Copy("20261128050000.zip"));
+        _remoteCopies.Add(Copy("20261127050000.zip"));
         AddLocal("20261120050000.zip", "older than every copy");
 
         var list = (await _catalog.List(BotName)).Value;
 
-        Assert.That(list.Entries.Single(entry => entry.Name == "20261120050000.zip").CanCopyToCloud, Is.True);
+        Assert.That(list.Entries.Single(entry => entry.Name == "20261120050000.zip").CanCopyToRemote, Is.True);
     }
 
     [Test]
@@ -306,7 +306,7 @@ public class BackupCatalogListTests
     {
         _local.GetBackupsList(BotName).Returns(Result.Fail<IEnumerable<BackupInfo>>(
             new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, "disk error")));
-        _cloudCopies.Add(Copy("20261128050000.zip"));
+        _remoteCopies.Add(Copy("20261128050000.zip"));
 
         var result = await _catalog.List(BotName);
 
@@ -316,7 +316,7 @@ public class BackupCatalogListTests
             Assert.That(result.GetReason<BackupOperationFailure>(),
                 Is.EqualTo(BackupOperationFailure.Unexpected));
         }
-        await _cloudStore.DidNotReceiveWithAnyArgs().List(default!, default);
+        await _remoteStore.DidNotReceiveWithAnyArgs().List(default!, default);
     }
 
     private string AddLocal(string name, string content)

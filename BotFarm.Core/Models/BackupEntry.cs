@@ -5,8 +5,8 @@ namespace BotFarm.Core.Models;
 /// </summary>
 public enum BackupLocation
 {
-    /// <summary>A local archive and a cloud copy with the same name, size and MD5 checksum.</summary>
-    ServerAndCloud,
+    /// <summary>A local archive and a remote copy with the same name, size and MD5 checksum.</summary>
+    ServerAndRemote,
 
     /// <summary>A local archive with no copy, no recorded failure and no copy in progress.</summary>
     ServerOnly,
@@ -17,8 +17,8 @@ public enum BackupLocation
     /// <summary>A local archive whose latest copy attempt failed and that has no matching copy.</summary>
     CopyFailed,
 
-    /// <summary>A cloud copy with no local archive.</summary>
-    CloudOnly
+    /// <summary>A remote copy with no local archive.</summary>
+    RemoteOnly
 }
 
 /// <summary>
@@ -33,22 +33,22 @@ public enum BackupLocations
     /// <summary>The local archive.</summary>
     Server = 1,
 
-    /// <summary>The cloud copy.</summary>
-    Cloud = 2
+    /// <summary>The remote copy.</summary>
+    Remote = 2
 }
 
 /// <summary>
-/// Whether a backup list includes the cloud copies.
+/// Whether a backup list includes the remote copies.
 /// </summary>
-public enum CloudListStatus
+public enum RemoteListStatus
 {
     /// <summary>Backup copies are not set up; only the server's archives are listed.</summary>
     NotConnected,
 
-    /// <summary>The cloud copies are included.</summary>
+    /// <summary>The remote copies are included.</summary>
     Available,
 
-    /// <summary>The cloud copies could not be read; only the server's archives are listed.</summary>
+    /// <summary>The remote copies could not be read; only the server's archives are listed.</summary>
     Unavailable
 }
 
@@ -56,8 +56,8 @@ public enum CloudListStatus
 /// A backup in a bot's backup list, and where it is stored.
 /// </summary>
 /// <remarks>
-/// For a <see cref="BackupLocation.CloudOnly"/> backup, <see cref="BackupInfo.Size"/> and
-/// <see cref="BackupInfo.Date"/> describe the cloud copy; for every other backup, the local archive.
+/// For a <see cref="BackupLocation.RemoteOnly"/> backup, <see cref="BackupInfo.Size"/> and
+/// <see cref="BackupInfo.Date"/> describe the remote copy; for every other backup, the local archive.
 /// </remarks>
 public sealed record BackupEntry : BackupInfo
 {
@@ -68,11 +68,11 @@ public sealed record BackupEntry : BackupInfo
     public BackupOperationFailure? FailureReason { get; init; }
 
     /// <summary>
-    /// Whether a copy to cloud storage can be requested for this backup: true for a
+    /// Whether a copy to remote storage can be requested for this backup: true for a
     /// <see cref="BackupLocation.ServerOnly"/> or <see cref="BackupLocation.CopyFailed"/> backup while backup copies
-    /// are set up, unless cloud retention would remove the copy right away.
+    /// are set up, unless remote retention would remove the copy right away.
     /// </summary>
-    public bool CanCopyToCloud { get; init; }
+    public bool CanCopyToRemote { get; init; }
 }
 
 /// <summary>
@@ -83,7 +83,7 @@ public sealed record BackupList
     /// <summary>The backups, sorted by <see cref="BackupInfo.Date"/>, newest first.</summary>
     public IReadOnlyList<BackupEntry> Entries { get; init; } = [];
 
-    public CloudListStatus CloudStatus { get; init; }
+    public RemoteListStatus RemoteStatus { get; init; }
 }
 
 /// <summary>
@@ -114,12 +114,12 @@ public sealed record BackupDeleteResult
     /// <summary>Why deleting the local archive failed; set only when <see cref="Server"/> is <see cref="BackupDeleteOutcome.Failed"/>.</summary>
     public BackupOperationFailure? ServerFailure { get; init; }
 
-    public BackupDeleteOutcome Cloud { get; init; } = BackupDeleteOutcome.NotRequested;
+    public BackupDeleteOutcome Remote { get; init; } = BackupDeleteOutcome.NotRequested;
 
     /// <summary>
-    /// Why deleting the cloud copy failed; set only when <see cref="Cloud"/> is
+    /// Why deleting the remote copy failed; set only when <see cref="Remote"/> is
     /// <see cref="BackupDeleteOutcome.Failed"/>.
     /// </summary>
-    public BackupOperationFailure? CloudFailure { get; init; }
+    public BackupOperationFailure? RemoteFailure { get; init; }
 }
 

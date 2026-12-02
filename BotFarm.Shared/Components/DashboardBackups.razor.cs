@@ -27,7 +27,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     private bool _loadingBackups;
     private bool _workingBackup;
     private bool _creatingBackup;
-    private CloudListStatus _cloudStatus;
+    private RemoteListStatus _remoteStatus;
     private bool _subscribed;
 
     [Inject] protected IBackupService BackupService { get; set; } = default!;
@@ -127,7 +127,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
 
             var list = result.Value;
             _backups.AddRange(list.Entries.Select((backup, i) => new BackupRow(i + 1, backup)));
-            _cloudStatus = list.CloudStatus;
+            _remoteStatus = list.RemoteStatus;
 
             if (!noToast)
             {
@@ -148,7 +148,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// <summary>
     /// Requests a copy of the archive <paramref name="name"/> to the SFTP server and shows it as copying.
     /// </summary>
-    protected async Task CopyToCloud(string name)
+    protected async Task CopyToRemote(string name)
     {
         CopyQueue.QueueArchive(BotName, name);
         await LoadBackups(true);
@@ -162,8 +162,8 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     {
         var stored = backup.Location switch
         {
-            BackupLocation.ServerAndCloud => BackupLocations.Server | BackupLocations.Cloud,
-            BackupLocation.CloudOnly => BackupLocations.Cloud,
+            BackupLocation.ServerAndRemote => BackupLocations.Server | BackupLocations.Remote,
+            BackupLocation.RemoteOnly => BackupLocations.Remote,
             _ => BackupLocations.Server
         };
 
@@ -190,11 +190,11 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
                     Severity.Warning);
             }
 
-            if (result.Cloud == BackupDeleteOutcome.Failed)
+            if (result.Remote == BackupDeleteOutcome.Failed)
             {
                 remains = true;
                 Snackbar.Add(
-                    L["Backups.Delete.RemainsInCloud", L.ReasonText(result.CloudFailure)],
+                    L["Backups.Delete.RemainsInRemote", L.ReasonText(result.RemoteFailure)],
                     Severity.Warning);
             }
 
@@ -239,11 +239,11 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// Asks for confirmation naming the SFTP server, then downloads the "SFTP only" backup
     /// <paramref name="fileName"/> to the server and restores it as the signed-in administrator.
     /// </summary>
-    protected Task RestoreFromCloud(string fileName) =>
+    protected Task RestoreFromRemote(string fileName) =>
         Restore(
             fileName,
-            "Backups.Restore.ConfirmCloud",
-            async () => await BackupService.RestoreFromCloud(
+            "Backups.Restore.ConfirmRemote",
+            async () => await BackupService.RestoreFromRemote(
                 fileName,
                 BotName,
                 await AuthenticationStateProvider.GetUserNameAsync()));
@@ -291,12 +291,12 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// Downloads the "SFTP only" backup <paramref name="fileName"/> to the server as the signed-in
     /// administrator, then sends it to the browser. The archive stays on the server.
     /// </summary>
-    protected async Task DownloadFromCloud(string fileName)
+    protected async Task DownloadFromRemote(string fileName)
     {
         _workingBackup = true;
         try
         {
-            var result = await Catalog.DownloadFromCloud(
+            var result = await Catalog.DownloadFromRemote(
                 BotName,
                 fileName,
                 await AuthenticationStateProvider.GetUserNameAsync());
@@ -326,12 +326,12 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// </summary>
     private string LocationText(BackupEntry backup) => backup.Location switch
     {
-        BackupLocation.ServerAndCloud => L["Backups.Location.ServerAndCloud"],
+        BackupLocation.ServerAndRemote => L["Backups.Location.ServerAndRemote"],
         BackupLocation.ServerOnly => L["Backups.Location.ServerOnly"],
         BackupLocation.Copying => L["Backups.Location.Copying"],
         BackupLocation.CopyFailed => L["Backups.Location.CopyFailed",
             L.ReasonText(backup.FailureReason)],
-        BackupLocation.CloudOnly => L["Backups.Location.CloudOnly"],
+        BackupLocation.RemoteOnly => L["Backups.Location.RemoteOnly"],
         _ => backup.Location.ToString()
     };
 
