@@ -15,7 +15,8 @@ namespace BotFarm.Core.Abstractions;
 public interface IBotModule
 {
     /// <summary>
-    /// The bot's name. Matches the bot's section under <c>Bots</c> in configuration and must be unique.
+    /// The bot's name. It must be unique: it is the key of the bot's stored settings, its routes and its keyed
+    /// services.
     /// </summary>
     string Name { get; }
 

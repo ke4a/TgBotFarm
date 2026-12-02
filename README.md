@@ -729,7 +729,8 @@ messages, so send to the new chat ID it receives.
 Add a class implementing `IBotModule` and declare it with an assembly attribute
 (see [TestBot/TestBotModule.cs](TestBot/TestBotModule.cs)). At startup the host creates the declared module,
 registers its services and health checks, and makes the Razor pages in its assembly routable. The class needs
-a public parameterless constructor, and its `Name` must be unique and match the bot's section in `appsettings.json`.
+a public parameterless constructor, and its `Name` must be unique: it is the key of the bot's stored settings, its
+routes and its keyed services.
 
 ```csharp
 [assembly: BotModule(typeof(TestBotModule))]
