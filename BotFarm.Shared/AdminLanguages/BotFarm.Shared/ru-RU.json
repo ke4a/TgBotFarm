@@ -36,6 +36,7 @@
   "Backups.Delete.RemainsOnServer": "Резервная копия осталась на сервере: {0}",
   "Backups.Delete.Title": "Удаление резервной копии",
   "Backups.Download.Error": "Не удалось скачать резервную копию.",
+  "Backups.Download.Failed": "Не удалось скачать резервную копию",
   "Backups.Empty": "Резервные копии не найдены.",
   "Backups.Load.Done": "Резервные копии загружены",
   "Backups.Load.Error": "Не удалось загрузить резервные копии.",

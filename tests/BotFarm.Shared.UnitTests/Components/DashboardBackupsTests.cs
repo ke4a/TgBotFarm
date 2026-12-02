@@ -688,7 +688,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task DownloadFromCloud_WhenItFailsWithoutAReason_ShowsTheUnexpectedText()
+    public async Task DownloadFromCloud_WhenItFailsWithoutAReason_ShowsTheDownloadFailedText()
     {
         _list = List(Entry(BackupName, BackupLocation.CloudOnly));
         _catalog.DownloadFromCloud(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
@@ -697,7 +697,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
 
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (FailureText(BackupOperationFailure.Unexpected), Severity.Error) }));
+        Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Download.Failed"), Severity.Error) }));
     }
 
     private static IEnumerable<BackupOperationFailure> AllFailures() => Enum.GetValues<BackupOperationFailure>();

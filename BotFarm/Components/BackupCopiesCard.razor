@@ -50,7 +50,7 @@
                 <MudText Typo="Typo.body2" Class="stat-value">@DisplayTimeZone.Format(lastFailure.At, TimeFormat)</MudText>
             </div>
             <MudText Typo="Typo.caption" Class="stat-label backup-copies-last-failure">
-                @L["BackupCopies.LastFailure.Details", lastFailure.BotName, lastFailure.BackupName, SharedL[$"BackupFailure.{lastFailure.Reason}"]]
+                @L["BackupCopies.LastFailure.Details", lastFailure.BotName, lastFailure.BackupName, SharedL.ReasonText(lastFailure.Reason)]
             </MudText>
         }
     }

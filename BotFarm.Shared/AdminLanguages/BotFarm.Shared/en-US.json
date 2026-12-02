@@ -36,6 +36,7 @@
   "Backups.Delete.RemainsOnServer": "The backup remains on the server: {0}",
   "Backups.Delete.Title": "Delete backup",
   "Backups.Download.Error": "Failed to download backup.",
+  "Backups.Download.Failed": "Download backup failed",
   "Backups.Empty": "No backups found.",
   "Backups.Load.Done": "Backups loaded",
   "Backups.Load.Error": "Failed to load backups.",

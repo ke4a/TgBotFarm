@@ -79,10 +79,7 @@ public partial class BackupCopiesCard
             }
             else
             {
-                var reason = SharedL.GetFailureMessage<BackupOperationFailure>(
-                    result,
-                    "BackupFailure",
-                    SharedL["BackupFailure.Unexpected"]);
+                var reason = SharedL.ReasonText(result.GetReason<BackupOperationFailure>());
                 Snackbar.Add(L["BackupCopies.CheckConnection.Failed", reason], Severity.Error);
             }
         }

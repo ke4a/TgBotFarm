@@ -3,6 +3,7 @@ using BotFarm.Shared.Utilities;
 using BotFarm.TestKit;
 using FluentResults;
 using Microsoft.Extensions.Localization;
+using NSubstitute;
 
 namespace BotFarm.Shared.UnitTests.Utilities;
 
@@ -28,12 +29,12 @@ public class FailureMessagesTests : AdminUiTestFixture
         select new TestCaseData(culture, reason);
 
     [TestCaseSource(nameof(EveryReasonInEveryCulture))]
-    public void GetFailureMessage_ForEveryBackupReason_ReturnsItsTranslatedText(string culture, BackupOperationFailure reason)
+    public void FailureText_ForEveryBackupReason_ReturnsItsTranslatedText(string culture, BackupOperationFailure reason)
     {
         using var _ = new CultureScope(culture);
         var result = Result.Fail(new ReasonError<BackupOperationFailure>(reason, RawMessage));
 
-        var message = L.GetFailureMessage<BackupOperationFailure>(result, "BackupFailure", Fallback);
+        var message = L.FailureText(result, Fallback);
 
         using (Assert.EnterMultipleScope())
         {
@@ -59,43 +60,83 @@ public class FailureMessagesTests : AdminUiTestFixture
     }
 
     [Test]
-    public void GetFailureMessage_WithoutAReasonError_ReturnsTheFallbackAndNotTheMessage()
+    public void FailureText_WithoutAReasonError_ReturnsTheFallbackAndNotTheMessage()
     {
-        var message = L.GetFailureMessage<BackupOperationFailure>(Result.Fail(RawMessage), "BackupFailure", Fallback);
+        var message = L.FailureText(Result.Fail(RawMessage), Fallback);
 
         Assert.That(message, Is.EqualTo(Fallback));
     }
 
     [Test]
-    public void GetFailureMessage_WithAReasonOfAnotherEnum_ReturnsTheFallback()
+    public void FailureText_WithAReasonOfAnotherEnum_ReturnsTheFallback()
     {
         var result = Result.Fail(new ReasonError<DayOfWeek>(DayOfWeek.Monday, RawMessage));
 
-        var message = L.GetFailureMessage<BackupOperationFailure>(result, "BackupFailure", Fallback);
+        var message = L.FailureText(result, Fallback);
 
         Assert.That(message, Is.EqualTo(Fallback));
     }
 
     [Test]
-    public void GetFailureMessage_WhenTheReasonHasNoText_ReturnsTheFallback()
+    public void FailureText_WhenTheReasonHasNoText_ReturnsTheFallback()
     {
         var result = Result.Fail(new ReasonError<BackupOperationFailure>(BackupOperationFailure.Busy, RawMessage));
 
-        var message = L.GetFailureMessage<BackupOperationFailure>(result, "NoSuchPrefix", Fallback);
+        var message = WithoutKeys("BackupFailure.Busy").FailureText(result, Fallback);
 
         Assert.That(message, Is.EqualTo(Fallback));
     }
 
     [Test]
-    public void GetFailureMessage_WithSeveralErrors_UsesTheFirstReasonError()
+    public void FailureText_WithSeveralErrors_UsesTheFirstReasonError()
     {
         using var _ = new CultureScope("en-US");
         var result = Result.Fail(RawMessage)
             .WithError(new ReasonError<BackupOperationFailure>(BackupOperationFailure.NotFound, RawMessage))
             .WithError(new ReasonError<BackupOperationFailure>(BackupOperationFailure.Busy, RawMessage));
 
-        var message = L.GetFailureMessage<BackupOperationFailure>(result, "BackupFailure", Fallback);
+        var message = L.FailureText(result, Fallback);
 
         Assert.That(message, Is.EqualTo(L["BackupFailure.NotFound"].Value));
+    }
+
+    [TestCaseSource(nameof(EveryReasonInEveryCulture))]
+    public void ReasonText_ForEveryBackupReason_ReturnsItsTranslatedText(string culture, BackupOperationFailure reason)
+    {
+        using var _ = new CultureScope(culture);
+
+        Assert.That(L.ReasonText(reason), Is.EqualTo(L[$"BackupFailure.{reason}"].Value));
+    }
+
+    [Test]
+    public void ReasonText_WithoutAReason_ReturnsTheUnexpectedText()
+    {
+        using var _ = new CultureScope("en-US");
+
+        Assert.That(L.ReasonText(null), Is.EqualTo(L["BackupFailure.Unexpected"].Value));
+    }
+
+    [Test]
+    public void ReasonText_WhenTheReasonHasNoText_ReturnsTheUnexpectedTextAndNotTheKey()
+    {
+        var message = WithoutKeys("BackupFailure.Busy").ReasonText(BackupOperationFailure.Busy);
+
+        Assert.That(message, Is.EqualTo("Text of BackupFailure.Unexpected"));
+    }
+
+    /// <summary>
+    /// A localizer that has a text for every key except <paramref name="missingKeys"/>.
+    /// </summary>
+    private static IStringLocalizer WithoutKeys(params string[] missingKeys)
+    {
+        var localizer = Substitute.For<IStringLocalizer>();
+        localizer[Arg.Any<string>()].Returns(call =>
+        {
+            var key = call.Arg<string>();
+            return missingKeys.Contains(key)
+                ? new LocalizedString(key, key, resourceNotFound: true)
+                : new LocalizedString(key, $"Text of {key}");
+        });
+        return localizer;
     }
 }

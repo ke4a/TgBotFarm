@@ -97,7 +97,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             }
             else
             {
-                Snackbar.Add(GetBackupFailureMessage(result, L["Backups.Create.Failed"]), Severity.Error);
+                Snackbar.Add(L.FailureText(result, L["Backups.Create.Failed"]), Severity.Error);
             }
         }
         catch (Exception ex)
@@ -182,7 +182,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             {
                 remains = true;
                 Snackbar.Add(
-                    L["Backups.Delete.RemainsOnServer", L[$"BackupFailure.{result.ServerFailure ?? BackupOperationFailure.Unexpected}"]],
+                    L["Backups.Delete.RemainsOnServer", L.ReasonText(result.ServerFailure)],
                     Severity.Warning);
             }
 
@@ -190,7 +190,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             {
                 remains = true;
                 Snackbar.Add(
-                    L["Backups.Delete.RemainsInCloud", L[$"BackupFailure.{result.CloudFailure ?? BackupOperationFailure.Unexpected}"]],
+                    L["Backups.Delete.RemainsInCloud", L.ReasonText(result.CloudFailure)],
                     Severity.Warning);
             }
 
@@ -232,7 +232,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             var result = await BackupService.RestoreBackup(fileName, BotName);
             var message = result.IsSuccess
                 ? L["Backups.Restore.Done"]
-                : GetBackupFailureMessage(result, L["Backups.Restore.Failed"]);
+                : L.FailureText(result, L["Backups.Restore.Failed"]);
             Snackbar.Add(message, result.IsSuccess ? Severity.Success : Severity.Error);
             await LoadBackups(true);
         }
@@ -284,7 +284,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             var result = await BackupService.RestoreFromCloud(fileName, BotName, await GetUserName());
             var message = result.IsSuccess
                 ? L["Backups.Restore.Done"]
-                : GetBackupFailureMessage(result, L["Backups.Restore.Failed"]);
+                : L.FailureText(result, L["Backups.Restore.Failed"]);
             Snackbar.Add(message, result.IsSuccess ? Severity.Success : Severity.Error);
             await LoadBackups(true);
         }
@@ -311,7 +311,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             var result = await Catalog.DownloadFromCloud(BotName, fileName, await GetUserName());
             if (result.IsFailed)
             {
-                Snackbar.Add(GetBackupFailureMessage(result, L["BackupFailure.Unexpected"]), Severity.Error);
+                Snackbar.Add(L.FailureText(result, L["Backups.Download.Failed"]), Severity.Error);
                 return;
             }
 
@@ -331,12 +331,8 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// The localized <see cref="BackupOperationFailure"/> text of the failed <paramref name="result"/>, or
-    /// <paramref name="fallback"/> when it names no reason.
+    /// The signed-in administrator's name, or <see cref="string.Empty"/> when the user has none.
     /// </summary>
-    private string GetBackupFailureMessage(FluentResults.ResultBase result, string fallback) =>
-        GetFailureMessage<BackupOperationFailure>(result, "BackupFailure", fallback);
-
     private async Task<string> GetUserName()
     {
         var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
@@ -352,7 +348,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         BackupLocation.ServerOnly => L["Backups.Location.ServerOnly"],
         BackupLocation.Copying => L["Backups.Location.Copying"],
         BackupLocation.CopyFailed => L["Backups.Location.CopyFailed",
-            backup.FailureReason is { } reason ? L[$"BackupFailure.{reason}"] : L["BackupFailure.Unexpected"]],
+            L.ReasonText(backup.FailureReason)],
         BackupLocation.CloudOnly => L["Backups.Location.CloudOnly"],
         _ => backup.Location.ToString()
     };

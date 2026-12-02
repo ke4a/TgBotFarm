@@ -5,35 +5,50 @@ using Microsoft.Extensions.Localization;
 namespace BotFarm.Shared.Utilities;
 
 /// <summary>
-/// Turns failed results into localized texts for the dashboard UI.
+/// Turns backup failure reasons into localized texts for the dashboard UI.
 /// </summary>
 public static class FailureMessages
 {
+    private const string KeyPrefix = "BackupFailure";
+
     /// <summary>
-    /// The localized text <c>{keyPrefix}.{reason}</c> for the reason of the first
-    /// <see cref="ReasonError{TReason}"/> in <paramref name="result"/>, or <paramref name="fallback"/> when the result
-    /// carries no such error or the text is missing. It never contains an error's message.
+    /// The localized text of <paramref name="reason"/>, or of <see cref="BackupOperationFailure.Unexpected"/> when
+    /// there is no reason or its text is missing.
     /// </summary>
-    /// <param name="localizer">The translation set that holds the reason texts.</param>
+    /// <param name="localizer">The translation set that holds the <c>BackupFailure.*</c> texts.</param>
+    /// <param name="reason">Why the operation failed.</param>
+    public static string ReasonText(this IStringLocalizer localizer, BackupOperationFailure? reason)
+    {
+        ArgumentNullException.ThrowIfNull(localizer);
+
+        return reason is { } known && Find(localizer, known) is { } text
+            ? text
+            : localizer[Key(BackupOperationFailure.Unexpected)].Value;
+    }
+
+    /// <summary>
+    /// The localized text of the first <see cref="BackupOperationFailure"/> reason in <paramref name="result"/>, or
+    /// <paramref name="fallback"/> when the result carries no reason or its text is missing. It never contains an
+    /// error's message.
+    /// </summary>
+    /// <param name="localizer">The translation set that holds the <c>BackupFailure.*</c> texts.</param>
     /// <param name="result">The failed result.</param>
-    /// <param name="keyPrefix">The key prefix of the reason texts, for example <c>BackupFailure</c>.</param>
-    /// <param name="fallback">The text shown when no reason text applies.</param>
-    public static string GetFailureMessage<TReason>(
-        this IStringLocalizer localizer,
-        ResultBase result,
-        string keyPrefix,
-        string fallback)
-        where TReason : struct, Enum
+    /// <param name="fallback">The operation's own failure text.</param>
+    public static string FailureText(this IStringLocalizer localizer, ResultBase result, string fallback)
     {
         ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(result);
 
-        if (result.Errors.OfType<ReasonError<TReason>>().FirstOrDefault() is not { } error)
-        {
-            return fallback;
-        }
-
-        var text = localizer[$"{keyPrefix}.{error.Reason}"];
-        return text.ResourceNotFound ? fallback : text.Value;
+        return result.GetReason<BackupOperationFailure>() is { } reason && Find(localizer, reason) is { } text
+            ? text
+            : fallback;
     }
+
+    private static string? Find(IStringLocalizer localizer, BackupOperationFailure reason)
+    {
+        var text = localizer[Key(reason)];
+        return text.ResourceNotFound ? null : text.Value;
+    }
+
+    private static string Key(BackupOperationFailure reason) => $"{KeyPrefix}.{reason}";
 }
