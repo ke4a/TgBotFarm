@@ -166,7 +166,7 @@ public sealed class CloudArchiveDownloader
             botName,
             userName,
             reason.ToEnglishText());
-        return Result.Fail<string>(new ReasonError<BackupOperationFailure>(reason, reason.ToEnglishText()));
+        return Result.Fail<string>(reason.ToFailure());
     }
 
     private void DeletePartial(string partialPath)

@@ -260,7 +260,7 @@ public class BackupCatalogDownloadTests
     }
 
     private static BackupOperationFailure? ReasonOf(ResultBase result) =>
-        result.Errors.OfType<ReasonError<BackupOperationFailure>>().SingleOrDefault()?.Reason;
+        result.GetReason<BackupOperationFailure>();
 
     private static CloudBackupCopy CopyOf(string name, string content)
     {

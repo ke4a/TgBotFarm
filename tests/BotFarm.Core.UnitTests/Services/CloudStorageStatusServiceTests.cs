@@ -156,7 +156,7 @@ public class CloudStorageStatusServiceTests
         var entry = _logger.Collector.GetSnapshot().Single();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason, Is.EqualTo(reason));
+            Assert.That(result.GetReason<BackupOperationFailure>(), Is.EqualTo(reason));
             Assert.That(entry.Level, Is.EqualTo(LogLevel.Warning));
             Assert.That(entry.Exception, Is.SameAs(exception));
             Assert.That(entry.Message, Does.Contain("admin").And.Contain(reason.ToEnglishText()));
@@ -170,7 +170,7 @@ public class CloudStorageStatusServiceTests
 
         var result = await _service.CheckConnection("admin");
 
-        Assert.That(result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason,
+        Assert.That(result.GetReason<BackupOperationFailure>(),
             Is.EqualTo(BackupOperationFailure.Unexpected));
     }
 
@@ -184,7 +184,7 @@ public class CloudStorageStatusServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.Errors.OfType<ReasonError<BackupOperationFailure>>(), Is.Empty);
+            Assert.That(result.GetReason<BackupOperationFailure>(), Is.Null);
         }
 
         await _cloudStore.DidNotReceiveWithAnyArgs().CheckAccess(default);

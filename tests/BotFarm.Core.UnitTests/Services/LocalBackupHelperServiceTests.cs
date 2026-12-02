@@ -410,7 +410,7 @@ public class LocalBackupHelperServiceTests
     }
 
     private static BackupOperationFailure? ReasonOf(ResultBase result) =>
-        result.Errors.OfType<ReasonError<BackupOperationFailure>>().SingleOrDefault()?.Reason;
+        result.GetReason<BackupOperationFailure>();
 
     /// <summary>
     /// Creates <paramref name="count"/> archives named a day apart, oldest first.

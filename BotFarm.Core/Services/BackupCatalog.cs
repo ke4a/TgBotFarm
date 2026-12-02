@@ -237,9 +237,7 @@ public sealed class BackupCatalog : IBackupCatalog
                 botName,
                 userName,
                 BackupOperationFailure.Busy.ToEnglishText());
-            return Result.Fail<string>(new ReasonError<BackupOperationFailure>(
-                BackupOperationFailure.Busy,
-                BackupOperationFailure.Busy.ToEnglishText()));
+            return Result.Fail<string>(BackupOperationFailure.Busy.ToFailure());
         }
 
         return await _downloader.Download(botName, backupName, userName, cancellationToken);
@@ -268,7 +266,7 @@ public sealed class BackupCatalog : IBackupCatalog
             return (BackupDeleteOutcome.Deleted, null);
         }
 
-        var reason = removal.Errors.OfType<ReasonError<BackupOperationFailure>>().FirstOrDefault()?.Reason
+        var reason = removal.GetReason<BackupOperationFailure>()
                      ?? BackupOperationFailure.Unexpected;
         if (reason == BackupOperationFailure.NotFound)
         {

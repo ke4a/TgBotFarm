@@ -170,10 +170,10 @@ public class MongoDbBackupServiceTests
     /// <summary>
     /// The reason of the single <see cref="ReasonError{TReason}"/> in the failed <paramref name="result"/>.
     /// </summary>
-    private static BackupOperationFailure FailureOf(ResultBase result)
+    private static BackupOperationFailure? FailureOf(ResultBase result)
     {
         Assert.That(result.IsFailed, Is.True);
-        return result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason;
+        return result.GetReason<BackupOperationFailure>();
     }
 
     private void AssertBotWebhookNotTouchedDirectly()
@@ -1074,7 +1074,7 @@ public class MongoDbBackupServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason,
+            Assert.That(result.GetReason<BackupOperationFailure>(),
                 Is.EqualTo(BackupOperationFailure.Network));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
             Assert.That(IsHeld(backupName), Is.False);
@@ -1101,7 +1101,7 @@ public class MongoDbBackupServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason,
+            Assert.That(result.GetReason<BackupOperationFailure>(),
                 Is.EqualTo(BackupOperationFailure.Busy));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }

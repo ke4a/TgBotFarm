@@ -141,9 +141,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         {
             _logger.LogError(ex, "Failed to get backups list.");
 
-            return Result.Fail(new ReasonError<BackupOperationFailure>(
-                BackupOperationFailure.Unexpected,
-                BackupOperationFailure.Unexpected.ToEnglishText()));
+            return Result.Fail(BackupOperationFailure.Unexpected.ToFailure());
         }
     }
 
@@ -165,9 +163,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                     "Backup file '{BackupName}' not found for bot '{BotName}'.",
                     fileName,
                     botName);
-                return Result.Fail(new ReasonError<BackupOperationFailure>(
-                    BackupOperationFailure.NotFound,
-                    BackupOperationFailure.NotFound.ToEnglishText()));
+                return Result.Fail(BackupOperationFailure.NotFound.ToFailure());
             }
 
             File.Delete(filePath);
@@ -183,9 +179,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         {
             _logger.LogError(ex, "Failed to remove backup '{BackupName}'.", fileName);
 
-            return Result.Fail(new ReasonError<BackupOperationFailure>(
-                BackupOperationFailure.Unexpected,
-                BackupOperationFailure.Unexpected.ToEnglishText()));
+            return Result.Fail(BackupOperationFailure.Unexpected.ToFailure());
         }
     }
 
@@ -235,7 +229,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded archive name '{BackupName}' of bot {BotName} is not a plain file name.",
                 backupName,
                 botName);
-            return Fail(BackupOperationFailure.NotFound);
+            return Result.Fail<string>(BackupOperationFailure.NotFound.ToFailure());
         }
 
         var botFolder = Path.GetFullPath(GetBotFolder(botName));
@@ -246,7 +240,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded file for backup '{BackupName}' is not in the backups folder of bot {BotName}.",
                 backupName,
                 botName);
-            return Fail(BackupOperationFailure.Unexpected);
+            return Result.Fail<string>(BackupOperationFailure.Unexpected.ToFailure());
         }
 
         var archivePath = GetArchivePath(botName, backupName);
@@ -261,7 +255,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded backup '{BackupName}' of bot {BotName} could not be added.",
                 backupName,
                 botName);
-            return Fail(BackupOperationFailure.Unexpected);
+            return Result.Fail<string>(BackupOperationFailure.Unexpected.ToFailure());
         }
 
         _logger.LogInformation(
@@ -269,9 +263,6 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             backupName,
             botName);
         return Result.Ok(archivePath);
-
-        static Result<string> Fail(BackupOperationFailure reason) =>
-            Result.Fail<string>(new ReasonError<BackupOperationFailure>(reason, reason.ToEnglishText()));
     }
 
     /// <summary>

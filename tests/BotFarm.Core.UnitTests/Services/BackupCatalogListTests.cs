@@ -327,7 +327,7 @@ public class BackupCatalogListTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.Errors.OfType<ReasonError<BackupOperationFailure>>().Single().Reason,
+            Assert.That(result.GetReason<BackupOperationFailure>(),
                 Is.EqualTo(BackupOperationFailure.Unexpected));
         }
         await _cloudStore.DidNotReceiveWithAnyArgs().List(default!, default);

@@ -96,7 +96,7 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
             target,
             userName,
             reason.ToEnglishText());
-        return Result.Fail(new ReasonError<BackupOperationFailure>(reason, reason.ToEnglishText()));
+        return Result.Fail(reason.ToFailure());
     }
 
     private static LastCopyFailure? FindLastFailure(CloudCopyStatus status)
