@@ -92,35 +92,19 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IWebhookUrlResolver, StaticWebhookUrlResolver>()
             .AddSingleton<IBotWebhookInitializer, BotWebhookInitializerService>()
+            .AddSingleton(serviceProvider => new ControlDatabase(() =>
+                serviceProvider.GetRequiredService<IMongoClient>().GetDatabase(ControlDatabase.Name)))
             .AddSingleton<IBotControlStateStore>(serviceProvider =>
-            {
-                return new MongoBotControlStateStore(() =>
-                {
-                    return serviceProvider.GetRequiredService<IMongoClient>()
-                        .GetDatabase(MongoBotControlStateStore.DatabaseName);
-                });
-            })
+                new MongoBotControlStateStore(serviceProvider.GetRequiredService<ControlDatabase>()))
             .AddSingleton<IBotSettingsStore>(serviceProvider =>
-            {
-                return new MongoBotSettingsStore(() =>
-                {
-                    return serviceProvider.GetRequiredService<IMongoClient>()
-                        .GetDatabase(MongoBotSettingsStore.DatabaseName);
-                });
-            })
+                new MongoBotSettingsStore(serviceProvider.GetRequiredService<ControlDatabase>()))
             .AddSingleton<BotSettingsProtector>()
             .AddSingleton(serviceProvider =>
                 new BackupRetention(configuration, serviceProvider.GetRequiredService<ILogger<BackupRetention>>()))
             .AddSingleton<ArchiveChecksum>()
             .AddSingleton<IDiskSpace, DiskSpace>()
             .AddSingleton<ICloudCopyStatusStore>(serviceProvider =>
-            {
-                return new MongoCloudCopyStatusStore(() =>
-                {
-                    return serviceProvider.GetRequiredService<IMongoClient>()
-                        .GetDatabase(MongoCloudCopyStatusStore.DatabaseName);
-                });
-            })
+                new MongoCloudCopyStatusStore(serviceProvider.GetRequiredService<ControlDatabase>()))
             .AddSingleton<ICloudBackupStore, SftpBackupStore>()
             .AddSingleton<ICloudStorageStatusService, CloudStorageStatusService>()
             .AddSingleton<BackupOperationGate>()

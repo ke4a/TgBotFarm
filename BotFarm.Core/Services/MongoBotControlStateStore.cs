@@ -13,36 +13,24 @@ namespace BotFarm.Core.Services;
 /// </remarks>
 public sealed class MongoBotControlStateStore : IBotControlStateStore
 {
-    public const string DatabaseName = "BotFarmControl";
     public const string StateCollectionName = "BotControlStates";
 
-    private readonly Func<IMongoDatabase> _databaseFactory;
-    private readonly Lock _databaseLock = new();
-    private IMongoDatabase? _database;
+    private readonly ControlDatabase _controlDatabase;
 
     static MongoBotControlStateStore() => MongoClassMaps.Register();
 
     public MongoBotControlStateStore(IMongoDatabase database)
-        : this(() => database)
+        : this(new ControlDatabase(() => database))
     {
     }
 
-    public MongoBotControlStateStore(Func<IMongoDatabase> databaseFactory)
+    internal MongoBotControlStateStore(ControlDatabase controlDatabase)
     {
-        ArgumentNullException.ThrowIfNull(databaseFactory);
-        _databaseFactory = databaseFactory;
+        ArgumentNullException.ThrowIfNull(controlDatabase);
+        _controlDatabase = controlDatabase;
     }
 
-    private IMongoDatabase Database
-    {
-        get
-        {
-            lock (_databaseLock)
-            {
-                return _database ??= _databaseFactory();
-            }
-        }
-    }
+    private IMongoDatabase Database => _controlDatabase.Database;
 
     private IMongoCollection<BotControlState> States => Database.GetCollection<BotControlState>(StateCollectionName);
 

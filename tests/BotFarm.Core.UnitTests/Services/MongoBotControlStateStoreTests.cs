@@ -38,11 +38,11 @@ public class MongoBotControlStateStoreTests
     public async Task Constructor_DefersDatabaseCreationUntilFirstOperationAndCanRetryAfterFailure()
     {
         var attempts = 0;
-        var sut = new MongoBotControlStateStore(() =>
+        var sut = new MongoBotControlStateStore(new ControlDatabase(() =>
         {
             attempts++;
             throw new InvalidOperationException("MongoDB is not configured yet.");
-        });
+        }));
 
         Assert.That(attempts, Is.Zero);
         await Assert.ThrowsAsync<InvalidOperationException>(() => sut.GetAsync("TestBot"));

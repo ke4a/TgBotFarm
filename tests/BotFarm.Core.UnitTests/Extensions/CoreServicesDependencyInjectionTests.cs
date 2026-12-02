@@ -51,6 +51,43 @@ public class CoreServicesDependencyInjectionTests
     }
 
     [Test]
+    public void AddCoreServices_ResolvesControlStoresWithoutAConnectionStringUntilTheDatabaseIsUsed()
+    {
+        var services = new ServiceCollection();
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        var controlDatabase = provider.GetRequiredService<ControlDatabase>();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.GetRequiredService<IBotControlStateStore>(), Is.InstanceOf<MongoBotControlStateStore>());
+            Assert.That(provider.GetRequiredService<IBotSettingsStore>(), Is.InstanceOf<MongoBotSettingsStore>());
+            Assert.That(provider.GetRequiredService<ICloudCopyStatusStore>(), Is.InstanceOf<MongoCloudCopyStatusStore>());
+            Assert.That(provider.GetRequiredService<ControlDatabase>(), Is.SameAs(controlDatabase));
+            Assert.That(() => controlDatabase.Database, Throws.InvalidOperationException);
+        }
+    }
+
+    [Test]
+    public void AddCoreServices_UsesTheBotFarmControlDatabase()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:MongoDb"] = "mongodb://localhost:27017"
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddCoreServices(configuration, Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        var database = provider.GetRequiredService<ControlDatabase>().Database;
+        Assert.That(database.DatabaseNamespace.DatabaseName, Is.EqualTo("BotFarmControl"));
+    }
+
+    [Test]
     public void AddCoreServices_RegistersWebhookSecretProviderAsSingleton()
     {
         var services = new ServiceCollection();

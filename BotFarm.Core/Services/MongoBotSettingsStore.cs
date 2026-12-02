@@ -15,37 +15,25 @@ namespace BotFarm.Core.Services;
 /// </remarks>
 public sealed class MongoBotSettingsStore : IBotSettingsStore
 {
-    public const string DatabaseName = MongoBotControlStateStore.DatabaseName;
     public const string SettingsCollectionName = "BotSettings";
 
-    private readonly Func<IMongoDatabase> _databaseFactory;
-    private readonly Lock _databaseLock = new();
-    private IMongoDatabase? _database;
+    private readonly ControlDatabase _controlDatabase;
     private volatile bool _indexCreated;
 
     static MongoBotSettingsStore() => MongoClassMaps.Register();
 
     public MongoBotSettingsStore(IMongoDatabase database)
-        : this(() => database)
+        : this(new ControlDatabase(() => database))
     {
     }
 
-    public MongoBotSettingsStore(Func<IMongoDatabase> databaseFactory)
+    internal MongoBotSettingsStore(ControlDatabase controlDatabase)
     {
-        ArgumentNullException.ThrowIfNull(databaseFactory);
-        _databaseFactory = databaseFactory;
+        ArgumentNullException.ThrowIfNull(controlDatabase);
+        _controlDatabase = controlDatabase;
     }
 
-    private IMongoDatabase Database
-    {
-        get
-        {
-            lock (_databaseLock)
-            {
-                return _database ??= _databaseFactory();
-            }
-        }
-    }
+    private IMongoDatabase Database => _controlDatabase.Database;
 
     public async Task<BotSettings?> GetAsync(string botName, CancellationToken cancellationToken = default)
     {

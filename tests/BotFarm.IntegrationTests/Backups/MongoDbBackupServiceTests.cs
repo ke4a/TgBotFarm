@@ -177,7 +177,7 @@ public class MongoDbBackupServiceTests
     {
         const string protectedToken = "PROTECTED-TOKEN-FOR-BACKUP-TEST";
         const string protectedWebhookSecret = "PROTECTED-SECRET-FOR-BACKUP-TEST";
-        var store = new MongoBotSettingsStore(MongoServer.Client.GetDatabase(MongoBotSettingsStore.DatabaseName));
+        var store = new MongoBotSettingsStore(MongoServer.Client.GetDatabase(ControlDatabase.Name));
         await store.UpsertAsync(new BotSettings
         {
             BotName = _bot.BotName,
@@ -221,7 +221,7 @@ public class MongoDbBackupServiceTests
     }
 
     private static IMongoCollection<BsonDocument> SettingsCollection() =>
-        MongoServer.Client.GetDatabase(MongoBotSettingsStore.DatabaseName)
+        MongoServer.Client.GetDatabase(ControlDatabase.Name)
             .GetCollection<BsonDocument>(MongoBotSettingsStore.SettingsCollectionName);
 
     private async Task<string> BackupAsync()
