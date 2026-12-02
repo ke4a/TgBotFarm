@@ -95,7 +95,7 @@ public class SftpSecretExposureTests
         {
             Assert.That(backup.IsSuccess, Is.True);
             Assert.That(check.IsFailed, Is.True);
-            Assert.That(view.Availability, Is.EqualTo(CloudStorageAvailability.Configured));
+            Assert.That(view.Setup.IsConfigured, Is.True);
             Assert.That(view.LastFailure?.Reason, Is.EqualTo(expectedReason));
             Assert.That(alerts, Has.Some.Contain("copied to the SFTP server"), "No copy failure alert was sent.");
             foreach (var (name, secret) in secrets)

@@ -36,7 +36,7 @@ public partial class BackupCopiesCard
     [Inject] private IStringLocalizer<BackupCopiesCard> L { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResources> SharedL { get; set; } = default!;
 
-    private LocalizedString StatusText => _view?.Availability == CloudStorageAvailability.Configured
+    private LocalizedString StatusText => _view?.Setup.IsConfigured == true
         ? L["BackupCopies.Status.Configured"]
         : L["BackupCopies.Status.NotConfigured"];
 

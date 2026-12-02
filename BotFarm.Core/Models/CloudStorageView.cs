@@ -1,18 +1,6 @@
 namespace BotFarm.Core.Models;
 
 /// <summary>
-/// Whether backup copies are set up.
-/// </summary>
-public enum CloudStorageAvailability
-{
-    /// <summary>A required setting is missing; backups stay on the server only.</summary>
-    NotConfigured,
-
-    /// <summary>Every required setting is present, so backups are copied.</summary>
-    Configured
-}
-
-/// <summary>
 /// The newest failed copy attempt, derived from the stored failures.
 /// </summary>
 public sealed record LastCopyFailure
@@ -35,18 +23,8 @@ public sealed record LastCopyFailure
 /// </summary>
 public sealed record CloudStorageView
 {
-    /// <summary>Whether backup copies are set up.</summary>
-    public CloudStorageAvailability Availability { get; init; }
-
-    /// <summary>
-    /// When not set up, the first required setting that is missing; otherwise <see langword="null"/>.
-    /// </summary>
-    public string? MissingSetting { get; init; }
-
-    /// <summary>
-    /// When set up, where the copies are stored, as <c>user@host:port/folder</c>; otherwise <see langword="null"/>.
-    /// </summary>
-    public string? Target { get; init; }
+    /// <summary>Whether backup copies are set up, where they are stored, or the first setting that is missing.</summary>
+    public CloudStorageSetup Setup { get; init; } = new();
 
     /// <summary>Time of the latest verified copy, in UTC.</summary>
     public DateTime? LastSuccessAt { get; init; }

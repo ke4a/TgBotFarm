@@ -54,9 +54,7 @@ The status returned by `ICloudStorageStatusService.GetView`. It never contains a
 
 | Field | Meaning |
 |-------|---------|
-| `Availability` | `NotConfigured` or `Configured`. |
-| `MissingSetting` | When not configured, the first required setting that is missing. |
-| `Target` | When configured, `user@host:port/folder`. |
+| `Setup` | The store's `CloudStorageSetup`. |
 | `LastSuccessAt` | As stored. |
 | `LastFailure` | The newest `FailedCopies` entry with its bot name, when it is later than `LastSuccessAt`; otherwise none. |
 

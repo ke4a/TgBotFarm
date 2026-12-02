@@ -74,8 +74,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     {
         _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new CloudStorageView
         {
-            Availability = CloudStorageAvailability.NotConfigured,
-            MissingSetting = "Sftp:HostKeyFingerprint"
+            Setup = new CloudStorageSetup { MissingSetting = "Sftp:HostKeyFingerprint" }
         });
 
         var cut = Render();
@@ -97,8 +96,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     {
         _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new CloudStorageView
         {
-            Availability = CloudStorageAvailability.Configured,
-            Target = Target,
+            Setup = new CloudStorageSetup { IsConfigured = true, Target = Target },
             LastSuccessAt = SuccessAt,
             LastFailure = new LastCopyFailure
             {
@@ -212,8 +210,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     private void SetUpConfigured() =>
         _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new CloudStorageView
         {
-            Availability = CloudStorageAvailability.Configured,
-            Target = Target
+            Setup = new CloudStorageSetup { IsConfigured = true, Target = Target }
         });
 
     private IRenderedComponent<BackupCopiesCard> Render() =>

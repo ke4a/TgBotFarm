@@ -10,11 +10,10 @@ namespace BotFarm.Core.Services;
 /// Reports whether backup copies are set up and how they went, and checks the connection to cloud storage on request.
 /// </summary>
 /// <remarks>
-/// Whether copies are set up, the first missing setting and the target come from <see cref="ICloudBackupStore.Setup"/>;
-/// the
-/// latest outcomes come from <see cref="ICloudCopyStatusStore"/>. The latest failure is the newest stored failure
-/// when it is later than the latest success. The connection check is <see cref="ICloudBackupStore.CheckAccess"/>,
-/// logged with the target and the administrator, never with a secret.
+/// The setup is <see cref="ICloudBackupStore.Setup"/> as the store reports it; the latest outcomes come from
+/// <see cref="ICloudCopyStatusStore"/>. The latest failure is the newest stored failure when it is later than the
+/// latest success. The connection check is <see cref="ICloudBackupStore.CheckAccess"/>, logged with the target and the
+/// administrator, never with a secret.
 /// </remarks>
 public sealed class CloudStorageStatusService : ICloudStorageStatusService
 {
@@ -36,16 +35,11 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
     /// <inheritdoc />
     public async Task<CloudStorageView> GetView(CancellationToken cancellationToken = default)
     {
-        var setup = _cloudStore.Setup;
         var status = await _statusStore.GetAsync(cancellationToken);
 
         return new CloudStorageView
         {
-            Availability = setup.IsConfigured
-                ? CloudStorageAvailability.Configured
-                : CloudStorageAvailability.NotConfigured,
-            MissingSetting = setup.IsConfigured ? null : setup.MissingSetting,
-            Target = setup.IsConfigured ? setup.Target : null,
+            Setup = _cloudStore.Setup,
             LastSuccessAt = status?.LastSuccessAt,
             LastFailure = status == null ? null : FindLastFailure(status)
         };

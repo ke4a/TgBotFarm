@@ -69,18 +69,20 @@ public sealed class SftpBackupStore : ICloudBackupStore
     }
 
     /// <inheritdoc />
-    /// <remarks>Read from <see cref="SftpOptions.MissingSetting"/> and <see cref="SftpOptions.Target"/>.</remarks>
+    /// <remarks>
+    /// Read from <see cref="SftpOptions.IsConfigured"/>, <see cref="SftpOptions.Target"/> and
+    /// <see cref="SftpOptions.MissingSetting"/>.
+    /// </remarks>
     public CloudStorageSetup Setup
     {
         get
         {
             var options = _options.Value;
-            var missingSetting = options.MissingSetting;
             return new CloudStorageSetup
             {
-                IsConfigured = missingSetting == null,
-                Target = missingSetting == null ? options.Target : null,
-                MissingSetting = missingSetting
+                IsConfigured = options.IsConfigured,
+                Target = options.IsConfigured ? options.Target : null,
+                MissingSetting = options.MissingSetting
             };
         }
     }

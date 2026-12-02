@@ -38,9 +38,9 @@ public class SftpStartupTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_app.Services.GetRequiredService<IOptions<SftpOptions>>().Value.IsConfigured, Is.False);
-            Assert.That(view.Availability, Is.EqualTo(CloudStorageAvailability.NotConfigured));
-            Assert.That(view.MissingSetting, Is.EqualTo("Sftp:Host"));
-            Assert.That(view.Target, Is.Null);
+            Assert.That(view.Setup.IsConfigured, Is.False);
+            Assert.That(view.Setup.MissingSetting, Is.EqualTo("Sftp:Host"));
+            Assert.That(view.Setup.Target, Is.Null);
         }
     }
 

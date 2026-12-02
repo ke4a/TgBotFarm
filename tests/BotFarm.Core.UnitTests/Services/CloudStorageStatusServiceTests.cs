@@ -41,9 +41,9 @@ public class CloudStorageStatusServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(view.Availability, Is.EqualTo(CloudStorageAvailability.Configured));
-            Assert.That(view.MissingSetting, Is.Null);
-            Assert.That(view.Target, Is.EqualTo("botfarm@sftp.example.com:2222/upload/botfarm"));
+            Assert.That(view.Setup.IsConfigured, Is.True);
+            Assert.That(view.Setup.MissingSetting, Is.Null);
+            Assert.That(view.Setup.Target, Is.EqualTo("botfarm@sftp.example.com:2222/upload/botfarm"));
         }
     }
 
@@ -56,9 +56,9 @@ public class CloudStorageStatusServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(view.Availability, Is.EqualTo(CloudStorageAvailability.NotConfigured));
-            Assert.That(view.MissingSetting, Is.EqualTo("Sftp:HostKeyFingerprint"));
-            Assert.That(view.Target, Is.Null);
+            Assert.That(view.Setup.IsConfigured, Is.False);
+            Assert.That(view.Setup.MissingSetting, Is.EqualTo("Sftp:HostKeyFingerprint"));
+            Assert.That(view.Setup.Target, Is.Null);
         }
     }
 
