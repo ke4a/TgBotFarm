@@ -1,5 +1,4 @@
 using BotFarm.Core.Models;
-using FluentResults;
 using Microsoft.Extensions.Localization;
 
 namespace BotFarm.Shared.Utilities;
@@ -24,24 +23,6 @@ public static class FailureMessages
         return reason is { } known && Find(localizer, known) is { } text
             ? text
             : localizer[Key(BackupOperationFailure.Unexpected)].Value;
-    }
-
-    /// <summary>
-    /// The localized text of the first <see cref="BackupOperationFailure"/> reason in <paramref name="result"/>, or
-    /// <paramref name="fallback"/> when the result carries no reason or its text is missing. It never contains an
-    /// error's message.
-    /// </summary>
-    /// <param name="localizer">The translation set that holds the <c>BackupFailure.*</c> texts.</param>
-    /// <param name="result">The failed result.</param>
-    /// <param name="fallback">The operation's own failure text.</param>
-    public static string FailureText(this IStringLocalizer localizer, ResultBase result, string fallback)
-    {
-        ArgumentNullException.ThrowIfNull(localizer);
-        ArgumentNullException.ThrowIfNull(result);
-
-        return result.GetReason<BackupOperationFailure>() is { } reason && Find(localizer, reason) is { } text
-            ? text
-            : fallback;
     }
 
     private static string? Find(IStringLocalizer localizer, BackupOperationFailure reason)

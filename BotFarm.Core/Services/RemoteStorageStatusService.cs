@@ -1,7 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 
 namespace BotFarm.Core.Services;
@@ -46,7 +45,7 @@ public sealed class RemoteStorageStatusService : IRemoteStorageStatusService
     }
 
     /// <inheritdoc />
-    public async Task<Result> CheckConnection(string userName, CancellationToken cancellationToken = default)
+    public async Task CheckConnection(string userName, CancellationToken cancellationToken = default)
     {
         var setup = _remoteStore.Setup;
         if (!setup.IsConfigured)
@@ -55,16 +54,17 @@ public sealed class RemoteStorageStatusService : IRemoteStorageStatusService
                 "Connection check by {UserName} skipped: backup copies are not set up; '{Setting}' is missing.",
                 userName,
                 setup.MissingSetting);
-            return Result.Fail("Backup copies are not set up.");
+            throw new BackupException(BackupOperationFailure.NotConfigured);
         }
 
         try
         {
             await _remoteStore.CheckAccess(cancellationToken);
         }
-        catch (RemoteStorageException ex)
+        catch (BackupException ex)
         {
-            return Fail(ex.Reason, setup.Target, userName, ex);
+            LogFailure(ex.Reason, setup.Target, userName, ex);
+            throw;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -72,26 +72,23 @@ public sealed class RemoteStorageStatusService : IRemoteStorageStatusService
         }
         catch (Exception ex)
         {
-            return Fail(BackupOperationFailure.Unexpected, setup.Target, userName, ex);
+            LogFailure(BackupOperationFailure.Unexpected, setup.Target, userName, ex);
+            throw new BackupException(BackupOperationFailure.Unexpected, ex);
         }
 
         _logger.LogInformation(
             "Connection to remote storage {Target} checked by {UserName}: it can be written.",
             setup.Target,
             userName);
-        return Result.Ok();
     }
 
-    private Result Fail(BackupOperationFailure reason, string? target, string userName, Exception exception)
-    {
+    private void LogFailure(BackupOperationFailure reason, string? target, string userName, Exception exception) =>
         _logger.LogWarning(
             exception,
             "Connection check of remote storage {Target} by {UserName} failed: {Reason}",
             target,
             userName,
             reason.ToEnglishText());
-        return Result.Fail(reason.ToFailure());
-    }
 
     private static LastCopyFailure? FindLastFailure(RemoteCopyStatus status)
     {

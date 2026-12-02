@@ -115,7 +115,7 @@ covers content in transit; the checksum file catches corruption at rest when the
 ## R7. Error translation
 
 **Decision**: `SftpBackupStore` is the single place that turns SSH.NET errors into
-`RemoteStorageException` with a `BackupOperationFailure`:
+`BackupException` with a `BackupOperationFailure`:
 - a host key that does not match the fingerprint → `HostKeyMismatch` (new value);
 - a rejected sign-in (`SshAuthenticationException`) or permission denied → `AccessRejected`;
 - a missing file or folder (`SftpPathNotFoundException`) → `NotFound`;
@@ -145,9 +145,9 @@ would get one alert per archive for a problem already reported. The success path
 ## R9. Connection check
 
 **Decision**: `IRemoteBackupStore.CheckAccess` connects, signs in, creates the remote folder if
-it is missing, writes and deletes a small test file, and throws `RemoteStorageException` with the reason on
+it is missing, writes and deletes a small test file, and throws `BackupException` with the reason on
 failure. `IRemoteStorageStatusService.CheckConnection(userName)` calls it, logs the outcome with the
-administrator and returns a `ReasonError<BackupOperationFailure>` on failure; the card shows it.
+administrator and throws `BackupException` with the reason on failure; the card shows it.
 
 **Rationale**: Configuration errors show up immediately instead of at the next nightly backup
 (FR-004).
@@ -224,7 +224,7 @@ fake.
 
 **Decision**: Each cross-cutting concern has one implementation:
 - **Provider out of core:** core contracts and models stay neutral (`IRemoteBackupStore`,
-  `IRemoteStorageStatusService`, `IRemoteCopyStatusStore`, `RemoteBackupCopy`, `RemoteStorageSetup`, `RemoteStorageException`,
+  `IRemoteStorageStatusService`, `IRemoteCopyStatusStore`, `RemoteBackupCopy`, `RemoteStorageSetup`, `BackupException`,
   `Remote` location names). Core services learn whether copies are set up, and where they go, only
   from `IRemoteBackupStore.Setup`. SSH.NET types and SFTP concepts appear only in `SftpBackupStore`,
   `SftpOptions` and `SshTransientErrorClassifier` in `BotFarm.Core/Services`, next to the `Mongo*`

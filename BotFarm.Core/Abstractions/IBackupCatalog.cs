@@ -1,5 +1,5 @@
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
-using FluentResults;
 
 namespace BotFarm.Core.Abstractions;
 
@@ -13,11 +13,8 @@ public interface IBackupCatalog
     /// storage cannot be read, only the server's archives are listed and
     /// <see cref="BackupList.RemoteStatus"/> is <see cref="RemoteListStatus.Unavailable"/>.
     /// </summary>
-    /// <returns>
-    /// The list, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>
-    /// when the server's archives cannot be read.
-    /// </returns>
-    Task<Result<BackupList>> List(string botName, CancellationToken cancellationToken = default);
+    /// <exception cref="BackupException">The server's archives could not be read.</exception>
+    Task<BackupList> List(string botName, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the backup from each place in <paramref name="locations"/>. A failure in one place does not stop the
@@ -41,11 +38,12 @@ public interface IBackupCatalog
     /// path.
     /// </summary>
     /// <param name="userName">The administrator who requested the download.</param>
-    /// <returns>
-    /// The local archive's path, or a failure carrying a <see cref="ReasonError{TReason}"/> of
-    /// <see cref="BackupOperationFailure"/>.
-    /// </returns>
-    Task<Result<string>> DownloadFromRemote(
+    /// <returns>The local archive's path.</returns>
+    /// <exception cref="BackupException">
+    /// The download failed; <see cref="BackupException.Reason"/> says why, and is
+    /// <see cref="BackupOperationFailure.Busy"/> while another action is running on the backup.
+    /// </exception>
+    Task<string> DownloadFromRemote(
         string botName,
         string backupName,
         string userName,

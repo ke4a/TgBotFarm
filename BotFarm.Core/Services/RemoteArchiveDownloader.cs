@@ -1,7 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 
 namespace BotFarm.Core.Services;
@@ -57,12 +56,12 @@ public sealed class RemoteArchiveDownloader
     /// must hold the backup's lock from <see cref="BackupOperationGate"/>.
     /// </summary>
     /// <param name="userName">The administrator who requested the operation.</param>
-    /// <returns>
-    /// The local archive's path, or a failure carrying a <see cref="ReasonError{TReason}"/> of
-    /// <see cref="BackupOperationFailure"/>.
-    /// </returns>
+    /// <returns>The local archive's path.</returns>
+    /// <exception cref="BackupException">
+    /// The download failed; <see cref="BackupException.Reason"/> says why.
+    /// </exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-    public async Task<Result<string>> Download(
+    public async Task<string> Download(
         string botName,
         string backupName,
         string userName,
@@ -74,19 +73,19 @@ public sealed class RemoteArchiveDownloader
             var copies = await _remoteStore.List(botName, cancellationToken);
             copy = copies.FirstOrDefault(candidate => string.Equals(candidate.Name, backupName, StringComparison.Ordinal));
         }
-        catch (RemoteStorageException ex)
+        catch (BackupException ex)
         {
-            return Fail(ex.Reason, botName, backupName, userName, ex);
+            throw Fail(ex.Reason, botName, backupName, userName, ex);
         }
 
         if (copy == null)
         {
-            return Fail(BackupOperationFailure.NotFound, botName, backupName, userName, null);
+            throw Fail(BackupOperationFailure.NotFound, botName, backupName, userName, null);
         }
 
         if (string.IsNullOrEmpty(copy.Md5))
         {
-            return Fail(BackupOperationFailure.ChecksumMismatch, botName, backupName, userName, null);
+            throw Fail(BackupOperationFailure.ChecksumMismatch, botName, backupName, userName, null);
         }
 
         var existingPath = _localBackups.FindArchivePath(botName, backupName);
@@ -97,62 +96,69 @@ public sealed class RemoteArchiveDownloader
                 backupName,
                 botName,
                 userName);
-            return Result.Ok(existingPath);
+            return existingPath;
         }
 
-        var partialPath = _localBackups.PrepareDownloadPath(botName, backupName);
-        if (partialPath == null)
-        {
-            return Fail(BackupOperationFailure.NotFound, botName, backupName, userName, null);
-        }
+        var partialPath = _localBackups.PrepareDownloadPath(botName, backupName)
+                          ?? throw Fail(BackupOperationFailure.NotFound, botName, backupName, userName, null);
 
         var needed = copy.Size + (long)Math.Ceiling(copy.Size * FreeSpaceMargin);
         if (_diskSpace.GetAvailableBytes(Path.GetDirectoryName(partialPath)!) < needed)
         {
-            return Fail(BackupOperationFailure.NotEnoughSpace, botName, backupName, userName, null);
+            throw Fail(BackupOperationFailure.NotEnoughSpace, botName, backupName, userName, null);
         }
 
+        bool verified;
         try
         {
             await _remoteStore.Download(botName, backupName, partialPath, cancellationToken);
-            if (!await _checksum.HasContentOf(partialPath, copy, cancellationToken))
-            {
-                DeletePartial(partialPath);
-                return Fail(BackupOperationFailure.ChecksumMismatch, botName, backupName, userName, null);
-            }
-
-            var added = _localBackups.AddDownloadedArchive(botName, partialPath, backupName);
-            if (added.IsFailed)
-            {
-                DeletePartial(partialPath);
-                return Fail(BackupOperationFailure.Unexpected, botName, backupName, userName, null);
-            }
-
-            _logger.LogInformation(
-                "Downloaded backup '{BackupName}' of bot {BotName} from remote storage for {UserName}.",
-                backupName,
-                botName,
-                userName);
-            return Result.Ok(added.Value);
+            verified = await _checksum.HasContentOf(partialPath, copy, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             DeletePartial(partialPath);
             throw;
         }
-        catch (RemoteStorageException ex)
+        catch (BackupException ex)
         {
             DeletePartial(partialPath);
-            return Fail(ex.Reason, botName, backupName, userName, ex);
+            throw Fail(ex.Reason, botName, backupName, userName, ex);
         }
         catch (Exception ex)
         {
             DeletePartial(partialPath);
-            return Fail(BackupOperationFailure.Unexpected, botName, backupName, userName, ex);
+            throw Fail(BackupOperationFailure.Unexpected, botName, backupName, userName, ex);
         }
+
+        if (!verified)
+        {
+            DeletePartial(partialPath);
+            throw Fail(BackupOperationFailure.ChecksumMismatch, botName, backupName, userName, null);
+        }
+
+        string archivePath;
+        try
+        {
+            archivePath = _localBackups.AddDownloadedArchive(botName, partialPath, backupName);
+        }
+        catch (Exception ex)
+        {
+            DeletePartial(partialPath);
+            throw Fail(BackupOperationFailure.Unexpected, botName, backupName, userName, ex);
+        }
+
+        _logger.LogInformation(
+            "Downloaded backup '{BackupName}' of bot {BotName} from remote storage for {UserName}.",
+            backupName,
+            botName,
+            userName);
+        return archivePath;
     }
 
-    private Result<string> Fail(
+    /// <summary>
+    /// Logs the failed download and returns the exception to throw for it.
+    /// </summary>
+    private BackupException Fail(
         BackupOperationFailure reason,
         string botName,
         string backupName,
@@ -166,7 +172,7 @@ public sealed class RemoteArchiveDownloader
             botName,
             userName,
             reason.ToEnglishText());
-        return Result.Fail<string>(reason.ToFailure());
+        return new BackupException(reason, exception);
     }
 
     private void DeletePartial(string partialPath)

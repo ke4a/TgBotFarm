@@ -1,5 +1,4 @@
 using BotFarm.Core.Models;
-using FluentResults;
 
 namespace BotFarm.Core.Services;
 
@@ -35,18 +34,6 @@ public sealed class BackupOperationGate
         Leave(key, entry);
         return null;
     }
-
-    /// <summary>
-    /// Takes the lock of the backup when it is free, without waiting.
-    /// </summary>
-    /// <returns>
-    /// The hold, to dispose when the operation ends; while another operation holds the lock, a failure carrying a
-    /// <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure.Busy"/>.
-    /// </returns>
-    public Result<IDisposable> TryHold(string botName, string backupName) =>
-        TryAcquire(botName, backupName) is { } hold
-            ? Result.Ok(hold)
-            : Result.Fail<IDisposable>(BackupOperationFailure.Busy.ToFailure());
 
     /// <summary>
     /// Takes the lock of the backup, waiting until any other operation on it has released it.

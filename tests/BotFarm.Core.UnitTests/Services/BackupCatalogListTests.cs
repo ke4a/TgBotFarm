@@ -3,7 +3,6 @@ using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
@@ -38,7 +37,7 @@ public class BackupCatalogListTests
 
         _localBackups = [];
         _local = Substitute.For<ILocalBackupHelperService>();
-        _local.GetBackupsList(BotName).Returns(_ => Result.Ok<IEnumerable<BackupInfo>>(_localBackups.ToList()));
+        _local.GetBackupsList(BotName).Returns(_ => _localBackups.ToList());
         _local.FindArchivePath(BotName, Arg.Any<string>()).Returns(call =>
         {
             var path = _directory.GetPath(BotName, call.ArgAt<string>(1));
@@ -83,7 +82,7 @@ public class BackupCatalogListTests
         AddFailure("20261127050000.zip", BackupOperationFailure.Network);
         _copyQueue.IsCopying(BotName, "20261128050000.zip").Returns(true);
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         using (Assert.EnterMultipleScope())
         {
@@ -117,7 +116,7 @@ public class BackupCatalogListTests
             Md5 = "0123456789abcdef0123456789abcdef"
         });
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         var entries = list.Entries.ToDictionary(entry => entry.Name);
         using (Assert.EnterMultipleScope())
@@ -145,7 +144,7 @@ public class BackupCatalogListTests
         _remoteCopies.Add(CopyOf(path));
         AddFailure("20261128050000.zip", BackupOperationFailure.Network);
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         Assert.That(list.Entries.Single().Location, Is.EqualTo(BackupLocation.ServerAndRemote));
     }
@@ -159,7 +158,7 @@ public class BackupCatalogListTests
         _remoteCopies.Add(Copy("20261125050000.zip"));
         _remoteCopies.Add(Copy("20261129050000.zip"));
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         Assert.That(list.Entries.Select(entry => entry.Name), Is.EqualTo(new[]
         {
@@ -173,10 +172,10 @@ public class BackupCatalogListTests
         AddLocal("20261128050000.zip", "server");
         AddLocal("20261127050000.zip", "failed");
         AddFailure("20261127050000.zip", BackupOperationFailure.Network);
-        var exception = new RemoteStorageException(BackupOperationFailure.Network);
+        var exception = new BackupException(BackupOperationFailure.Network);
         _remoteStore.List(BotName, Arg.Any<CancellationToken>()).ThrowsAsync(exception);
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         using (Assert.EnterMultipleScope())
         {
@@ -202,7 +201,7 @@ public class BackupCatalogListTests
         await Task.Delay(50);
         Assert.That(listing.IsCompleted, Is.False);
         _time.Advance(TimeSpan.FromSeconds(1));
-        var list = (await listing.WaitAsync(TimeSpan.FromSeconds(5))).Value;
+        var list = (await listing.WaitAsync(TimeSpan.FromSeconds(5)));
 
         using (Assert.EnterMultipleScope())
         {
@@ -217,7 +216,7 @@ public class BackupCatalogListTests
         AddLocal("20261128050000.zip", "server");
         _statusStore.GetAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new PersistenceException("down"));
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         using (Assert.EnterMultipleScope())
         {
@@ -231,7 +230,7 @@ public class BackupCatalogListTests
     {
         AddLocal("20261128050000.zip", "server");
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         using (Assert.EnterMultipleScope())
         {
@@ -255,7 +254,7 @@ public class BackupCatalogListTests
         AddFailure("20261125050000.zip", BackupOperationFailure.Network);
         _remoteCopies.Add(Copy("20261129050000.zip"));
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         Assert.That(list.Entries.ToDictionary(entry => entry.Name, entry => entry.CanCopyToRemote), Is.EquivalentTo(
             new Dictionary<string, bool>
@@ -278,7 +277,7 @@ public class BackupCatalogListTests
         AddLocal("20261124050000.zip", "older than the oldest copy");
         AddFailure("20261124050000.zip", BackupOperationFailure.Network);
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         var entries = list.Entries.ToDictionary(entry => entry.Name);
         using (Assert.EnterMultipleScope())
@@ -296,7 +295,7 @@ public class BackupCatalogListTests
         _remoteCopies.Add(Copy("20261127050000.zip"));
         AddLocal("20261120050000.zip", "older than every copy");
 
-        var list = (await _catalog.List(BotName)).Value;
+        var list = (await _catalog.List(BotName));
 
         Assert.That(list.Entries.Single(entry => entry.Name == "20261120050000.zip").CanCopyToRemote, Is.True);
     }
@@ -304,18 +303,12 @@ public class BackupCatalogListTests
     [Test]
     public async Task List_WhenTheServerArchivesCannotBeRead_FailsWithTheReasonWithoutAskingTheSftpServer()
     {
-        _local.GetBackupsList(BotName).Returns(Result.Fail<IEnumerable<BackupInfo>>(
-            new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, "disk error")));
+        _local.GetBackupsList(BotName).Throws(new BackupException(BackupOperationFailure.Unexpected));
         _remoteCopies.Add(Copy("20261128050000.zip"));
 
-        var result = await _catalog.List(BotName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.List(BotName));
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.GetReason<BackupOperationFailure>(),
-                Is.EqualTo(BackupOperationFailure.Unexpected));
-        }
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.Unexpected));
         await _remoteStore.DidNotReceiveWithAnyArgs().List(default!, default);
     }
 

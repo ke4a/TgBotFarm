@@ -3,7 +3,6 @@ using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
@@ -77,9 +76,9 @@ public class BackupCatalogDownloadTests
     {
         using var hold = _gate.TryAcquire(BotName, BackupName);
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.DownloadFromRemote(BotName, BackupName, UserName));
 
-        Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Busy));
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.Busy));
         await _remoteStore.DidNotReceiveWithAnyArgs().Download(default!, default!, default!, default);
     }
 
@@ -89,11 +88,11 @@ public class BackupCatalogDownloadTests
         var size = _remoteCopies[0].Size;
         _diskSpace.GetAvailableBytes(Arg.Any<string>()).Returns(size + (long)Math.Ceiling(size * 0.1) - 1);
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.DownloadFromRemote(BotName, BackupName, UserName));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.NotEnoughSpace));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.NotEnoughSpace));
             Assert.That(BotFiles(), Is.Empty);
         }
 
@@ -106,9 +105,8 @@ public class BackupCatalogDownloadTests
         var size = _remoteCopies[0].Size;
         _diskSpace.GetAvailableBytes(Arg.Any<string>()).Returns(size + (long)Math.Ceiling(size * 0.1));
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
 
-        Assert.That(result.IsSuccess, Is.True);
     }
 
     [Test]
@@ -116,9 +114,9 @@ public class BackupCatalogDownloadTests
     {
         _remoteCopies.Clear();
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.DownloadFromRemote(BotName, BackupName, UserName));
 
-        Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.NotFound));
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.NotFound));
         await _remoteStore.DidNotReceiveWithAnyArgs().Download(default!, default!, default!, default);
     }
 
@@ -127,11 +125,11 @@ public class BackupCatalogDownloadTests
     {
         _remoteCopies[0] = _remoteCopies[0] with { Md5 = string.Empty };
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.DownloadFromRemote(BotName, BackupName, UserName));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.ChecksumMismatch));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.ChecksumMismatch));
             Assert.That(BotFiles(), Is.Empty);
         }
 
@@ -148,17 +146,17 @@ public class BackupCatalogDownloadTests
             .Returns(call =>
             {
                 File.WriteAllText(call.ArgAt<string>(2), "half");
-                throw new RemoteStorageException(reason, new IOException("connection reset"));
+                throw new BackupException(reason, new IOException("connection reset"));
             });
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.DownloadFromRemote(BotName, BackupName, UserName));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ReasonOf(result), Is.EqualTo(reason));
+            Assert.That(failure, Is.EqualTo(reason));
             Assert.That(BotFiles(), Is.Empty);
             Assert.That(_downloadLogger.Collector.GetSnapshot().Single(entry => entry.Level == LogLevel.Warning).Exception,
-                Is.InstanceOf<RemoteStorageException>());
+                Is.InstanceOf<BackupException>());
         }
     }
 
@@ -166,11 +164,11 @@ public class BackupCatalogDownloadTests
     public async Task DownloadFromRemote_WhenListingTheCopiesFails_ReturnsTheStoresReason()
     {
         _remoteStore.List(BotName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
+            .ThrowsAsync(new BackupException(BackupOperationFailure.Network));
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.DownloadFromRemote(BotName, BackupName, UserName));
 
-        Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Network));
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.Network));
         await _remoteStore.DidNotReceiveWithAnyArgs().Download(default!, default!, default!, default);
     }
 
@@ -179,11 +177,11 @@ public class BackupCatalogDownloadTests
     {
         _downloadedContent = Content.ToUpperInvariant();
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.DownloadFromRemote(BotName, BackupName, UserName));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.ChecksumMismatch));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.ChecksumMismatch));
             Assert.That(BotFiles(), Is.Empty);
         }
     }
@@ -193,11 +191,11 @@ public class BackupCatalogDownloadTests
     {
         _downloadedContent = Content + " and more";
 
-        var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
+        var failure = await BackupAssert.FailsWith(() => _catalog.DownloadFromRemote(BotName, BackupName, UserName));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.ChecksumMismatch));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.ChecksumMismatch));
             Assert.That(BotFiles(), Is.Empty);
         }
     }
@@ -210,8 +208,7 @@ public class BackupCatalogDownloadTests
         var archivePath = _directory.GetPath(BotName, BackupName);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.ValueOrDefault, Is.EqualTo(archivePath));
+            Assert.That(result, Is.EqualTo(archivePath));
             Assert.That(File.ReadAllText(archivePath), Is.EqualTo(Content));
             Assert.That(BotFiles(), Is.EqualTo(new[] { BackupName }));
         }
@@ -234,7 +231,7 @@ public class BackupCatalogDownloadTests
 
         var result = await _catalog.DownloadFromRemote(BotName, BackupName, UserName);
 
-        Assert.That(result.ValueOrDefault, Is.EqualTo(_directory.GetPath(BotName, BackupName)));
+        Assert.That(result, Is.EqualTo(_directory.GetPath(BotName, BackupName)));
         await _remoteStore.DidNotReceiveWithAnyArgs().Download(default!, default!, default!, default);
     }
 
@@ -254,7 +251,4 @@ public class BackupCatalogDownloadTests
             ? Directory.GetFiles(folder).Select(path => Path.GetFileName(path)).ToArray()
             : [];
     }
-
-    private static BackupOperationFailure? ReasonOf(ResultBase result) =>
-        result.GetReason<BackupOperationFailure>();
 }

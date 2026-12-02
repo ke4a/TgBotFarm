@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.Shared;
@@ -69,16 +70,13 @@ public partial class BackupCopiesCard
         _checking = true;
         try
         {
-            var result = await StatusService.CheckConnection(await AuthenticationStateProvider.GetUserNameAsync());
-            if (result.IsSuccess)
-            {
-                Snackbar.Add(L["BackupCopies.CheckConnection.Succeeded"], Severity.Success);
-            }
-            else
-            {
-                var reason = SharedL.ReasonText(result.GetReason<BackupOperationFailure>());
-                Snackbar.Add(L["BackupCopies.CheckConnection.Failed", reason], Severity.Error);
-            }
+            await StatusService.CheckConnection(await AuthenticationStateProvider.GetUserNameAsync());
+            Snackbar.Add(L["BackupCopies.CheckConnection.Succeeded"], Severity.Success);
+        }
+        catch (BackupException exception)
+        {
+            var reason = SharedL.ReasonText(exception.Reason);
+            Snackbar.Add(L["BackupCopies.CheckConnection.Failed", reason], Severity.Error);
         }
         catch (Exception exception)
         {

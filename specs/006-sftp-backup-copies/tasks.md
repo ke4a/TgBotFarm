@@ -29,7 +29,7 @@ The repository's own layout: `BotFarm.Core/`, `BotFarm.Shared/`, `BotFarm/` (hos
 
 - `SftpBackupStore` (`IRemoteBackupStore`): the SFTP implementation over SSH.NET. It describes its own
   setup through `Setup`, pins the host key, uses the layout, upload order and checksum files of
-  research R3, and is the single place where SSH errors become `RemoteStorageException`.
+  research R3, and is the single place where SSH errors become `BackupException`.
 - `RemoteStorageStatusService` (`IRemoteStorageStatusService`): the status view from the store's
   `Setup` and the copy status, and the connection check.
 - `MongoRemoteCopyStatusStore` (`IRemoteCopyStatusStore`): the single `RemoteCopyStatus` record, changed
@@ -51,7 +51,7 @@ Research R16 lists the shared mechanisms. Reuse them; do not add a second implem
 - [X] T001 Add `SSH.NET` 2026.0.1 to `Directory.Packages.props` and `BotFarm.Core/BotFarm.Core.csproj`, and `Testcontainers` 4.17.0 to `Directory.Packages.props` and `tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj`.
 - [X] T002 [P] Add `SftpOptions` (fields and defaults from data-model.md, section `Sftp`, `MissingSetting`, `Target`) in `BotFarm.Core/Services/SftpOptions.cs`.
 - [X] T003 [P] Add `RemoteCopyStatus` and `BackupCopyFailure` in `BotFarm.Core/Models/RemoteCopyStatus.cs`, `RemoteStorageSetup` in `BotFarm.Core/Models/RemoteStorageSetup.cs`, and `RemoteStorageAvailability`, `LastCopyFailure` and `RemoteStorageView` in `BotFarm.Core/Models/RemoteStorageView.cs`.
-- [X] T004 [P] Add `BackupOperationFailure` (values from data-model.md, including `HostKeyMismatch`) with `ToEnglishText()` in `BotFarm.Core/Models/BackupOperationFailure.cs`, `ReasonError<TReason>` in `BotFarm.Core/Models/ReasonError.cs`, and `RemoteStorageException` in `BotFarm.Core/Exceptions/RemoteStorageException.cs`.
+- [X] T004 [P] Add `BackupOperationFailure` (values from data-model.md, including `HostKeyMismatch`) with `ToEnglishText()` in `BotFarm.Core/Models/BackupOperationFailure.cs`, and `BackupException` in `BotFarm.Core/Exceptions/BackupException.cs`.
 - [X] T005 [P] Add `BackupEntry`, `BackupLocation`, `BackupLocations`, `RemoteListStatus`, `BackupList`, `BackupDeleteOutcome` and `BackupDeleteResult` in `BotFarm.Core/Models/BackupEntry.cs`; make `BackupInfo` a record and add `RemoteBackupCopy : BackupInfo` with `Md5` in `BotFarm.Core/Models/RemoteBackupCopy.cs`.
 - [X] T006 [P] Add the interfaces from the contract: `IRemoteBackupStore`, `IRemoteCopyStatusStore`, `IRemoteStorageStatusService`, `IBackupCopyQueue`, `IBackupCatalog` and `IDiskSpace` in `BotFarm.Core/Abstractions/`. Doc comments state the contract only.
 - [X] T007 Add the `Backups` section (`KeepOnServer: 7`, `KeepRemote: 30`) and the `Sftp` section (empty values, `Port: 22`, `RemoteFolder: "botfarm-backups"`) to `BotFarm/appsettings.json`. Leave `BotFarm/appsettings.Development.json` untouched.

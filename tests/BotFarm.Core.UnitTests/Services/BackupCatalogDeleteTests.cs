@@ -3,7 +3,6 @@ using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
@@ -30,7 +29,6 @@ public class BackupCatalogDeleteTests
     public void SetUp()
     {
         _local = Substitute.For<ILocalBackupHelperService>();
-        _local.RemoveBackup(BackupName, BotName).Returns(Result.Ok());
         _remoteStore = Substitute.For<IRemoteBackupStore>();
         _statusStore = Substitute.For<IRemoteCopyStatusStore>();
         _copyQueue = Substitute.For<IBackupCopyQueue>();
@@ -70,7 +68,7 @@ public class BackupCatalogDeleteTests
         BackupOperationFailure reason)
     {
         _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new RemoteStorageException(reason));
+            .ThrowsAsync(new BackupException(reason));
 
         var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
@@ -87,8 +85,8 @@ public class BackupCatalogDeleteTests
     [Test]
     public async Task Delete_WhenTheServerDeleteFails_StillDeletesTheRemoteCopyAndReportsTheServerFailure()
     {
-        _local.RemoveBackup(BackupName, BotName).Returns(Result.Fail(
-            new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, "Access denied")));
+        _local.When(local => local.RemoveBackup(BackupName, BotName))
+            .Do(_ => throw new BackupException(BackupOperationFailure.Unexpected));
 
         var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
@@ -99,20 +97,6 @@ public class BackupCatalogDeleteTests
             Remote = BackupDeleteOutcome.Deleted
         }));
         await _remoteStore.Received(1).Delete(BotName, BackupName, Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public async Task Delete_WhenTheServerDeleteFailsWithoutAReason_ReportsItAsUnexpected()
-    {
-        _local.RemoveBackup(BackupName, BotName).Returns(Result.Fail("Something broke"));
-
-        var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server, UserName);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Server, Is.EqualTo(BackupDeleteOutcome.Failed));
-            Assert.That(result.ServerFailure, Is.EqualTo(BackupOperationFailure.Unexpected));
-        }
     }
 
     [Test]
@@ -157,10 +141,10 @@ public class BackupCatalogDeleteTests
     [Test]
     public async Task Delete_WhenNeitherPlaceHasTheBackup_ReportsBothNotFound()
     {
-        _local.RemoveBackup(BackupName, BotName).Returns(Result.Fail(
-            new ReasonError<BackupOperationFailure>(BackupOperationFailure.NotFound, "Not found")));
+        _local.When(local => local.RemoveBackup(BackupName, BotName))
+            .Do(_ => throw new BackupException(BackupOperationFailure.NotFound));
         _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.NotFound));
+            .ThrowsAsync(new BackupException(BackupOperationFailure.NotFound));
 
         var result = await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 
@@ -242,7 +226,7 @@ public class BackupCatalogDeleteTests
     public async Task Delete_WhenTheRemoteCopyIsAlreadyGone_RemovesTheArchivesStoredFailure()
     {
         _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.NotFound));
+            .ThrowsAsync(new BackupException(BackupOperationFailure.NotFound));
 
         await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
 
@@ -287,7 +271,7 @@ public class BackupCatalogDeleteTests
     [Test]
     public async Task Delete_WhenTheRemoteDeleteFails_LogsTheExceptionWithThePlaceAndTheAdministrator()
     {
-        var error = new RemoteStorageException(BackupOperationFailure.Network);
+        var error = new BackupException(BackupOperationFailure.Network);
         _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>()).ThrowsAsync(error);
 
         await _catalog.Delete(BotName, BackupName, BackupLocations.Remote, UserName);
@@ -326,10 +310,10 @@ public class BackupCatalogDeleteTests
     [Test]
     public async Task Delete_WhenNoRequestedPlaceIsCleared_KeepsTheArchivesStoredFailure()
     {
-        _local.RemoveBackup(BackupName, BotName).Returns(Result.Fail(
-            new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, "Access denied")));
+        _local.When(local => local.RemoveBackup(BackupName, BotName))
+            .Do(_ => throw new BackupException(BackupOperationFailure.Unexpected));
         _remoteStore.Delete(BotName, BackupName, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
+            .ThrowsAsync(new BackupException(BackupOperationFailure.Network));
 
         await _catalog.Delete(BotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName);
 

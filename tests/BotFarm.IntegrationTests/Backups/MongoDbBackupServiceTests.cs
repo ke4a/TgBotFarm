@@ -109,13 +109,12 @@ public class MongoDbBackupServiceTests
             new CreateIndexOptions { Name = "added_after_backup" }));
         await DatabaseService.SetChatLanguage<ChatSettings>(-100, "en-US");
 
-        var result = await _backupService.RestoreBackup(fileName, _bot.BotName);
+        await _backupService.RestoreBackup(fileName, _bot.BotName);
 
         var indexes = await (await items.Indexes.ListAsync()).ToListAsync();
         var codeIndex = indexes.SingleOrDefault(index => index["name"] == "code_unique");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
             Assert.That(await ItemIds(), Is.EqualTo(new[] { 1, 2 }));
             Assert.That(indexes.Select(index => index["name"].AsString), Is.EquivalentTo(new[] { "_id_", "code_unique" }));
             Assert.That(codeIndex?.GetValue("unique", false).ToBoolean(), Is.True);
@@ -144,12 +143,11 @@ public class MongoDbBackupServiceTests
         var fileName = await BackupAsync();
         await items.InsertOneAsync(Item(1, "added after the backup"));
 
-        var result = await _backupService.RestoreBackup(fileName, _bot.BotName);
+        await _backupService.RestoreBackup(fileName, _bot.BotName);
 
         var indexes = await (await items.Indexes.ListAsync()).ToListAsync();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
             Assert.That(await CollectionNames(), Is.EquivalentTo(new[] { ItemsCollection }));
             Assert.That(await ItemIds(), Is.Empty);
             Assert.That(indexes.Select(index => index["name"].AsString), Is.EquivalentTo(new[] { "_id_", "code_1" }));
@@ -166,11 +164,10 @@ public class MongoDbBackupServiceTests
         var fileName = await BackupAsync();
         await Database.DropCollectionAsync(ItemsCollection);
 
-        var result = await _backupService.RestoreBackup(fileName, _bot.BotName);
+        await _backupService.RestoreBackup(fileName, _bot.BotName);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
             Assert.That(await ItemIds(), Is.EqualTo(Enumerable.Range(1, documentCount)));
         }
     }
@@ -196,7 +193,7 @@ public class MongoDbBackupServiceTests
         await Database.GetCollection<BsonDocument>(ItemsCollection).InsertOneAsync(Item(1, "a"));
 
         var fileName = await BackupAsync();
-        var result = await _backupService.RestoreBackup(fileName, _bot.BotName);
+        await _backupService.RestoreBackup(fileName, _bot.BotName);
 
         var after = await SettingsCollection().Find(Builders<BsonDocument>.Filter.Eq("_id", _bot.BotName)).SingleAsync();
         using var archive = ZipFile.OpenRead(Path.Combine(_dataPaths.Backups, _bot.BotName, fileName));
@@ -211,7 +208,6 @@ public class MongoDbBackupServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
             Assert.That(after, Is.EqualTo(before));
             Assert.That(
                 archive.Entries.Select(entry => entry.Name),
@@ -229,10 +225,7 @@ public class MongoDbBackupServiceTests
 
     private async Task<string> BackupAsync()
     {
-        var result = await _backupService.BackupDatabase(_bot.BotName);
-        Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
-
-        return result.Value;
+        return await _backupService.BackupDatabase(_bot.BotName);
     }
 
     private async Task<IReadOnlyList<int>> ItemIds()

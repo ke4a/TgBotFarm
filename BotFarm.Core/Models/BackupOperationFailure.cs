@@ -44,6 +44,9 @@ public enum BackupOperationFailure
     /// <summary>The backup could not be restored into the bot's database.</summary>
     RestoreFailed,
 
+    /// <summary>Backup copies to remote storage are not set up.</summary>
+    NotConfigured,
+
     /// <summary>Any other error.</summary>
     Unexpected
 }
@@ -72,6 +75,7 @@ public static class BackupOperationFailureTexts
         BackupOperationFailure.UpdatesNotPaused => "The bot's updates could not be paused.",
         BackupOperationFailure.BackupFailed => "The backup could not be written.",
         BackupOperationFailure.RestoreFailed => "The backup could not be restored.",
+        BackupOperationFailure.NotConfigured => "Backup copies to the SFTP server are not set up.",
         BackupOperationFailure.Unexpected => "An unexpected error occurred.",
         _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, null)
     };

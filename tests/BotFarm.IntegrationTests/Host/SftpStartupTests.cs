@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
+using BotFarm.TestKit;
 using BotFarm.Core.Services;
 using BotFarm.IntegrationTests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,14 +54,13 @@ public class SftpStartupTests
         var finished = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         copyQueue.CopyFinished += (bot, backup) => finished.TrySetResult(backup);
 
-        var result = await backups.BackupDatabase(BotName);
+        await backups.BackupDatabase(BotName);
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        var list = (await catalog.List(BotName)).Value;
+        var list = await catalog.List(BotName);
         var status = await _app.Services.GetRequiredService<IRemoteCopyStatusStore>().GetAsync();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
             Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.NotConnected));
             Assert.That(list.Entries, Is.Not.Empty);
             Assert.That(list.Entries.Select(entry => entry.Location), Is.All.EqualTo(BackupLocation.ServerOnly));
@@ -71,8 +71,10 @@ public class SftpStartupTests
     [Test]
     public async Task WithoutSftpSettings_CheckConnectionFailsWithoutContactingAServer()
     {
-        var result = await _app.Services.GetRequiredService<IRemoteStorageStatusService>().CheckConnection("admin");
+        var statusService = _app.Services.GetRequiredService<IRemoteStorageStatusService>();
 
-        Assert.That(result.IsFailed, Is.True);
+        var failure = await BackupAssert.FailsWith(() => statusService.CheckConnection("admin"));
+
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.NotConfigured));
     }
 }

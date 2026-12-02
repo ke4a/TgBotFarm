@@ -1,7 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 
 namespace BotFarm.Core.Services;
@@ -68,15 +67,9 @@ public sealed class BackupCatalog : IBackupCatalog
     }
 
     /// <inheritdoc />
-    public async Task<Result<BackupList>> List(string botName, CancellationToken cancellationToken = default)
+    public async Task<BackupList> List(string botName, CancellationToken cancellationToken = default)
     {
-        var localResult = _localBackups.GetBackupsList(botName);
-        if (localResult.IsFailed)
-        {
-            return localResult.ToResult<BackupList>();
-        }
-
-        var local = localResult.Value.ToList();
+        var local = _localBackups.GetBackupsList(botName).ToList();
 
         if (!_remoteStore.Setup.IsConfigured)
         {
@@ -156,7 +149,7 @@ public sealed class BackupCatalog : IBackupCatalog
     /// <remarks>
     /// Runs under the backup's lock from <see cref="BackupOperationGate"/>, taken once for the whole delete. The
     /// local archive is deleted with <see cref="ILocalBackupHelperService.RemoveBackup"/> and the remote copy with
-    /// <see cref="IRemoteBackupStore.Delete"/>, whose <see cref="RemoteStorageException.Reason"/> is reported as is.
+    /// <see cref="IRemoteBackupStore.Delete"/>, whose <see cref="BackupException.Reason"/> is reported as is.
     /// When at least one requested place no longer holds the backup, because it was deleted there or was already
     /// missing, the archive's stored copy failure is removed, once per delete; if that fails, the error is logged and
     /// the outcomes are reported unchanged. Nothing is queued for copying.
@@ -174,8 +167,8 @@ public sealed class BackupCatalog : IBackupCatalog
             return new BackupDeleteResult();
         }
 
-        var hold = _gate.TryHold(botName, backupName);
-        if (hold.IsFailed)
+        using var held = _gate.TryAcquire(botName, backupName);
+        if (held == null)
         {
             _logger.LogWarning(
                 "Backup '{BackupName}' of bot {BotName} was not deleted for {UserName}: {Reason}",
@@ -192,11 +185,10 @@ public sealed class BackupCatalog : IBackupCatalog
             };
         }
 
-        using var held = hold.Value;
         var result = new BackupDeleteResult();
         if (deleteServer)
         {
-            var (outcome, failure) = await DeleteFromServer(botName, backupName, userName);
+            var (outcome, failure) = DeleteFromServer(botName, backupName, userName);
             result = result with { Server = outcome, ServerFailure = failure };
         }
 
@@ -223,14 +215,14 @@ public sealed class BackupCatalog : IBackupCatalog
     /// <see cref="BackupOperationFailure.Busy"/> while another action holds it. The transfer and its checks are
     /// <see cref="RemoteArchiveDownloader.Download"/>.
     /// </remarks>
-    public async Task<Result<string>> DownloadFromRemote(
+    public async Task<string> DownloadFromRemote(
         string botName,
         string backupName,
         string userName,
         CancellationToken cancellationToken = default)
     {
-        var hold = _gate.TryHold(botName, backupName);
-        if (hold.IsFailed)
+        using var held = _gate.TryAcquire(botName, backupName);
+        if (held == null)
         {
             _logger.LogWarning(
                 "Backup '{BackupName}' of bot {BotName} was not downloaded for {UserName}: {Reason}",
@@ -238,46 +230,39 @@ public sealed class BackupCatalog : IBackupCatalog
                 botName,
                 userName,
                 BackupOperationFailure.Busy.ToEnglishText());
-            return hold.ToResult<string>();
+            throw new BackupException(BackupOperationFailure.Busy);
         }
 
-        using var held = hold.Value;
         return await _downloader.Download(botName, backupName, userName, cancellationToken);
     }
 
-    private async Task<(BackupDeleteOutcome Outcome, BackupOperationFailure? Failure)> DeleteFromServer(
+    private (BackupDeleteOutcome Outcome, BackupOperationFailure? Failure) DeleteFromServer(
         string botName,
         string backupName,
         string userName)
     {
         const string place = nameof(BackupLocations.Server);
-        Result removal;
         try
         {
-            removal = _localBackups.RemoveBackup(backupName, botName);
+            _localBackups.RemoveBackup(backupName, botName);
+            LogDeleted(botName, backupName, place, userName);
+            return (BackupDeleteOutcome.Deleted, null);
+        }
+        catch (BackupException ex) when (ex.Reason == BackupOperationFailure.NotFound)
+        {
+            LogNotFound(botName, backupName, place, userName);
+            return (BackupDeleteOutcome.NotFound, null);
+        }
+        catch (BackupException ex)
+        {
+            LogDeleteFailure(ex, botName, backupName, place, userName, ex.Reason);
+            return (BackupDeleteOutcome.Failed, ex.Reason);
         }
         catch (Exception ex)
         {
             LogDeleteFailure(ex, botName, backupName, place, userName, BackupOperationFailure.Unexpected);
             return (BackupDeleteOutcome.Failed, BackupOperationFailure.Unexpected);
         }
-
-        if (removal.IsSuccess)
-        {
-            LogDeleted(botName, backupName, place, userName);
-            return (BackupDeleteOutcome.Deleted, null);
-        }
-
-        var reason = removal.GetReason<BackupOperationFailure>()
-                     ?? BackupOperationFailure.Unexpected;
-        if (reason == BackupOperationFailure.NotFound)
-        {
-            LogNotFound(botName, backupName, place, userName);
-            return (BackupDeleteOutcome.NotFound, null);
-        }
-
-        LogDeleteFailure(null, botName, backupName, place, userName, reason);
-        return (BackupDeleteOutcome.Failed, reason);
     }
 
     private async Task<(BackupDeleteOutcome Outcome, BackupOperationFailure? Failure)> DeleteFromRemote(
@@ -292,12 +277,12 @@ public sealed class BackupCatalog : IBackupCatalog
             LogDeleted(botName, backupName, place, userName);
             return (BackupDeleteOutcome.Deleted, null);
         }
-        catch (RemoteStorageException ex) when (ex.Reason == BackupOperationFailure.NotFound)
+        catch (BackupException ex) when (ex.Reason == BackupOperationFailure.NotFound)
         {
             LogNotFound(botName, backupName, place, userName);
             return (BackupDeleteOutcome.NotFound, null);
         }
-        catch (RemoteStorageException ex)
+        catch (BackupException ex)
         {
             LogDeleteFailure(ex, botName, backupName, place, userName, ex.Reason);
             return (BackupDeleteOutcome.Failed, ex.Reason);

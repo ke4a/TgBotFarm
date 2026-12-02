@@ -1,8 +1,9 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
+using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.HostedServices;
 using BotFarm.TestKit;
-using FluentResults;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -28,7 +29,7 @@ public class NightlyBackupServiceTests
     public void SetUp()
     {
         _backupService = Substitute.For<IBackupService>();
-        _backupService.BackupDatabase(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Result.Ok());
+        _backupService.BackupDatabase(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns("backup.zip");
         _notificationService = Substitute.For<INotificationService>();
         _logger = Substitute.For<ILogger<NightlyBackupService>>();
         _timeProvider = new ManualTimeProvider(Start);
@@ -229,7 +230,8 @@ public class NightlyBackupServiceTests
     [Test]
     public async Task ExecuteAsync_WhenBackupReturnsFailure_LogsWarningWithoutAlert()
     {
-        _backupService.BackupDatabase("BotA", Arg.Any<CancellationToken>()).Returns(Result.Fail("pause failed"));
+        _backupService.BackupDatabase("BotA", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new BackupException(BackupOperationFailure.UpdatesNotPaused));
         using var service = CreateService();
 
         await RunOnceAsync(service, expectedBackupCalls: 1);
@@ -237,7 +239,7 @@ public class NightlyBackupServiceTests
 
         await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
         Assert.That(
-            _logger.LoggedEntries().Any(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("pause failed")),
+            _logger.LoggedEntries().Any(entry => entry.Level == LogLevel.Warning && entry.Message.Contains(BackupOperationFailure.UpdatesNotPaused.ToEnglishText())),
             Is.True);
     }
 
@@ -250,7 +252,7 @@ public class NightlyBackupServiceTests
             var token = call.ArgAt<CancellationToken>(1);
             backupToken.TrySetResult(token);
             await Task.Delay(Timeout.Infinite, token);
-            return Result.Ok("backup.zip");
+            return "backup.zip";
         });
         using var service = CreateService(["BotA", "BotB"]);
         await service.StartAsync(CancellationToken.None);

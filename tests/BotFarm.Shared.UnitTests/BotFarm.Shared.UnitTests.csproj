@@ -9,16 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="FluentResults" />
     <PackageReference Include="bunit" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NUnit3TestAdapter" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="FluentResults">
-      <HintPath>$(NuGetPackageRoot)fluentresults/4.0.0/lib/netstandard2.0/FluentResults.dll</HintPath>
-    </Reference>
   </ItemGroup>
 
   <ItemGroup>

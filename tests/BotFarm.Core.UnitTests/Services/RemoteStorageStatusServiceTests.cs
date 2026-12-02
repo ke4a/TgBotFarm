@@ -1,8 +1,8 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
+using BotFarm.TestKit;
 using BotFarm.Core.Services;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
@@ -130,9 +130,8 @@ public class RemoteStorageStatusServiceTests
     [Test]
     public async Task CheckConnection_WhenTheStoreCanBeWritten_SucceedsAndLogsTheTargetAndAdministrator()
     {
-        var result = await _service.CheckConnection("admin");
+        await _service.CheckConnection("admin");
 
-        Assert.That(result.IsSuccess, Is.True);
         await _remoteStore.Received(1).CheckAccess(Arg.Any<CancellationToken>());
         var entry = _logger.Collector.GetSnapshot().Single();
         using (Assert.EnterMultipleScope())
@@ -148,15 +147,15 @@ public class RemoteStorageStatusServiceTests
     [TestCase(BackupOperationFailure.Network)]
     public async Task CheckConnection_WhenTheCheckFails_ReturnsTheReasonAndLogsTheException(BackupOperationFailure reason)
     {
-        var exception = new RemoteStorageException(reason);
+        var exception = new BackupException(reason);
         _remoteStore.CheckAccess(Arg.Any<CancellationToken>()).ThrowsAsync(exception);
 
-        var result = await _service.CheckConnection("admin");
+        var failure = await BackupAssert.FailsWith(() => _service.CheckConnection("admin"));
 
         var entry = _logger.Collector.GetSnapshot().Single();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.GetReason<BackupOperationFailure>(), Is.EqualTo(reason));
+            Assert.That(failure, Is.EqualTo(reason));
             Assert.That(entry.Level, Is.EqualTo(LogLevel.Warning));
             Assert.That(entry.Exception, Is.SameAs(exception));
             Assert.That(entry.Message, Does.Contain("admin").And.Contain(reason.ToEnglishText()));
@@ -168,24 +167,19 @@ public class RemoteStorageStatusServiceTests
     {
         _remoteStore.CheckAccess(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
 
-        var result = await _service.CheckConnection("admin");
+        var failure = await BackupAssert.FailsWith(() => _service.CheckConnection("admin"));
 
-        Assert.That(result.GetReason<BackupOperationFailure>(),
-            Is.EqualTo(BackupOperationFailure.Unexpected));
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.Unexpected));
     }
 
     [Test]
-    public async Task CheckConnection_WhenNotSetUp_FailsWithoutContactingTheStore()
+    public async Task CheckConnection_WhenNotSetUp_FailsWithNotConfiguredWithoutContactingTheStore()
     {
         _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Sftp:Host" });
 
-        var result = await _service.CheckConnection("admin");
+        var failure = await BackupAssert.FailsWith(() => _service.CheckConnection("admin"));
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.GetReason<BackupOperationFailure>(), Is.Null);
-        }
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.NotConfigured));
 
         await _remoteStore.DidNotReceiveWithAnyArgs().CheckAccess(default);
     }

@@ -1,5 +1,5 @@
-﻿using BotFarm.Core.Models;
-using FluentResults;
+﻿using BotFarm.Core.Exceptions;
+using BotFarm.Core.Models;
 
 namespace BotFarm.Core.Abstractions;
 
@@ -14,27 +14,26 @@ public interface IBackupService
     /// </summary>
     /// <param name="botName">The bot whose database is backed up.</param>
     /// <param name="cancellationToken">Stops the backup; a partially written archive is removed.</param>
-    /// <returns>
-    /// The file name of the new archive, or a failure carrying a <see cref="ReasonError{TReason}"/> of
-    /// <see cref="BackupOperationFailure"/>: <see cref="BackupOperationFailure.NoDatabase"/> when the bot has no database,
+    /// <returns>The file name of the new archive.</returns>
+    /// <exception cref="BackupException">
+    /// The backup failed: <see cref="BackupOperationFailure.NoDatabase"/> when the bot has no database,
     /// <see cref="BackupOperationFailure.UpdatesNotPaused"/> when the bot's updates could not be paused, and
     /// <see cref="BackupOperationFailure.BackupFailed"/> when the archive could not be written.
-    /// </returns>
+    /// </exception>
     /// <exception cref="OperationCanceledException">The backup was cancelled through <paramref name="cancellationToken"/>.</exception>
-    Task<Result<string>> BackupDatabase(string botName, CancellationToken cancellationToken = default);
+    Task<string> BackupDatabase(string botName, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Restores the named backup archive into the bot database. No other action can run on the backup until the
     /// restore ends.
     /// </summary>
-    /// <returns>
-    /// Success, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>:
-    /// <see cref="BackupOperationFailure.Busy"/> when another action is running on the backup,
+    /// <exception cref="BackupException">
+    /// The restore failed: <see cref="BackupOperationFailure.Busy"/> when another action is running on the backup,
     /// <see cref="BackupOperationFailure.NotFound"/> when the bot has no stored archive with that name,
     /// <see cref="BackupOperationFailure.UpdatesNotPaused"/> when the bot's updates could not be paused, and
     /// <see cref="BackupOperationFailure.RestoreFailed"/> when the archive could not be restored.
-    /// </returns>
-    Task<Result> RestoreBackup(string backupName, string botName);
+    /// </exception>
+    Task RestoreBackup(string backupName, string botName);
 
     /// <summary>
     /// Downloads the remote copy <paramref name="backupName"/> of the bot named <paramref name="botName"/> as a
@@ -42,9 +41,8 @@ public interface IBackupService
     /// afterwards. No other action can run on the backup until the restore ends.
     /// </summary>
     /// <param name="userName">The administrator who requested the restore.</param>
-    /// <returns>
-    /// Success, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>:
-    /// the download's reason, after which nothing is restored, or the reasons of <see cref="RestoreBackup"/>.
-    /// </returns>
-    Task<Result> RestoreFromRemote(string backupName, string botName, string userName);
+    /// <exception cref="BackupException">
+    /// The download failed, and nothing was restored, or the restore failed as in <see cref="RestoreBackup"/>.
+    /// </exception>
+    Task RestoreFromRemote(string backupName, string botName, string userName);
 }

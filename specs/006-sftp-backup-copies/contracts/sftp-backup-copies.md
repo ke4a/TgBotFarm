@@ -1,8 +1,8 @@
 # Contract: SFTP Backup Copies
 
 These are the interfaces this feature adds or changes, as seen by callers. The shapes are a contract,
-not code; final names may differ only in casing. Results use FluentResults, like the existing
-backup services.
+not code; final names may differ only in casing. A backup operation that fails throws a
+`BackupException` whose `Reason` is the `BackupOperationFailure` that stopped it.
 
 ## Services (BotFarm.Core)
 
@@ -11,12 +11,12 @@ backup services.
 | Member | Contract |
 |--------|----------|
 | `Task<RemoteStorageView> GetView(CancellationToken)` | The store's `Setup` and the latest outcomes. Never contains a secret. |
-| `Task<Result> CheckConnection(string userName, CancellationToken)` | Signs in to the SFTP server, creates the remote folder if it is missing, and confirms it is writable. Fails with a `ReasonError<BackupOperationFailure>` naming the reason, or when backup copies are not set up. Logged with the administrator. |
+| `Task CheckConnection(string userName, CancellationToken)` | Signs in to the SFTP server, creates the remote folder if it is missing, and confirms it is writable. Throws `BackupException` with the reason, `NotConfigured` when backup copies are not set up. Logged with the administrator. |
 
 ### IRemoteBackupStore
 
 The off-server store for backup copies. Callers address copies by bot name and backup name only.
-Every method throws `RemoteStorageException` with a `BackupOperationFailure`.
+Every method throws `BackupException` with a `BackupOperationFailure`.
 
 | Member | Contract |
 |--------|----------|
@@ -65,14 +65,14 @@ update creates the record when it does not exist yet.
 |--------|----------|
 | `Task<BackupList> List(string botName, CancellationToken)` | The merged backups and `RemoteStatus` from the data model. When the SFTP server cannot be read, only the server's archives are listed and the status is `Unavailable`. |
 | `Task<BackupDeleteResult> Delete(string botName, string backupName, BackupLocations locations, string userName)` | Deletes from each chosen place independently. Reports per place: `Deleted`, `NotFound`, `Failed` with a `BackupOperationFailure`, or `NotRequested`. Never causes a copy. |
-| `Task<Result<string>> DownloadFromRemote(string botName, string backupName, string userName, CancellationToken)` | Ensures a verified local archive of the copy and returns its path. Fails with a `ReasonError<BackupOperationFailure>`. |
+| `Task<string> DownloadFromRemote(string botName, string backupName, string userName, CancellationToken)` | Ensures a verified local archive of the copy and returns its path. Throws `BackupException` with the reason. |
 
 ### IBackupService
 
 | Member | Contract |
 |--------|----------|
 | `BackupDatabase` | Unchanged result. A successful backup also removes the bot's oldest archives beyond the server limit and, while backup copies are set up, starts copying the new archive in the background without waiting for it. |
-| `Task<Result> RestoreFromRemote(string backupName, string botName, string userName)` | Downloads the copy with the same routine as `DownloadFromRemote`, then runs the existing restore, all under one per-backup lock. Records `BackupRestored` or `RestoreFailed` like `RestoreBackup`. |
+| `Task RestoreFromRemote(string backupName, string botName, string userName)` | Downloads the copy with the same routine as `DownloadFromRemote`, then runs the existing restore, all under one per-backup lock. Records `BackupRestored` or `RestoreFailed` like `RestoreBackup`. |
 
 ### ILocalBackupHelperService
 
@@ -82,7 +82,7 @@ update creates the record when it does not exist yet.
 | `GetBackupsList` | The bot's archives, newest first by archive date; partial downloads are not listed. |
 | `FindArchivePath(botName, backupName)` | The full path of an existing archive, or `null`. No alert. |
 | `PrepareDownloadPath(botName, backupName)` / `AddDownloadedArchive(botName, partialPath, backupName)` | Where a download is written, and moving a verified download into place. |
-| `RemoveBackup(fileName, botName)` | Deletes one archive; fails with `ReasonError<BackupOperationFailure>` (`NotFound` or `Unexpected`). Sends no alert. |
+| `RemoveBackup(fileName, botName)` | Deletes one archive; throws `BackupException` with `NotFound` or `Unexpected`. Sends no alert. |
 
 ## Configuration
 

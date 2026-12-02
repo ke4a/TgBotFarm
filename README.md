@@ -859,6 +859,5 @@ dotnet test tests/BotFarm.UnitTests
 - [MudBlazor](https://github.com/MudBlazor/MudBlazor/) - Material Design component library
 - [NLog](https://github.com/NLog/NLog) - Logging framework
 - [MongoDB.Driver](https://github.com/mongodb/mongo-csharp-driver) - MongoDB .NET Driver
-- [FluentResults](https://github.com/altmann/FluentResults) - Result handling library
 - [SharpZipLib](https://github.com/icsharpcode/SharpZipLib) - Compression library
 - [AspNetCore.Identity.MongoDbCore](https://github.com/alexandre-spieser/AspNetCore.Identity.MongoDbCore) - MongoDB provider for ASP.NET Core Identity.

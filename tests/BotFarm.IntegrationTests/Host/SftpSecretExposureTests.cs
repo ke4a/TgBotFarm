@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
+using BotFarm.TestKit;
 using BotFarm.IntegrationTests.Support;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry;
@@ -72,11 +73,11 @@ public class SftpSecretExposureTests
         var copyQueue = app.Services.GetRequiredService<IBackupCopyQueue>();
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         copyQueue.CopyFinished += (_, _) => finished.TrySetResult();
-        var backup = await app.Services.GetRequiredService<IBackupService>().BackupDatabase(BotName);
+        await app.Services.GetRequiredService<IBackupService>().BackupDatabase(BotName);
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(30));
 
         var statusService = app.Services.GetRequiredService<IRemoteStorageStatusService>();
-        var check = await statusService.CheckConnection("exposure-admin");
+        await BackupAssert.FailsWith(() => statusService.CheckConnection("exposure-admin"));
         var view = await statusService.GetView();
 
         using var client = app.CreateClient();
@@ -93,8 +94,6 @@ public class SftpSecretExposureTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(backup.IsSuccess, Is.True);
-            Assert.That(check.IsFailed, Is.True);
             Assert.That(view.Setup.IsConfigured, Is.True);
             Assert.That(view.LastFailure?.Reason, Is.EqualTo(expectedReason));
             Assert.That(alerts, Has.Some.Contain("copied to the SFTP server"), "No copy failure alert was sent.");

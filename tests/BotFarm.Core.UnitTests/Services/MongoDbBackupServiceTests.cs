@@ -4,7 +4,6 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.Core.Telemetry;
 using BotFarm.TestKit;
-using FluentResults;
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
@@ -158,15 +157,6 @@ public class MongoDbBackupServiceTests
             Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// The reason of the single <see cref="ReasonError{TReason}"/> in the failed <paramref name="result"/>.
-    /// </summary>
-    private static BackupOperationFailure? FailureOf(ResultBase result)
-    {
-        Assert.That(result.IsFailed, Is.True);
-        return result.GetReason<BackupOperationFailure>();
-    }
-
     private void AssertBotWebhookNotTouchedDirectly()
     {
         _ = _mockBotService.DidNotReceiveWithAnyArgs().Pause(default);
@@ -180,13 +170,12 @@ public class MongoDbBackupServiceTests
         var nonExistentBot = "NonExistentBot";
 
         // Act
-        var result = await _service.BackupDatabase(nonExistentBot);
+        var failure = await BackupAssert.FailsWith(() => _service.BackupDatabase(nonExistentBot));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsFailed, Is.True);
-            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.NoDatabase));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.NoDatabase));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "backup_failed" }));
         }
     }
@@ -196,9 +185,9 @@ public class MongoDbBackupServiceTests
     {
         SetupPauseFailure();
 
-        var result = await _service.BackupDatabase(TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.BackupDatabase(TestBotName));
 
-        Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.UpdatesNotPaused));
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.UpdatesNotPaused));
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
         _localBackupHelperService.DidNotReceive().CreateArchivePath(Arg.Any<string>());
@@ -238,8 +227,7 @@ public class MongoDbBackupServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.Value, Is.EqualTo(fileName));
+            Assert.That(result, Is.EqualTo(fileName));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "backup_created" }));
             Assert.That(tempFilesObservedDuringRead, Has.Count.EqualTo(collections.Count));
             Assert.That(tempFilesObservedDuringRead.All(fileExists => !fileExists), Is.True);
@@ -290,9 +278,8 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.GetCollectionData("collection1")
             .Returns(AsyncEnumerableFactory.Create(new[] { new BsonDocument { ["_id"] = 1 } }));
 
-        var result = await _service.BackupDatabase(TestBotName);
+        await _service.BackupDatabase(TestBotName);
 
-        Assert.That(result.IsSuccess, Is.True);
         Received.InOrder(() =>
         {
             _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer);
@@ -308,9 +295,8 @@ public class MongoDbBackupServiceTests
         string[] removed = ["20240101100000.zip", "20240101110000.zip"];
         _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer).Returns(new BackupCleanupResult(removed, null));
 
-        var result = await _service.BackupDatabase(TestBotName);
+        await _service.BackupDatabase(TestBotName);
 
-        Assert.That(result.IsSuccess, Is.True);
         await _statusStore.Received(1).RemoveFailuresAsync(
             TestBotName,
             Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(removed)),
@@ -326,11 +312,10 @@ public class MongoDbBackupServiceTests
         _localBackupHelperService.CleanupBackups(TestBotName, ConfiguredKeepOnServer)
             .Returns(new BackupCleanupResult(removed, cleanupError));
 
-        var result = await _service.BackupDatabase(TestBotName);
+        await _service.BackupDatabase(TestBotName);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
             Assert.That(_logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error).Exception,
                 Is.SameAs(cleanupError));
         }
@@ -351,9 +336,8 @@ public class MongoDbBackupServiceTests
     {
         SetupSuccessfulBackup();
 
-        var result = await _service.BackupDatabase(TestBotName);
+        await _service.BackupDatabase(TestBotName);
 
-        Assert.That(result.IsSuccess, Is.True);
         await _statusStore.DidNotReceiveWithAnyArgs().RemoveFailuresAsync(default!, default!, default);
     }
 
@@ -366,9 +350,8 @@ public class MongoDbBackupServiceTests
         _statusStore.RemoveFailuresAsync(TestBotName, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(storeFailure);
 
-        var result = await _service.BackupDatabase(TestBotName);
+        await _service.BackupDatabase(TestBotName);
 
-        Assert.That(result.IsSuccess, Is.True);
         _copyQueue.Received(1).QueueArchive(TestBotName, fileName);
         var error = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error);
         using (Assert.EnterMultipleScope())
@@ -400,9 +383,8 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.GetCollectionNames()
             .Returns<Task<IEnumerable<string>>>(_ => throw new InvalidOperationException("Collection listing failed."));
 
-        var result = await _service.BackupDatabase(TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.BackupDatabase(TestBotName));
 
-        Assert.That(result.IsFailed, Is.True);
         _copyQueue.DidNotReceiveWithAnyArgs().QueueArchive(default!, default!);
     }
 
@@ -411,7 +393,7 @@ public class MongoDbBackupServiceTests
     {
         SetupPauseFailure();
 
-        await _service.BackupDatabase(TestBotName);
+        await BackupAssert.FailsWith(() => _service.BackupDatabase(TestBotName));
 
         _copyQueue.DidNotReceiveWithAnyArgs().QueueArchive(default!, default!);
     }
@@ -429,9 +411,9 @@ public class MongoDbBackupServiceTests
             zipStream.Close();
         }
 
-        var result = await _service.BackupDatabase(TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.BackupDatabase(TestBotName));
 
-        Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.BackupFailed));
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.BackupFailed));
         Assert.That(File.Exists(archivePath), Is.False);
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
@@ -460,9 +442,8 @@ public class MongoDbBackupServiceTests
             zipStream.Close();
         }
 
-        var result = await _service.BackupDatabase(TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.BackupDatabase(TestBotName));
 
-        Assert.That(result.IsFailed, Is.True);
         Assert.That(File.Exists(archivePath), Is.False);
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
@@ -483,9 +464,8 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.GetCollectionData("collection1", cts.Token)
             .Returns(AsyncEnumerableFactory.Create(new[] { new BsonDocument { ["_id"] = 1 } }));
 
-        var result = await _service.BackupDatabase(TestBotName, cts.Token);
+        await _service.BackupDatabase(TestBotName, cts.Token);
 
-        Assert.That(result.IsSuccess, Is.True);
         await _botControlService.Received(1).RunWithUpdatesPausedAsync(
             TestBotName,
             Arg.Any<Func<CancellationToken, Task<string>>>(),
@@ -534,12 +514,11 @@ public class MongoDbBackupServiceTests
         var folderError = new UnauthorizedAccessException("Access denied.");
         _localBackupHelperService.CreateArchivePath(TestBotName).Throws(folderError);
 
-        var result = await _service.BackupDatabase(TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.BackupDatabase(TestBotName));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.BackupFailed));
-            Assert.That(result.Errors.Single().Message, Is.EqualTo(BackupOperationFailure.BackupFailed.ToEnglishText()));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.BackupFailed));
             Assert.That(_logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error).Exception,
                 Is.SameAs(folderError));
         }
@@ -569,10 +548,8 @@ public class MongoDbBackupServiceTests
         }
 
         // Act
-        var result = await _service.BackupDatabase(TestBotName.ToLower()); // lowercase
-
-        // Assert
-        Assert.That(result.IsSuccess, Is.True);
+        // Act and assert
+        await _service.BackupDatabase(TestBotName.ToLower()); // lowercase
     }
 
     [Test]
@@ -584,12 +561,12 @@ public class MongoDbBackupServiceTests
         _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns("somepath.zip");
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreBackup(backupName, TestBotName));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.UpdatesNotPaused));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.UpdatesNotPaused));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }
         await AssertRanWithUpdatesPaused<bool>();
@@ -614,13 +591,11 @@ public class MongoDbBackupServiceTests
         CreateTestBackupFile(backupPath, collections);
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        await _service.RestoreBackup(backupName, TestBotName);
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.Successes, Is.Empty);
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "backup_restored" }));
         }
         await AssertRanWithUpdatesPaused<bool>();
@@ -649,9 +624,8 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.GetIndexDefinitions("withIndex").Returns([UniqueIndex("userId")]);
         _mockDatabaseService.GetIndexDefinitions("withoutIndex").Returns([]);
 
-        var result = await _service.BackupDatabase(TestBotName);
+        await _service.BackupDatabase(TestBotName);
 
-        Assert.That(result.IsSuccess, Is.True);
         using var zipFile = new ZipFile(archivePath);
         var withIndex = ReadEntryDocuments(zipFile, $"{MongoDbBackupService.IndexesFolder}withIndex.bson");
         var withoutIndex = ReadEntryDocuments(zipFile, $"{MongoDbBackupService.IndexesFolder}withoutIndex.bson");
@@ -672,9 +646,8 @@ public class MongoDbBackupServiceTests
             new Dictionary<string, BsonDocument[]> { ["collection1"] = [new BsonDocument("_id", 1)] },
             new Dictionary<string, BsonDocument[]> { ["collection1"] = [UniqueIndex("userId")] });
 
-        var result = await _service.RestoreBackup("backup.zip", TestBotName);
+        await _service.RestoreBackup("backup.zip", TestBotName);
 
-        Assert.That(result.IsSuccess, Is.True);
         Received.InOrder(() =>
         {
             _mockDatabaseService.CreateIndexes(
@@ -698,9 +671,8 @@ public class MongoDbBackupServiceTests
             new Dictionary<string, BsonDocument[]> { ["collection1"] = [new BsonDocument("_id", 1)] });
         _mockDatabaseService.GetIndexDefinitions("collection1").Returns([UniqueIndex("userId")]);
 
-        var result = await _service.RestoreBackup("backup.zip", TestBotName);
+        await _service.RestoreBackup("backup.zip", TestBotName);
 
-        Assert.That(result.IsSuccess, Is.True);
         await _mockDatabaseService.Received(1).CreateIndexes(
             Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)),
             Arg.Is<IReadOnlyList<BsonDocument>>(indexes => indexes.SequenceEqual(new[] { UniqueIndex("userId") })));
@@ -718,9 +690,8 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.CreateIndexes(Arg.Any<string>(), Arg.Any<IReadOnlyList<BsonDocument>>())
             .ThrowsAsync(new InvalidOperationException("index creation failed"));
 
-        var result = await _service.RestoreBackup("backup.zip", TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreBackup("backup.zip", TestBotName));
 
-        Assert.That(result.IsFailed, Is.True);
         await _mockDatabaseService.DidNotReceive().RenameCollection(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
         await _mockDatabaseService.Received(1).DropCollection(
             Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)));
@@ -753,12 +724,11 @@ public class MongoDbBackupServiceTests
             });
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        await _service.RestoreBackup(backupName, TestBotName);
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
             Assert.That(extractedFileExistedDuringRestore, Is.True);
             Assert.That(File.Exists(extractedFile), Is.False);
         }
@@ -785,10 +755,9 @@ public class MongoDbBackupServiceTests
             .Returns(Task.CompletedTask);
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        await _service.RestoreBackup(backupName, TestBotName);
 
         // Assert
-        Assert.That(result.IsSuccess, Is.True);
         Assert.That(batchSizes, Is.EqualTo(new[] { MongoDbBackupService.RestoreBatchSize, 1 }));
         await _mockDatabaseService.Received(1).RenameCollection(
             Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)),
@@ -813,10 +782,9 @@ public class MongoDbBackupServiceTests
             dropTarget: true).ThrowsAsync(new InvalidOperationException("rename failed"));
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreBackup(backupName, TestBotName));
 
         // Assert
-        Assert.That(result.IsFailed, Is.True);
         await _mockDatabaseService.Received(1).CreateAndPopulateCollection(
             Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)),
             Arg.Any<IEnumerable<BsonDocument>>());
@@ -841,10 +809,9 @@ public class MongoDbBackupServiceTests
             .ThrowsAsync(new InvalidOperationException("insert failed"));
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreBackup(backupName, TestBotName));
 
         // Assert
-        Assert.That(result.IsFailed, Is.True);
         await _mockDatabaseService.Received(1).DropCollection(
             Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)));
         await _mockDatabaseService.DidNotReceive().DropCollection("collection1");
@@ -867,10 +834,9 @@ public class MongoDbBackupServiceTests
         });
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        await _service.RestoreBackup(backupName, TestBotName);
 
         // Assert
-        Assert.That(result.IsSuccess, Is.True);
         await _mockDatabaseService.Received(1).CreateCollection(
             Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)));
         await _mockDatabaseService.Received(1).RenameCollection(
@@ -895,10 +861,9 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.CreateCollection(Arg.Any<string>()).ThrowsAsync(new InvalidOperationException("create failed"));
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreBackup(backupName, TestBotName));
 
         // Assert
-        Assert.That(result.IsFailed, Is.True);
         await _mockDatabaseService.Received(1).DropCollection(
             Arg.Is<string>(name => name.StartsWith("_restore_", StringComparison.Ordinal)));
         await _mockDatabaseService.DidNotReceive().RenameCollection(
@@ -916,10 +881,10 @@ public class MongoDbBackupServiceTests
         _localBackupHelperService.FindArchivePath(TestBotName, backupName).Returns(invalidPath);
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreBackup(backupName, TestBotName));
 
         // Assert
-        Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.RestoreFailed));
+        Assert.That(failure, Is.EqualTo(BackupOperationFailure.RestoreFailed));
         await _notificationService.Received(1).SendErrorNotification(
             Arg.Is<string>(s => s.Contains("Could not restore backup")),
             TestBotName);
@@ -943,13 +908,13 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.DropCollection(Arg.Any<string>()).ThrowsAsync(new InvalidOperationException("drop failed"));
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        var result = await BackupAssert.FailsWith(() => _service.RestoreBackup(backupName, TestBotName));
 
         // Assert
         var errors = _logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Error).ToList();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.RestoreFailed));
+            Assert.That(result, Is.EqualTo(BackupOperationFailure.RestoreFailed));
             Assert.That(errors.Any(entry => ReferenceEquals(entry.Exception, failure)), Is.True);
             Assert.That(errors.Any(entry => entry.Message.Contains("Failed to remove temporary restore collection")
                                             && entry.Exception?.Message == "drop failed"), Is.True);
@@ -967,12 +932,12 @@ public class MongoDbBackupServiceTests
         _localBackupHelperService.FindArchivePath(TestBotName, "missing.zip").Returns((string?)null);
 
         // Act
-        var result = await _service.RestoreBackup("missing.zip", TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreBackup("missing.zip", TestBotName));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.NotFound));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.NotFound));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }
         await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
@@ -991,12 +956,12 @@ public class MongoDbBackupServiceTests
         using var hold = _gate.TryAcquire(TestBotName, backupName);
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName);
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreBackup(backupName, TestBotName));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.Busy));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.Busy));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }
 
@@ -1014,7 +979,7 @@ public class MongoDbBackupServiceTests
         _localBackupHelperService.FindArchivePath(TestBotName, "missing.zip").Returns((string?)null);
 
         // Act
-        await _service.RestoreBackup("missing.zip", TestBotName);
+        await BackupAssert.FailsWith(() => _service.RestoreBackup("missing.zip", TestBotName));
 
         // Assert
         using var again = _gate.TryAcquire(TestBotName, "missing.zip");
@@ -1034,10 +999,8 @@ public class MongoDbBackupServiceTests
         });
 
         // Act
-        var result = await _service.RestoreBackup(backupName, TestBotName.ToLower()); // lowercase
-
-        // Assert
-        Assert.That(result.IsSuccess, Is.True);
+        // Act and assert
+        await _service.RestoreBackup(backupName, TestBotName.ToLower()); // lowercase
     }
 
     [Test]
@@ -1067,12 +1030,11 @@ public class MongoDbBackupServiceTests
             });
 
         // Act
-        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
+        await _service.RestoreFromRemote(backupName, TestBotName, "admin");
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
             Assert.That(steps, Is.EqualTo(new[] { "download", "restore" }));
             Assert.That(heldDuringDownload, Is.True);
             Assert.That(heldDuringRestore, Is.True);
@@ -1095,16 +1057,15 @@ public class MongoDbBackupServiceTests
         var backupName = "20261128050000.zip";
         SetupRemoteCopy(backupName);
         _remoteStore.Download(TestBotName, backupName, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new RemoteStorageException(BackupOperationFailure.Network));
+            .ThrowsAsync(new BackupException(BackupOperationFailure.Network));
 
         // Act
-        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreFromRemote(backupName, TestBotName, "admin"));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.GetReason<BackupOperationFailure>(),
-                Is.EqualTo(BackupOperationFailure.Network));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.Network));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
             Assert.That(IsHeld(backupName), Is.False);
         }
@@ -1125,13 +1086,12 @@ public class MongoDbBackupServiceTests
         using var hold = _gate.TryAcquire(TestBotName, backupName);
 
         // Act
-        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreFromRemote(backupName, TestBotName, "admin"));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.GetReason<BackupOperationFailure>(),
-                Is.EqualTo(BackupOperationFailure.Busy));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.Busy));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }
 
@@ -1150,12 +1110,11 @@ public class MongoDbBackupServiceTests
         SetupRemoteCopy(backupName);
 
         // Act
-        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
+        await _service.RestoreFromRemote(backupName, TestBotName, "admin");
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "backup_restored" }));
         }
     }
@@ -1170,12 +1129,12 @@ public class MongoDbBackupServiceTests
             .ThrowsAsync(new InvalidOperationException("rename failed"));
 
         // Act
-        var result = await _service.RestoreFromRemote(backupName, TestBotName, "admin");
+        var failure = await BackupAssert.FailsWith(() => _service.RestoreFromRemote(backupName, TestBotName, "admin"));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(FailureOf(result), Is.EqualTo(BackupOperationFailure.RestoreFailed));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.RestoreFailed));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "restore_failed" }));
         }
     }
@@ -1236,7 +1195,7 @@ public class MongoDbBackupServiceTests
         _localBackupHelperService.AddDownloadedArchive(TestBotName, partialPath, backupName).Returns(_ =>
         {
             File.Move(partialPath, archivePath);
-            return Result.Ok(archivePath);
+            return archivePath;
         });
 
         return archivePath;

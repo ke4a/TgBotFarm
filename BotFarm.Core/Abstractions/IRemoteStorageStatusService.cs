@@ -1,6 +1,5 @@
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
-using FluentResults;
 
 namespace BotFarm.Core.Abstractions;
 
@@ -21,9 +20,9 @@ public interface IRemoteStorageStatusService
     /// written.
     /// </summary>
     /// <param name="userName">The administrator who requested the check.</param>
-    /// <returns>
-    /// Success, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>
-    /// naming the reason; a failure without a reason when backup copies are not set up.
-    /// </returns>
-    Task<Result> CheckConnection(string userName, CancellationToken cancellationToken = default);
+    /// <exception cref="BackupException">
+    /// The check failed; <see cref="BackupException.Reason"/> says why, and is
+    /// <see cref="BackupOperationFailure.NotConfigured"/> when backup copies are not set up.
+    /// </exception>
+    Task CheckConnection(string userName, CancellationToken cancellationToken = default);
 }

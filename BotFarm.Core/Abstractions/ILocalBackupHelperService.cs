@@ -1,5 +1,5 @@
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
-using FluentResults;
 
 namespace BotFarm.Core.Abstractions;
 
@@ -20,14 +20,13 @@ public interface ILocalBackupHelperService
     /// Adds a verified download as the bot's archive <paramref name="backupName"/>, moving the file at
     /// <paramref name="partialPath"/> from <see cref="PrepareDownloadPath"/> into place.
     /// </summary>
-    /// <returns>
-    /// The archive's full path, or a failure carrying a <see cref="ReasonError{TReason}"/> of
-    /// <see cref="BackupOperationFailure"/>, leaving every file as it was:
-    /// <see cref="BackupOperationFailure.NotFound"/> when the name is not a plain file name, and
-    /// <see cref="BackupOperationFailure.Unexpected"/> when <paramref name="partialPath"/> is not in the bot's backups
-    /// folder or an archive with that name already exists.
-    /// </returns>
-    Result<string> AddDownloadedArchive(string botName, string partialPath, string backupName);
+    /// <returns>The archive's full path.</returns>
+    /// <exception cref="BackupException">
+    /// The archive was not added, and every file is left as it was: <see cref="BackupOperationFailure.NotFound"/> when
+    /// the name is not a plain file name, and <see cref="BackupOperationFailure.Unexpected"/> when
+    /// <paramref name="partialPath"/> is not in the bot's backups folder or an archive with that name already exists.
+    /// </exception>
+    string AddDownloadedArchive(string botName, string partialPath, string backupName);
 
     /// <summary>
     /// The full path for a new archive of the bot, named after the current time, creating the bot's backups folder
@@ -46,11 +45,10 @@ public interface ILocalBackupHelperService
     /// <summary>
     /// Lists the named bot's stored backup archives, newest first by archive date. Partial downloads are not listed.
     /// </summary>
-    /// <returns>
-    /// The archives, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>
-    /// with <see cref="BackupOperationFailure.Unexpected"/> when the backups folder could not be read.
-    /// </returns>
-    Result<IEnumerable<BackupInfo>> GetBackupsList(string botName);
+    /// <exception cref="BackupException">
+    /// <see cref="BackupOperationFailure.Unexpected"/>: the backups folder could not be read.
+    /// </exception>
+    IEnumerable<BackupInfo> GetBackupsList(string botName);
 
     /// <summary>
     /// Where a download of the bot's archive <paramref name="backupName"/> is written until it is verified, creating
@@ -62,10 +60,9 @@ public interface ILocalBackupHelperService
     /// <summary>
     /// Deletes a stored backup archive.
     /// </summary>
-    /// <returns>
-    /// A failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>:
+    /// <exception cref="BackupException">
     /// <see cref="BackupOperationFailure.NotFound"/> when the name is not a plain file name or no such archive exists,
     /// and <see cref="BackupOperationFailure.Unexpected"/> when the file could not be deleted.
-    /// </returns>
-    Result RemoveBackup(string fileName, string botName);
+    /// </exception>
+    void RemoveBackup(string fileName, string botName);
 }

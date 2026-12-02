@@ -35,7 +35,7 @@ namespace BotFarm.Core.Services;
 /// or the remote file's modification time. Deleting removes the copy and its checksum file only.
 /// </para>
 /// <para>
-/// This is the single place where SSH.NET errors are turned into <see cref="RemoteStorageException"/>: a rejected host
+/// This is the single place where SSH.NET errors are turned into <see cref="BackupException"/>: a rejected host
 /// key gives <see cref="BackupOperationFailure.HostKeyMismatch"/>; a rejected sign-in or denied permission
 /// <see cref="BackupOperationFailure.AccessRejected"/>; a missing file or folder
 /// <see cref="BackupOperationFailure.NotFound"/>; a failure <see cref="TransientErrors"/> recognizes
@@ -161,7 +161,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
             if (uploaded.Size != localSize)
             {
                 await TryDelete(client, partialPath, cancellationToken);
-                throw new RemoteStorageException(BackupOperationFailure.ChecksumMismatch);
+                throw new BackupException(BackupOperationFailure.ChecksumMismatch);
             }
 
             await WriteChecksum(client, copyPath + ChecksumSuffix, md5, cancellationToken);
@@ -229,7 +229,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
         var options = _options.Value;
         if (!options.IsConfigured)
         {
-            throw new RemoteStorageException(
+            throw new BackupException(
                 BackupOperationFailure.Unexpected,
                 new InvalidOperationException("Backup copies are not set up."));
         }
@@ -257,7 +257,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
                 client.Disconnect();
             }
         }
-        catch (RemoteStorageException)
+        catch (BackupException)
         {
             throw;
         }
@@ -269,7 +269,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
         {
             var reason = Translate(ex, hostKeyRejected);
             _logger.LogDebug(ex, "SFTP request to {Target} failed: {Reason}.", options.Target, reason);
-            throw new RemoteStorageException(reason, ex);
+            throw new BackupException(reason, ex);
         }
     }
 
@@ -286,7 +286,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
             }
             catch (Exception ex)
             {
-                throw new RemoteStorageException(
+                throw new BackupException(
                     BackupOperationFailure.PrivateKeyUnreadable,
                     new InvalidOperationException("The SFTP private key could not be read.", ex));
             }
@@ -364,7 +364,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     {
         if (!BackupArchiveName.IsPlainName(name))
         {
-            throw new RemoteStorageException(BackupOperationFailure.NotFound);
+            throw new BackupException(BackupOperationFailure.NotFound);
         }
     }
 

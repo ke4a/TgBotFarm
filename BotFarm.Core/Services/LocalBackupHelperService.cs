@@ -1,6 +1,6 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 
 namespace BotFarm.Core.Services;
@@ -9,7 +9,7 @@ namespace BotFarm.Core.Services;
 /// Handles retention, lookup, and archive paths for on-disk backups.
 /// </summary>
 /// <remarks>
-/// Failures are logged and returned; none is sent as an alert.
+/// Failures are logged and thrown as <see cref="BackupException"/>; none is sent as an alert.
 /// </remarks>
 public class LocalBackupHelperService : ILocalBackupHelperService
 {
@@ -125,7 +125,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// Returns metadata for all backup archives currently stored for a bot, newest first. Each date comes from the
     /// archive name, or from the file's last write time when the name holds none.
     /// </summary>
-    public Result<IEnumerable<BackupInfo>> GetBackupsList(string botName)
+    public IEnumerable<BackupInfo> GetBackupsList(string botName)
     {
         try
         {
@@ -134,7 +134,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             if (!Directory.Exists(botBackupPath))
             {
                 _logger.LogWarning("Backup folder not found for bot '{BotName}'", botName);
-                return Result.Ok(Enumerable.Empty<BackupInfo>());
+                return [];
             }
 
             var backupFiles = GetArchiveFiles(botBackupPath)
@@ -147,13 +147,13 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 .OrderBy(backup => backup.Name, BackupArchiveName.NewestFirst)
                 .ToList();
 
-            return Result.Ok<IEnumerable<BackupInfo>>(backupFiles);
+            return backupFiles;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to get backups list.");
 
-            return Result.Fail(BackupOperationFailure.Unexpected.ToFailure());
+            throw new BackupException(BackupOperationFailure.Unexpected, ex);
         }
     }
 
@@ -163,7 +163,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// <remarks>
     /// The archive is looked up with <see cref="FindArchivePath"/>.
     /// </remarks>
-    public Result RemoveBackup(string fileName, string botName)
+    public void RemoveBackup(string fileName, string botName)
     {
         try
         {
@@ -175,7 +175,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                     "Backup file '{BackupName}' not found for bot '{BotName}'.",
                     fileName,
                     botName);
-                return Result.Fail(BackupOperationFailure.NotFound.ToFailure());
+                throw new BackupException(BackupOperationFailure.NotFound);
             }
 
             File.Delete(filePath);
@@ -184,14 +184,12 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Deleted backup file: '{BackupName}' for bot '{BotName}'",
                 fileName,
                 botName);
-
-            return Result.Ok();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not BackupException)
         {
             _logger.LogError(ex, "Failed to remove backup '{BackupName}'.", fileName);
 
-            return Result.Fail(BackupOperationFailure.Unexpected.ToFailure());
+            throw new BackupException(BackupOperationFailure.Unexpected, ex);
         }
     }
 
@@ -233,7 +231,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// The rename never replaces an existing file, so an archive that appears meanwhile is kept and the rename
     /// fails. Failures are logged as warnings.
     /// </remarks>
-    public Result<string> AddDownloadedArchive(string botName, string partialPath, string backupName)
+    public string AddDownloadedArchive(string botName, string partialPath, string backupName)
     {
         if (!BackupArchiveName.IsPlainName(backupName))
         {
@@ -241,7 +239,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded archive name '{BackupName}' of bot {BotName} is not a plain file name.",
                 backupName,
                 botName);
-            return Result.Fail<string>(BackupOperationFailure.NotFound.ToFailure());
+            throw new BackupException(BackupOperationFailure.NotFound);
         }
 
         var botFolder = Path.GetFullPath(GetBotFolder(botName));
@@ -252,7 +250,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded file for backup '{BackupName}' is not in the backups folder of bot {BotName}.",
                 backupName,
                 botName);
-            return Result.Fail<string>(BackupOperationFailure.Unexpected.ToFailure());
+            throw new BackupException(BackupOperationFailure.Unexpected);
         }
 
         var archivePath = GetArchivePath(botName, backupName);
@@ -267,14 +265,14 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 "Downloaded backup '{BackupName}' of bot {BotName} could not be added.",
                 backupName,
                 botName);
-            return Result.Fail<string>(BackupOperationFailure.Unexpected.ToFailure());
+            throw new BackupException(BackupOperationFailure.Unexpected, ex);
         }
 
         _logger.LogInformation(
             "Added downloaded backup '{BackupName}' of bot {BotName}.",
             backupName,
             botName);
-        return Result.Ok(archivePath);
+        return archivePath;
     }
 
     /// <summary>

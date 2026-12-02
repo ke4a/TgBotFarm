@@ -1,10 +1,10 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
 using BotFarm.Shared.Utilities;
 using BotFarm.TestKit;
 using Bunit;
-using FluentResults;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -26,7 +26,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     private const string TestBotName = "TestBot";
     private const string UserName = "admin";
     private const string BackupName = "20261128050000.zip";
-    private const string RawMessage = "[MongoDbBackupService] Raw English log text.";
+    /// <summary>A failure reason that has no localized text.</summary>
 
     private BunitContext _context = default!;
     private IBackupService _backupService = default!;
@@ -86,7 +86,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task CreateBackup_WhenSuccess_ShowsSuccessSnackbarAndReloadsBackups()
     {
         var fileName = "backup_test.zip";
-        _backupService.BackupDatabase(TestBotName).Returns(Result.Ok(fileName));
+        _backupService.BackupDatabase(TestBotName).Returns(fileName);
         var cut = RenderWithRows(1);
         _list = List(Entry(fileName), Entry(BackupName));
 
@@ -104,7 +104,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     {
         using var _ = new CultureScope(culture);
         var fileName = "20261202050000.zip";
-        _backupService.BackupDatabase(TestBotName).Returns(Result.Ok(fileName).WithSuccess(RawMessage));
+        _backupService.BackupDatabase(TestBotName).Returns(fileName);
         var doneText = Text("Backups.Create.Done");
         var cut = RenderWithRows(1);
 
@@ -120,30 +120,19 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task CreateBackup_WhenItFails_ShowsTheReasonsText(BackupOperationFailure reason)
     {
         _backupService.BackupDatabase(TestBotName)
-            .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
+            .ThrowsAsync(new BackupException(reason));
         var cut = RenderWithRows(1);
 
         await CreateButton(cut).ClickAsync(new MouseEventArgs());
 
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (FailureText(reason), Severity.Error) }));
+        Assert.That(Snackbars(), Is.EqualTo(new[] { (ExpectedReasonText(reason), Severity.Error) }));
         await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public async Task CreateBackup_WhenItFailsWithoutAReason_ShowsTheGenericTextAndNotTheMessage()
-    {
-        _backupService.BackupDatabase(TestBotName).Returns(Result.Fail(RawMessage));
-        var cut = RenderWithRows(1);
-
-        await CreateButton(cut).ClickAsync(new MouseEventArgs());
-
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Create.Failed"), Severity.Error) }));
     }
 
     [Test]
     public async Task CreateBackup_WhileInProgress_ShowsProgressDisablesActionsAndIgnoresAnotherClick()
     {
-        var pending = new TaskCompletionSource<Result<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var callCount = 0;
         _backupService.BackupDatabase(TestBotName)
             .Returns(_ =>
@@ -162,7 +151,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Assert.That(RowButtonsDisabled(cut, BackupName), Is.EqualTo(new[] { true, true }));
         });
         var second = CreateButton(cut).ClickAsync(new MouseEventArgs());
-        pending.SetResult(Result.Ok("backup_test.zip"));
+        pending.SetResult("backup_test.zip");
         await Task.WhenAll(first, second);
 
         Assert.That(callCount, Is.EqualTo(1));
@@ -227,7 +216,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public void Refresh_WhileLoading_ShowsTheTableLoadingAndDisablesRefresh()
     {
         var cut = RenderWithRows(1);
-        var pending = new TaskCompletionSource<Result<BackupList>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<BackupList>(TaskCreationOptions.RunContinuationsAsynchronously);
         _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(pending.Task);
 
         RefreshButton(cut).Click();
@@ -252,8 +241,8 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task Refresh_WhenTheServerArchivesCannotBeRead_ShowsTheLoadErrorAndNoRows()
     {
         var cut = RenderWithRows(1);
-        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(Result.Fail<BackupList>(
-            new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, "disk error")));
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new BackupException(BackupOperationFailure.Unexpected));
 
         await RefreshButton(cut).ClickAsync(new MouseEventArgs());
 
@@ -392,7 +381,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         Assert.That(
             Snackbars(),
-            Is.EqualTo(new[] { ($"The copy on the SFTP server remains: {FailureText(reason)}", Severity.Warning) }));
+            Is.EqualTo(new[] { ($"The copy on the SFTP server remains: {ExpectedReasonText(reason)}", Severity.Warning) }));
         await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
     }
 
@@ -415,8 +404,8 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         Assert.That(Snackbars(), Is.EqualTo(new[]
         {
-            ($"The backup remains on the server: {FailureText(BackupOperationFailure.Busy)}", Severity.Warning),
-            ($"The copy on the SFTP server remains: {FailureText(BackupOperationFailure.Busy)}", Severity.Warning),
+            ($"The backup remains on the server: {ExpectedReasonText(BackupOperationFailure.Busy)}", Severity.Warning),
+            ($"The copy on the SFTP server remains: {ExpectedReasonText(BackupOperationFailure.Busy)}", Severity.Warning),
         }));
     }
 
@@ -437,7 +426,6 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task Restore_WhenUserConfirms_RestoresBackup()
     {
         ConfirmDialogs();
-        _backupService.RestoreBackup(BackupName, TestBotName).Returns(Result.Ok().WithSuccess(RawMessage));
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
@@ -452,7 +440,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task Restore_WhileRestoring_DisablesTheActions()
     {
         ConfirmDialogs();
-        var pending = new TaskCompletionSource<Result>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _backupService.RestoreBackup(BackupName, TestBotName).Returns(pending.Task);
         var cut = RenderWithRows(1);
 
@@ -464,7 +452,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Assert.That(RowButtonsDisabled(cut, BackupName), Is.EqualTo(new[] { true, true }));
         });
 
-        pending.SetResult(Result.Ok());
+        pending.SetResult();
         await restore;
 
         cut.WaitForNUnitAssertion(() => AssertActionsEnabled(cut));
@@ -476,24 +464,12 @@ public class DashboardBackupsTests : AdminUiTestFixture
     {
         ConfirmDialogs();
         _backupService.RestoreBackup(BackupName, TestBotName)
-            .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
+            .ThrowsAsync(new BackupException(reason));
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
 
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (FailureText(reason), Severity.Error) }));
-    }
-
-    [Test]
-    public async Task Restore_WhenItFailsWithoutAReason_ShowsTheGenericTextAndNotTheMessage()
-    {
-        ConfirmDialogs();
-        _backupService.RestoreBackup(BackupName, TestBotName).Returns(Result.Fail(RawMessage));
-        var cut = RenderWithRows(1);
-
-        await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
-
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Restore.Failed"), Severity.Error) }));
+        Assert.That(Snackbars(), Is.EqualTo(new[] { (ExpectedReasonText(reason), Severity.Error) }));
     }
 
     [Test]
@@ -575,7 +551,6 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<DialogOptions>()).Returns(true);
-        _backupService.RestoreFromRemote(BackupName, TestBotName, UserName).Returns(Result.Ok());
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
@@ -607,25 +582,12 @@ public class DashboardBackupsTests : AdminUiTestFixture
         _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
         ConfirmDialogs();
         _backupService.RestoreFromRemote(BackupName, TestBotName, UserName)
-            .Returns(Result.Fail(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
+            .ThrowsAsync(new BackupException(reason));
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
 
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (FailureText(reason), Severity.Error) }));
-    }
-
-    [Test]
-    public async Task RestoreFromRemote_WhenItFailsWithoutAReason_ShowsTheGenericTextAndNotTheMessage()
-    {
-        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
-        ConfirmDialogs();
-        _backupService.RestoreFromRemote(BackupName, TestBotName, UserName).Returns(Result.Fail(RawMessage));
-        var cut = RenderWithRows(1);
-
-        await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
-
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Restore.Failed"), Severity.Error) }));
+        Assert.That(Snackbars(), Is.EqualTo(new[] { (ExpectedReasonText(reason), Severity.Error) }));
     }
 
     [Test]
@@ -636,7 +598,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         var filePath = tempDirectory.GetPath(BackupName);
         File.WriteAllText(filePath, "test content");
         _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
-            .Returns(Result.Ok(filePath));
+            .Returns(filePath);
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
@@ -651,7 +613,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task DownloadFromRemote_WhileDownloading_DisablesTheActions()
     {
         _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
-        var pending = new TaskCompletionSource<Result<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
             .Returns(pending.Task);
         var cut = RenderWithRows(1);
@@ -665,7 +627,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Assert.That(RowButtonsDisabled(cut, BackupName), Is.EqualTo(new[] { true, true }));
         });
 
-        pending.SetResult(Result.Fail<string>(new ReasonError<BackupOperationFailure>(BackupOperationFailure.Network, RawMessage)));
+        pending.SetException(new BackupException(BackupOperationFailure.Network));
         await download;
 
         cut.WaitForNUnitAssertion(() => AssertActionsEnabled(cut));
@@ -676,32 +638,19 @@ public class DashboardBackupsTests : AdminUiTestFixture
     {
         _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
         _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
-            .Returns(Result.Fail<string>(new ReasonError<BackupOperationFailure>(reason, RawMessage)));
+            .ThrowsAsync(new BackupException(reason));
         var cut = RenderWithRows(1);
 
         await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
 
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (FailureText(reason), Severity.Error) }));
+        Assert.That(Snackbars(), Is.EqualTo(new[] { (ExpectedReasonText(reason), Severity.Error) }));
         Assert.That(_context.JSInterop.Invocations.Where(i => i.Identifier is "import" or "download"), Is.Empty);
         cut.WaitForNUnitAssertion(() => AssertActionsEnabled(cut));
     }
 
-    [Test]
-    public async Task DownloadFromRemote_WhenItFailsWithoutAReason_ShowsTheDownloadFailedText()
-    {
-        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
-        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
-            .Returns(Result.Fail<string>(RawMessage));
-        var cut = RenderWithRows(1);
-
-        await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
-
-        Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Download.Failed"), Severity.Error) }));
-    }
-
     private static IEnumerable<BackupOperationFailure> AllFailures() => Enum.GetValues<BackupOperationFailure>();
 
-    private static string FailureText(BackupOperationFailure reason) => Text($"BackupFailure.{reason}");
+    private static string ExpectedReasonText(BackupOperationFailure reason) => Text($"BackupFailure.{reason}");
 
     private static string Text(string key) => AdminLocalizationTestExtensions.CreateAdminLocalizer<DashboardBackups>()[key];
 

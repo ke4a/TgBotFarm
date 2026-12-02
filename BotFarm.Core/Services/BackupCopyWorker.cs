@@ -230,7 +230,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             throw;
         }
-        catch (RemoteStorageException ex)
+        catch (BackupException ex)
         {
             await RecordFailure(botName, backupName, ex.Reason, ex);
             return;
@@ -418,11 +418,11 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
                     name,
                     botName);
             }
-            catch (RemoteStorageException ex) when (ex.Reason == BackupOperationFailure.NotFound)
+            catch (BackupException ex) when (ex.Reason == BackupOperationFailure.NotFound)
             {
                 removed.Add(name);
             }
-            catch (RemoteStorageException ex)
+            catch (BackupException ex)
             {
                 _logger.LogWarning(
                     ex,

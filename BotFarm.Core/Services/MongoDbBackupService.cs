@@ -2,7 +2,6 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Telemetry;
-using FluentResults;
 using Microsoft.Extensions.Caching.Hybrid;
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Extensions.Logging;
@@ -86,21 +85,30 @@ public sealed class MongoDbBackupService : IBackupService
     /// counted as <see cref="BotEvent.BackupCreated"/> or <see cref="BotEvent.BackupFailed"/>; a cancelled one is not
     /// counted.
     /// </remarks>
-    public async Task<Result<string>> BackupDatabase(string botName, CancellationToken cancellationToken = default)
+    public async Task<string> BackupDatabase(string botName, CancellationToken cancellationToken = default)
     {
-        var result = await CreateBackup(botName, cancellationToken);
-        _eventMetrics.Record(botName, result.IsSuccess ? BotEvent.BackupCreated : BotEvent.BackupFailed);
+        string fileName;
+        try
+        {
+            fileName = await CreateBackup(botName, cancellationToken);
+        }
+        catch (BackupException)
+        {
+            _eventMetrics.Record(botName, BotEvent.BackupFailed);
+            throw;
+        }
 
-        return result;
+        _eventMetrics.Record(botName, BotEvent.BackupCreated);
+        return fileName;
     }
 
-    private async Task<Result<string>> CreateBackup(string botName, CancellationToken cancellationToken)
+    private async Task<string> CreateBackup(string botName, CancellationToken cancellationToken)
     {
         if (!_botRegistry.HasService<IBotService>(botName))
         {
             _logger.LogWarning("No databases found for bot {BotName}.", botName);
 
-            return Result.Fail<string>(BackupOperationFailure.NoDatabase.ToFailure());
+            throw new BackupException(BackupOperationFailure.NoDatabase);
         }
 
         string archivePath;
@@ -112,14 +120,14 @@ public sealed class MongoDbBackupService : IBackupService
                 return CreateBackupArchive(botName, token);
             }, cancellationToken);
         }
-        catch (BotUpdatesPauseException)
+        catch (BotUpdatesPauseException ex)
         {
             var failMessage = "Database backup could not start because bot updates could not be paused.";
             _logger.LogError(
                 "Database backup could not start because bot updates could not be paused.");
             await _notificationService.SendErrorNotification(failMessage, botName);
 
-            return Result.Fail<string>(BackupOperationFailure.UpdatesNotPaused.ToFailure());
+            throw new BackupException(BackupOperationFailure.UpdatesNotPaused, ex);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -130,7 +138,7 @@ public sealed class MongoDbBackupService : IBackupService
             _logger.LogError(ex, "Failed to create backup.");
             await _notificationService.SendErrorNotification($"Failed to create backup. Error: '{ex.Message}'", botName);
 
-            return Result.Fail<string>(BackupOperationFailure.BackupFailed.ToFailure());
+            throw new BackupException(BackupOperationFailure.BackupFailed, ex);
         }
 
         var cleanup = _localBackupHelperService.CleanupBackups(botName, _retention.KeepOnServer);
@@ -148,7 +156,7 @@ public sealed class MongoDbBackupService : IBackupService
         _copyQueue.QueueArchive(botName, fileName);
 
         _logger.LogInformation("Database backup finished successfully.");
-        return Result.Ok(fileName);
+        return fileName;
     }
 
     /// <summary>
@@ -268,13 +276,8 @@ public sealed class MongoDbBackupService : IBackupService
     /// holds it, the request fails with <see cref="BackupOperationFailure.Busy"/>. The result is counted as
     /// <see cref="BotEvent.BackupRestored"/> or <see cref="BotEvent.RestoreFailed"/>.
     /// </remarks>
-    public async Task<Result> RestoreBackup(string backupName, string botName)
-    {
-        var result = await Restore(backupName, botName);
-        _eventMetrics.Record(botName, result.IsSuccess ? BotEvent.BackupRestored : BotEvent.RestoreFailed);
-
-        return result;
-    }
+    public Task RestoreBackup(string backupName, string botName) =>
+        CountRestore(botName, () => Restore(backupName, botName));
 
     /// <summary>
     /// Downloads the remote copy through <see cref="RemoteArchiveDownloader"/>, then restores the downloaded archive
@@ -286,18 +289,32 @@ public sealed class MongoDbBackupService : IBackupService
     /// download restores nothing. The result is counted as <see cref="BotEvent.BackupRestored"/> or
     /// <see cref="BotEvent.RestoreFailed"/>, a failed download included.
     /// </remarks>
-    public async Task<Result> RestoreFromRemote(string backupName, string botName, string userName)
-    {
-        var result = await RestoreFromRemoteHeld(backupName, botName, userName);
-        _eventMetrics.Record(botName, result.IsSuccess ? BotEvent.BackupRestored : BotEvent.RestoreFailed);
+    public Task RestoreFromRemote(string backupName, string botName, string userName) =>
+        CountRestore(botName, () => RestoreFromRemoteHeld(backupName, botName, userName));
 
-        return result;
+    /// <summary>
+    /// Runs <paramref name="restore"/> and counts it as <see cref="BotEvent.BackupRestored"/> or, when it throws a
+    /// <see cref="BackupException"/>, as <see cref="BotEvent.RestoreFailed"/>.
+    /// </summary>
+    private async Task CountRestore(string botName, Func<Task> restore)
+    {
+        try
+        {
+            await restore();
+        }
+        catch (BackupException)
+        {
+            _eventMetrics.Record(botName, BotEvent.RestoreFailed);
+            throw;
+        }
+
+        _eventMetrics.Record(botName, BotEvent.BackupRestored);
     }
 
-    private async Task<Result> RestoreFromRemoteHeld(string backupName, string botName, string userName)
+    private async Task RestoreFromRemoteHeld(string backupName, string botName, string userName)
     {
-        var hold = _gate.TryHold(botName, backupName);
-        if (hold.IsFailed)
+        using var held = _gate.TryAcquire(botName, backupName);
+        if (held == null)
         {
             _logger.LogWarning(
                 "Backup '{BackupName}' of bot {BotName} was not restored from remote storage for {UserName}: {Reason}",
@@ -305,52 +322,44 @@ public sealed class MongoDbBackupService : IBackupService
                 botName,
                 userName,
                 BackupOperationFailure.Busy.ToEnglishText());
-            return hold.ToResult();
+            throw new BackupException(BackupOperationFailure.Busy);
         }
 
-        using var held = hold.Value;
-        var download = await _downloader.Download(botName, backupName, userName, CancellationToken.None);
-        if (download.IsFailed)
+        var archivePath = await _downloader.Download(botName, backupName, userName, CancellationToken.None);
+        try
         {
-            return download.ToResult();
+            await RestoreArchive(archivePath, botName);
         }
-
-        var result = await RestoreArchive(download.Value, botName);
-        if (result.IsSuccess)
-        {
-            _logger.LogInformation(
-                "Restored backup '{BackupName}' of bot {BotName} from remote storage for {UserName}.",
-                backupName,
-                botName,
-                userName);
-        }
-        else
+        catch (BackupException)
         {
             _logger.LogWarning(
                 "Backup '{BackupName}' of bot {BotName} downloaded from remote storage for {UserName} could not be restored.",
                 backupName,
                 botName,
                 userName);
+            throw;
         }
 
-        return result;
+        _logger.LogInformation(
+            "Restored backup '{BackupName}' of bot {BotName} from remote storage for {UserName}.",
+            backupName,
+            botName,
+            userName);
     }
 
-    private async Task<Result> Restore(string backupName, string botName)
+    private async Task Restore(string backupName, string botName)
     {
-        var hold = _gate.TryHold(botName, backupName);
-        if (hold.IsFailed)
+        using var held = _gate.TryAcquire(botName, backupName);
+        if (held == null)
         {
             _logger.LogWarning(
                 "Backup '{BackupName}' of bot {BotName} was not restored: {Reason}",
                 backupName,
                 botName,
                 BackupOperationFailure.Busy.ToEnglishText());
-
-            return hold.ToResult();
+            throw new BackupException(BackupOperationFailure.Busy);
         }
 
-        using var held = hold.Value;
         var backupPath = _localBackupHelperService.FindArchivePath(botName, backupName);
         if (backupPath == null)
         {
@@ -359,21 +368,19 @@ public sealed class MongoDbBackupService : IBackupService
                 backupName,
                 botName,
                 BackupOperationFailure.NotFound.ToEnglishText());
-
-            return Result.Fail(BackupOperationFailure.NotFound.ToFailure());
+            throw new BackupException(BackupOperationFailure.NotFound);
         }
 
-        return await RestoreArchive(backupPath, botName);
+        await RestoreArchive(backupPath, botName);
     }
 
-    private async Task<Result> RestoreArchive(string backupPath, string botName)
+    private async Task RestoreArchive(string backupPath, string botName)
     {
         var dbService = _botRegistry.GetService<IMongoDbDatabaseService>(botName);
-        var failure = BackupOperationFailure.RestoreFailed;
-
+        bool restored;
         try
         {
-            var restored = await _botControlService.RunWithUpdatesPausedAsync(botName, async _ =>
+            restored = await _botControlService.RunWithUpdatesPausedAsync(botName, async _ =>
             {
                 try
                 {
@@ -462,24 +469,22 @@ public sealed class MongoDbBackupService : IBackupService
                     await _cache.RemoveByTagAsync(botName);
                 }
             });
-
-            if (restored)
-            {
-                _logger.LogInformation("Database restore finished successfully.");
-
-                return Result.Ok();
-            }
         }
-        catch (BotUpdatesPauseException)
+        catch (BotUpdatesPauseException ex)
         {
             _logger.LogError(
                 "Database restore could not start because bot updates could not be paused.");
-            failure = BackupOperationFailure.UpdatesNotPaused;
+            _logger.LogError("Database restore finished with errors.");
+            throw new BackupException(BackupOperationFailure.UpdatesNotPaused, ex);
         }
 
-        _logger.LogError("Database restore finished with errors.");
+        if (!restored)
+        {
+            _logger.LogError("Database restore finished with errors.");
+            throw new BackupException(BackupOperationFailure.RestoreFailed);
+        }
 
-        return Result.Fail(failure.ToFailure());
+        _logger.LogInformation("Database restore finished successfully.");
     }
 
     /// <summary>

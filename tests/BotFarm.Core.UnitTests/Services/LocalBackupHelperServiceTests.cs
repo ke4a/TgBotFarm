@@ -2,7 +2,6 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
-using FluentResults;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using System.Runtime.Versioning;
@@ -217,8 +216,7 @@ public class LocalBackupHelperServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.Value, Is.Empty);
+            Assert.That(result, Is.Empty);
         }
     }
 
@@ -236,10 +234,9 @@ public class LocalBackupHelperServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.Value.Count(), Is.EqualTo(3));
+            Assert.That(result.Count(), Is.EqualTo(3));
 
-            foreach (var backup in result.Value)
+            foreach (var backup in result)
             {
                 Assert.That(backup.Name, Is.Not.Null);
                 Assert.That(backup.Size, Is.GreaterThan(0));
@@ -259,7 +256,7 @@ public class LocalBackupHelperServiceTests
         var result = _service.GetBackupsList(TestBotName);
 
         var expected = files.Select(file => file.Name).Reverse().Append("manual-copy.zip");
-        Assert.That(result.Value.Select(backup => backup.Name), Is.EqualTo(expected));
+        Assert.That(result.Select(backup => backup.Name), Is.EqualTo(expected));
     }
 
     [Test]
@@ -274,7 +271,7 @@ public class LocalBackupHelperServiceTests
 
         var result = _service.GetBackupsList(TestBotName);
 
-        Assert.That(result.Value.Single().Date, Is.EqualTo(new DateTime(2026, 11, 28, 5, 0, 0)));
+        Assert.That(result.Single().Date, Is.EqualTo(new DateTime(2026, 11, 28, 5, 0, 0)));
     }
 
     [Test]
@@ -289,7 +286,7 @@ public class LocalBackupHelperServiceTests
 
         var result = _service.GetBackupsList(TestBotName);
 
-        Assert.That(result.Value.Single().Date, Is.EqualTo(lastWrite));
+        Assert.That(result.Single().Date, Is.EqualTo(lastWrite));
     }
 
     [Test]
@@ -302,8 +299,8 @@ public class LocalBackupHelperServiceTests
 
         var result = _service.GetBackupsList(TestBotName);
 
-        Assert.That(result.Value.Select(backup => backup.Name), Has.None.EndsWith(".partial"));
-        Assert.That(result.Value.Count(), Is.EqualTo(1));
+        Assert.That(result.Select(backup => backup.Name), Has.None.EndsWith(".partial"));
+        Assert.That(result.Count(), Is.EqualTo(1));
     }
 
     [Test]
@@ -320,7 +317,7 @@ public class LocalBackupHelperServiceTests
         var result = _service.GetBackupsList(TestBotName);
 
         // Assert
-        Assert.That(result.Value.Count(), Is.EqualTo(2));
+        Assert.That(result.Count(), Is.EqualTo(2));
     }
 
     [Test]
@@ -333,7 +330,7 @@ public class LocalBackupHelperServiceTests
 
         var result = _service.GetBackupsList(TestBotName);
 
-        Assert.That(result.Value.Select(backup => backup.Name), Is.EqualTo(new[] { "20261101050000.zip" }));
+        Assert.That(result.Select(backup => backup.Name), Is.EqualTo(new[] { "20261101050000.zip" }));
     }
 
     [Test]
@@ -352,13 +349,12 @@ public class LocalBackupHelperServiceTests
         try
         {
             // Act
-            var result = _service.GetBackupsList(TestBotName);
+            var failure = BackupAssert.FailsWith(() => _service.GetBackupsList(TestBotName));
 
             // Assert
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
-                Assert.That(result.Errors[0].Message, Is.EqualTo(BackupOperationFailure.Unexpected.ToEnglishText()));
+                Assert.That(failure, Is.EqualTo(BackupOperationFailure.Unexpected));
             }
 
             var error = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error);
@@ -385,12 +381,11 @@ public class LocalBackupHelperServiceTests
         File.WriteAllText(filePath, "test backup");
 
         // Act
-        var result = _service.RemoveBackup(fileName, TestBotName);
+        _service.RemoveBackup(fileName, TestBotName);
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
             Assert.That(File.Exists(filePath), Is.False);
         }
     }
@@ -404,14 +399,12 @@ public class LocalBackupHelperServiceTests
         var fileName = "nonexistent.zip";
 
         // Act
-        var result = _service.RemoveBackup(fileName, TestBotName);
+        var failure = BackupAssert.FailsWith(() => _service.RemoveBackup(fileName, TestBotName));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsFailed, Is.True);
-            Assert.That(result.Errors[0].Message, Is.EqualTo(BackupOperationFailure.NotFound.ToEnglishText()));
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.NotFound));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.NotFound));
         }
 
     }
@@ -433,20 +426,16 @@ public class LocalBackupHelperServiceTests
         try
         {
             // Act
-            var result = _service.RemoveBackup(fileName, TestBotName);
+            var failure = BackupAssert.FailsWith(() => _service.RemoveBackup(fileName, TestBotName));
 
             // Assert
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
-            Assert.That(result.Errors[0].Message, Is.EqualTo(BackupOperationFailure.Unexpected.ToEnglishText()));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.Unexpected));
         }
         finally
         {
             File.SetUnixFileMode(botBackupPath, originalMode);
         }
     }
-
-    private static BackupOperationFailure? ReasonOf(ResultBase result) =>
-        result.GetReason<BackupOperationFailure>();
 
     /// <summary>
     /// Creates <paramref name="count"/> archives named a day apart, oldest first.
@@ -539,8 +528,7 @@ public class LocalBackupHelperServiceTests
         var archivePath = Path.Combine(_testBackupsPath, TestBotName, "20261128050000.zip");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.Value, Is.EqualTo(archivePath));
+            Assert.That(result, Is.EqualTo(archivePath));
             Assert.That(File.Exists(partialPath), Is.False);
             Assert.That(File.ReadAllText(archivePath), Is.EqualTo("archive"));
             Assert.That(_service.FindArchivePath(TestBotName, "20261128050000.zip"), Is.EqualTo(archivePath));
@@ -555,11 +543,12 @@ public class LocalBackupHelperServiceTests
         var archivePath = Path.Combine(_testBackupsPath, TestBotName, "20261128050000.zip");
         File.WriteAllText(archivePath, "existing");
 
-        var result = _service.AddDownloadedArchive(TestBotName, partialPath, "20261128050000.zip");
+        var failure = BackupAssert.FailsWith(
+            () => _service.AddDownloadedArchive(TestBotName, partialPath, "20261128050000.zip"));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.Unexpected));
             Assert.That(File.ReadAllText(partialPath), Is.EqualTo("downloaded"));
             Assert.That(File.ReadAllText(archivePath), Is.EqualTo("existing"));
         }
@@ -574,11 +563,11 @@ public class LocalBackupHelperServiceTests
         File.WriteAllText(partialPath, "downloaded");
         Directory.CreateDirectory(Path.Combine(_testBackupsPath, TestBotName, "nested"));
 
-        var result = _service.AddDownloadedArchive(TestBotName, partialPath, name);
+        var failure = BackupAssert.FailsWith(() => _service.AddDownloadedArchive(TestBotName, partialPath, name));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.NotFound));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.NotFound));
             Assert.That(File.ReadAllText(partialPath), Is.EqualTo("downloaded"));
             Assert.That(File.Exists(Path.Combine(_testBackupsPath, "20261128050000.zip")), Is.False);
             Assert.That(File.Exists(Path.Combine(_testBackupsPath, TestBotName, "nested", "20261128050000.zip")), Is.False);
@@ -592,11 +581,12 @@ public class LocalBackupHelperServiceTests
         File.WriteAllText(outsidePath, "downloaded");
         Directory.CreateDirectory(Path.Combine(_testBackupsPath, TestBotName));
 
-        var result = _service.AddDownloadedArchive(TestBotName, outsidePath, "20261128050000.zip");
+        var failure = BackupAssert.FailsWith(
+            () => _service.AddDownloadedArchive(TestBotName, outsidePath, "20261128050000.zip"));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ReasonOf(result), Is.EqualTo(BackupOperationFailure.Unexpected));
+            Assert.That(failure, Is.EqualTo(BackupOperationFailure.Unexpected));
             Assert.That(File.Exists(outsidePath), Is.True);
             Assert.That(_service.FindArchivePath(TestBotName, "20261128050000.zip"), Is.Null);
         }

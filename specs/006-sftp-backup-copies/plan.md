@@ -31,7 +31,7 @@ in [research.md](research.md).
 **Language/Version**: C# on .NET 10 (`net10.0`)
 
 **Primary Dependencies**:
-- Existing: ASP.NET Core and Blazor Server, MudBlazor 9.14, MongoDB.Driver, FluentResults.
+- Existing: ASP.NET Core and Blazor Server, MudBlazor 9.14, MongoDB.Driver.
 - New: `SSH.NET` 2026.0.1 (MIT), referenced by BotFarm.Core only.
 - New test dependency: `Testcontainers` 4.17.0, the generic container package that
   `Testcontainers.MongoDb` already builds on, for an SFTP server container in the integration tests.
@@ -140,9 +140,8 @@ BotFarm.Core/
 │   ├── BackupOperationFailure.cs     # the one failure reason enum and its English texts
 │   ├── RemoteBackupCopy.cs
 │   ├── RemoteCopyStatus.cs            # stored copy outcomes
-│   ├── RemoteStorageView.cs           # status view
-│   └── ReasonError.cs
-├── Exceptions/RemoteStorageException.cs
+│   └── RemoteStorageView.cs           # status view
+├── Exceptions/BackupException.cs
 ├── Services/
 │   ├── ArchiveChecksum.cs, BackupArchiveName.cs, BackupRetention.cs
 │   ├── BackupCatalog.cs, BackupCopyWorker.cs, BackupOperationGate.cs, RemoteArchiveDownloader.cs

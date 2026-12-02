@@ -1,12 +1,12 @@
 using System.Security.Claims;
 using BotFarm.Components;
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.Shared;
 using BotFarm.TestKit;
 using Bunit;
-using FluentResults;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -132,7 +132,6 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     public async Task CheckConnection_AsTheSignedInAdministrator_ReportsSuccess()
     {
         SetUpConfigured();
-        _statusService.CheckConnection(UserName, Arg.Any<CancellationToken>()).Returns(Result.Ok());
         var cut = Render();
 
         await cut.Find(".backup-copies-check").ClickAsync(new());
@@ -150,8 +149,8 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     public async Task CheckConnection_WhenItFails_ReportsTheReason()
     {
         SetUpConfigured();
-        _statusService.CheckConnection(UserName, Arg.Any<CancellationToken>()).Returns(Result.Fail(
-            new ReasonError<BackupOperationFailure>(BackupOperationFailure.AccessRejected, "rejected")));
+        _statusService.CheckConnection(UserName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new BackupException(BackupOperationFailure.AccessRejected));
         var cut = Render();
 
         await cut.Find(".backup-copies-check").ClickAsync(new());
@@ -165,19 +164,18 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task CheckConnection_WhenItFailsWithoutAReason_ReportsTheUnexpectedTextAndNotTheMessage()
+    public async Task CheckConnection_WhenNotSetUp_ReportsTheNotConfiguredText()
     {
         SetUpConfigured();
         _statusService.CheckConnection(UserName, Arg.Any<CancellationToken>())
-            .Returns(Result.Fail("[RemoteStorageStatusService] raw text"));
+            .ThrowsAsync(new BackupException(BackupOperationFailure.NotConfigured));
         var cut = Render();
 
         await cut.Find(".backup-copies-check").ClickAsync(new());
 
         _snackbar.Received(1).Add(
             Arg.Is<string>(text => text.Contains("The SFTP server connection failed")
-                && text.Contains("An unexpected error occurred.")
-                && !text.Contains("raw text")),
+                && text.Contains("Backup copies to the SFTP server are not set up.")),
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
@@ -187,7 +185,8 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     public async Task CheckConnection_WhenItThrows_ReportsAnError()
     {
         SetUpConfigured();
-        _statusService.CheckConnection(UserName, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
+        _statusService.CheckConnection(UserName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("boom"));
         var cut = Render();
 
         await cut.Find(".backup-copies-check").ClickAsync(new());

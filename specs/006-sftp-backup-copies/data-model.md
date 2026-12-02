@@ -111,9 +111,8 @@ Retention and deletes remove only a copy and its checksum file. Other files are 
 ## BackupOperationFailure
 
 One reason enum for every backup operation that can fail: copying, downloading, restoring from the
-SFTP server, deleting, and checking the connection. `RemoteStorageException`, stored copy failures,
-`BackupEntry.FailureReason`, `BackupDeleteResult` and `ReasonError<BackupOperationFailure>` results all
-use it.
+SFTP server, deleting, and checking the connection. `BackupException`, stored copy failures,
+`BackupEntry.FailureReason` and `BackupDeleteResult` all use it.
 
 | Value | Meaning |
 |-------|---------|
@@ -126,6 +125,7 @@ use it.
 | `PrivateKeyUnreadable` | The configured private key could not be read or decrypted. |
 | `ChecksumMismatch` | A transferred file's size or MD5 does not match. |
 | `NotFound` | The archive or copy does not exist. |
+| `NotConfigured` | Backup copies to the SFTP server are not set up. |
 | `Unexpected` | Anything else. |
 
 Each value has one English text in core, `ToEnglishText()`, used by alerts and logs, and one

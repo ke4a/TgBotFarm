@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
@@ -89,16 +90,13 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         _creatingBackup = true;
         try
         {
-            var result = await BackupService.BackupDatabase(BotName);
-            if (result.IsSuccess)
-            {
-                Snackbar.Add($"{L["Backups.Create.Done"]}\n{result.Value}", Severity.Success);
-                await LoadBackups(true);
-            }
-            else
-            {
-                Snackbar.Add(L.FailureText(result, L["Backups.Create.Failed"]), Severity.Error);
-            }
+            var fileName = await BackupService.BackupDatabase(BotName);
+            Snackbar.Add($"{L["Backups.Create.Done"]}\n{fileName}", Severity.Success);
+            await LoadBackups(true);
+        }
+        catch (BackupException ex)
+        {
+            Snackbar.Add(L.ReasonText(ex.Reason), Severity.Error);
         }
         catch (Exception ex)
         {
@@ -117,15 +115,8 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         _loadingBackups = true;
         try
         {
-            var result = await Catalog.List(BotName);
+            var list = await Catalog.List(BotName);
             _backups.Clear();
-            if (result.IsFailed)
-            {
-                Snackbar.Add(L["Backups.Load.Error"], Severity.Error);
-                return;
-            }
-
-            var list = result.Value;
             _backups.AddRange(list.Entries.Select((backup, i) => new BackupRow(i + 1, backup)));
             _remoteStatus = list.RemoteStatus;
 
@@ -133,6 +124,11 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             {
                 Snackbar.Add(L["Backups.Load.Done"], Severity.Success);
             }
+        }
+        catch (BackupException)
+        {
+            _backups.Clear();
+            Snackbar.Add(L["Backups.Load.Error"], Severity.Error);
         }
         catch (Exception ex)
         {
@@ -252,7 +248,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// Asks the confirmation <paramref name="confirmKey"/> for <paramref name="fileName"/>, then runs
     /// <paramref name="restore"/>, reports its outcome and reloads the list.
     /// </summary>
-    private async Task Restore(string fileName, string confirmKey, Func<Task<FluentResults.Result>> restore)
+    private async Task Restore(string fileName, string confirmKey, Func<Task> restore)
     {
         var dialog = await DialogService.ShowMessageBoxAsync(
             L["Backups.Restore.Title"],
@@ -269,11 +265,13 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         _workingBackup = true;
         try
         {
-            var result = await restore();
-            var message = result.IsSuccess
-                ? L["Backups.Restore.Done"]
-                : L.FailureText(result, L["Backups.Restore.Failed"]);
-            Snackbar.Add(message, result.IsSuccess ? Severity.Success : Severity.Error);
+            await restore();
+            Snackbar.Add(L["Backups.Restore.Done"], Severity.Success);
+            await LoadBackups(true);
+        }
+        catch (BackupException ex)
+        {
+            Snackbar.Add(L.ReasonText(ex.Reason), Severity.Error);
             await LoadBackups(true);
         }
         catch (Exception ex)
@@ -296,19 +294,17 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         _workingBackup = true;
         try
         {
-            var result = await Catalog.DownloadFromRemote(
+            var archivePath = await Catalog.DownloadFromRemote(
                 BotName,
                 fileName,
                 await AuthenticationStateProvider.GetUserNameAsync());
-            if (result.IsFailed)
-            {
-                Snackbar.Add(L.FailureText(result, L["Backups.Download.Failed"]), Severity.Error);
-                return;
-            }
-
-            await JSRuntime.DownloadAsync(result.Value, fileName);
+            await JSRuntime.DownloadAsync(archivePath, fileName);
 
             await LoadBackups(true);
+        }
+        catch (BackupException ex)
+        {
+            Snackbar.Add(L.ReasonText(ex.Reason), Severity.Error);
         }
         catch (Exception ex)
         {

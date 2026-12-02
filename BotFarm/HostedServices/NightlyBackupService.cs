@@ -1,5 +1,7 @@
 using System.Globalization;
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
+using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using Microsoft.Extensions.Options;
 
@@ -120,19 +122,20 @@ public class NightlyBackupService : BackgroundService
             _logger.LogInformation("Scheduled database backup for bot {BotName}.", bot.Name);
             try
             {
-                var result = await _backupService.BackupDatabase(bot.Name, stoppingToken);
-                if (result.IsFailed)
-                {
-                    // The backup service sends its own alerts for the failures it reports.
-                    _logger.LogWarning(
-                        "Scheduled database backup for bot {BotName} failed: {Errors}",
-                        bot.Name,
-                        string.Join("; ", result.Errors.Select(error => error.Message)));
-                }
+                await _backupService.BackupDatabase(bot.Name, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (BackupException exception)
+            {
+                // The backup service sends its own alerts for the failures it reports.
+                _logger.LogWarning(
+                    exception,
+                    "Scheduled database backup for bot {BotName} failed: {Reason}",
+                    bot.Name,
+                    exception.Reason.ToEnglishText());
             }
             catch (Exception exception)
             {

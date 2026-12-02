@@ -140,7 +140,7 @@ public class SftpOptionsTests
         options.PrivateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\nkey-text-marker\n-----END OPENSSH PRIVATE KEY-----";
         options.PrivateKeyPath = "/keys/missing";
 
-        var exception = await Assert.ThrowsAsync<RemoteStorageException>(
+        var exception = await Assert.ThrowsAsync<BackupException>(
             () => CreateStore(options).CheckAccess(CancellationToken.None));
 
         using (Assert.EnterMultipleScope())
