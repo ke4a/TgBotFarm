@@ -4,6 +4,7 @@ using BotFarm.Authentication;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Controllers;
 using BotFarm.Core.Extensions;
+using BotFarm.Core.Health;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.Health;
@@ -40,7 +41,9 @@ public static class WebApplicationExtensions
     /// Bots are found through the <see cref="IBotModule"/> each referenced bot project declares with
     /// <see cref="Core.Base.BotModuleAttribute"/>.
     /// Each module is registered as an <see cref="IBotModule"/> singleton and adds its own services and health checks.
-    /// Each bot's <see cref="BotIdentity"/> is registered as a singleton keyed by the bot name.
+    /// For each bot, the host also registers its <see cref="BotIdentity"/> as a singleton keyed by the bot name, its
+    /// named <see cref="BotConfig"/>, and a <c>{Name}Stats</c> health check that reads the chat count of the bot's keyed
+    /// <see cref="IDatabaseService"/>.
     /// </remarks>
     public static WebApplicationBuilder AddBotFarm(this WebApplicationBuilder builder)
     {
@@ -103,6 +106,7 @@ public static class WebApplicationExtensions
         {
             services.AddSingleton(botModule);
             services.AddKeyedSingleton(botModule.Name, new BotIdentity(botModule.Name));
+            services.AddBotConfig(botModule.Name);
             botModule.AddServices(services, configuration);
         }
 
@@ -110,6 +114,7 @@ public static class WebApplicationExtensions
             .AddHealthChecks();
         foreach (var botModule in botModules)
         {
+            healthChecks.AddBotStatsHealthCheck(botModule.Name);
             botModule.AddHealthChecks(healthChecks);
         }
 

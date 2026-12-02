@@ -20,12 +20,6 @@ public sealed class TestBotModule : IBotModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddTestBotServices(configuration);
-    }
-
-    /// <inheritdoc />
-    public void AddHealthChecks(IHealthChecksBuilder healthChecks)
-    {
-        healthChecks.Services.AddTestBotHealthChecks();
+        services.AddTestBotServices();
     }
 }

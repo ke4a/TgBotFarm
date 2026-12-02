@@ -20,12 +20,6 @@ public sealed class BotTemplateModule : IBotModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddBotTemplateServices(configuration);
-    }
-
-    /// <inheritdoc />
-    public void AddHealthChecks(IHealthChecksBuilder healthChecks)
-    {
-        healthChecks.Services.AddBotTemplateHealthChecks();
+        services.AddBotTemplateServices();
     }
 }

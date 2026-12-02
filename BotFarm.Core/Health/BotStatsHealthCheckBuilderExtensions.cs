@@ -10,21 +10,18 @@ namespace BotFarm.Core.Health;
 public static class BotStatsHealthCheckBuilderExtensions
 {
     /// <summary>
-    /// Adds a health check that reports the chat count for a bot.
+    /// Adds a health check named <c>{botName}Stats</c> and tagged with <paramref name="botName"/> that reports the
+    /// chat count of the bot's <see cref="IDatabaseService"/>, registered keyed by <paramref name="botName"/>.
     /// </summary>
-    /// <typeparam name="TDatabaseService">The bot's database service type.</typeparam>
     /// <param name="builder">The health-check builder.</param>
-    /// <param name="botName">The bot name used for the check name, tag, and description.</param>
+    /// <param name="botName">The bot name used for the service key, the check name, tag, and description.</param>
     /// <returns>The health-check builder.</returns>
-    public static IHealthChecksBuilder AddBotStatsHealthCheck<TDatabaseService>(
-        this IHealthChecksBuilder builder,
-        string botName)
-        where TDatabaseService : IDatabaseService
+    public static IHealthChecksBuilder AddBotStatsHealthCheck(this IHealthChecksBuilder builder, string botName)
     {
         builder.Add(new HealthCheckRegistration(
             $"{botName}Stats",
             serviceProvider => new BotStatsHealthCheck(
-                serviceProvider.GetRequiredService<TDatabaseService>(),
+                serviceProvider.GetRequiredKeyedService<IDatabaseService>(botName),
                 botName),
             HealthStatus.Unhealthy,
             [botName]));

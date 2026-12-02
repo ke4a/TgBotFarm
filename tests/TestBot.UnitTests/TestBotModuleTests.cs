@@ -2,8 +2,6 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
 using TestBot.Services;
 
 namespace TestBot.UnitTests;
@@ -44,15 +42,4 @@ public class TestBotModuleTests
         }
     }
 
-    [Test]
-    public void AddHealthChecks_AddsTestBotStatsHealthCheck()
-    {
-        var services = new ServiceCollection();
-
-        new TestBotModule().AddHealthChecks(services.AddHealthChecks());
-
-        using var provider = services.BuildServiceProvider();
-        var registrations = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations;
-        Assert.That(registrations.Select(registration => registration.Name), Does.Contain($"{Constants.Name}Stats"));
-    }
 }

@@ -21,14 +21,16 @@ public interface IBotModule
     string Name { get; }
 
     /// <summary>
-    /// Registers the bot's services, keyed registrations and configuration bindings.
+    /// Registers the bot's services and keyed registrations.
     /// </summary>
     void AddServices(IServiceCollection services, IConfiguration configuration);
 
     /// <summary>
-    /// Adds the bot's health checks to the shared health-check pipeline.
+    /// Adds the bot's own health checks to the shared health-check pipeline. Adds nothing by default.
     /// </summary>
-    void AddHealthChecks(IHealthChecksBuilder healthChecks);
+    void AddHealthChecks(IHealthChecksBuilder healthChecks)
+    {
+    }
 
     /// <summary>
     /// The assembly holding the bot's routable pages and components. Defaults to the module's own assembly.

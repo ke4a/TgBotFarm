@@ -47,13 +47,14 @@ public class BotStatsHealthCheckTests
     }
 
     [Test]
-    public async Task AddBotStatsHealthCheck_RegistersNamedTaggedCheckResolvingDatabaseService()
+    public async Task AddBotStatsHealthCheck_RegistersNamedTaggedCheckResolvingTheBotsKeyedDatabaseService()
     {
         var databaseService = Substitute.For<IDatabaseService>();
         databaseService.GetChatCount().Returns(Task.FromResult(2L));
         var services = new ServiceCollection();
-        services.AddSingleton(databaseService);
-        services.AddHealthChecks().AddBotStatsHealthCheck<IDatabaseService>("Bot1");
+        services.AddKeyedSingleton("Bot1", databaseService);
+        services.AddKeyedSingleton("Bot2", Substitute.For<IDatabaseService>());
+        services.AddHealthChecks().AddBotStatsHealthCheck("Bot1");
         await using var provider = services.BuildServiceProvider();
 
         var registration = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>()

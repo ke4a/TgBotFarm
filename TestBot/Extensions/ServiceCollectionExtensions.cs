@@ -1,6 +1,4 @@
 ﻿using BotFarm.Core.Abstractions;
-using BotFarm.Core.Extensions;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TestBot.Abstractions;
 using TestBot.Handlers.Callbacks;
@@ -15,14 +13,10 @@ namespace TestBot.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds TestBot services, keyed registrations, and configuration bindings.
+    /// Adds TestBot services and keyed registrations.
     /// </summary>
-    public static IServiceCollection AddTestBotServices(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    public static IServiceCollection AddTestBotServices(this IServiceCollection services)
     {
-        services.AddBotConfig(Constants.Name);
-
         services.AddScoped<ITestBotMarkupService, TestBotMarkupService>()
                 .AddKeyedScoped<IUpdateService, TestBotUpdateService>(Constants.Name)
                 .AddKeyedScoped<ICommandHandler, ClearChatDataCommandHandler>(Constants.Name)

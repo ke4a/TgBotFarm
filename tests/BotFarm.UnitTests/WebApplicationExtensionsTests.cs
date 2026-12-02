@@ -12,8 +12,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using System.Text.Encodings.Web;
 
 namespace BotFarm.UnitTests;
@@ -71,6 +73,58 @@ public class WebApplicationExtensionsTests
             Assert.That(builder.Services.Any(descriptor =>
                 descriptor.ServiceType == typeof(IUpdateService)
                 && Equals(descriptor.ServiceKey, TestBot.Constants.Name)), Is.True);
+        }
+    }
+
+    [Test]
+    public async Task AddBotFarm_GivesEveryBotModuleAStatsHealthCheckOnItsKeyedDatabaseService()
+    {
+        using var dataFolder = new TempDirectoryScope();
+        var builder = CreateBuilder(dataFolder);
+
+        builder.AddBotFarm();
+
+        var databaseService = Substitute.For<IDatabaseService>();
+        databaseService.GetChatCount().Returns(5L);
+        builder.Services.AddKeyedSingleton(TestBot.Constants.Name, databaseService);
+        await using var provider = builder.Services.BuildServiceProvider();
+        var registrations = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations;
+        var modules = provider.GetServices<IBotModule>().ToList();
+        var testBotCheck = registrations.Single(registration => registration.Name == $"{TestBot.Constants.Name}Stats");
+        var result = await testBotCheck.Factory(provider)
+            .CheckHealthAsync(new HealthCheckContext { Registration = testBotCheck });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(modules, Is.Not.Empty);
+            foreach (var module in modules)
+            {
+                var check = registrations.SingleOrDefault(registration => registration.Name == $"{module.Name}Stats");
+                Assert.That(check, Is.Not.Null, $"{module.Name}Stats");
+                Assert.That(check?.Tags, Is.EquivalentTo(new[] { module.Name }));
+                Assert.That(check?.FailureStatus, Is.EqualTo(HealthStatus.Unhealthy));
+            }
+
+            Assert.That(result.Status, Is.EqualTo(HealthStatus.Healthy));
+            Assert.That(result.Data["ChatsCount"], Is.EqualTo(5L));
+        }
+    }
+
+    [Test]
+    public void AddBotFarm_RegistersEveryBotModulesBotConfig()
+    {
+        using var dataFolder = new TempDirectoryScope();
+        var builder = CreateBuilder(dataFolder);
+
+        builder.AddBotFarm();
+
+        using var provider = builder.Services.BuildServiceProvider();
+        var moduleNames = provider.GetServices<IBotModule>().Select(module => module.Name).ToList();
+        var botConfigNames = provider.GetServices<IOptionsChangeTokenSource<BotConfig>>().Select(source => source.Name);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(moduleNames, Is.Not.Empty);
+            Assert.That(botConfigNames, Is.EquivalentTo(moduleNames));
         }
     }
 

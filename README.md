@@ -641,14 +641,13 @@ Create an extension method to register your bot services (see
 [TestBot/Extensions/ServiceCollectionExtensions.cs](TestBot/Extensions/ServiceCollectionExtensions.cs) for the full version).
 Register the shared bot services (`IBotService`, `IUpdateService`, `IDatabaseService`, `IMongoDbDatabaseService`, handlers)
 keyed by the bot's name only. The host finds every bot through its module (step 6) and resolves these keyed services
-by bot name for the control coordinator, dashboards, notifications and backups.
+by bot name for the control coordinator, dashboards, notifications and backups. The host also registers the bot's
+`BotIdentity` and its `BotConfig` (the bot's stored settings, served as `IOptionsMonitor<BotConfig>`), so the bot
+does not register them.
 
 ```csharp
-public static IServiceCollection AddTestBotServices(this IServiceCollection services, IConfiguration configuration)
+public static IServiceCollection AddTestBotServices(this IServiceCollection services)
 {
-    // Configuration of the bot
-    services.AddBotConfig(Constants.Name);   // serves the bot's stored settings as IOptionsMonitor<BotConfig>
-
     // Bot, update handling, commands and callbacks
     services.AddKeyedSingleton<IBotService, TestBotService>(Constants.Name)
             .AddKeyedScoped<IUpdateService, TestBotUpdateService>(Constants.Name)
@@ -741,16 +740,13 @@ public sealed class TestBotModule : IBotModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddTestBotServices(configuration);
-    }
-
-    public void AddHealthChecks(IHealthChecksBuilder healthChecks)
-    {
-        // builder.AddBotStatsHealthCheck<ITestBotDatabaseService>(Constants.Name)
-        healthChecks.Services.AddTestBotHealthChecks();
+        services.AddTestBotServices();
     }
 }
 ```
+
+For every bot, the host adds a `{Name}Stats` health check that reports the chat count of the bot's keyed
+`IDatabaseService`. Override `AddHealthChecks` only to add health checks of the bot's own.
 
 Pages are taken from the module's own assembly; override `ComponentsAssembly` if they live elsewhere.
 
@@ -818,9 +814,9 @@ The bot template already ships both sets with `en-US`, `ru-RU` and `uk-UA` files
 
 #### 10. Configure the bot
 
-The bot needs no configuration file entries. `AddBotConfig(botName)` (step 4) reads the bot's settings from the
-database, and the bot starts "Not configured" and disabled. Start the app, enter the bot's token, admin chat and
-optional webhook secret and emoji in its settings card on the dashboard, save, and turn it on with its switch. See
+The bot needs no configuration file entries. The host reads the bot's settings from the database (step 4), and the
+bot starts "Not configured" and disabled. Start the app, enter the bot's token, admin chat and optional webhook
+secret and emoji in its settings card on the dashboard, save, and turn it on with its switch. See
 [Bot settings](#bot-settings).
 
 ## 🌐 Admin UI languages
