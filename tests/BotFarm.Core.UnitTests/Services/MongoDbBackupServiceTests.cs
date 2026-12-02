@@ -397,7 +397,7 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task BackupDatabase_WhenCollectionListingFails_ReturnsFailure()
+    public async Task BackupDatabase_WhenCollectionListingFails_ReturnsFailureWithOneAlert()
     {
         var archivePath = Path.Combine(_testTempPath, "failed-backup.zip");
         _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
@@ -415,6 +415,7 @@ public class MongoDbBackupServiceTests
         Assert.That(File.Exists(archivePath), Is.False);
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
+        await _notificationService.Received(1).SendErrorNotification(Arg.Any<string>(), Arg.Any<string>());
         await _notificationService.Received(1).SendErrorNotification(
             "Failed to create backup. Error: 'Collection listing failed.'",
             TestBotName);
@@ -427,7 +428,7 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task BackupDatabase_WhenCollectionReadFails_ReturnsFailureAndRemovesArchive()
+    public async Task BackupDatabase_WhenCollectionReadFails_ReturnsFailureRemovesArchiveAndAlertsOnce()
     {
         var archivePath = Path.Combine(_testTempPath, "failed-backup.zip");
         _localBackupHelperService.CreateArchive(TestBotName).Returns(archivePath);
@@ -445,6 +446,7 @@ public class MongoDbBackupServiceTests
         Assert.That(File.Exists(archivePath), Is.False);
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
+        await _notificationService.Received(1).SendErrorNotification(Arg.Any<string>(), Arg.Any<string>());
         await _notificationService.Received(1).SendErrorNotification(
             Arg.Is<string>(message => message.Contains("Collection read failed", StringComparison.Ordinal)),
             TestBotName);
@@ -507,7 +509,7 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task BackupDatabase_WithEmptyArchivePath_ReturnsFailure()
+    public async Task BackupDatabase_WhenNoArchiveIsCreated_ReturnsFailureWithoutAnotherAlert()
     {
         // Arrange
         _localBackupHelperService.CreateArchive(TestBotName).Returns(string.Empty);
@@ -522,9 +524,8 @@ public class MongoDbBackupServiceTests
             Assert.That(result.Errors.Single().Message, Is.EqualTo(BackupOperationFailure.BackupFailed.ToEnglishText()));
         }
 
-        await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(message => message.Contains("Database backup finished with errors", StringComparison.Ordinal)),
-            TestBotName);
+        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
+        await _localBackupHelperService.DidNotReceiveWithAnyArgs().CleanupBackups(default!, default);
     }
 
     [Test]

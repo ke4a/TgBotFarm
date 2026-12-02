@@ -80,7 +80,8 @@ public sealed class MongoDbBackupService : IBackupService
     /// <remarks>
     /// After a successful backup, the bot's archives beyond <see cref="BackupRetention.KeepOnServer"/> are removed
     /// along with their stored copy failures, then the new archive, and only that one, is queued for copying to cloud
-    /// storage. When the copy failures cannot be removed, this is logged and the backup still succeeds.
+    /// storage. When the copy failures cannot be removed, this is logged and the backup still succeeds. A failed
+    /// backup is logged with its exception and sent as one alert.
     /// Cancelling stops the backup, removes the partial archive and resumes the bot's updates. A finished backup is
     /// counted as <see cref="BotEvent.BackupCreated"/> or <see cref="BotEvent.BackupFailed"/>; a cancelled one is not
     /// counted.
@@ -120,13 +121,21 @@ public sealed class MongoDbBackupService : IBackupService
 
             return Fail<string>(BackupOperationFailure.UpdatesNotPaused);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to create backup.");
+            await _notificationService.SendErrorNotification($"Failed to create backup. Error: '{ex.Message}'", botName);
 
+            return Fail<string>(BackupOperationFailure.BackupFailed);
+        }
+
+        // The archive helper has already logged and reported why no archive could be created.
         if (string.IsNullOrEmpty(archivePath))
         {
-            var failMessage = "Database backup finished with errors.";
-            _logger.LogError("Database backup finished with errors.");
-            await _notificationService.SendErrorNotification(failMessage, botName);
-
             return Fail<string>(BackupOperationFailure.BackupFailed);
         }
 
@@ -163,9 +172,19 @@ public sealed class MongoDbBackupService : IBackupService
         }
     }
 
+    /// <summary>
+    /// Writes every collection of the bot's database and its indexes to a new archive and returns its path, or an
+    /// empty path when the archive helper could not create the archive. A partially written archive is removed before
+    /// the exception propagates.
+    /// </summary>
     private async Task<string> CreateBackupArchive(string botName, CancellationToken cancellationToken)
     {
         var archivePath = await _localBackupHelperService.CreateArchive(botName);
+        if (string.IsNullOrEmpty(archivePath))
+        {
+            return archivePath;
+        }
+
         try
         {
             using (var fileStream = File.Create(archivePath))
@@ -211,16 +230,11 @@ public sealed class MongoDbBackupService : IBackupService
 
             throw;
         }
-        catch (Exception ex)
+        catch
         {
-            var message = $"Failed to create backup. Error: '{ex.Message}'";
-
-            _logger.LogError(ex, "Failed to create backup.");
-            await _notificationService.SendErrorNotification(message, botName);
-
             DeletePartialArchive(archivePath);
 
-            return string.Empty;
+            throw;
         }
     }
 
