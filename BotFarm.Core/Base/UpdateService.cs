@@ -248,7 +248,7 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
             message.Chat.Id,
             LocalizationService.GetLocalizedString(Name, "ChooseLanguage", language),
             replyParameters: message.MessageId,
-            replyMarkup: MarkupService.GenerateChangeLanguageMarkup(Name));
+            replyMarkup: MarkupService.GenerateChangeLanguageMarkup());
     }
 
     /// <summary>

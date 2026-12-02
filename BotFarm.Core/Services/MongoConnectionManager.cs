@@ -1,4 +1,3 @@
-using BotFarm.Core.Extensions;
 using BotFarm.Core.Models;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
@@ -32,7 +31,6 @@ internal sealed class MongoConnectionManager
         string logPrefix,
         string databaseName)
     {
-        Client = client;
         _logger = logger;
         _notificationService = notificationService;
         _name = name;
@@ -40,8 +38,6 @@ internal sealed class MongoConnectionManager
         _databaseName = databaseName;
         Instance = client.GetDatabase(databaseName);
     }
-
-    public IMongoClient Client { get; }
 
     public IMongoDatabase Instance { get; }
 
@@ -177,12 +173,6 @@ internal sealed class MongoConnectionManager
             $"Could not create indexes on collection '{collectionName}'",
             fallback: false,
             notify: true);
-    }
-
-    public Task<long> GetCollectionDocumentCount(string collectionName, bool estimated = true)
-    {
-        var collection = Instance.GetCollection<BsonDocument>(collectionName);
-        return collection.GetDocumentCountAsync(estimated);
     }
 
     private async Task<T?> TryExecute<T>(

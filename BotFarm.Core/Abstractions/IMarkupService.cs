@@ -8,7 +8,8 @@ namespace BotFarm.Core.Abstractions;
 public interface IMarkupService : INamedService
 {
     /// <summary>
-    /// Creates the inline keyboard used to switch a chat's language.
+    /// Creates the inline keyboard used to switch a chat's language, with a button for each language available to
+    /// this bot.
     /// </summary>
-    InlineKeyboardMarkup GenerateChangeLanguageMarkup(string botName);
+    InlineKeyboardMarkup GenerateChangeLanguageMarkup();
 }

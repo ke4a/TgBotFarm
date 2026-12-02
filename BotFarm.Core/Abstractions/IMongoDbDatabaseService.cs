@@ -50,13 +50,6 @@ public interface IMongoDbDatabaseService : IDatabaseService
     Task<bool> CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions);
 
     /// <summary>
-    /// Returns the number of documents in the named collection.
-    /// </summary>
-    /// <param name="collectionName">The collection to count.</param>
-    /// <param name="estimated">When true, returns a fast estimate; otherwise, returns an exact count.</param>
-    Task<long> GetCollectionDocumentCount(string collectionName, bool estimated = true);
-
-    /// <summary>
     /// Retrieves size and collection statistics for the current database, or <see langword="null"/> when they
     /// cannot be read.
     /// </summary>

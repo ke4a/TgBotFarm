@@ -2,7 +2,6 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Base;
 using BotFarm.Core.Models;
 using NSubstitute;
-using Telegram.Bot.Types.ReplyMarkups;
 
 namespace BotFarm.Core.UnitTests.Services;
 
@@ -35,7 +34,7 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString(botName, "Language", "de").Returns("Deutsch");
 
         // Act
-        var result = _markupService.TestGenerateChangeLanguageMarkup(botName);
+        var result = _markupService.GenerateChangeLanguageMarkup();
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -83,7 +82,7 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString(botName, "Language", "fr").Returns(French);
 
         // Act
-        var result = _markupService.TestGenerateChangeLanguageMarkup(botName);
+        var result = _markupService.GenerateChangeLanguageMarkup();
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -125,7 +124,7 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString(botName, "Language", "en").Returns("English");
 
         // Act
-        var result = _markupService.TestGenerateChangeLanguageMarkup(botName);
+        var result = _markupService.GenerateChangeLanguageMarkup();
         var firstRow = result.InlineKeyboard?.FirstOrDefault()?.ToList();
 
         // Assert
@@ -144,11 +143,6 @@ public class MarkupServiceTests
         public TestMarkupService(ILocalizationService localizationService)
             : base(new BotIdentity("TestBot"), localizationService)
         {
-        }
-
-        public InlineKeyboardMarkup TestGenerateChangeLanguageMarkup(string botName)
-        {
-            return GenerateChangeLanguageMarkup(botName);
         }
     }
 }

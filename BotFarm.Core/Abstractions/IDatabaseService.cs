@@ -13,10 +13,9 @@ public interface IDatabaseService : INamedService
     Task<IEnumerable<long>> GetAllChatIds();
 
     /// <summary>
-    /// Returns the number of chats currently known to this bot.
+    /// Returns the number of chats currently known to this bot. The number may be approximate.
     /// </summary>
-    /// <param name="estimated">When true, returns a fast estimate; otherwise, returns an exact count.</param>
-    Task<long> GetChatCount(bool estimated = true);
+    Task<long> GetChatCount();
 
     /// <summary>
     /// Counts the bot's chats per chat language, most used language first. Chats with no language set are

@@ -95,29 +95,6 @@ public class MongoChatSettingsRepositoryTests
     }
 
     [Test]
-    public async Task GetChatCount_WhenPreciseRequested_ReturnsExactCount()
-    {
-        const long expectedCount = 42;
-        _database.GetCollection<ChatSettings>(nameof(ChatSettings), null).Returns(_baseSettingsCollection);
-        _baseSettingsCollection.CountDocumentsAsync(
-                Arg.Any<FilterDefinition<ChatSettings>>(),
-                Arg.Any<CountOptions>(),
-                Arg.Any<CancellationToken>())
-            .Returns(expectedCount);
-
-        var result = await _repository.GetChatCount(estimated: false);
-
-        Assert.That(result, Is.EqualTo(expectedCount));
-        await _baseSettingsCollection.Received(1).CountDocumentsAsync(
-            Arg.Any<FilterDefinition<ChatSettings>>(),
-            Arg.Any<CountOptions>(),
-            Arg.Any<CancellationToken>());
-        await _baseSettingsCollection.DidNotReceive().EstimatedDocumentCountAsync(
-            Arg.Any<EstimatedDocumentCountOptions>(),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Test]
     public async Task GetChatLanguage_WhenSettingsAreMissing_ReturnsDefaultLanguageAndPersistsIt()
     {
         const long chatId = 12345;

@@ -46,10 +46,10 @@ internal sealed class MongoChatSettingsRepository
         return ids;
     }
 
-    public Task<long> GetChatCount(bool estimated = true)
+    public Task<long> GetChatCount()
     {
         var collection = _getInstance().GetCollection<ChatSettings>(nameof(ChatSettings));
-        return collection.GetDocumentCountAsync(estimated);
+        return collection.EstimatedDocumentCountAsync();
     }
 
     /// <summary>

@@ -23,13 +23,11 @@ public abstract class MarkupService : IMarkupService
         LocalizationService = localizationService;
     }
 
-    /// <summary>
-    /// Builds an inline keyboard for the languages available to <paramref name="botName"/>.
-    /// </summary>
-    public InlineKeyboardMarkup GenerateChangeLanguageMarkup(string botName)
+    /// <inheritdoc />
+    public InlineKeyboardMarkup GenerateChangeLanguageMarkup()
     {
         var keyboard = new InlineKeyboardMarkup();
-        var languages = LocalizationService.GetAvailableLanguages(botName).ToList();
+        var languages = LocalizationService.GetAvailableLanguages(Name).ToList();
 
         for (int i = 0; i < languages.Count; i++)
         {
@@ -39,7 +37,7 @@ public abstract class MarkupService : IMarkupService
             }
 
             keyboard = keyboard.AddButton(
-                                    LocalizationService.GetLocalizedString(botName, "Language", languages[i]),
+                                    LocalizationService.GetLocalizedString(Name, "Language", languages[i]),
                                     $"{Constants.Callbacks.LanguageSet}:{languages[i]}");
         }
 

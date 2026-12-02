@@ -80,7 +80,6 @@ public static class WebApplicationExtensions
             .AddInteractiveServerComponents();
         services.AddCascadingAuthenticationState();
         services.AddHttpContextAccessor();
-        services.AddHttpClient();
 
         services.AddMudServices(config =>
         {

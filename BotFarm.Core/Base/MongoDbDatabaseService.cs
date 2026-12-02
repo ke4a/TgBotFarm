@@ -27,8 +27,6 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     /// </summary>
     protected IMongoDatabase Instance => _connection.Instance;
 
-    protected IMongoClient Client => _connection.Client;
-
     /// <inheritdoc />
     public string Name => Identity.Name;
 
@@ -145,21 +143,18 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <inheritdoc />
-    public Task<long> GetCollectionDocumentCount(string collectionName, bool estimated = true)
-    {
-        return _connection.GetCollectionDocumentCount(collectionName, estimated);
-    }
-
-    /// <inheritdoc />
     public Task<IEnumerable<long>> GetAllChatIds()
     {
         return _chatSettings.GetAllChatIds();
     }
 
     /// <inheritdoc />
-    public Task<long> GetChatCount(bool estimated = true)
+    /// <remarks>
+    /// Uses the collection's estimated document count, which reads collection metadata instead of counting documents.
+    /// </remarks>
+    public Task<long> GetChatCount()
     {
-        return _chatSettings.GetChatCount(estimated);
+        return _chatSettings.GetChatCount();
     }
 
     /// <inheritdoc />

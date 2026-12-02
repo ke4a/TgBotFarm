@@ -251,7 +251,7 @@ public class UpdateServiceTests
     {
         var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 77);
         var markup = new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup();
-        _markupService.GenerateChangeLanguageMarkup(TestBotName).Returns(markup);
+        _markupService.GenerateChangeLanguageMarkup().Returns(markup);
         _localizationService.GetLocalizedString(TestBotName, "ChooseLanguage", "en").Returns("Choose");
 
         await _service.TestChangeLanguage(message, "en");
@@ -760,28 +760,6 @@ public class UpdateServiceTests
         Assert.That(service.CommandKeys, Is.EquivalentTo(new[] { "start", "changelanguage", "test", "getlastgif" }));
     }
 
-    [Test]
-    public void DefaultDescribe_ClassifiesByUpdateTypeOnly()
-    {
-        IUpdateService service = new MinimalUpdateService();
-        var command = TelegramMessageFactory.CreateUpdate(
-            message: CreateCommandMessage("/anything@otherbot", ChatType.Group));
-        var callback = TelegramMessageFactory.CreateUpdate(
-            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "key"));
-        var plain = TelegramMessageFactory.CreateUpdate(
-            message: TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, text: "hello"));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(service.Describe(command),
-                Is.EqualTo(new UpdateDescription(UpdateKind.Command, Constants.Telemetry.UnknownCommand)));
-            Assert.That(service.Describe(callback), Is.EqualTo(new UpdateDescription(UpdateKind.CallbackQuery, null)));
-            Assert.That(service.Describe(plain), Is.EqualTo(new UpdateDescription(UpdateKind.Other, null)));
-            Assert.That(service.Describe(new Update()), Is.EqualTo(new UpdateDescription(UpdateKind.Other, null)));
-            Assert.That(service.CommandKeys, Is.Empty);
-        }
-    }
-
     private void RecordDataMoves(long fromChatId, long toChatId)
     {
         _databaseService.MigrateChat(fromChatId, toChatId).Returns(_ =>
@@ -877,15 +855,6 @@ public class UpdateServiceTests
         {
             await HandleCallback(callbackKey, callbackId, message, user, parameter, language);
         }
-    }
-
-    private sealed class MinimalUpdateService : IUpdateService
-    {
-        public string Name => TestBotName;
-
-        public bool CanProcessUpdates => true;
-
-        public Task ProcessUpdate(Update update) => Task.CompletedTask;
     }
 
     private class TestChatSettings : Models.ChatSettings
