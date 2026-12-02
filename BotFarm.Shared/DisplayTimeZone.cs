@@ -13,6 +13,8 @@ public sealed class DisplayTimeZone
     /// </summary>
     public static DisplayTimeZone ServerLocal { get; } = new(TimeZoneInfo.Local);
 
+    private const string DateTimeFormat = "dd MMM yyyy HH:mm:ss";
+
     public DisplayTimeZone(TimeZoneInfo zone)
     {
         ArgumentNullException.ThrowIfNull(zone);
@@ -51,4 +53,10 @@ public sealed class DisplayTimeZone
     /// </summary>
     public string Format(DateTime value, string format) =>
         Convert(value).ToString(format, CultureInfo.CurrentCulture);
+
+    /// <summary>
+    /// Converts <paramref name="value"/> to this time zone and formats it as the dashboard's date and time to the
+    /// second, such as <c>28 Nov 2026 05:00:00</c>, in the current culture.
+    /// </summary>
+    public string FormatDateTime(DateTime value) => Format(value, DateTimeFormat);
 }

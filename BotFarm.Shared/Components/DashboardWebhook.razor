@@ -74,7 +74,7 @@
         {
             <div class="stat-row">
                 <MudText Typo="Typo.body2" Class="stat-label">@L["Webhook.LastErrorAt"]</MudText>
-                <MudText Typo="Typo.body2" Class="stat-value">@DisplayTimeZone.Format(errorDate, "dd MMM yyyy HH:mm:ss")</MudText>
+                <MudText Typo="Typo.body2" Class="stat-value">@DisplayTimeZone.FormatDateTime(errorDate)</MudText>
             </div>
         }
     }

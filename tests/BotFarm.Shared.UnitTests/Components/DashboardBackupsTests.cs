@@ -297,8 +297,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(shown![nameof(DeleteBackupDialog.BotName)], Is.EqualTo(TestBotName));
-            Assert.That(shown[nameof(DeleteBackupDialog.BackupName)], Is.EqualTo(BackupName));
+            Assert.That(shown![nameof(DeleteBackupDialog.BackupName)], Is.EqualTo(BackupName));
             Assert.That(shown[nameof(DeleteBackupDialog.Stored)], Is.EqualTo(expected));
         }
     }

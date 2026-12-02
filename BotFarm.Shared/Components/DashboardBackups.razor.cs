@@ -167,7 +167,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
             _ => BackupLocations.Server
         };
 
-        var chosen = await DeleteBackupDialog.ShowAsync(DialogService, L, BotName, backup.Name, stored);
+        var chosen = await DeleteBackupDialog.ShowAsync(DialogService, L, backup.Name, stored);
         if (chosen == BackupLocations.None)
         {
             return;
@@ -176,7 +176,11 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         _workingBackup = true;
         try
         {
-            var result = await Catalog.Delete(BotName, backup.Name, chosen, await GetUserName());
+            var result = await Catalog.Delete(
+                BotName,
+                backup.Name,
+                chosen,
+                await AuthenticationStateProvider.GetUserNameAsync());
             var remains = false;
             if (result.Server == BackupDeleteOutcome.Failed)
             {
@@ -212,40 +216,11 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         }
     }
 
-    protected async Task RestoreBackup(string fileName)
-    {
-        var dialog = await DialogService.ShowMessageBoxAsync(
-            L["Backups.Restore.Title"],
-            L["Backups.Restore.Confirm", fileName],
-            yesText: L["Backups.Restore.Action"],
-            noText: L["Common.Cancel"],
-            options: new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small });
-
-        if (!dialog.HasValue || !dialog.Value)
-        {
-            return;
-        }
-
-        _workingBackup = true;
-        try
-        {
-            var result = await BackupService.RestoreBackup(fileName, BotName);
-            var message = result.IsSuccess
-                ? L["Backups.Restore.Done"]
-                : L.FailureText(result, L["Backups.Restore.Failed"]);
-            Snackbar.Add(message, result.IsSuccess ? Severity.Success : Severity.Error);
-            await LoadBackups(true);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to restore backup");
-            Snackbar.Add(L["Backups.Restore.Error"], Severity.Error);
-        }
-        finally
-        {
-            _workingBackup = false;
-        }
-    }
+    /// <summary>
+    /// Asks for confirmation, then restores the server backup <paramref name="fileName"/>.
+    /// </summary>
+    protected Task RestoreBackup(string fileName) =>
+        Restore(fileName, "Backups.Restore.Confirm", () => BackupService.RestoreBackup(fileName, BotName));
 
     protected async Task DownloadBackup(string fileName)
     {
@@ -264,11 +239,24 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// Asks for confirmation naming the SFTP server, then downloads the "SFTP only" backup
     /// <paramref name="fileName"/> to the server and restores it as the signed-in administrator.
     /// </summary>
-    protected async Task RestoreFromCloud(string fileName)
+    protected Task RestoreFromCloud(string fileName) =>
+        Restore(
+            fileName,
+            "Backups.Restore.ConfirmCloud",
+            async () => await BackupService.RestoreFromCloud(
+                fileName,
+                BotName,
+                await AuthenticationStateProvider.GetUserNameAsync()));
+
+    /// <summary>
+    /// Asks the confirmation <paramref name="confirmKey"/> for <paramref name="fileName"/>, then runs
+    /// <paramref name="restore"/>, reports its outcome and reloads the list.
+    /// </summary>
+    private async Task Restore(string fileName, string confirmKey, Func<Task<FluentResults.Result>> restore)
     {
         var dialog = await DialogService.ShowMessageBoxAsync(
             L["Backups.Restore.Title"],
-            L["Backups.Restore.ConfirmCloud", fileName],
+            L[confirmKey, fileName],
             yesText: L["Backups.Restore.Action"],
             noText: L["Common.Cancel"],
             options: new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small });
@@ -281,7 +269,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         _workingBackup = true;
         try
         {
-            var result = await BackupService.RestoreFromCloud(fileName, BotName, await GetUserName());
+            var result = await restore();
             var message = result.IsSuccess
                 ? L["Backups.Restore.Done"]
                 : L.FailureText(result, L["Backups.Restore.Failed"]);
@@ -290,7 +278,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to restore backup from the SFTP server");
+            Logger.LogError(ex, "Failed to restore backup '{BackupName}'", fileName);
             Snackbar.Add(L["Backups.Restore.Error"], Severity.Error);
         }
         finally
@@ -308,7 +296,10 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         _workingBackup = true;
         try
         {
-            var result = await Catalog.DownloadFromCloud(BotName, fileName, await GetUserName());
+            var result = await Catalog.DownloadFromCloud(
+                BotName,
+                fileName,
+                await AuthenticationStateProvider.GetUserNameAsync());
             if (result.IsFailed)
             {
                 Snackbar.Add(L.FailureText(result, L["Backups.Download.Failed"]), Severity.Error);
@@ -328,15 +319,6 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         {
             _workingBackup = false;
         }
-    }
-
-    /// <summary>
-    /// The signed-in administrator's name, or <see cref="string.Empty"/> when the user has none.
-    /// </summary>
-    private async Task<string> GetUserName()
-    {
-        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        return authenticationState.User.Identity?.Name ?? string.Empty;
     }
 
     /// <summary>

@@ -17,8 +17,6 @@ namespace BotFarm.Components;
 /// </summary>
 public partial class BackupCopiesCard
 {
-    private const string TimeFormat = "dd MMM yyyy HH:mm:ss";
-
     private CloudStorageView? _view;
     private bool _loading;
     private bool _checking;
@@ -71,8 +69,7 @@ public partial class BackupCopiesCard
         _checking = true;
         try
         {
-            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-            var result = await StatusService.CheckConnection(authenticationState.User.Identity?.Name ?? string.Empty);
+            var result = await StatusService.CheckConnection(await AuthenticationStateProvider.GetUserNameAsync());
             if (result.IsSuccess)
             {
                 Snackbar.Add(L["BackupCopies.CheckConnection.Succeeded"], Severity.Success);

@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
@@ -230,7 +231,7 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
         _saving = true;
         try
         {
-            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var changedBy = await AuthenticationStateProvider.GetUserNameAsync();
             var change = new BotSettingsChange
             {
                 Token = _token,
@@ -239,7 +240,7 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
                 UseDerivedWebhookSecret = _useDerivedWebhookSecret,
                 Emoji = _emoji,
                 ConfirmAccountChange = confirmAccountChange,
-                ChangedBy = authenticationState.User.Identity?.Name ?? string.Empty
+                ChangedBy = changedBy
             };
 
             switch (await SettingsService.SaveAsync(BotName, change))

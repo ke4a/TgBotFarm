@@ -60,4 +60,13 @@ public class DisplayTimeZoneTests
         Assert.That(_plusTwo.Format(utc, "dd MMM yyyy HH:mm"), Is.EqualTo(
             new DateTime(2026, 11, 26, 0, 30, 0).ToString("dd MMM yyyy HH:mm", CultureInfo.GetCultureInfo("ru-RU"))));
     }
+
+    [Test]
+    public void FormatDateTime_ShowsTheDateAndTimeToTheSecondInTheZone()
+    {
+        using var _ = new CultureScope("en-US");
+        var utc = new DateTime(2026, 11, 25, 22, 30, 15, DateTimeKind.Utc);
+
+        Assert.That(_plusTwo.FormatDateTime(utc), Is.EqualTo("26 Nov 2026 00:30:15"));
+    }
 }

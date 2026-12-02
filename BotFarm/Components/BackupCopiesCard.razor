@@ -37,7 +37,7 @@
             <div class="stat-row">
                 <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.LastSuccess"]</MudText>
                 <MudText Typo="Typo.body2" Class="stat-value">
-                    @(_view.LastSuccessAt is { } lastSuccess ? DisplayTimeZone.Format(lastSuccess, TimeFormat) : L["BackupCopies.LastSuccess.None"])
+                    @(_view.LastSuccessAt is { } lastSuccess ? DisplayTimeZone.FormatDateTime(lastSuccess) : L["BackupCopies.LastSuccess.None"])
                 </MudText>
             </div>
         }
@@ -46,7 +46,7 @@
         {
             <div class="stat-row">
                 <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.LastFailure"]</MudText>
-                <MudText Typo="Typo.body2" Class="stat-value">@DisplayTimeZone.Format(lastFailure.At, TimeFormat)</MudText>
+                <MudText Typo="Typo.body2" Class="stat-value">@DisplayTimeZone.FormatDateTime(lastFailure.At)</MudText>
             </div>
             <MudText Typo="Typo.caption" Class="stat-label backup-copies-last-failure">
                 @L["BackupCopies.LastFailure.Details", lastFailure.BotName, lastFailure.BackupName, SharedL.ReasonText(lastFailure.Reason)]

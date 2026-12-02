@@ -10,7 +10,7 @@ namespace BotFarm.Shared.Components;
 /// both ticked, and cannot be confirmed with neither ticked; for a backup in one place it asks a plain confirmation
 /// naming that place. Closes with the chosen <see cref="BackupLocations"/> as its result.
 /// </summary>
-public partial class DeleteBackupDialog : DashboardComponentBase
+public partial class DeleteBackupDialog : ComponentBase
 {
     private static readonly DialogOptions DialogOptions = new()
     {
@@ -39,28 +39,22 @@ public partial class DeleteBackupDialog : DashboardComponentBase
 
     [Inject] protected IStringLocalizer<DeleteBackupDialog> L { get; set; } = default!;
 
-    /// <inheritdoc />
-    protected override IStringLocalizer Localizer => L;
-
     /// <summary>
     /// Opens the dialog for the backup <paramref name="backupName"/>, stored in <paramref name="stored"/>.
     /// </summary>
     /// <param name="dialogService">Shows the dialog.</param>
     /// <param name="localizer">A localizer of the BotFarm.Shared texts, for the dialog title.</param>
-    /// <param name="botName">The bot the backup belongs to.</param>
     /// <param name="backupName">The backup to delete.</param>
     /// <param name="stored">Where the backup is stored.</param>
     /// <returns>The places chosen, or <see cref="BackupLocations.None"/> when the dialog was cancelled.</returns>
     public static async Task<BackupLocations> ShowAsync(
         IDialogService dialogService,
         IStringLocalizer localizer,
-        string botName,
         string backupName,
         BackupLocations stored)
     {
         var parameters = new DialogParameters<DeleteBackupDialog>
         {
-            { x => x.BotName, botName },
             { x => x.BackupName, backupName },
             { x => x.Stored, stored },
         };

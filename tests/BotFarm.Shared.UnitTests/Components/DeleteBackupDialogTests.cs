@@ -18,7 +18,6 @@ namespace BotFarm.Shared.UnitTests.Components;
 [TestFixture]
 public class DeleteBackupDialogTests : AdminUiTestFixture
 {
-    private const string TestBotName = "TestBot";
     private const string BackupName = "20261128050000.zip";
 
     private BunitContext _context = default!;
@@ -149,7 +148,7 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
         var localizer = _context.Services.GetRequiredService<IStringLocalizer<DeleteBackupDialog>>();
 
         var choice = provider.InvokeAsync(() => DeleteBackupDialog.ShowAsync(
-            dialogService, localizer, TestBotName, BackupName, BackupLocations.Server | BackupLocations.Cloud));
+            dialogService, localizer, BackupName, BackupLocations.Server | BackupLocations.Cloud));
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".delete-from-cloud input"), Has.Count.EqualTo(1)));
         CloudBox(provider).Change(false);
         DeleteButton(provider).Click();
@@ -165,7 +164,7 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
         var localizer = _context.Services.GetRequiredService<IStringLocalizer<DeleteBackupDialog>>();
 
         var choice = provider.InvokeAsync(() => DeleteBackupDialog.ShowAsync(
-            dialogService, localizer, TestBotName, BackupName, BackupLocations.Server));
+            dialogService, localizer, BackupName, BackupLocations.Server));
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".delete-confirm"), Has.Count.EqualTo(1)));
         provider.FindAll("button").Single(button => button.TextContent.Trim() == "Cancel").Click();
 
@@ -179,7 +178,6 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
         var dialogService = _context.Services.GetRequiredService<IDialogService>();
         var parameters = new DialogParameters<DeleteBackupDialog>
         {
-            { x => x.BotName, TestBotName },
             { x => x.BackupName, BackupName },
             { x => x.Stored, stored },
         };
