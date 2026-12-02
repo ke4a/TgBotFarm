@@ -117,8 +117,15 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         _loadingBackups = true;
         try
         {
-            var list = await Catalog.List(BotName);
+            var result = await Catalog.List(BotName);
             _backups.Clear();
+            if (result.IsFailed)
+            {
+                Snackbar.Add(L["Backups.Load.Error"], Severity.Error);
+                return;
+            }
+
+            var list = result.Value;
             _backups.AddRange(list.Entries.Select((backup, i) => new BackupRow(i + 1, backup)));
             _cloudStatus = list.CloudStatus;
 

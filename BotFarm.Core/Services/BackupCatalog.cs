@@ -15,7 +15,8 @@ namespace BotFarm.Core.Services;
 /// copies from <see cref="ICloudBackupStore.List"/>, the stored failed copies and the archives
 /// <see cref="IBackupCopyQueue"/> is copying. A server archive and a cloud copy are the same backup when they share a
 /// name, size and MD5 checksum, compared through <see cref="ArchiveChecksum"/>. Reading cloud storage never creates
-/// anything there.
+/// anything there. When the server's archives cannot be read, the list fails with the reason from
+/// <see cref="ILocalBackupHelperService.GetBackupsList"/> and cloud storage is not read.
 /// </para>
 /// <para>
 /// Cloud storage is read only while <see cref="ICloudBackupStore.Setup"/> says backup copies are set up; the stored
@@ -67,10 +68,15 @@ public sealed class BackupCatalog : IBackupCatalog
     }
 
     /// <inheritdoc />
-    public async Task<BackupList> List(string botName, CancellationToken cancellationToken = default)
+    public async Task<Result<BackupList>> List(string botName, CancellationToken cancellationToken = default)
     {
         var localResult = await _localBackups.GetBackupsList(botName);
-        var local = localResult.ValueOrDefault?.ToList() ?? [];
+        if (localResult.IsFailed)
+        {
+            return localResult.ToResult<BackupList>();
+        }
+
+        var local = localResult.Value.ToList();
 
         if (!_cloudStore.Setup.IsConfigured)
         {

@@ -227,7 +227,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public void Refresh_WhileLoading_ShowsTheTableLoadingAndDisablesRefresh()
     {
         var cut = RenderWithRows(1);
-        var pending = new TaskCompletionSource<BackupList>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<Result<BackupList>>(TaskCreationOptions.RunContinuationsAsynchronously);
         _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(pending.Task);
 
         RefreshButton(cut).Click();
@@ -245,6 +245,23 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.False);
             Assert.That(cut.FindAll(".mud-table-loading"), Is.Empty);
             Assert.That(BackupNames(cut), Is.EqualTo(new[] { "new.zip" }));
+        });
+    }
+
+    [Test]
+    public async Task Refresh_WhenTheServerArchivesCannotBeRead_ShowsTheLoadErrorAndNoRows()
+    {
+        var cut = RenderWithRows(1);
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(Result.Fail<BackupList>(
+            new ReasonError<BackupOperationFailure>(BackupOperationFailure.Unexpected, "disk error")));
+
+        await RefreshButton(cut).ClickAsync(new MouseEventArgs());
+
+        Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Load.Error"), Severity.Error) }));
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(BackupNames(cut), Is.Empty);
+            Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.False);
         });
     }
 

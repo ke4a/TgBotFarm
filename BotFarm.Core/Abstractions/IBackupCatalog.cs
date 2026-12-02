@@ -13,7 +13,11 @@ public interface IBackupCatalog
     /// storage cannot be read, only the server's archives are listed and
     /// <see cref="BackupList.CloudStatus"/> is <see cref="CloudListStatus.Unavailable"/>.
     /// </summary>
-    Task<BackupList> List(string botName, CancellationToken cancellationToken = default);
+    /// <returns>
+    /// The list, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>
+    /// when the server's archives cannot be read.
+    /// </returns>
+    Task<Result<BackupList>> List(string botName, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the backup from each place in <paramref name="locations"/>. A failure in one place does not stop the

@@ -55,7 +55,7 @@ public class SftpStartupTests
 
         var result = await backups.BackupDatabase(BotName);
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        var list = await catalog.List(BotName);
+        var list = (await catalog.List(BotName)).Value;
         var status = await _app.Services.GetRequiredService<ICloudCopyStatusStore>().GetAsync();
 
         using (Assert.EnterMultipleScope())
