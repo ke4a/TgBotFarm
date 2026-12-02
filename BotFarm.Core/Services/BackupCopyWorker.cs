@@ -55,7 +55,6 @@ namespace BotFarm.Core.Services;
 /// </remarks>
 public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
 {
-    private const string LogPrefix = $"[{nameof(BackupCopyWorker)}]";
 
     private readonly ICloudCopyStatusStore _statusStore;
     private readonly ICloudBackupStore _cloudStore;
@@ -138,8 +137,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
                     _logger.LogInformation(
-                        "{LogPrefix} Copy of backup '{BackupName}' of bot {BotName} was cancelled because the app is stopping.",
-                        LogPrefix,
+                        "Copy of backup '{BackupName}' of bot {BotName} was cancelled because the app is stopping.",
                         archive.BackupName,
                         archive.BotName);
                     return;
@@ -148,8 +146,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
                 {
                     _logger.LogError(
                         ex,
-                        "{LogPrefix} Copy of backup '{BackupName}' of bot {BotName} could not be processed.",
-                        LogPrefix,
+                        "Copy of backup '{BackupName}' of bot {BotName} could not be processed.",
                         archive.BackupName,
                         archive.BotName);
                 }
@@ -180,8 +177,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} A handler of the finished copy of backup '{BackupName}' of bot {BotName} failed.",
-                LogPrefix,
+                "A handler of the finished copy of backup '{BackupName}' of bot {BotName} failed.",
                 archive.BackupName,
                 archive.BotName);
         }
@@ -192,8 +188,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         if (!_cloudStore.Setup.IsConfigured)
         {
             _logger.LogDebug(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} is not copied because backup copies are not set up.",
-                LogPrefix,
+                "Backup '{BackupName}' of bot {BotName} is not copied because backup copies are not set up.",
                 backupName,
                 botName);
             return;
@@ -205,8 +200,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         if (localPath == null)
         {
             _logger.LogInformation(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} is not copied because it is no longer on the server.",
-                LogPrefix,
+                "Backup '{BackupName}' of bot {BotName} is not copied because it is no longer on the server.",
                 backupName,
                 botName);
             return;
@@ -267,8 +261,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _logger.LogWarning(
                 ex,
-                "{LogPrefix} The mismatched copy of backup '{BackupName}' of bot {BotName} could not be deleted: {Reason}.",
-                LogPrefix,
+                "The mismatched copy of backup '{BackupName}' of bot {BotName} could not be deleted: {Reason}.",
                 backupName,
                 botName,
                 ex.Reason);
@@ -286,8 +279,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _eventMetrics.Record(botName, BotEvent.BackupUploaded);
             _logger.LogInformation(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} copied to cloud storage ({Size} bytes).",
-                LogPrefix,
+                "Backup '{BackupName}' of bot {BotName} copied to cloud storage ({Size} bytes).",
                 backupName,
                 botName,
                 copy.Size);
@@ -295,8 +287,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         else
         {
             _logger.LogInformation(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} already has a matching copy in cloud storage.",
-                LogPrefix,
+                "Backup '{BackupName}' of bot {BotName} already has a matching copy in cloud storage.",
                 backupName,
                 botName);
         }
@@ -310,8 +301,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} The copy of backup '{BackupName}' of bot {BotName} could not be recorded.",
-                LogPrefix,
+                "The copy of backup '{BackupName}' of bot {BotName} could not be recorded.",
                 backupName,
                 botName);
         }
@@ -325,8 +315,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
     {
         _logger.LogWarning(
             exception,
-            "{LogPrefix} Backup '{BackupName}' of bot {BotName} could not be copied to cloud storage: {Reason}.",
-            LogPrefix,
+            "Backup '{BackupName}' of bot {BotName} could not be copied to cloud storage: {Reason}.",
             backupName,
             botName,
             reason);
@@ -340,8 +329,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} The failed copy of backup '{BackupName}' of bot {BotName} could not be recorded.",
-                LogPrefix,
+                "The failed copy of backup '{BackupName}' of bot {BotName} could not be recorded.",
                 backupName,
                 botName);
         }
@@ -360,7 +348,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         }
 
         await _notificationService.SendErrorNotification(
-            $"{LogPrefix} Backup '{backupName}' of bot {botName} could not be copied to cloud storage. {reason.ToEnglishText()}",
+            $"Backup '{backupName}' of bot {botName} could not be copied to cloud storage. {reason.ToEnglishText()}",
             botName);
     }
 
@@ -379,8 +367,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} The alerted bots could not be read; the copy failure of bot {BotName} is alerted.",
-                LogPrefix,
+                "The alerted bots could not be read; the copy failure of bot {BotName} is alerted.",
                 botName);
             return false;
         }
@@ -402,18 +389,16 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} The alert for bot {BotName} could not be recorded; it is sent anyway.",
-                LogPrefix,
+                "The alert for bot {BotName} could not be recorded; it is sent anyway.",
                 botName);
         }
 
         _logger.LogError(
-            "{LogPrefix} Backups of bot {BotName} are not copied to cloud storage until its settings are fixed: {Reason}",
-            LogPrefix,
+            "Backups of bot {BotName} are not copied to cloud storage until its settings are fixed: {Reason}",
             botName,
             reason.ToEnglishText());
         await _notificationService.SendErrorNotification(
-            $"{LogPrefix} Backups of bot {botName} are not copied to cloud storage. {reason.ToEnglishText()} Fix the backup copy settings and restart the app to resume copying.",
+            $"Backups of bot {botName} are not copied to cloud storage. {reason.ToEnglishText()} Fix the backup copy settings and restart the app to resume copying.",
             botName);
     }
 
@@ -436,8 +421,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
                 await _cloudStore.Delete(botName, name, cancellationToken);
                 removed.Add(name);
                 _logger.LogInformation(
-                    "{LogPrefix} Cloud retention removed copy '{BackupName}' of bot {BotName}.",
-                    LogPrefix,
+                    "Cloud retention removed copy '{BackupName}' of bot {BotName}.",
                     name,
                     botName);
             }
@@ -449,8 +433,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             {
                 _logger.LogWarning(
                     ex,
-                    "{LogPrefix} Cloud retention could not remove copy '{BackupName}' of bot {BotName}: {Reason}.",
-                    LogPrefix,
+                    "Cloud retention could not remove copy '{BackupName}' of bot {BotName}: {Reason}.",
                     name,
                     botName,
                     ex.Reason);
@@ -470,8 +453,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} The failures of the copies removed by retention for bot {BotName} could not be removed.",
-                LogPrefix,
+                "The failures of the copies removed by retention for bot {BotName} could not be removed.",
                 botName);
         }
     }

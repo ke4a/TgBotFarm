@@ -416,8 +416,14 @@ public class MongoDbBackupServiceTests
         await AssertRanWithUpdatesPaused<string>();
         AssertBotWebhookNotTouchedDirectly();
         await _notificationService.Received(1).SendErrorNotification(
-            Arg.Is<string>(message => message.Contains("Collection listing failed", StringComparison.Ordinal)),
+            "Failed to create backup. Error: 'Collection listing failed.'",
             TestBotName);
+        var error = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error && entry.Exception != null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(error.Message, Is.EqualTo("Failed to create backup."));
+            Assert.That(error.Exception, Is.TypeOf<InvalidOperationException>());
+        }
     }
 
     [Test]

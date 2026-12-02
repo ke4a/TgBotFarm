@@ -31,7 +31,6 @@ public sealed class CloudArchiveDownloader
     /// <summary>The share of the copy's size that must be free on top of the size itself.</summary>
     internal const double FreeSpaceMargin = 0.1;
 
-    private const string LogPrefix = $"[{nameof(CloudArchiveDownloader)}]";
 
     private readonly ILocalBackupHelperService _localBackups;
     private readonly ICloudBackupStore _cloudStore;
@@ -94,8 +93,7 @@ public sealed class CloudArchiveDownloader
         if (existingPath != null && await _checksum.Matches(existingPath, copy, cancellationToken))
         {
             _logger.LogInformation(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} is already on the server; nothing to download for {UserName}.",
-                LogPrefix,
+                "Backup '{BackupName}' of bot {BotName} is already on the server; nothing to download for {UserName}.",
                 backupName,
                 botName,
                 userName);
@@ -132,8 +130,7 @@ public sealed class CloudArchiveDownloader
             }
 
             _logger.LogInformation(
-                "{LogPrefix} Downloaded backup '{BackupName}' of bot {BotName} from cloud storage for {UserName}.",
-                LogPrefix,
+                "Downloaded backup '{BackupName}' of bot {BotName} from cloud storage for {UserName}.",
                 backupName,
                 botName,
                 userName);
@@ -165,8 +162,7 @@ public sealed class CloudArchiveDownloader
     {
         _logger.LogWarning(
             exception,
-            "{LogPrefix} Backup '{BackupName}' of bot {BotName} could not be downloaded from cloud storage for {UserName}: {Reason}",
-            LogPrefix,
+            "Backup '{BackupName}' of bot {BotName} could not be downloaded from cloud storage for {UserName}: {Reason}",
             backupName,
             botName,
             userName,
@@ -182,7 +178,7 @@ public sealed class CloudArchiveDownloader
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(ex, "{LogPrefix} Partial download '{PartialPath}' could not be deleted.", LogPrefix, partialPath);
+            _logger.LogWarning(ex, "Partial download '{PartialPath}' could not be deleted.", partialPath);
         }
     }
 }

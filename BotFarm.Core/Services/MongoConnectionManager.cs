@@ -48,10 +48,9 @@ internal sealed class MongoConnectionManager
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} Error getting database stats for '{DatabaseName}'. Error: '{ErrorMessage}'",
+                "{LogPrefix} Error getting database stats for '{DatabaseName}'.",
                 _logPrefix,
-                _databaseName,
-                ex.Message);
+                _databaseName);
 
             return null;
         }

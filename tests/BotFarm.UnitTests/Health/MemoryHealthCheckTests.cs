@@ -40,7 +40,8 @@ public class MemoryHealthCheckTests
 
         Assert.That(result.Status, Is.EqualTo(HealthStatus.Unhealthy));
         await notificationService.Received(1).SendWarningNotification(
-            Arg.Is<string>(message => message.Contains("exceeded threshold", StringComparison.Ordinal)),
+            Arg.Is<string>(message => message.StartsWith("Memory usage (", StringComparison.Ordinal)
+                                      && message.Contains("exceeded threshold", StringComparison.Ordinal)),
             "TestBot");
     }
 

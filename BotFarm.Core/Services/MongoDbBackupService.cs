@@ -37,7 +37,6 @@ public sealed class MongoDbBackupService : IBackupService
     private readonly BackupOperationGate _gate;
     private readonly CloudArchiveDownloader _downloader;
     private readonly string tempPath;
-    private const string logPrefix = $"[{nameof(MongoDbBackupService)}]";
 
     /// <summary>
     /// Creates the backup coordinator and ensures the shared temporary folder exists.
@@ -98,7 +97,7 @@ public sealed class MongoDbBackupService : IBackupService
     {
         if (!_botRegistry.HasService<IBotService>(botName))
         {
-            _logger.LogWarning("{LogPrefix} No databases found for bot {BotName}.", logPrefix, botName);
+            _logger.LogWarning("No databases found for bot {BotName}.", botName);
 
             return Fail<string>(BackupOperationFailure.NoDatabase);
         }
@@ -108,16 +107,15 @@ public sealed class MongoDbBackupService : IBackupService
         {
             archivePath = await _botControlService.RunWithUpdatesPausedAsync(botName, token =>
             {
-                _logger.LogInformation("{LogPrefix} Starting database backup.", logPrefix);
+                _logger.LogInformation("Starting database backup.");
                 return CreateBackupArchive(botName, token);
             }, cancellationToken);
         }
         catch (BotUpdatesPauseException)
         {
-            var failMessage = $"{logPrefix} Database backup could not start because bot updates could not be paused.";
+            var failMessage = "Database backup could not start because bot updates could not be paused.";
             _logger.LogError(
-                "{LogPrefix} Database backup could not start because bot updates could not be paused.",
-                logPrefix);
+                "Database backup could not start because bot updates could not be paused.");
             await _notificationService.SendErrorNotification(failMessage, botName);
 
             return Fail<string>(BackupOperationFailure.UpdatesNotPaused);
@@ -125,8 +123,8 @@ public sealed class MongoDbBackupService : IBackupService
 
         if (string.IsNullOrEmpty(archivePath))
         {
-            var failMessage = $"{logPrefix} Database backup finished with errors.";
-            _logger.LogError("{LogPrefix} Database backup finished with errors.", logPrefix);
+            var failMessage = "Database backup finished with errors.";
+            _logger.LogError("Database backup finished with errors.");
             await _notificationService.SendErrorNotification(failMessage, botName);
 
             return Fail<string>(BackupOperationFailure.BackupFailed);
@@ -138,7 +136,7 @@ public sealed class MongoDbBackupService : IBackupService
         var fileName = Path.GetFileName(archivePath);
         _copyQueue.QueueArchive(botName, fileName);
 
-        _logger.LogInformation("{LogPrefix} Database backup finished successfully.", logPrefix);
+        _logger.LogInformation("Database backup finished successfully.");
         return Result.Ok(fileName);
     }
 
@@ -160,8 +158,7 @@ public sealed class MongoDbBackupService : IBackupService
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} The copy failures of the backups removed by server retention for bot {BotName} could not be removed.",
-                logPrefix,
+                "The copy failures of the backups removed by server retention for bot {BotName} could not be removed.",
                 botName);
         }
     }
@@ -176,12 +173,12 @@ public sealed class MongoDbBackupService : IBackupService
             {
                 zipStream.IsStreamOwner = true;
                 var dbService = _botRegistry.GetService<IMongoDbDatabaseService>(botName);
-                _logger.LogInformation("{LogPrefix} Writing backup data to '{ArchivePath}'.", logPrefix, archivePath);
+                _logger.LogInformation("Writing backup data to '{ArchivePath}'.", archivePath);
 
                 foreach (var name in await dbService!.GetCollectionNames())
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    _logger.LogInformation("{LogPrefix} Backing up collection '{CollectionName}'.", logPrefix, name);
+                    _logger.LogInformation("Backing up collection '{CollectionName}'.", name);
                     var collectionData = dbService.GetCollectionData(name, cancellationToken);
 
                     zipStream.PutNextEntry(new ZipEntry($"{name}.bson"));
@@ -202,23 +199,23 @@ public sealed class MongoDbBackupService : IBackupService
                     zipStream.CloseEntry();
                 }
 
-                _logger.LogInformation("{LogPrefix} Ended writing backup data to '{ArchivePath}'.", logPrefix, archivePath);
+                _logger.LogInformation("Ended writing backup data to '{ArchivePath}'.", archivePath);
             }
 
             return archivePath;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _logger.LogWarning("{LogPrefix} Database backup for bot {BotName} was cancelled.", logPrefix, botName);
+            _logger.LogWarning("Database backup for bot {BotName} was cancelled.", botName);
             DeletePartialArchive(archivePath);
 
             throw;
         }
         catch (Exception ex)
         {
-            var message = $"{logPrefix} Failed to create backup. Error: '{ex.Message}'";
+            var message = $"Failed to create backup. Error: '{ex.Message}'";
 
-            _logger.LogError(ex, "{LogPrefix} Failed to create backup. Error: '{ErrorMessage}'", logPrefix, ex.Message);
+            _logger.LogError(ex, "Failed to create backup.");
             await _notificationService.SendErrorNotification(message, botName);
 
             DeletePartialArchive(archivePath);
@@ -291,8 +288,7 @@ public sealed class MongoDbBackupService : IBackupService
         if (hold == null)
         {
             _logger.LogWarning(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} was not restored from cloud storage for {UserName}: {Reason}",
-                logPrefix,
+                "Backup '{BackupName}' of bot {BotName} was not restored from cloud storage for {UserName}: {Reason}",
                 backupName,
                 botName,
                 userName,
@@ -310,8 +306,7 @@ public sealed class MongoDbBackupService : IBackupService
         if (result.IsSuccess)
         {
             _logger.LogInformation(
-                "{LogPrefix} Restored backup '{BackupName}' of bot {BotName} from cloud storage for {UserName}.",
-                logPrefix,
+                "Restored backup '{BackupName}' of bot {BotName} from cloud storage for {UserName}.",
                 backupName,
                 botName,
                 userName);
@@ -319,8 +314,7 @@ public sealed class MongoDbBackupService : IBackupService
         else
         {
             _logger.LogWarning(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} downloaded from cloud storage for {UserName} could not be restored.",
-                logPrefix,
+                "Backup '{BackupName}' of bot {BotName} downloaded from cloud storage for {UserName} could not be restored.",
                 backupName,
                 botName,
                 userName);
@@ -335,8 +329,7 @@ public sealed class MongoDbBackupService : IBackupService
         if (backupPath == null)
         {
             _logger.LogWarning(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} was not restored: {Reason}",
-                logPrefix,
+                "Backup '{BackupName}' of bot {BotName} was not restored: {Reason}",
                 backupName,
                 botName,
                 BackupOperationFailure.NotFound.ToEnglishText());
@@ -369,7 +362,7 @@ public sealed class MongoDbBackupService : IBackupService
                             }
 
                             var collectionName = Path.GetFileNameWithoutExtension(entry.Name);
-                            _logger.LogInformation("{LogPrefix} Restoring collection '{CollectionName}'.", logPrefix, collectionName);
+                            _logger.LogInformation("Restoring collection '{CollectionName}'.", collectionName);
 
                             var tempFilePath = Path.Combine(tempPath, entry.Name);
                             var stagingCollectionName = $"_restore_{Guid.NewGuid():N}";
@@ -431,12 +424,8 @@ public sealed class MongoDbBackupService : IBackupService
                 }
                 catch (Exception ex)
                 {
-                    var message = $"{logPrefix} Could not restore backup. Error: '{ex.Message}'";
-                    _logger.LogError(
-                        ex,
-                        "{LogPrefix} Could not restore backup. Error: '{ErrorMessage}'",
-                        logPrefix,
-                        ex.Message);
+                    var message = $"Could not restore backup. Error: '{ex.Message}'";
+                    _logger.LogError(ex, "Could not restore backup.");
                     await _notificationService.SendErrorNotification(message, botName);
 
                     return false;
@@ -450,7 +439,7 @@ public sealed class MongoDbBackupService : IBackupService
 
             if (restored)
             {
-                _logger.LogInformation("{LogPrefix} Database restore finished successfully.", logPrefix);
+                _logger.LogInformation("Database restore finished successfully.");
 
                 return Result.Ok();
             }
@@ -458,12 +447,11 @@ public sealed class MongoDbBackupService : IBackupService
         catch (BotUpdatesPauseException)
         {
             _logger.LogError(
-                "{LogPrefix} Database restore could not start because bot updates could not be paused.",
-                logPrefix);
+                "Database restore could not start because bot updates could not be paused.");
             failure = BackupOperationFailure.UpdatesNotPaused;
         }
 
-        _logger.LogError("{LogPrefix} Database restore finished with errors.", logPrefix);
+        _logger.LogError("Database restore finished with errors.");
 
         return Fail(failure);
     }
@@ -482,8 +470,7 @@ public sealed class MongoDbBackupService : IBackupService
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} Failed to remove temporary restore collection '{CollectionName}'.",
-                logPrefix,
+                "Failed to remove temporary restore collection '{CollectionName}'.",
                 stagingCollectionName);
         }
     }

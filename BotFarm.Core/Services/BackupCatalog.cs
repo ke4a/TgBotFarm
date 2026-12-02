@@ -30,7 +30,6 @@ public sealed class BackupCatalog : IBackupCatalog
     /// <summary>The longest time the cloud part of a list may take.</summary>
     internal static readonly TimeSpan CloudReadTimeout = TimeSpan.FromSeconds(10);
 
-    private const string LogPrefix = $"[{nameof(BackupCatalog)}]";
 
     private readonly ILocalBackupHelperService _localBackups;
     private readonly ICloudBackupStore _cloudStore;
@@ -93,8 +92,7 @@ public sealed class BackupCatalog : IBackupCatalog
         {
             _logger.LogWarning(
                 ex,
-                "{LogPrefix} The copy status of bot {BotName} could not be read; listing the server's backups only.",
-                LogPrefix,
+                "The copy status of bot {BotName} could not be read; listing the server's backups only.",
                 botName);
             return Build(
                 local.Select(backup => ServerEntry(backup, BackupLocation.ServerOnly, null)),
@@ -174,8 +172,7 @@ public sealed class BackupCatalog : IBackupCatalog
         if (hold == null)
         {
             _logger.LogWarning(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} was not deleted for {UserName}: {Reason}",
-                LogPrefix,
+                "Backup '{BackupName}' of bot {BotName} was not deleted for {UserName}: {Reason}",
                 backupName,
                 botName,
                 userName,
@@ -229,8 +226,7 @@ public sealed class BackupCatalog : IBackupCatalog
         if (hold == null)
         {
             _logger.LogWarning(
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} was not downloaded for {UserName}: {Reason}",
-                LogPrefix,
+                "Backup '{BackupName}' of bot {BotName} was not downloaded for {UserName}: {Reason}",
                 backupName,
                 botName,
                 userName,
@@ -317,8 +313,7 @@ public sealed class BackupCatalog : IBackupCatalog
         {
             _logger.LogError(
                 ex,
-                "{LogPrefix} The stored copy failure of deleted backup '{BackupName}' of bot {BotName} could not be removed.",
-                LogPrefix,
+                "The stored copy failure of deleted backup '{BackupName}' of bot {BotName} could not be removed.",
                 backupName,
                 botName);
         }
@@ -326,8 +321,7 @@ public sealed class BackupCatalog : IBackupCatalog
 
     private void LogDeleted(string botName, string backupName, string place, string userName) =>
         _logger.LogInformation(
-            "{LogPrefix} Deleted backup '{BackupName}' of bot {BotName} from {Place} for {UserName}.",
-            LogPrefix,
+            "Deleted backup '{BackupName}' of bot {BotName} from {Place} for {UserName}.",
             backupName,
             botName,
             place,
@@ -335,8 +329,7 @@ public sealed class BackupCatalog : IBackupCatalog
 
     private void LogNotFound(string botName, string backupName, string place, string userName) =>
         _logger.LogInformation(
-            "{LogPrefix} Backup '{BackupName}' of bot {BotName} was already gone from {Place} when {UserName} deleted it.",
-            LogPrefix,
+            "Backup '{BackupName}' of bot {BotName} was already gone from {Place} when {UserName} deleted it.",
             backupName,
             botName,
             place,
@@ -351,8 +344,7 @@ public sealed class BackupCatalog : IBackupCatalog
         BackupOperationFailure reason) =>
         _logger.LogWarning(
             exception,
-            "{LogPrefix} Backup '{BackupName}' of bot {BotName} was not deleted from {Place} for {UserName}: {Reason}",
-            LogPrefix,
+            "Backup '{BackupName}' of bot {BotName} was not deleted from {Place} for {UserName}: {Reason}",
             backupName,
             botName,
             place,
@@ -378,8 +370,7 @@ public sealed class BackupCatalog : IBackupCatalog
         {
             _logger.LogWarning(
                 ex,
-                "{LogPrefix} Cloud storage did not list the copies of bot {BotName} within {Timeout}.",
-                LogPrefix,
+                "Cloud storage did not list the copies of bot {BotName} within {Timeout}.",
                 botName,
                 CloudReadTimeout);
             return null;
@@ -388,8 +379,7 @@ public sealed class BackupCatalog : IBackupCatalog
         {
             _logger.LogWarning(
                 ex,
-                "{LogPrefix} Cloud storage could not list the copies of bot {BotName}.",
-                LogPrefix,
+                "Cloud storage could not list the copies of bot {BotName}.",
                 botName);
             return null;
         }
@@ -411,8 +401,7 @@ public sealed class BackupCatalog : IBackupCatalog
         {
             _logger.LogWarning(
                 ex,
-                "{LogPrefix} Backup '{BackupName}' of bot {BotName} could not be compared with its cloud copy.",
-                LogPrefix,
+                "Backup '{BackupName}' of bot {BotName} could not be compared with its cloud copy.",
                 copy.Name,
                 botName);
             return false;

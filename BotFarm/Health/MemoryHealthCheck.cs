@@ -15,7 +15,6 @@ public class MemoryHealthCheck : IHealthCheck
     private readonly INotificationService _notificationService;
     private readonly string _botName;
 
-    private const string logPrefix = $"[{nameof(MemoryHealthCheck)}]";
 
     /// <summary>
     /// Creates the memory health check and chooses a bot that can receive warning notifications.
@@ -57,14 +56,13 @@ public class MemoryHealthCheck : IHealthCheck
 
         if (status == HealthStatus.Healthy)
         {
-            _logger.LogInformation("{LogPrefix} Current memory usage: {MemoryMb} MB.", logPrefix, workingSet / 1024 / 1024);
+            _logger.LogInformation("Current memory usage: {MemoryMb} MB.", workingSet / 1024 / 1024);
         }
         else
         {
-            var message = $"{logPrefix} Memory usage ({workingSet / 1024 / 1024} MB) exceeded threshold ({options.Threshold / 1024 / 1024} MB).";
+            var message = $"Memory usage ({workingSet / 1024 / 1024} MB) exceeded threshold ({options.Threshold / 1024 / 1024} MB).";
             _logger.LogWarning(
-                "{LogPrefix} Memory usage ({MemoryMb} MB) exceeded threshold ({ThresholdMb} MB).",
-                logPrefix,
+                "Memory usage ({MemoryMb} MB) exceeded threshold ({ThresholdMb} MB).",
                 workingSet / 1024 / 1024,
                 options.Threshold / 1024 / 1024);
             await _notificationService.SendWarningNotification(message, _botName);

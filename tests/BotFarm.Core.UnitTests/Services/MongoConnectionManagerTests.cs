@@ -259,7 +259,8 @@ public class MongoConnectionManagerTests
         var result = await manager.GetDatabaseStats();
 
         Assert.That(result, Is.Null);
-        Assert.That(HasLogged(LogLevel.Error, $"Error getting database stats for '{DatabaseName}'", exception), Is.True);
+        Assert.That(HasLogged(LogLevel.Error, $"{LogPrefix} Error getting database stats for '{DatabaseName}'.", exception), Is.True);
+        Assert.That(_logger.LoggedEntries().Single().Message, Does.Not.Contain("Boom"));
     }
 
     [Test]

@@ -14,7 +14,6 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     private readonly ILogger<LocalBackupHelperService> _logger;
     private readonly INotificationService _notificationService;
     private readonly string backupsPath;
-    private const string logPrefix = $"[{nameof(LocalBackupHelperService)}]";
 
     /// <summary>
     /// The extension added to an archive's name while it is being downloaded, as in <c>20261128050000.zip.partial</c>.
@@ -57,14 +56,14 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             
             if (!Directory.Exists(botBackupPath))
             {
-                _logger.LogWarning("{LogPrefix} Backup folder not found for bot '{BotName}'", logPrefix, botName);
+                _logger.LogWarning("Backup folder not found for bot '{BotName}'", botName);
                 return removed;
             }
 
             var archiveNames = GetArchiveFiles(botBackupPath).Select(file => file.Name);
             foreach (var name in BackupArchiveName.SelectExpired(archiveNames, maxBackupsToKeep))
             {
-                _logger.LogInformation("{LogPrefix} Deleting old backup file: '{BackupName}'", logPrefix, name);
+                _logger.LogInformation("Deleting old backup file: '{BackupName}'", name);
                 File.Delete(GetArchivePath(botName, name));
                 removed.Add(name);
             }
@@ -73,8 +72,8 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
         catch (Exception ex)
         {
-            var message = $"{logPrefix} Failed to clean up backups. Error: '{ex.Message}'";
-            _logger.LogError(ex, "{LogPrefix} Failed to clean up backups. Error: '{ErrorMessage}'", logPrefix, ex.Message);
+            var message = $"Failed to clean up backups. Error: '{ex.Message}'";
+            _logger.LogError(ex, "Failed to clean up backups.");
             await _notificationService.SendErrorNotification(message, botName);
         }
 
@@ -91,7 +90,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
                 continue;
             }
 
-            _logger.LogInformation("{LogPrefix} Deleting stale partial download: '{FileName}'", logPrefix, file.Name);
+            _logger.LogInformation("Deleting stale partial download: '{FileName}'", file.Name);
             file.Delete();
         }
     }
@@ -125,12 +124,8 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
         catch (Exception ex)
         {
-            var message = $"{logPrefix} Failed to create backup archive. Error: '{ex.Message}'";
-            _logger.LogError(
-                ex,
-                "{LogPrefix} Failed to create backup archive. Error: '{ErrorMessage}'",
-                logPrefix,
-                ex.Message);
+            var message = $"Failed to create backup archive. Error: '{ex.Message}'";
+            _logger.LogError(ex, "Failed to create backup archive.");
             await _notificationService.SendErrorNotification(message, botName);
 
             return string.Empty;
@@ -149,7 +144,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             
             if (!Directory.Exists(botBackupPath))
             {
-                _logger.LogWarning("{LogPrefix} Backup folder not found for bot '{BotName}'", logPrefix, botName);
+                _logger.LogWarning("Backup folder not found for bot '{BotName}'", botName);
                 return Result.Ok(Enumerable.Empty<BackupInfo>());
             }
 
@@ -167,8 +162,8 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
         catch (Exception ex)
         {
-            var message = $"{logPrefix} Failed to get backups list. Error: '{ex.Message}'";
-            _logger.LogError(ex, "{LogPrefix} Failed to get backups list. Error: '{ErrorMessage}'", logPrefix, ex.Message);
+            var message = $"Failed to get backups list. Error: '{ex.Message}'";
+            _logger.LogError(ex, "Failed to get backups list.");
             await _notificationService.SendErrorNotification(message, botName);
 
             return Result.Fail(new ReasonError<BackupOperationFailure>(
@@ -193,8 +188,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             if (filePath == null)
             {
                 _logger.LogWarning(
-                    "{LogPrefix} Backup file '{BackupName}' not found for bot '{BotName}'.",
-                    logPrefix,
+                    "Backup file '{BackupName}' not found for bot '{BotName}'.",
                     fileName,
                     botName);
                 return Task.FromResult(Result.Fail(
@@ -206,8 +200,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
             File.Delete(filePath);
 
             _logger.LogInformation(
-                "{LogPrefix} Deleted backup file: '{BackupName}' for bot '{BotName}'",
-                logPrefix,
+                "Deleted backup file: '{BackupName}' for bot '{BotName}'",
                 fileName,
                 botName);
 
@@ -215,12 +208,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "{LogPrefix} Failed to remove backup '{BackupName}'. Error: '{ErrorMessage}'",
-                logPrefix,
-                fileName,
-                ex.Message);
+            _logger.LogError(ex, "Failed to remove backup '{BackupName}'.", fileName);
 
             return Task.FromResult(Result.Fail(
                 new ReasonError<BackupOperationFailure>(
@@ -272,11 +260,10 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         if (!IsPlainFileName(backupName))
         {
             _logger.LogWarning(
-                "{LogPrefix} Downloaded archive name '{BackupName}' of bot {BotName} is not a plain file name.",
-                logPrefix,
+                "Downloaded archive name '{BackupName}' of bot {BotName} is not a plain file name.",
                 backupName,
                 botName);
-            return Task.FromResult(Result.Fail($"{logPrefix} Backup name '{backupName}' is not a plain file name."));
+            return Task.FromResult(Result.Fail($"Backup name '{backupName}' is not a plain file name."));
         }
 
         var botFolder = Path.GetFullPath(GetBotFolder(botName));
@@ -284,12 +271,11 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         if (!string.Equals(Path.GetDirectoryName(fullPartialPath), botFolder, StringComparison.Ordinal))
         {
             _logger.LogWarning(
-                "{LogPrefix} Downloaded file for backup '{BackupName}' is not in the backups folder of bot {BotName}.",
-                logPrefix,
+                "Downloaded file for backup '{BackupName}' is not in the backups folder of bot {BotName}.",
                 backupName,
                 botName);
             return Task.FromResult(Result.Fail(
-                $"{logPrefix} The downloaded file is not in the backups folder of bot '{botName}'."));
+                $"The downloaded file is not in the backups folder of bot '{botName}'."));
         }
 
         var archivePath = GetArchivePath(botName, backupName);
@@ -301,17 +287,15 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         {
             _logger.LogWarning(
                 ex,
-                "{LogPrefix} Downloaded backup '{BackupName}' of bot {BotName} could not be added.",
-                logPrefix,
+                "Downloaded backup '{BackupName}' of bot {BotName} could not be added.",
                 backupName,
                 botName);
             return Task.FromResult(Result.Fail(
-                $"{logPrefix} Downloaded backup '{backupName}' of bot '{botName}' could not be added."));
+                $"Downloaded backup '{backupName}' of bot '{botName}' could not be added."));
         }
 
         _logger.LogInformation(
-            "{LogPrefix} Added downloaded backup '{BackupName}' of bot {BotName}.",
-            logPrefix,
+            "Added downloaded backup '{BackupName}' of bot {BotName}.",
             backupName,
             botName);
         return Task.FromResult(Result.Ok());

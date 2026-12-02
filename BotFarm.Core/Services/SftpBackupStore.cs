@@ -52,7 +52,6 @@ public sealed class SftpBackupStore : ICloudBackupStore
     /// <summary>Suffix of an upload in progress.</summary>
     internal const string PartialSuffix = ".partial";
 
-    private const string LogPrefix = $"[{nameof(SftpBackupStore)}]";
     private const string Sha256Prefix = "SHA256:";
     private const string NoSpaceMessage = "No space left on device";
     private const int Md5HexLength = 32;
@@ -277,7 +276,7 @@ public sealed class SftpBackupStore : ICloudBackupStore
         catch (Exception ex)
         {
             var reason = Translate(ex, hostKeyRejected);
-            _logger.LogDebug(ex, "{LogPrefix} SFTP request to {Target} failed: {Reason}.", LogPrefix, options.Target, reason);
+            _logger.LogDebug(ex, "SFTP request to {Target} failed: {Reason}.", options.Target, reason);
             throw new CloudStorageException(reason, ex);
         }
     }

@@ -321,8 +321,14 @@ public class LocalBackupHelperServiceTests
             }
 
             await _notificationService.Received(1).SendErrorNotification(
-                Arg.Is<string>(message => message.Contains("Failed to get backups list", StringComparison.Ordinal)),
+                Arg.Is<string>(message => message.StartsWith("Failed to get backups list. Error: '", StringComparison.Ordinal)),
                 TestBotName);
+            var error = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(error.Message, Is.EqualTo("Failed to get backups list."));
+                Assert.That(error.Exception, Is.Not.Null);
+            }
         }
         finally
         {

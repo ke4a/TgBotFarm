@@ -18,7 +18,6 @@ namespace BotFarm.Core.Services;
 /// </remarks>
 public sealed class CloudStorageStatusService : ICloudStorageStatusService
 {
-    private const string LogPrefix = $"[{nameof(CloudStorageStatusService)}]";
 
     private readonly ICloudCopyStatusStore _statusStore;
     private readonly ICloudBackupStore _cloudStore;
@@ -59,8 +58,7 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
         if (!setup.IsConfigured)
         {
             _logger.LogWarning(
-                "{LogPrefix} Connection check by {UserName} skipped: backup copies are not set up; '{Setting}' is missing.",
-                LogPrefix,
+                "Connection check by {UserName} skipped: backup copies are not set up; '{Setting}' is missing.",
                 userName,
                 setup.MissingSetting);
             return Result.Fail("Backup copies are not set up.");
@@ -84,8 +82,7 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
         }
 
         _logger.LogInformation(
-            "{LogPrefix} Connection to cloud storage {Target} checked by {UserName}: it can be written.",
-            LogPrefix,
+            "Connection to cloud storage {Target} checked by {UserName}: it can be written.",
             setup.Target,
             userName);
         return Result.Ok();
@@ -95,8 +92,7 @@ public sealed class CloudStorageStatusService : ICloudStorageStatusService
     {
         _logger.LogWarning(
             exception,
-            "{LogPrefix} Connection check of cloud storage {Target} by {UserName} failed: {Reason}",
-            LogPrefix,
+            "Connection check of cloud storage {Target} by {UserName} failed: {Reason}",
             target,
             userName,
             reason.ToEnglishText());
