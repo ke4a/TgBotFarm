@@ -5,7 +5,6 @@ using BotFarm.HostedServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 
@@ -100,7 +99,7 @@ public class ScheduledJobsOptionsValidatorTests
         builder.Services.AddSingleton(backupService);
         builder.Services.AddSingleton(Substitute.For<INotificationService>());
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton(new BackupRetention(builder.Configuration, NullLogger<BackupRetention>.Instance));
+        builder.Services.AddSingleton(new BackupRetention(Options.Create(new BackupRetentionOptions())));
         builder.Services.AddScheduledJobs(builder.Configuration);
         using var host = builder.Build();
 

@@ -8,9 +8,8 @@ using BotFarm.TestKit;
 using Bunit;
 using FluentResults;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -52,14 +51,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         _context.Services.AddSingleton(_snackbar);
         _context.Services.AddSingleton(authentication);
         _context.Services.AddSingleton(new BackupRetention(
-            new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Backups:KeepOnServer"] = "5",
-                    ["Backups:KeepRemote"] = "40"
-                })
-                .Build(),
-            NullLogger<BackupRetention>.Instance));
+            Options.Create(new BackupRetentionOptions { KeepOnServer = 5, KeepRemote = 40 })));
     }
 
     [TearDown]

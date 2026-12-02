@@ -9,6 +9,7 @@ using BotFarm.TestKit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using NSubstitute;
@@ -67,7 +68,7 @@ public class MongoDbBackupServiceTests
             dataPaths,
             new BotEventMetrics(new ServiceCollection().AddMetrics().BuildServiceProvider()
                 .GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>()),
-            new BackupRetention(configuration, NullLogger<BackupRetention>.Instance),
+            new BackupRetention(Options.Create(new BackupRetentionOptions())),
             Substitute.For<IBackupCopyQueue>(),
             Substitute.For<ICloudCopyStatusStore>(),
             gate,

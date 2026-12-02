@@ -6,7 +6,7 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using FluentResults;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
@@ -68,7 +68,7 @@ public class BackupCatalogDownloadTests
             Substitute.For<ICloudCopyStatusStore>(),
             Substitute.For<IBackupCopyQueue>(),
             checksum,
-            new BackupRetention(new ConfigurationBuilder().Build(), Substitute.For<ILogger<BackupRetention>>()),
+            new BackupRetention(Options.Create(new BackupRetentionOptions())),
             _gate,
             new CloudArchiveDownloader(_local, _cloudStore, _diskSpace, checksum, _downloadLogger),
             new ManualTimeProvider(),

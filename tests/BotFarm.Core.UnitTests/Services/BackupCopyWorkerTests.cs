@@ -8,11 +8,11 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.Core.Telemetry;
 using BotFarm.TestKit;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -67,19 +67,12 @@ public class BackupCopyWorkerTests
         var meterFactory = _metricsProvider.GetRequiredService<IMeterFactory>();
         _events = new MetricCollector<long>(meterFactory, UpdateMetrics.MeterName, "botfarm.bot.events");
 
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Backups:KeepRemote"] = KeepRemote.ToString()
-            })
-            .Build();
-
         _worker = new BackupCopyWorker(
             _statusStore,
             _cloudStore,
             _gate,
             new ArchiveChecksum(),
-            new BackupRetention(configuration, Substitute.For<ILogger<BackupRetention>>()),
+            new BackupRetention(Options.Create(new BackupRetentionOptions { KeepRemote = KeepRemote })),
             localBackups,
             _notifications,
             new BotEventMetrics(meterFactory),

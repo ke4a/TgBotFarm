@@ -5,7 +5,7 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using FluentResults;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
@@ -60,20 +60,13 @@ public class BackupCatalogListTests
         _time = new ManualTimeProvider();
         _logger = new FakeLogger<BackupCatalog>();
 
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Backups:KeepRemote"] = KeepRemote.ToString()
-            })
-            .Build();
-
         _catalog = new BackupCatalog(
             _local,
             _cloudStore,
             _statusStore,
             _copyQueue,
             new ArchiveChecksum(),
-            new BackupRetention(configuration, Substitute.For<ILogger<BackupRetention>>()),
+            new BackupRetention(Options.Create(new BackupRetentionOptions { KeepRemote = KeepRemote })),
             new BackupOperationGate(),
             new CloudArchiveDownloader(
                 _local,

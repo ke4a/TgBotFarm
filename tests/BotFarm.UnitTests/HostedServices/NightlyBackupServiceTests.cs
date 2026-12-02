@@ -57,7 +57,9 @@ public class NightlyBackupServiceTests
             ScheduledJobsFrom(configuration),
             _timeProvider,
             _logger,
-            new BackupRetention(configuration, new FakeLogger<BackupRetention>(_retentionLogs)));
+            new BackupRetention(new OptionsManager<BackupRetentionOptions>(new OptionsFactory<BackupRetentionOptions>(
+                [new BackupRetentionOptionsSetup(configuration, new FakeLogger<BackupRetention>(_retentionLogs))],
+                []))));
     }
 
     private int BackupCallCount() =>

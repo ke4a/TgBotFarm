@@ -7,10 +7,10 @@ using BotFarm.TestKit;
 using FluentResults;
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Extensions.Caching.Hybrid;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Bson.Serialization;
@@ -100,17 +100,8 @@ public class MongoDbBackupServiceTests
                 Substitute.For<ILogger<CloudArchiveDownloader>>()));
     }
 
-    private static BackupRetention CreateRetention()
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Backups:KeepOnServer"] = ConfiguredKeepOnServer.ToString()
-            })
-            .Build();
-
-        return new BackupRetention(configuration, Substitute.For<ILogger<BackupRetention>>());
-    }
+    private static BackupRetention CreateRetention() =>
+        new(Options.Create(new BackupRetentionOptions { KeepOnServer = ConfiguredKeepOnServer }));
 
     private BotEventMetrics CreateEventMetrics()
     {

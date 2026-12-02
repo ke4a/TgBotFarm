@@ -5,12 +5,11 @@ using BotFarm.Core.Models;
 using BotFarm.Pages;
 using BotFarm.TestKit;
 using Bunit;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using MudBlazor.Services;
 using NSubstitute;
 
@@ -49,7 +48,7 @@ public class DashboardBotControlRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
         _context.Services.AddSingleton(Substitute.For<ICloudStorageStatusService>());
         _context.Services.AddSingleton(new BackupRetention(
-            new ConfigurationBuilder().Build(), NullLogger<BackupRetention>.Instance));
+            Options.Create(new BackupRetentionOptions())));
     }
 
     [TearDown]
