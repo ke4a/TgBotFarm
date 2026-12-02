@@ -56,9 +56,9 @@ public class MongoConnectionManagerTests
             {
                 { "db", DatabaseName },
                 { "collections", 5 },
-                { "storageSize", 1024.5 },
+                { "storageSize", 1024 },
                 { "indexes", 2 },
-                { "indexSize", 128.5 },
+                { "indexSize", 128L },
                 { "ok", 1.0 }
             }));
         var manager = CreateManager(database);
@@ -68,12 +68,9 @@ public class MongoConnectionManagerTests
         Assert.That(result, Is.Not.Null);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result!.DatabaseName, Is.EqualTo(DatabaseName));
-            Assert.That(result.Collections, Is.EqualTo(5));
-            Assert.That(result.StorageSize, Is.EqualTo(1024.5));
-            Assert.That(result.IndexSize, Is.EqualTo(128.5));
-            Assert.That(result.TotalSize, Is.EqualTo(1153.0));
-            Assert.That(result.Ok, Is.EqualTo(1.0));
+            Assert.That(result!.StorageSize, Is.EqualTo(1024L));
+            Assert.That(result.IndexSize, Is.EqualTo(128L));
+            Assert.That(result.TotalSize, Is.EqualTo(1152L));
         }
     }
 
@@ -291,17 +288,16 @@ public class MongoConnectionManagerTests
                 Arg.Any<Command<BsonDocument>>(),
                 Arg.Any<ReadPreference>(),
                 Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new BsonDocument { { "collections", "many" }, { "indexes", 3 } }));
+            .Returns(Task.FromResult(new BsonDocument { { "storageSize", "many" }, { "indexSize", 3 } }));
         var manager = CreateManager(database);
 
         var result = await manager.GetDatabaseStats();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result!.DatabaseName, Is.Empty);
-            Assert.That(result.Collections, Is.Zero);
-            Assert.That(result.Indexes, Is.EqualTo(3));
-            Assert.That(result.TotalSize, Is.Zero);
+            Assert.That(result!.StorageSize, Is.Zero);
+            Assert.That(result.IndexSize, Is.EqualTo(3L));
+            Assert.That(result.TotalSize, Is.EqualTo(3L));
         }
     }
 

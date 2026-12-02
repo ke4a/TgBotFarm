@@ -25,6 +25,12 @@ public interface IDatabaseService : INamedService
     Task<IReadOnlyList<ChatLanguageCount>> GetChatCountsByLanguage(bool refresh = false);
 
     /// <summary>
+    /// Retrieves the size statistics of the bot's database, or <see langword="null"/> when they cannot be read.
+    /// </summary>
+    /// <param name="refresh">When true, the statistics must reflect the database's current state.</param>
+    Task<DatabaseStats?> GetDatabaseStats(bool refresh = false);
+
+    /// <summary>
     /// Resolves the stored language for <paramref name="chatId"/>, creating a default value when needed.
     /// </summary>
     Task<string> GetChatLanguage<TSettings>(long chatId) where TSettings : ChatSettings;

@@ -188,7 +188,7 @@ public class MongoDbDatabaseServiceTests
             { "collections", 4 },
             { "storageSize", 1024.0 },
             { "indexes", 2 },
-            { "indexSize", 256.0 },
+            { "indexSize", 256 },
             { "ok", 1.0 }
         };
 
@@ -205,13 +205,9 @@ public class MongoDbDatabaseServiceTests
         Assert.That(result, Is.Not.Null);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result!.DatabaseName, Is.EqualTo("TestDatabase"));
-            Assert.That(result.Collections, Is.EqualTo(4));
-            Assert.That(result.StorageSize, Is.EqualTo(1024.0));
-            Assert.That(result.Indexes, Is.EqualTo(2));
-            Assert.That(result.IndexSize, Is.EqualTo(256.0));
-            Assert.That(result.TotalSize, Is.EqualTo(1280.0));
-            Assert.That(result.Ok, Is.EqualTo(1.0));
+            Assert.That(result!.StorageSize, Is.EqualTo(1024L));
+            Assert.That(result.IndexSize, Is.EqualTo(256L));
+            Assert.That(result.TotalSize, Is.EqualTo(1280L));
         }
     }
 
@@ -219,12 +215,12 @@ public class MongoDbDatabaseServiceTests
     public async Task GetDatabaseStats_IsCachedUntilRefreshed()
     {
         // Arrange
-        var collections = 1;
+        var storageSize = 1;
         _mockDatabase.RunCommandAsync(
             Arg.Any<Command<BsonDocument>>(),
             Arg.Any<ReadPreference>(),
             Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(new BsonDocument { { "db", "TestDatabase" }, { "collections", collections++ } }));
+            .Returns(_ => Task.FromResult(new BsonDocument { { "db", "TestDatabase" }, { "storageSize", storageSize++ } }));
 
         // Act
         var first = await _service.GetDatabaseStats();
@@ -235,10 +231,10 @@ public class MongoDbDatabaseServiceTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(first!.Collections, Is.EqualTo(1));
-            Assert.That(cached!.Collections, Is.EqualTo(1));
-            Assert.That(refreshed!.Collections, Is.EqualTo(2));
-            Assert.That(afterRefresh!.Collections, Is.EqualTo(2));
+            Assert.That(first!.StorageSize, Is.EqualTo(1L));
+            Assert.That(cached!.StorageSize, Is.EqualTo(1L));
+            Assert.That(refreshed!.StorageSize, Is.EqualTo(2L));
+            Assert.That(afterRefresh!.StorageSize, Is.EqualTo(2L));
         }
         await _mockDatabase.Received(2).RunCommandAsync(
             Arg.Any<Command<BsonDocument>>(),
@@ -257,7 +253,7 @@ public class MongoDbDatabaseServiceTests
             Arg.Any<CancellationToken>())
             .Returns(_ => ++calls == 1
                 ? throw new MongoException("Boom")
-                : Task.FromResult(new BsonDocument { { "db", "TestDatabase" }, { "collections", 3 } }));
+                : Task.FromResult(new BsonDocument { { "db", "TestDatabase" }, { "storageSize", 3 } }));
 
         // Act
         var failed = await _service.GetDatabaseStats();
@@ -267,7 +263,7 @@ public class MongoDbDatabaseServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(failed, Is.Null);
-            Assert.That(retried!.Collections, Is.EqualTo(3));
+            Assert.That(retried!.StorageSize, Is.EqualTo(3L));
         }
     }
 

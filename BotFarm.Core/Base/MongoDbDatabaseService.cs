@@ -70,7 +70,7 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     /// and replaces the cached ones. A <see langword="null"/> result, from a failed read, is not cached, so the next
     /// call tries again.
     /// </remarks>
-    public virtual async Task<MongoDatabaseStats?> GetDatabaseStats(bool refresh = false)
+    public virtual async Task<DatabaseStats?> GetDatabaseStats(bool refresh = false)
     {
         var key = $"{Identity.Name}|{nameof(GetDatabaseStats)}";
         if (refresh)

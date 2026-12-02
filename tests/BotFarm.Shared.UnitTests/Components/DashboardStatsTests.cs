@@ -14,7 +14,7 @@ public class DashboardStatsTests : AdminUiTestFixture
 {
     private TestableDashboardStats _component = default!;
     private IBotRegistry _botRegistry = default!;
-    private IMongoDbDatabaseService _databaseService = default!;
+    private IDatabaseService _databaseService = default!;
     private ILogger<DashboardStats> _logger = default!;
     private ISnackbar _snackbar = default!;
     private IDialogService _dialogService = default!;
@@ -22,10 +22,10 @@ public class DashboardStatsTests : AdminUiTestFixture
 
     private class TestableDashboardStats : DashboardStats
     {
-        private readonly InstanceFieldAccessor<IMongoDbDatabaseService> _databaseServiceField;
+        private readonly InstanceFieldAccessor<IDatabaseService> _databaseServiceField;
         private readonly InstanceFieldAccessor<bool> _loadingStatsField;
         private readonly InstanceFieldAccessor<long?> _chatsCountField;
-        private readonly InstanceFieldAccessor<MongoDatabaseStats?> _dbStatsField;
+        private readonly InstanceFieldAccessor<DatabaseStats?> _dbStatsField;
         private readonly InstanceFieldAccessor<Dictionary<string, string>?> _additionalStatsField;
         private readonly InstanceFieldAccessor<IReadOnlyList<ChatLanguageCount>> _languageCountsField;
         private Dictionary<string, string>? _additionalStatsResult;
@@ -33,10 +33,10 @@ public class DashboardStatsTests : AdminUiTestFixture
         public TestableDashboardStats(string botName)
         {
             BotName = botName;
-            _databaseServiceField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardStats, IMongoDbDatabaseService>("_databaseService");
+            _databaseServiceField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardStats, IDatabaseService>("_databaseService");
             _loadingStatsField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardStats, bool>("_loadingStats");
             _chatsCountField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardStats, long?>("_chatsCount");
-            _dbStatsField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardStats, MongoDatabaseStats?>("_dbStats");
+            _dbStatsField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardStats, DatabaseStats?>("_dbStats");
             _additionalStatsField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardStats, Dictionary<string, string>?>("_additionalStats");
             _languageCountsField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardStats, IReadOnlyList<ChatLanguageCount>>("_languageCounts");
         }
@@ -54,7 +54,7 @@ public class DashboardStatsTests : AdminUiTestFixture
             DialogService = dialogService;
         }
 
-        public void SetDatabaseService(IMongoDbDatabaseService databaseService)
+        public void SetDatabaseService(IDatabaseService databaseService)
         {
             _databaseServiceField.Set(this, databaseService);
         }
@@ -70,7 +70,7 @@ public class DashboardStatsTests : AdminUiTestFixture
         
         public bool IsLoadingStats => _loadingStatsField.Get(this);
         public long? ChatsCount => _chatsCountField.Get(this);
-        public MongoDatabaseStats? DbStats => _dbStatsField.Get(this);
+        public DatabaseStats? DbStats => _dbStatsField.Get(this);
         public IReadOnlyList<ChatLanguageCount> LanguageCounts => _languageCountsField.Get(this);
         public Dictionary<string, string> AdditionalStats => _additionalStatsField.Get(this) ?? new Dictionary<string, string>();
 
@@ -83,11 +83,11 @@ public class DashboardStatsTests : AdminUiTestFixture
     [SetUp]
     public void SetUp()
     {
-        _databaseService = Substitute.For<IMongoDbDatabaseService>();
+        _databaseService = Substitute.For<IDatabaseService>();
         _databaseService.Name.Returns(TestBotName);
 
         _botRegistry = Substitute.For<IBotRegistry>();
-        _botRegistry.GetService<IMongoDbDatabaseService>(TestBotName).Returns(_databaseService);
+        _botRegistry.GetService<IDatabaseService>(TestBotName).Returns(_databaseService);
         _logger = Substitute.For<ILogger<DashboardStats>>();
         _snackbar = Substitute.For<ISnackbar>();
         _dialogService = Substitute.For<IDialogService>();
@@ -108,7 +108,7 @@ public class DashboardStatsTests : AdminUiTestFixture
         // Arrange
         var chatIds = new List<long> { 123, 456, 789 };
         _databaseService.GetChatCount().Returns(chatIds.Count);
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
 
         // Act
         await _component.InvokeOnInitialized();
@@ -125,7 +125,7 @@ public class DashboardStatsTests : AdminUiTestFixture
         // Arrange
         var chatIds = new List<long> { 123, 456, 789, 101, 202 };
         _databaseService.GetChatCount().Returns(chatIds.Count);
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
         _component.SetDatabaseService(_databaseService);
 
         // Act
@@ -140,7 +140,7 @@ public class DashboardStatsTests : AdminUiTestFixture
     {
         // Arrange
         _databaseService.GetChatCount().Returns(0L);
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
         _component.SetDatabaseService(_databaseService);
 
         // Act
@@ -194,7 +194,7 @@ public class DashboardStatsTests : AdminUiTestFixture
                 loadingDuringExecution = _component.IsLoadingStats;
                 return 0L;
             });
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
         _component.SetDatabaseService(_databaseService);
 
         // Act
@@ -217,7 +217,7 @@ public class DashboardStatsTests : AdminUiTestFixture
                 2L,
                 3L
             );
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
         _component.SetDatabaseService(_databaseService);
 
         // Act
@@ -239,13 +239,13 @@ public class DashboardStatsTests : AdminUiTestFixture
     {
         // Arrange
         _databaseService.GetChatCount().Returns(1L);
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
 
         // Act
         await _component.InvokeOnInitialized();
 
         // Assert
-        _botRegistry.Received(1).GetService<IMongoDbDatabaseService>(TestBotName);
+        _botRegistry.Received(1).GetService<IDatabaseService>(TestBotName);
         await _databaseService.Received(1).GetChatCount();
         Assert.That(_component.ChatsCount, Is.EqualTo(1));
     }
@@ -254,7 +254,7 @@ public class DashboardStatsTests : AdminUiTestFixture
     public async Task LoadStats_SetsDatabaseStats()
     {
         // Arrange
-        var expectedStats = new MongoDatabaseStats { Collections = 3, Ok = 1 };
+        var expectedStats = new DatabaseStats(1024, 256, 1280);
         _databaseService.GetChatCount().Returns(1L);
         _databaseService.GetDatabaseStats().Returns(expectedStats);
         _component.SetDatabaseService(_databaseService);
@@ -272,7 +272,7 @@ public class DashboardStatsTests : AdminUiTestFixture
         // Arrange
         var expectedAdditionalStats = new Dictionary<string, string> { { "Key1", "Value1" }, { "Key2", "Value2" } };
         _databaseService.GetChatCount().Returns(1L);
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
         _component.SetDatabaseService(_databaseService);
         _component.SetAdditionalStatsResult(expectedAdditionalStats);
 
@@ -289,7 +289,7 @@ public class DashboardStatsTests : AdminUiTestFixture
         // Arrange
         IReadOnlyList<ChatLanguageCount> expected = [new("en-US", 5), new("uk-UA", 2), new(null, 1)];
         _databaseService.GetChatCount().Returns(8L);
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
         _databaseService.GetChatCountsByLanguage().Returns(expected);
         _component.SetDatabaseService(_databaseService);
 

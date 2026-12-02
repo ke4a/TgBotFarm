@@ -1,4 +1,3 @@
-using BotFarm.Core.Models;
 using MongoDB.Bson;
 
 namespace BotFarm.Core.Abstractions;
@@ -48,11 +47,4 @@ public interface IMongoDbDatabaseService : IDatabaseService
     /// Creates indexes on the named collection from definitions read by <see cref="GetIndexDefinitions"/>.
     /// </summary>
     Task<bool> CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions);
-
-    /// <summary>
-    /// Retrieves size and collection statistics for the current database, or <see langword="null"/> when they
-    /// cannot be read.
-    /// </summary>
-    /// <param name="refresh">When true, the statistics must reflect the database's current state.</param>
-    Task<MongoDatabaseStats?> GetDatabaseStats(bool refresh = false);
 }

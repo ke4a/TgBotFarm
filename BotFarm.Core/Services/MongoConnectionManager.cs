@@ -41,13 +41,13 @@ internal sealed class MongoConnectionManager
 
     public IMongoDatabase Instance { get; }
 
-    public async Task<MongoDatabaseStats?> GetDatabaseStats()
+    public async Task<DatabaseStats?> GetDatabaseStats()
     {
         return await TryExecute(
             async () =>
             {
                 var statsDocument = await Instance.RunCommandAsync<BsonDocument>(new BsonDocument("dbStats", 1));
-                return (MongoDatabaseStats?)MapStats(statsDocument);
+                return (DatabaseStats?)MapStats(statsDocument);
             },
             $"Error getting database stats for '{_databaseName}'");
     }
@@ -204,34 +204,16 @@ internal sealed class MongoConnectionManager
         }
     }
 
-    private static MongoDatabaseStats MapStats(BsonDocument statsDocument)
+    private static DatabaseStats MapStats(BsonDocument statsDocument)
     {
-        var stats = new MongoDatabaseStats
-        {
-            DatabaseName = GetString(statsDocument, "db"),
-            Collections = GetLong(statsDocument, "collections"),
-            StorageSize = GetDouble(statsDocument, "storageSize"),
-            Indexes = GetLong(statsDocument, "indexes"),
-            IndexSize = GetDouble(statsDocument, "indexSize"),
-            Ok = GetDouble(statsDocument, "ok")
-        };
-        stats.TotalSize = stats.StorageSize + stats.IndexSize;
+        var storageSize = GetLong(statsDocument, "storageSize");
+        var indexSize = GetLong(statsDocument, "indexSize");
 
-        return stats;
-    }
-
-    private static string GetString(BsonDocument document, string name)
-    {
-        return document.TryGetValue(name, out var value) ? value.ToString() ?? string.Empty : string.Empty;
+        return new DatabaseStats(storageSize, indexSize, storageSize + indexSize);
     }
 
     private static long GetLong(BsonDocument document, string name)
     {
         return document.TryGetValue(name, out var value) && value.IsNumeric ? value.ToInt64() : 0;
-    }
-
-    private static double GetDouble(BsonDocument document, string name)
-    {
-        return document.TryGetValue(name, out var value) && value.IsNumeric ? value.ToDouble() : 0;
     }
 }

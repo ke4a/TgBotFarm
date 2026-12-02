@@ -15,7 +15,7 @@ public partial class DashboardStats : DashboardComponentBase
 {
     private bool _loadingStats;
     private long? _chatsCount;
-    private MongoDatabaseStats? _dbStats;
+    private DatabaseStats? _dbStats;
     private Dictionary<string, string> _additionalStats = [];
     private IReadOnlyList<ChatLanguageCount> _languageCounts = [];
     private IReadOnlyList<LanguageRow> _languageRows = [];
@@ -26,7 +26,7 @@ public partial class DashboardStats : DashboardComponentBase
     /// </summary>
     internal const int MaxNamedLanguages = 5;
 
-    protected IMongoDbDatabaseService _databaseService = default!;
+    protected IDatabaseService _databaseService = default!;
 
     [Inject] protected IBotRegistry BotRegistry { get; set; } = default!;
     [Inject] protected ILogger<DashboardStats> Logger { get; set; } = default!;
@@ -37,7 +37,7 @@ public partial class DashboardStats : DashboardComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        _databaseService = BotRegistry.GetService<IMongoDbDatabaseService>(BotName);
+        _databaseService = BotRegistry.GetService<IDatabaseService>(BotName);
         await LoadStats();
     }
 

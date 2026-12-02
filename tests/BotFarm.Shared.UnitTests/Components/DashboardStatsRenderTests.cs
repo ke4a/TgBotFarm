@@ -18,7 +18,7 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
     private const string TestBotName = "TestBot";
 
     private BunitContext _context = default!;
-    private IMongoDbDatabaseService _databaseService = default!;
+    private IDatabaseService _databaseService = default!;
 
     [SetUp]
     public void SetUp()
@@ -29,11 +29,11 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
         _context.Services.AddMudServices();
         _context.Services.AddLogging();
 
-        _databaseService = Substitute.For<IMongoDbDatabaseService>();
+        _databaseService = Substitute.For<IDatabaseService>();
         _databaseService.GetChatCount().Returns(0L);
-        _databaseService.GetDatabaseStats().Returns(new MongoDatabaseStats());
+        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
         var botRegistry = Substitute.For<IBotRegistry>();
-        botRegistry.GetService<IMongoDbDatabaseService>(TestBotName).Returns(_databaseService);
+        botRegistry.GetService<IDatabaseService>(TestBotName).Returns(_databaseService);
         _context.Services.AddSingleton(botRegistry);
     }
 
