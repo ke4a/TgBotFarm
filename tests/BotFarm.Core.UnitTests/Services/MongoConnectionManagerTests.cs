@@ -317,14 +317,9 @@ public class MongoConnectionManagerTests
 
     private bool HasLogged(LogLevel level, string messageSubstring, Exception exception)
     {
-        return _logger.ReceivedCalls().Any(call =>
-        {
-            var arguments = call.GetArguments();
-            return arguments.Length >= 4
-                && arguments[0] is LogLevel loggedLevel
-                && loggedLevel == level
-                && arguments[2]?.ToString()?.Contains(messageSubstring) == true
-                && ReferenceEquals(arguments[3], exception);
-        });
+        return _logger.LoggedEntries().Any(entry =>
+            entry.Level == level
+            && entry.Message.Contains(messageSubstring)
+            && ReferenceEquals(entry.Exception, exception));
     }
 }

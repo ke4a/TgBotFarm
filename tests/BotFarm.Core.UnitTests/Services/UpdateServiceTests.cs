@@ -613,17 +613,14 @@ public class UpdateServiceTests
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(message: message)));
 
-        var errorLogs = _logger.ReceivedCalls()
-            .Select(call => call.GetArguments())
-            .Where(args => args.Length == 5 && args[0] is LogLevel.Error)
-            .ToList();
+        var errorLogs = _logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Error).ToList();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(thrown, Is.SameAs(failure));
             Assert.That(errorLogs, Has.Count.EqualTo(1));
-            Assert.That(errorLogs[0][2]?.ToString(), Does.Contain(TestChatId.ToString()));
-            Assert.That(errorLogs[0][2]?.ToString(), Does.Contain(newChatId.ToString()));
-            Assert.That(errorLogs[0][3], Is.SameAs(failure));
+            Assert.That(errorLogs[0].Message, Does.Contain(TestChatId.ToString()));
+            Assert.That(errorLogs[0].Message, Does.Contain(newChatId.ToString()));
+            Assert.That(errorLogs[0].Exception, Is.SameAs(failure));
             Assert.That(_service.OnUpdateCalls, Is.Empty);
             Assert.That(_service.MigrationEvents, Is.Empty);
         }

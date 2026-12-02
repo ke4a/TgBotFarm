@@ -367,9 +367,7 @@ public class BotControlCoordinatorInitializationTests
         await coordinator.InitializeAsync();
 
         var statuses = coordinator.GetStatuses().ToDictionary(status => status.BotName);
-        var loggedText = string.Join(
-            "\n",
-            logger.ReceivedCalls().SelectMany(call => call.GetArguments()).Select(argument => argument?.ToString()));
+        var loggedText = string.Join("\n", logger.LoggedEntries().Select(entry => $"{entry.Message} {entry.Exception}"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(statuses["Broken"].Status, Is.EqualTo(BotRuntimeState.Unknown));

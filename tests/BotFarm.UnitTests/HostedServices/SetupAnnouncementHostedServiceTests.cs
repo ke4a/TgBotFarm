@@ -1,5 +1,6 @@
 using BotFarm.Authentication;
 using BotFarm.HostedServices;
+using BotFarm.TestKit;
 using BotFarm.UnitTests.Authentication;
 using BotFarm.UnitTests.Pages.Account;
 using Microsoft.AspNetCore.Identity;

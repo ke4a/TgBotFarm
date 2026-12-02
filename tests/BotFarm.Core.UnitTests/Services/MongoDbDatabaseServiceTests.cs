@@ -864,10 +864,9 @@ public class MongoDbDatabaseServiceTests
 
         await _service.MigrateChat(fromChatId, toChatId);
 
-        var messages = _logger.ReceivedCalls()
-            .Select(call => call.GetArguments())
-            .Where(args => args.Length == 5 && args[0] is LogLevel.Information)
-            .Select(args => args[2]?.ToString() ?? string.Empty)
+        var messages = _logger.LoggedEntries()
+            .Where(entry => entry.Level == LogLevel.Information)
+            .Select(entry => entry.Message)
             .ToList();
         Assert.That(messages, Has.Some.Matches<string>(message =>
             message is not null

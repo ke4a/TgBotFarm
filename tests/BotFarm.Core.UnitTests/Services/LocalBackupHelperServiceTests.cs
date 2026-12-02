@@ -1,6 +1,7 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
+using BotFarm.TestKit;
 using FluentResults;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -443,7 +444,7 @@ public class LocalBackupHelperServiceTests
 
         Assert.That(path, Is.Null);
         await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
-        Assert.That(_logger.ReceivedCalls(), Is.Empty);
+        Assert.That(_logger.LoggedEntries(), Is.Empty);
     }
 
     [TestCase("..")]

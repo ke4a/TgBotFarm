@@ -1,4 +1,5 @@
 using BotFarm.Telemetry;
+using BotFarm.TestKit;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using OpenTelemetry;

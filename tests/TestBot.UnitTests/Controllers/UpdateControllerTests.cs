@@ -214,10 +214,10 @@ public class UpdateControllerTests
 
         Assert.That(result, Is.TypeOf<OkResult>());
         var errorLog = GetLogCalls(LogLevel.Error).Single();
-        var loggedText = errorLog.GetArguments()[2]!.ToString();
+        var loggedText = errorLog.Message;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(errorLog.GetArguments()[3], Is.TypeOf<InvalidOperationException>());
+            Assert.That(errorLog.Exception, Is.TypeOf<InvalidOperationException>());
             Assert.That(loggedText, Does.Contain(Constants.Name).And.Contain("123").And.Contain("Message"));
             Assert.That(loggedText, Does.Not.Contain("secret user text"));
         }
@@ -796,11 +796,6 @@ public class UpdateControllerTests
         _ => TelegramMessageFactory.CreateUpdate(123, TelegramMessageFactory.CreateMessage(1, 1, text: "hello"))
     };
 
-    private List<NSubstitute.Core.ICall> GetLogCalls(LogLevel level)
-    {
-        return _logger.ReceivedCalls()
-            .Where(call => call.GetMethodInfo().Name == nameof(ILogger.Log)
-                           && (LogLevel)call.GetArguments()[0]! == level)
-            .ToList();
-    }
+    private List<LoggedEntry> GetLogCalls(LogLevel level) =>
+        [.. _logger.LoggedEntries().Where(entry => entry.Level == level)];
 }

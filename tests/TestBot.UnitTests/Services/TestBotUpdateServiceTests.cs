@@ -117,9 +117,8 @@ public class TestBotUpdateServiceTests
             Arg.Is<string>(text => text.Contains("Error saving GIF data")),
             Constants.Name,
             message);
-        var errorLog = _logger.ReceivedCalls().Single(call =>
-            call.GetMethodInfo().Name == nameof(ILogger.Log) && (LogLevel)call.GetArguments()[0]! == LogLevel.Error);
-        Assert.That(errorLog.GetArguments()[3], Is.InstanceOf<InvalidOperationException>());
+        var errorLog = _logger.LoggedEntries().Single(entry => entry.Level == LogLevel.Error);
+        Assert.That(errorLog.Exception, Is.InstanceOf<InvalidOperationException>());
     }
 
     [Test]

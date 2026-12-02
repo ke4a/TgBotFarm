@@ -142,9 +142,8 @@ public class TgUserAuthorizationHelperTests
         var result = await TgUserAuthorizationHelper.IsFromAdmin(message, botService, logger);
 
         Assert.That(result, Is.False);
-        var warnings = logger.ReceivedCalls()
-            .Select(call => call.GetArguments())
-            .Where(args => args.Length == 5 && args[0] is LogLevel.Warning && ReferenceEquals(args[3], failure));
+        var warnings = logger.LoggedEntries()
+            .Where(entry => entry.Level == LogLevel.Warning && ReferenceEquals(entry.Exception, failure));
         Assert.That(warnings, Has.Exactly(1).Items);
     }
 
