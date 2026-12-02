@@ -1,247 +1,220 @@
-using System.Reflection;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.TestKit;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
-using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 
 namespace BotFarm.Shared.UnitTests.Components;
 
+/// <summary>
+/// Renders <see cref="MainLayout"/> with its cookie values as cascading parameters and checks the theme, dark mode
+/// and time zone it applies.
+/// </summary>
 [TestFixture]
 public class MainLayoutTests : AdminUiTestFixture
 {
-    private TestableMainLayout _component = null!;
-    private RecordingJsRuntime _jsRuntime = null!;
+    private const string BrowserTimeZone = "getBrowserTimeZone";
+    private const string SystemDarkMode = "mudThemeProvider.isDarkMode";
+    private const string SetDarkModeCookie = "setDarkModePreferenceCookie";
+    private const string DarkBackground = "rgba(15,17,21,1)";
+    private const string LightBackground = "rgba(245,246,248,1)";
 
-    private sealed record JsInvocation(string Identifier, object?[]? Arguments);
+    private BunitContext _context = default!;
 
-    private sealed class RecordingJsRuntime : IJSRuntime
+    /// <summary>
+    /// Renders the display time zone the layout cascades to its body.
+    /// </summary>
+    private sealed class TimeZoneProbe : ComponentBase
     {
-        public List<JsInvocation> Calls { get; } = [];
-        public string? BrowserTimeZone { get; set; }
-        public bool FailTimeZone { get; set; }
-        private static bool SystemDarkMode => true;
+        [CascadingParameter] public DisplayTimeZone? TimeZone { get; set; }
 
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-            => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-        public ValueTask<TValue> InvokeAsync<TValue>(
-            string identifier,
-            CancellationToken cancellationToken,
-            object?[]? args)
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
-            Calls.Add(new JsInvocation(identifier, args));
-            if (identifier == "getBrowserTimeZone")
-            {
-                if (FailTimeZone)
-                {
-                    throw new JSException("Simulated failure.");
-                }
-
-                return ValueTask.FromResult((TValue)(object?)BrowserTimeZone!);
-            }
-
-            var result = typeof(TValue) == typeof(bool)
-                ? (TValue)(object)SystemDarkMode
-                : default!;
-            return ValueTask.FromResult(result);
+            builder.OpenElement(0, "span");
+            builder.AddAttribute(1, "class", "time-zone-probe");
+            builder.AddContent(2, TimeZone?.Zone.Id);
+            builder.CloseElement();
         }
-    }
-
-    private class TestableMainLayout : MainLayout
-    {
-        private static readonly PropertyInfo DarkModePreferenceProperty =
-            typeof(MainLayout).GetProperty(
-                "DarkModePreference",
-                BindingFlags.Instance | BindingFlags.NonPublic)!;
-
-        private static readonly PropertyInfo TimeZoneIdProperty =
-            typeof(MainLayout).GetProperty("TimeZoneId", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
-        private static readonly FieldInfo DisplayTimeZoneField =
-            typeof(MainLayout).GetField("_displayTimeZone", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
-        public DisplayTimeZone CurrentDisplayTimeZone => (DisplayTimeZone)DisplayTimeZoneField.GetValue(this)!;
-
-        public void SetTimeZoneId(string? value) => TimeZoneIdProperty.SetValue(this, value);
-
-        private static readonly InstanceFieldAccessor<MudThemeProvider> MudThemeProviderField =
-            ReflectionTestHelper.CreateInstanceFieldAccessor<MainLayout, MudThemeProvider>("_mudThemeProvider");
-
-        public string CurrentLayoutClass => LayoutClass;
-
-        public void SetDarkModePreference(bool? value)
-            => DarkModePreferenceProperty.SetValue(this, value);
-
-        public void SetThemeProvider(MudThemeProvider provider)
-            => MudThemeProviderField.Set(this, provider);
-
-        public void SetJsRuntime(IJSRuntime jsRuntime)
-        {
-            var jsRuntimeProperty = typeof(MainLayout).GetProperty(
-                "JsRuntime",
-                BindingFlags.Instance | BindingFlags.NonPublic)!;
-            jsRuntimeProperty.SetValue(this, jsRuntime);
-        }
-
-        public void InvokeOnInitialized() => OnInitialized();
-
-        public Task InvokeOnAfterRenderAsync(bool firstRender) => OnAfterRenderAsync(firstRender);
-
-        public Task InvokeInitializeDarkModeFromSystemAsync() => InitializeDarkModeFromSystemAsync();
-
-        public Task<bool> InvokeUpdateTimeZoneFromBrowserAsync() => UpdateTimeZoneFromBrowserAsync();
-
-        public Task InvokeToggleDarkMode() => ToggleDarkMode();
     }
 
     [SetUp]
     public void SetUp()
     {
-        _jsRuntime = new RecordingJsRuntime();
-        _component = new TestableMainLayout();
-        _component.SetJsRuntime(_jsRuntime);
+        _context = new BunitContext();
+        _context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _context.Services.AddAdminLocalizationForTests();
+        _context.Services.AddMudServices();
+        _context.Services.AddLogging();
+        _context.Services.AddSingleton(Substitute.For<AntiforgeryStateProvider>());
+        var botOptions = Substitute.For<IOptionsMonitor<BotConfig>>();
+        botOptions.Get(Arg.Any<string>()).Returns(new BotConfig());
+        _context.Services.AddSingleton(botOptions);
+        var botModule = Substitute.For<IBotModule>();
+        botModule.Name.Returns("TestBot");
+        _context.Services.AddSingleton(botModule);
     }
 
-    [TestCase(true, "dark-theme")]
-    [TestCase(false, "light-theme")]
-    public void OnInitialized_WithCookiePreference_UsesStoredTheme(bool preference, string expectedTheme)
+    [TearDown]
+    public async Task TearDown()
     {
-        _component.SetDarkModePreference(preference);
+        await _context.DisposeAsync();
+    }
 
-        _component.InvokeOnInitialized();
+    [TestCase(true, "dark-theme", "Switch to light mode")]
+    [TestCase(false, "light-theme", "Switch to dark mode")]
+    public void Render_WithDarkModeCookie_AppliesStoredTheme(bool preference, string expectedTheme, string toggleLabel)
+    {
+        var cut = RenderLayout(darkModePreference: preference);
 
-        Assert.That(_component.CurrentLayoutClass, Does.Contain(expectedTheme));
+        AssertPalette(cut, preference);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".mud-layout").ClassList, Does.Contain(expectedTheme));
+            Assert.That(cut.FindAll($"[aria-label='{toggleLabel}']"), Is.Not.Empty);
+        }
     }
 
     [TestCase(true)]
     [TestCase(false)]
-    public async Task OnAfterRenderAsync_WithCookiePreference_OnlyReadsTheBrowserTimeZone(bool preference)
+    public void FirstRender_WithDarkModeCookie_OnlyReadsTheBrowserTimeZone(bool preference)
     {
-        _component.SetDarkModePreference(preference);
-
-        await _component.InvokeOnAfterRenderAsync(firstRender: true);
-
-        Assert.That(_jsRuntime.Calls.Select(call => call.Identifier), Is.EqualTo(new[] { "getBrowserTimeZone" }));
-    }
-
-    [Test]
-    public void OnInitialized_WithTimeZoneCookie_ShowsTimesInThatZone()
-    {
-        _component.SetTimeZoneId("Asia/Tokyo");
-
-        _component.InvokeOnInitialized();
-
-        Assert.That(_component.CurrentDisplayTimeZone.Zone.BaseUtcOffset, Is.EqualTo(TimeSpan.FromHours(9)));
-    }
-
-    [Test]
-    public void OnInitialized_WithoutTimeZoneCookie_ShowsTimesInTheServerZone()
-    {
-        _component.InvokeOnInitialized();
-
-        Assert.That(_component.CurrentDisplayTimeZone, Is.SameAs(DisplayTimeZone.ServerLocal));
-    }
-
-    [Test]
-    public async Task UpdateTimeZoneFromBrowserAsync_SwitchesToTheBrowserTimeZone()
-    {
-        _component.InvokeOnInitialized();
-        _jsRuntime.BrowserTimeZone = "Asia/Tokyo";
-
-        var changed = await _component.InvokeUpdateTimeZoneFromBrowserAsync();
+        RenderLayout(darkModePreference: preference);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(changed, Is.True);
-            Assert.That(_component.CurrentDisplayTimeZone.Zone.BaseUtcOffset, Is.EqualTo(TimeSpan.FromHours(9)));
+            Assert.That(InvocationCount(BrowserTimeZone), Is.EqualTo(1));
+            Assert.That(InvocationCount(SystemDarkMode), Is.Zero);
+            Assert.That(InvocationCount(SetDarkModeCookie), Is.Zero);
         }
     }
 
     [Test]
-    public async Task UpdateTimeZoneFromBrowserAsync_WithTheZoneAlreadyShown_ReportsNoChange()
+    public void Render_WithTimeZoneCookie_ShowsTimesInThatZone()
     {
-        _component.SetTimeZoneId("Asia/Tokyo");
-        _component.InvokeOnInitialized();
-        _jsRuntime.BrowserTimeZone = "Asia/Tokyo";
+        _context.JSInterop.Setup<string?>(BrowserTimeZone);
 
-        Assert.That(await _component.InvokeUpdateTimeZoneFromBrowserAsync(), Is.False);
+        var cut = RenderLayout(darkModePreference: true, timeZoneId: "Asia/Tokyo");
+
+        Assert.That(ShownTimeZone(cut).Zone.BaseUtcOffset, Is.EqualTo(TimeSpan.FromHours(9)));
     }
 
     [Test]
-    public async Task OnAfterRenderAsync_WhenTheBrowserTimeZoneCannotBeRead_KeepsTheShownZone()
+    public void Render_WithoutTimeZoneCookie_ShowsTimesInTheServerZone()
     {
-        _component.SetDarkModePreference(true);
-        _component.SetTimeZoneId("Asia/Tokyo");
-        _component.InvokeOnInitialized();
-        _jsRuntime.FailTimeZone = true;
+        _context.JSInterop.Setup<string?>(BrowserTimeZone);
 
-        await _component.InvokeOnAfterRenderAsync(firstRender: true);
+        var cut = RenderLayout(darkModePreference: true);
 
-        Assert.That(_component.CurrentDisplayTimeZone.Zone.BaseUtcOffset, Is.EqualTo(TimeSpan.FromHours(9)));
+        Assert.That(ShownTimeZone(cut), Is.SameAs(DisplayTimeZone.ServerLocal));
     }
 
     [Test]
-    public async Task OnAfterRenderAsync_WhenNotFirstRender_DoesNothing()
+    public void FirstRender_SwitchesToTheBrowserTimeZone()
     {
-        await _component.InvokeOnAfterRenderAsync(firstRender: false);
+        _context.JSInterop.Setup<string?>(BrowserTimeZone).SetResult("Asia/Tokyo");
 
-        Assert.That(_jsRuntime.Calls, Is.Empty);
+        var cut = RenderLayout(darkModePreference: true);
+
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(ShownTimeZone(cut).Zone.BaseUtcOffset, Is.EqualTo(TimeSpan.FromHours(9))));
+        Assert.That(cut.Find(".time-zone-probe").TextContent, Is.EqualTo(ShownTimeZone(cut).Zone.Id));
     }
 
     [Test]
-    public async Task InitializeDarkModeFromSystemAsync_PersistsDetectedPreference()
+    public void FirstRender_WithTheZoneAlreadyShown_KeepsTheShownZone()
     {
-        var themeProvider = new MudThemeProvider();
-        SetJavaScriptRuntime(themeProvider, _jsRuntime);
-        _component.SetThemeProvider(themeProvider);
+        _context.JSInterop.Setup<string?>(BrowserTimeZone).SetResult("Asia/Tokyo");
 
-        await _component.InvokeInitializeDarkModeFromSystemAsync();
+        var cut = RenderLayout(darkModePreference: true, timeZoneId: "Asia/Tokyo");
 
-        Assert.That(_component.CurrentLayoutClass, Does.Contain("dark-theme"));
-        AssertPreferencePersisted("true");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(InvocationCount(BrowserTimeZone), Is.EqualTo(1));
+            Assert.That(ShownTimeZone(cut).Zone.BaseUtcOffset, Is.EqualTo(TimeSpan.FromHours(9)));
+        }
     }
 
-    [TestCase(true, "false")]
-    [TestCase(false, "true")]
-    public async Task ToggleDarkMode_PersistsUpdatedPreference(bool preference, string expectedValue)
+    [Test]
+    public void FirstRender_WhenTheBrowserTimeZoneCannotBeRead_KeepsTheShownZone()
     {
-        _component.SetDarkModePreference(preference);
-        _component.InvokeOnInitialized();
+        _context.JSInterop.Setup<string?>(BrowserTimeZone).SetException(new JSException("Simulated failure."));
 
-        await _component.InvokeToggleDarkMode();
+        var cut = RenderLayout(darkModePreference: true, timeZoneId: "Asia/Tokyo");
 
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(InvocationCount(BrowserTimeZone), Is.EqualTo(1));
+            Assert.That(ShownTimeZone(cut).Zone.BaseUtcOffset, Is.EqualTo(TimeSpan.FromHours(9)));
+        }
+    }
+
+    [Test]
+    public void LaterRender_DoesNotReadTheBrowserAgain()
+    {
+        _context.JSInterop.Setup<bool>(SystemDarkMode).SetResult(true);
+        var cut = RenderLayout();
+        cut.WaitForNUnitAssertion(() => Assert.That(InvocationCount(SetDarkModeCookie), Is.EqualTo(1)));
+
+        cut.Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(InvocationCount(BrowserTimeZone), Is.EqualTo(1));
+            Assert.That(InvocationCount(SystemDarkMode), Is.EqualTo(1));
+            Assert.That(InvocationCount(SetDarkModeCookie), Is.EqualTo(1));
+        }
+    }
+
+    [TestCase(true, "dark-theme", "true")]
+    [TestCase(false, "light-theme", "false")]
+    public void FirstRender_WithoutDarkModeCookie_AppliesAndPersistsTheSystemPreference(
+        bool systemDarkMode,
+        string expectedTheme,
+        string expectedValue)
+    {
+        _context.JSInterop.Setup<bool>(SystemDarkMode).SetResult(systemDarkMode);
+
+        var cut = RenderLayout();
+
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(cut.Find(".mud-layout").ClassList, Does.Contain(expectedTheme)));
+        AssertPalette(cut, systemDarkMode);
+        AssertPreferencePersisted(expectedValue);
+    }
+
+    [TestCase(true, "Switch to light mode", "light-theme", "false")]
+    [TestCase(false, "Switch to dark mode", "dark-theme", "true")]
+    public void ToggleDarkMode_AppliesAndPersistsTheUpdatedPreference(
+        bool preference,
+        string toggleLabel,
+        string expectedTheme,
+        string expectedValue)
+    {
+        var cut = RenderLayout(darkModePreference: preference);
+
+        cut.Find($"button[aria-label='{toggleLabel}']").Click();
+
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(cut.Find(".mud-layout").ClassList, Does.Contain(expectedTheme)));
+        AssertPalette(cut, !preference);
         AssertPreferencePersisted(expectedValue);
     }
 
     [Test]
-    public async Task Render_InRussian_ShowsRussianNavigationAndAppBarLabels()
+    public void Render_InRussian_ShowsRussianNavigationAndAppBarLabels()
     {
         // Arrange
         using var _ = new CultureScope("ru-RU");
-        await using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.Services.AddAdminLocalizationForTests();
-        context.Services.AddMudServices();
-        context.Services.AddLogging();
-        context.Services.AddSingleton(Substitute.For<AntiforgeryStateProvider>());
-        var botOptions = Substitute.For<IOptionsMonitor<BotConfig>>();
-        botOptions.Get(Arg.Any<string>()).Returns(new BotConfig());
-        context.Services.AddSingleton(botOptions);
-        var botModule = Substitute.For<IBotModule>();
-        botModule.Name.Returns("TestBot");
-        context.Services.AddSingleton(botModule);
 
         // Act
-        var cut = context.Render<MainLayout>(parameters => parameters
-            .Add(layout => layout.Body, (RenderFragment)(builder => builder.AddContent(0, "body"))));
+        var cut = RenderLayout();
 
         // Assert
         var navLabels = cut.FindAll(".mud-nav-link-text").Select(link => link.TextContent.Trim()).ToList();
@@ -257,41 +230,63 @@ public class MainLayoutTests : AdminUiTestFixture
         }
     }
 
-    private void AssertPreferencePersisted(string expectedValue)
+    /// <summary>
+    /// Renders the layout with the dark-mode and time-zone cookie values it receives as cascading parameters, or
+    /// without them when <see langword="null"/>, and a body that shows the cascaded display time zone.
+    /// </summary>
+    private IRenderedComponent<MainLayout> RenderLayout(bool? darkModePreference = null, string? timeZoneId = null)
     {
-        var call = _jsRuntime.Calls.SingleOrDefault(candidate =>
-            candidate.Identifier == "setDarkModePreferenceCookie");
+        return _context.Render<MainLayout>(parameters =>
+        {
+            if (darkModePreference.HasValue)
+            {
+                parameters.AddCascadingValue(darkModePreference.Value);
+            }
 
-        Assert.That(call, Is.Not.Null);
-        Assert.That(call!.Arguments, Is.EqualTo(new object?[] { expectedValue }));
+            if (timeZoneId is not null)
+            {
+                parameters.AddCascadingValue("TimeZoneId", timeZoneId);
+            }
+
+            parameters.Add(layout => layout.Body, (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<TimeZoneProbe>(0);
+                builder.CloseComponent();
+            }));
+        });
     }
 
-    private static void SetJavaScriptRuntime(object target, IJSRuntime jsRuntime)
+    private static DisplayTimeZone ShownTimeZone(IRenderedComponent<MainLayout> cut) =>
+        cut.FindComponent<TimeZoneProbe>().Instance.TimeZone!;
+
+    private int InvocationCount(string identifier) =>
+        _context.JSInterop.Invocations.Count(invocation => invocation.Identifier == identifier);
+
+    /// <summary>
+    /// Checks that the page is styled with the dashboard's dark palette when <paramref name="darkMode"/> is set, and
+    /// with its light palette otherwise, by the background colour in the theme's CSS variables.
+    /// </summary>
+    private static void AssertPalette(IRenderedComponent<MainLayout> cut, bool darkMode)
     {
-        for (var type = target.GetType(); type is not null; type = type.BaseType)
+        var themeStyle = cut.FindAll("style")
+            .Select(style => style.TextContent)
+            .Single(text => text.Contains("--mud-palette-background:"));
+        var (expected, other) = darkMode
+            ? (DarkBackground, LightBackground)
+            : (LightBackground, DarkBackground);
+        using (Assert.EnterMultipleScope())
         {
-            var property = type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
-                                              BindingFlags.DeclaredOnly)
-                .FirstOrDefault(candidate =>
-                    candidate.PropertyType == typeof(IJSRuntime) && candidate.SetMethod is not null);
-            if (property is not null)
-            {
-                property.SetValue(target, jsRuntime);
-                return;
-            }
-
-            var field = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
-                                       BindingFlags.DeclaredOnly)
-                .FirstOrDefault(candidate => candidate.FieldType == typeof(IJSRuntime));
-            if (field is null)
-            {
-                continue;
-            }
-
-            field.SetValue(target, jsRuntime);
-            return;
+            Assert.That(themeStyle, Does.Contain($"--mud-palette-background: {expected};"));
+            Assert.That(themeStyle, Does.Not.Contain($"--mud-palette-background: {other};"));
         }
+    }
 
-        throw new InvalidOperationException($"No {nameof(IJSRuntime)} member found on {target.GetType().FullName}.");
+    private void AssertPreferencePersisted(string expectedValue)
+    {
+        var calls = _context.JSInterop.Invocations.Where(invocation => invocation.Identifier == SetDarkModeCookie)
+            .ToList();
+
+        Assert.That(calls, Has.Count.EqualTo(1));
+        Assert.That(calls.Single().Arguments, Is.EqualTo(new object?[] { expectedValue }));
     }
 }

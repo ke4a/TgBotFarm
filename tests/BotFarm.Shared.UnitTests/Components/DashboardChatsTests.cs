@@ -3,9 +3,13 @@ using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
 using BotFarm.TestKit;
+using Bunit;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using MudBlazor;
+using MudBlazor.Services;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Telegram.Bot;
@@ -15,382 +19,319 @@ using Telegram.Bot.Types;
 
 namespace BotFarm.Shared.UnitTests.Components;
 
+/// <summary>
+/// Renders <see cref="DashboardChats"/> over substitute bot services and a substitute dialog service, and drives
+/// the chat table, its row actions and the card's clean-up, broadcast and refresh buttons.
+/// </summary>
 [TestFixture]
 public class DashboardChatsTests : AdminUiTestFixture
 {
-    private TestableDashboardChats _component = default!;
+    private const string TestBotName = "TestBot";
+    private const string TelegramExceptionText = "Bad Request: TELEGRAM-EXCEPTION-TEXT";
+    private const string Unavailable = "⚠️ Unavailable";
+    private const string NotConfigured = "This bot is not configured. Enter its settings first.";
+
+    private BunitContext _context = default!;
     private IBotRegistry _botRegistry = default!;
     private IDatabaseService _databaseService = default!;
     private IBotService _botService = default!;
     private ILogger<DashboardChats> _logger = default!;
-    private IJSRuntime _jsRuntime = default!;
-    private ISnackbar _snackbar = default!;
     private IDialogService _dialogService = default!;
     private IBroadcastService _broadcastService = default!;
-    private const string TestBotName = "TestBot";
-    private const string TelegramExceptionText = "Bad Request: TELEGRAM-EXCEPTION-TEXT";
 
-    private class TestableDashboardChats : DashboardChats
-    {
-        private readonly InstanceFieldAccessor<IDatabaseService> _databaseServiceField;
-        private readonly InstanceFieldAccessor<IBotService> _botServiceField;
-        private readonly InstanceFieldAccessor<bool> _loadingChatIdsField;
-
-        public TestableDashboardChats(string botName, string title)
-        {
-            BotName = botName;
-            Title = title;
-            _databaseServiceField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardChats, IDatabaseService>("_databaseService");
-            _botServiceField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardChats, IBotService>("_botService");
-            _loadingChatIdsField = ReflectionTestHelper.CreateInstanceFieldAccessor<DashboardChats, bool>("_loadingChatIds");
-        }
-
-        public void SetDependencies(
-            IBotRegistry botRegistry,
-            ILogger<DashboardChats> logger,
-            IJSRuntime jsRuntime,
-            ISnackbar snackbar,
-            IDialogService dialogService,
-            IBroadcastService broadcastService)
-        {
-            L = AdminLocalizationTestExtensions.CreateAdminLocalizer<DashboardChats>();
-            BotRegistry = botRegistry;
-            Logger = logger;
-            JSRuntime = jsRuntime;
-            Snackbar = snackbar;
-            DialogService = dialogService;
-            BroadcastService = broadcastService;
-        }
-
-        public void SetServices(IDatabaseService databaseService, IBotService botService)
-        {
-            _databaseServiceField.Set(this, databaseService);
-            _botServiceField.Set(this, botService);
-        }
-
-        public Task InvokeOnInitialized() => OnInitializedAsync();
-        public Task InvokeLoadChatIds(bool noToast) => LoadChatIds(noToast);
-        public Task InvokeRefreshChats() => RefreshChats();
-        public Task InvokeCopyToClipboard(string text, string label) => CopyToClipboard(text, label, Logger);
-        public Task InvokeSendMessage(long id, string name) => SendMessage(new ChatRow(1, id, name, true));
-        public Task InvokeDeleteChat(long id, string name) => DeleteChat(new ChatRow(1, id, name, true));
-        public Task InvokeCleanUpUnreachableChats() => CleanUpUnreachableChats();
-        public Task InvokeBroadcastMessage() => BroadcastMessage();
-
-        protected override Task ReportProgress() => Task.CompletedTask;
-
-        public async Task<(IReadOnlyList<(int Number, long Id, string Name, bool Available)> Rows, int Total)> InvokeLoadPage(
-            int page, int pageSize, CancellationToken cancellationToken = default)
-        {
-            var data = await LoadPage(new TableState { Page = page, PageSize = pageSize }, cancellationToken);
-            var rows = data.Items!.Select(r => (r.Number, r.Id, r.Name, r.Available)).ToList();
-            return (rows, data.TotalItems);
-        }
-
-        public bool IsLoadingChatIds => _loadingChatIdsField.Get(this);
-    }
+    private sealed record Row(int Number, long Id, string Name, bool Available);
 
     [SetUp]
     public void SetUp()
     {
         _databaseService = Substitute.For<IDatabaseService>();
         _databaseService.Name.Returns(TestBotName);
+        _databaseService.GetAllChatIds().Returns([]);
 
-        var mockClient = TelegramBotClientFactory.CreateSubstitute();
+        var client = TelegramBotClientFactory.CreateSubstitute();
         _botService = Substitute.For<IBotService>();
         _botService.Name.Returns(TestBotName);
-        _botService.Client.Returns(mockClient);
+        _botService.Client.Returns(client);
+        SetUpChatTitles();
 
         _botRegistry = Substitute.For<IBotRegistry>();
         _botRegistry.GetService<IDatabaseService>(TestBotName).Returns(_databaseService);
         _botRegistry.GetService<IBotService>(TestBotName).Returns(_botService);
         _logger = Substitute.For<ILogger<DashboardChats>>();
-        _jsRuntime = Substitute.For<IJSRuntime>();
-        _snackbar = Substitute.For<ISnackbar>();
         _dialogService = Substitute.For<IDialogService>();
         _broadcastService = Substitute.For<IBroadcastService>();
 
-        _component = new TestableDashboardChats(TestBotName, "Chats");
-        _component.SetDependencies(_botRegistry, _logger, _jsRuntime, _snackbar, _dialogService, _broadcastService);
+        _context = new BunitContext();
+        _context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _context.Services.AddAdminLocalizationForTests();
+        _context.Services.AddMudServices();
+        _context.Services.AddSingleton(_botRegistry);
+        _context.Services.AddSingleton(_logger);
+        _context.Services.AddSingleton(_dialogService);
+        _context.Services.AddSingleton(_broadcastService);
+        _context.Render<MudPopoverProvider>();
     }
 
     [TearDown]
-    public void TearDown()
+    public async Task TearDown()
     {
-        _snackbar?.Dispose();
-        _component.Dispose();
+        await _context.DisposeAsync();
     }
 
     [Test]
-    public async Task OnInitialized_ResolvesServicesFromRegistryByBotName()
+    public async Task Render_ResolvesServicesFromRegistryByBotName()
     {
-        // Arrange
-        _databaseService.GetAllChatIds().Returns([]);
+        Render();
 
-        // Act
-        await _component.InvokeOnInitialized();
-
-        // Assert
         _botRegistry.Received(1).GetService<IDatabaseService>(TestBotName);
         _botRegistry.Received(1).GetService<IBotService>(TestBotName);
         await _databaseService.Received(1).GetAllChatIds();
     }
 
     [Test]
-    public async Task LoadChatIds_DoesNotFetchChatDetails()
+    public async Task Render_FetchesDetailsOnlyForTheChatsOnTheFirstPage()
     {
-        // Arrange
-        _databaseService.GetAllChatIds().Returns([1L, 2L, 3L]);
-        _component.SetServices(_databaseService, _botService);
-
-        // Act
-        await _component.InvokeLoadChatIds(true);
-
-        // Assert
-        await _databaseService.Received(1).GetAllChatIds();
-        await _botService.Client.DidNotReceive().SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public async Task LoadChatIds_WithNoToastFalse_ShowsSnackbar()
-    {
-        // Arrange
-        _databaseService.GetAllChatIds().Returns([]);
-        _component.SetServices(_databaseService, _botService);
-
-        // Act
-        await _component.InvokeLoadChatIds(false);
-
-        // Assert
-        _snackbar.Received(1).Add(
-            Arg.Any<string>(),
-            Severity.Success,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
-    }
-
-    [Test]
-    public async Task LoadChatIds_WithNoToastTrue_DoesNotShowSnackbar()
-    {
-        // Arrange
-        _databaseService.GetAllChatIds().Returns([]);
-        _component.SetServices(_databaseService, _botService);
-
-        // Act
-        await _component.InvokeLoadChatIds(true);
-
-        // Assert
-        _snackbar.DidNotReceive().Add(
-            Arg.Any<string>(),
-            Arg.Any<Severity>(),
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
-    }
-
-    [Test]
-    public async Task LoadChatIds_WhenException_ShowsErrorSnackbarAndResetsLoadingFlag()
-    {
-        // Arrange
-        _databaseService.GetAllChatIds().Throws(new Exception("Database error"));
-        _component.SetServices(_databaseService, _botService);
-
-        // Act
-        await _component.InvokeLoadChatIds(false);
-        var (rows, total) = await _component.InvokeLoadPage(0, 10);
-
-        // Assert
-        _snackbar.Received(1).Add(
-            "Failed to load chats.",
-            Severity.Error,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
-        Assert.That(_component.IsLoadingChatIds, Is.False);
-        Assert.That(rows, Is.Empty);
-        Assert.That(total, Is.Zero);
-    }
-
-    [Test]
-    public async Task LoadPage_FetchesOnlyChatsOnRequestedPage()
-    {
-        // Arrange
         _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 25).Select(i => (long)i));
-        _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
-            .Returns(call => new ChatFullInfo
-            {
-                Id = call.Arg<GetChatRequest>().ChatId.Identifier!.Value,
-                Title = $"Chat {call.Arg<GetChatRequest>().ChatId.Identifier}"
-            });
-        _component.SetServices(_databaseService, _botService);
-        await _component.InvokeLoadChatIds(true);
 
-        // Act
-        var (rows, total) = await _component.InvokeLoadPage(1, 10);
+        var cut = Render();
 
-        // Assert
-        Assert.That(total, Is.EqualTo(25));
-        Assert.That(rows.Select(r => r.Id), Is.EqualTo(Enumerable.Range(11, 10).Select(i => (long)i)));
-        Assert.That(rows[0].Number, Is.EqualTo(11));
-        Assert.That(rows[0].Name, Is.EqualTo("Chat 11"));
-        await _botService.Client.Received(10).SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>());
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(10)));
+        await _databaseService.Received(1).GetAllChatIds();
+        Assert.That(RequestedChatIds(), Is.EquivalentTo(Enumerable.Range(1, 10).Select(i => (long)i)));
     }
 
     [Test]
-    public async Task LoadPage_WhenChatFetchFails_ShowsUnavailableRow()
+    public void Render_DoesNotShowAToast()
     {
-        // Arrange
+        _databaseService.GetAllChatIds().Returns([1L]);
+
+        var cut = Render();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(1)));
+        Assert.That(Snackbars(), Is.Empty);
+    }
+
+    [Test]
+    public void Refresh_ShowsHowManyChatsWereFound()
+    {
+        _databaseService.GetAllChatIds().Returns([1L, 2L]);
+        var cut = Render();
+
+        HeaderButton(cut, "Refresh").Click();
+
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(Snackbars().Select(s => (s.Message, s.Severity)), Is.EqualTo(new[] { ("Found 2 chats", Severity.Success) })));
+    }
+
+    [Test]
+    public void Render_WhileChatIdsLoad_DisablesTheCardButtons()
+    {
+        var chatIds = new TaskCompletionSource<IEnumerable<long>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _databaseService.GetAllChatIds().Returns(chatIds.Task);
+
+        var cut = Render();
+
+        Assert.That(HeaderButtonsDisabled(cut), Is.EqualTo(new[] { true, true, true }));
+
+        chatIds.SetResult([1L]);
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(HeaderButtonsDisabled(cut), Is.EqualTo(new[] { false, false, false }));
+            Assert.That(Rows(cut), Is.EqualTo(new[] { new Row(1, 1, "Chat 1", true) }));
+        });
+    }
+
+    [Test]
+    public void Refresh_WhenLoadingFails_ShowsErrorEnablesButtonsAndEmptiesTable()
+    {
+        _databaseService.GetAllChatIds().Returns([1L]);
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(1)));
+        _databaseService.GetAllChatIds().Throws(new Exception("Database error"));
+
+        HeaderButton(cut, "Refresh").Click();
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(
+                Snackbars().Select(s => (s.Message, s.Severity)),
+                Is.EqualTo(new[] { ("Failed to load chats.", Severity.Error) }));
+            Assert.That(Rows(cut), Is.Empty);
+            Assert.That(cut.Markup, Does.Contain("No chats found."));
+            Assert.That(PagerInfo(cut), Is.EqualTo("0-0 of 0"));
+        });
+        Assert.That(HeaderButtonsDisabled(cut), Is.EqualTo(new[] { false, false, false }));
+    }
+
+    [Test]
+    public void NextPage_ShowsAndFetchesOnlyTheChatsOnThatPage()
+    {
+        _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 25).Select(i => (long)i));
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(10)));
+
+        PagerButton(cut, "Next page").Click();
+
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(Rows(cut).Select(r => r.Id), Is.EqualTo(Enumerable.Range(11, 10).Select(i => (long)i))));
+        var rows = Rows(cut);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(PagerInfo(cut), Is.EqualTo("11-20 of 25"));
+            Assert.That(rows[0].Number, Is.EqualTo(11));
+            Assert.That(rows[0].Name, Is.EqualTo("Chat 11"));
+            Assert.That(RequestedChatIds(), Is.EquivalentTo(Enumerable.Range(1, 20).Select(i => (long)i)));
+        }
+    }
+
+    [Test]
+    public void Render_WhenChatFetchFails_ShowsUnavailableRow()
+    {
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
         _botService.Client.SendRequest(Arg.Is<GetChatRequest>(r => r.ChatId.Identifier == 1), Arg.Any<CancellationToken>())
             .Throws(new Exception("Chat not found"));
         _botService.Client.SendRequest(Arg.Is<GetChatRequest>(r => r.ChatId.Identifier == 2), Arg.Any<CancellationToken>())
             .Returns(new ChatFullInfo { Id = 2, Title = "Second" });
-        _component.SetServices(_databaseService, _botService);
-        await _component.InvokeLoadChatIds(true);
 
-        // Act
-        var (rows, _) = await _component.InvokeLoadPage(0, 10);
+        var cut = Render();
 
-        // Assert
-        Assert.That(rows, Has.Count.EqualTo(2));
-        Assert.That(rows[0], Is.EqualTo((1, 1L, "⚠️ Unavailable", false)));
-        Assert.That(rows[1], Is.EqualTo((2, 2L, "Second", true)));
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Is.EqualTo(new[]
+        {
+            new Row(1, 1, Unavailable, false),
+            new Row(2, 2, "Second", true),
+        })));
     }
 
     [Test]
-    public async Task LoadPage_WhenReturningToPage_UsesCachedNames()
+    public void PreviousPage_ShowsCachedNamesWithoutFetchingAgain()
     {
-        // Arrange
         _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 20).Select(i => (long)i));
-        SetUpChatTitles();
-        _component.SetServices(_databaseService, _botService);
-        await _component.InvokeLoadChatIds(true);
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(10)));
+        PagerButton(cut, "Next page").Click();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut)[0].Id, Is.EqualTo(11)));
 
-        // Act
-        await _component.InvokeLoadPage(0, 10);
-        await _component.InvokeLoadPage(1, 10);
-        var (rows, _) = await _component.InvokeLoadPage(0, 10);
+        PagerButton(cut, "Previous page").Click();
 
-        // Assert
-        Assert.That(rows.Select(r => r.Name), Is.EqualTo(Enumerable.Range(1, 10).Select(i => $"Chat {i}")));
-        Assert.That(rows.All(r => r.Available), Is.True);
-        await _botService.Client.Received(20).SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>());
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut)[0].Id, Is.EqualTo(1)));
+        var rows = Rows(cut);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rows.Select(r => r.Name), Is.EqualTo(Enumerable.Range(1, 10).Select(i => $"Chat {i}")));
+            Assert.That(rows.Select(r => r.Available), Is.All.True);
+            Assert.That(RequestedChatIds(), Has.Count.EqualTo(20));
+        }
     }
 
     [Test]
-    public async Task LoadPage_WhenChatFetchFailed_RetriesOnNextLoad()
+    public void ReturningToAPage_RetriesAChatWhoseFetchFailed()
     {
-        // Arrange
-        _databaseService.GetAllChatIds().Returns([1L]);
-        _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
-            .Returns(
-                _ => throw new Exception("Chat not found"),
-                _ => new ChatFullInfo { Id = 1, Title = "First" });
-        _component.SetServices(_databaseService, _botService);
-        await _component.InvokeLoadChatIds(true);
+        _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 11).Select(i => (long)i));
+        var firstChatCalls = 0;
+        _botService.Client.SendRequest(Arg.Is<GetChatRequest>(r => r.ChatId.Identifier == 1), Arg.Any<CancellationToken>())
+            .Returns(_ => ++firstChatCalls == 1
+                ? Task.FromException<ChatFullInfo>(new Exception("Chat not found"))
+                : Task.FromResult(new ChatFullInfo { Id = 1, Title = "First" }));
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(10)));
+        var firstRow = Rows(cut)[0];
+        PagerButton(cut, "Next page").Click();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut)[0].Id, Is.EqualTo(11)));
 
-        // Act
-        var (firstRows, _) = await _component.InvokeLoadPage(0, 10);
-        var (secondRows, _) = await _component.InvokeLoadPage(0, 10);
+        PagerButton(cut, "Previous page").Click();
 
-        // Assert
-        Assert.That(firstRows[0], Is.EqualTo((1, 1L, "⚠️ Unavailable", false)));
-        Assert.That(secondRows[0], Is.EqualTo((1, 1L, "First", true)));
-        await _botService.Client.Received(2).SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>());
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut)[0], Is.EqualTo(new Row(1, 1, "First", true))));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(firstRow, Is.EqualTo(new Row(1, 1, Unavailable, false)));
+            Assert.That(firstChatCalls, Is.EqualTo(2));
+            Assert.That(RequestedChatIds().Count(id => id == 2), Is.EqualTo(1));
+        }
     }
 
     [Test]
-    public async Task RefreshChats_ClearsCachedNames()
+    public void Refresh_FetchesTheChatNamesAgain()
     {
-        // Arrange
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
-        SetUpChatTitles();
-        _component.SetServices(_databaseService, _botService);
-        await _component.InvokeLoadChatIds(true);
-        await _component.InvokeLoadPage(0, 10);
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(RequestedChatIds(), Has.Count.EqualTo(2)));
 
-        // Act
-        await _component.InvokeRefreshChats();
-        await _component.InvokeLoadPage(0, 10);
+        HeaderButton(cut, "Refresh").Click();
 
-        // Assert
-        await _botService.Client.Received(4).SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>());
+        cut.WaitForNUnitAssertion(() => Assert.That(RequestedChatIds(), Has.Count.EqualTo(4)));
+        Assert.That(Rows(cut).Select(r => r.Name), Is.EqualTo(new[] { "Chat 1", "Chat 2" }));
     }
 
     [Test]
-    public async Task LoadPage_KeepsOrderAndNumberingRegardlessOfCompletionOrder()
+    public void Render_KeepsOrderAndNumberingRegardlessOfCompletionOrder()
     {
-        // Arrange
-        _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 16).Select(i => (long)i));
+        _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 20).Select(i => (long)i));
         _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
                 var id = call.Arg<GetChatRequest>().ChatId.Identifier!.Value;
-                await Task.Delay(TimeSpan.FromMilliseconds((16 - id) * 5));
+                await Task.Delay(TimeSpan.FromMilliseconds((20 - id) * 5));
                 return new ChatFullInfo { Id = id, Title = $"Chat {id}" };
             });
-        _component.SetServices(_databaseService, _botService);
-        await _component.InvokeLoadChatIds(true);
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(10)));
 
-        // Act
-        var (rows, _) = await _component.InvokeLoadPage(1, 8);
+        PagerButton(cut, "Next page").Click();
 
-        // Assert
-        Assert.That(rows.Select(r => r.Id), Is.EqualTo(Enumerable.Range(9, 8).Select(i => (long)i)));
-        Assert.That(rows.Select(r => r.Number), Is.EqualTo(Enumerable.Range(9, 8)));
-        Assert.That(rows.Select(r => r.Name), Is.EqualTo(Enumerable.Range(9, 8).Select(i => $"Chat {i}")));
-    }
-
-    private void SetUpChatTitles()
-    {
-        _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
-            .Returns(call => new ChatFullInfo
-            {
-                Id = call.Arg<GetChatRequest>().ChatId.Identifier!.Value,
-                Title = $"Chat {call.Arg<GetChatRequest>().ChatId.Identifier}"
-            });
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut)[0].Id, Is.EqualTo(11)));
+        var rows = Rows(cut);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rows.Select(r => r.Id), Is.EqualTo(Enumerable.Range(11, 10).Select(i => (long)i)));
+            Assert.That(rows.Select(r => r.Number), Is.EqualTo(Enumerable.Range(11, 10)));
+            Assert.That(rows.Select(r => r.Name), Is.EqualTo(Enumerable.Range(11, 10).Select(i => $"Chat {i}")));
+        }
     }
 
     [Test]
-    public async Task CopyToClipboard_WritesTextAndShowsConfirmation()
+    public async Task CopyId_WritesTheIdAndShowsConfirmation()
     {
-        // Act
-        await _component.InvokeCopyToClipboard("900000001", "ID");
+        _databaseService.GetAllChatIds().Returns([900000001L]);
+        var cut = RenderWithRows(1);
 
-        // Assert
-        await _jsRuntime.Received(1).InvokeAsync<Microsoft.JSInterop.Infrastructure.IJSVoidResult>(
-            "navigator.clipboard.writeText", Arg.Is<object?[]?>(args => args != null && (string)args[0]! == "900000001"));
-        _snackbar.Received(1).Add(
-            "ID copied",
-            Severity.Info,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        await RowButton(cut, 0, "Copy ID").ClickAsync(new MouseEventArgs());
+
+        var copied = _context.JSInterop.Invocations
+            .Single(i => i.Identifier == "navigator.clipboard.writeText")
+            .Arguments.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(copied, Is.EqualTo("900000001"));
+            Assert.That(Snackbars().Select(s => (s.Message, s.Severity)), Is.EqualTo(new[] { ("ID copied", Severity.Info) }));
+        }
     }
 
     [Test]
-    public async Task CopyToClipboard_WhenClipboardFails_ShowsErrorSnackbar()
+    public async Task CopyName_WhenClipboardFails_ShowsErrorSnackbar()
     {
-        // Arrange
-        _jsRuntime.InvokeAsync<Microsoft.JSInterop.Infrastructure.IJSVoidResult>(
-                "navigator.clipboard.writeText", Arg.Any<object?[]?>())
-            .Throws(new JSException("Clipboard blocked"));
+        _databaseService.GetAllChatIds().Returns([1L]);
+        _context.JSInterop.SetupVoid("navigator.clipboard.writeText", _ => true)
+            .SetException(new JSException("Clipboard blocked"));
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeCopyToClipboard("Test Chat", "Name");
+        await RowButton(cut, 0, "Copy name").ClickAsync(new MouseEventArgs());
 
-        // Assert
-        _snackbar.Received(1).Add(
-            "Failed to copy Name",
-            Severity.Error,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("Failed to copy Name", Severity.Error) }));
     }
 
     [Test]
     public async Task SendMessage_OpensSendMessageDialogForChat()
     {
-        // Act
-        await _component.InvokeSendMessage(123, "Test Chat");
+        _databaseService.GetAllChatIds().Returns([123L]);
+        _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ChatFullInfo { Id = 123, Title = "Test Chat" });
+        var cut = RenderWithRows(1);
 
-        // Assert
+        await RowButton(cut, 0, "Send message").ClickAsync(new MouseEventArgs());
+
         await _dialogService.Received(1).ShowAsync<SendMessageDialog>(
             Arg.Any<string?>(),
             Arg.Is<DialogParameters>(p =>
@@ -403,56 +344,54 @@ public class DashboardChatsTests : AdminUiTestFixture
     [Test]
     public async Task DeleteChat_WhenConfirmed_DeletesChatAndReloadsIds()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
-        _databaseService.GetAllChatIds().Returns([]);
+        _databaseService.GetAllChatIds().Returns([123L], Array.Empty<long>());
         SetupConfirmation(true);
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeDeleteChat(123, "Test Chat");
+        await RowButton(cut, 0, "Delete chat data").ClickAsync(new MouseEventArgs());
 
-        // Assert
         await _databaseService.Received(1).DeleteChat(123);
-        await _databaseService.Received(1).GetAllChatIds();
-        _snackbar.Received(1).Add("Chat 123 deleted", Severity.Success, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        await _databaseService.Received(2).GetAllChatIds();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Is.Empty));
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("Chat 123 deleted", Severity.Success) }));
     }
 
     [Test]
     public async Task DeleteChat_WhenCancelled_DeletesNothing()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
+        _databaseService.GetAllChatIds().Returns([123L]);
         SetupConfirmation(null);
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeDeleteChat(123, "Test Chat");
+        await RowButton(cut, 0, "Delete chat data").ClickAsync(new MouseEventArgs());
 
-        // Assert
+        await _dialogService.Received(1).ShowMessageBoxAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>());
         await _databaseService.DidNotReceive().DeleteChat(Arg.Any<long>());
     }
 
     [Test]
     public async Task DeleteChat_WhenDeletionFails_ShowsError()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
-        _databaseService.GetAllChatIds().Returns([]);
+        _databaseService.GetAllChatIds().Returns([123L]);
         _databaseService.DeleteChat(123).ThrowsAsync(new InvalidOperationException("db down"));
         SetupConfirmation(true);
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeDeleteChat(123, "Test Chat");
+        await RowButton(cut, 0, "Delete chat data").ClickAsync(new MouseEventArgs());
 
-        // Assert
-        _snackbar.Received(1).Add("Failed to delete chat 123.", Severity.Error, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("Failed to delete chat 123.", Severity.Error) }));
     }
 
     [Test]
-    public async Task CleanUpUnreachableChats_WhenConfirmed_DeletesOnlyUnreachableChats()
+    public async Task CleanUp_WhenConfirmed_DeletesOnlyUnreachableChats()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L, 2L, 3L, 4L]);
+        var cut = RenderWithRows(4);
         SetupGetChat(new Dictionary<long, Exception>
         {
             [2] = new ApiRequestException("Forbidden: bot was kicked from the group chat", 403),
@@ -461,10 +400,8 @@ public class DashboardChatsTests : AdminUiTestFixture
         });
         SetupConfirmation(true);
 
-        // Act
-        await _component.InvokeCleanUpUnreachableChats();
+        await HeaderButton(cut, "Clean up unreachable chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
         await _databaseService.Received(1).DeleteChat(2);
         await _databaseService.Received(1).DeleteChat(3);
         await _databaseService.DidNotReceive().DeleteChat(1);
@@ -476,70 +413,94 @@ public class DashboardChatsTests : AdminUiTestFixture
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<DialogOptions>());
-        _snackbar.Received(1).Add("Deleted 2 unreachable chat(s)", Severity.Success, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Does.Contain(("Deleted 2 unreachable chat(s)", Severity.Success)));
     }
 
     [Test]
-    public async Task CleanUpUnreachableChats_WhenCancelled_DeletesNothing()
+    public async Task CleanUp_WhenCancelled_DeletesNothing()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L]);
+        var cut = RenderWithRows(1);
         SetupGetChat(new Dictionary<long, Exception> { [1] = new ApiRequestException("Forbidden", 403) });
         SetupConfirmation(false);
 
-        // Act
-        await _component.InvokeCleanUpUnreachableChats();
+        await HeaderButton(cut, "Clean up unreachable chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
+        await _dialogService.Received(1).ShowMessageBoxAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>());
         await _databaseService.DidNotReceive().DeleteChat(Arg.Any<long>());
     }
 
     [Test]
-    public async Task CleanUpUnreachableChats_WhenAllReachable_SkipsConfirmation()
+    public async Task CleanUp_WhenAllReachable_SkipsConfirmation()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
-        SetupGetChat([]);
+        var cut = RenderWithRows(2);
 
-        // Act
-        await _component.InvokeCleanUpUnreachableChats();
+        await HeaderButton(cut, "Clean up unreachable chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
         await _dialogService.DidNotReceiveWithAnyArgs().ShowMessageBoxAsync(default!, default(string)!, default!, default, default, default);
         await _databaseService.DidNotReceive().DeleteChat(Arg.Any<long>());
-        _snackbar.Received(1).Add("No unreachable chats found.", Severity.Info, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("No unreachable chats found.", Severity.Info) }));
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenComposedAndConfirmed_SendsMessageToAllChats()
+    public async Task Broadcast_WhenComposedAndConfirmed_SendsMessageToAllChats()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L, 2L, 3L]);
         SetupBroadcastDialog(DialogResult.Ok("<b>Hi</b>"));
         _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), "<b>Hi</b>", Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .Returns(new BroadcastResult(3, [], []));
+        var cut = RenderWithRows(3);
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
         await _broadcastService.Received(1).Broadcast(
             TestBotName,
             Arg.Is<IReadOnlyCollection<long>>(ids => ids.SequenceEqual(new long[] { 1, 2, 3 })),
             "<b>Hi</b>",
             Arg.Any<IProgress<int>?>(),
             Arg.Any<CancellationToken>());
-        _snackbar.Received(1).Add("Message sent to 3 of 3 chat(s)", Severity.Success, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("Message sent to 3 of 3 chat(s)", Severity.Success) }));
     }
 
     [Test]
-    public async Task BroadcastMessage_OpensEditorWithConfirmingSubmitHandler()
+    public async Task Broadcast_WhileSending_ShowsProgressAndDisablesTheCardButtons()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
+        _databaseService.GetAllChatIds().Returns([1L, 2L]);
+        SetupBroadcastDialog(DialogResult.Ok("Hi"));
+        var pending = new TaskCompletionSource<BroadcastResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), "Hi", Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
+            .Returns(pending.Task);
+        var cut = RenderWithRows(2);
+
+        var broadcast = HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(cut.Markup, Does.Contain("Sending messages: 0 / 2"));
+            Assert.That(HeaderButtonsDisabled(cut), Is.EqualTo(new[] { true, true, true }));
+        });
+
+        pending.SetResult(new BroadcastResult(2, [], []));
+        await broadcast;
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(cut.Markup, Does.Not.Contain("Sending messages"));
+            Assert.That(HeaderButtonsDisabled(cut), Is.EqualTo(new[] { false, false, false }));
+        });
+    }
+
+    [Test]
+    public async Task Broadcast_OpensEditorWithConfirmingSubmitHandler()
+    {
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
         DialogParameters? shown = null;
         var reference = Substitute.For<IDialogReference>();
@@ -547,14 +508,19 @@ public class DashboardChatsTests : AdminUiTestFixture
         _dialogService.ShowAsync<SendMessageDialog>(Arg.Any<string?>(), Arg.Do<DialogParameters>(p => shown = p), Arg.Any<DialogOptions?>())
             .Returns(reference);
         SetupConfirmation(false);
+        var cut = RenderWithRows(2);
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
         var handler = (Func<string, Task<bool>>)shown![nameof(SendMessageDialog.SubmitHandler)]!;
         var accepted = await handler("Hi");
 
-        // Assert
-        Assert.That(accepted, Is.False);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(accepted, Is.False);
+            Assert.That(shown[nameof(SendMessageDialog.Title)], Is.EqualTo("Send message to all 2 chat(s)"));
+            Assert.That(shown[nameof(SendMessageDialog.SendText)], Is.EqualTo("Send to all"));
+        }
+
         await _dialogService.Received(1).ShowMessageBoxAsync(
             "Send message to all chats",
             Arg.Is<string>(m => m.Contains("all 2 chat(s)")),
@@ -565,276 +531,291 @@ public class DashboardChatsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenEditorCancelled_SendsNothing()
+    public async Task Broadcast_WhenEditorCancelled_SendsNothing()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L]);
         SetupBroadcastDialog(DialogResult.Cancel());
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
+        await _dialogService.Received(1).ShowAsync<SendMessageDialog>(
+            Arg.Any<string?>(), Arg.Any<DialogParameters>(), Arg.Any<DialogOptions?>());
         await _broadcastService.DidNotReceiveWithAnyArgs().Broadcast(default!, default!, default!, default, default);
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenNoChats_DoesNotOpenEditor()
+    public async Task Broadcast_WhenNoChats_DoesNotOpenEditor()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
-        _databaseService.GetAllChatIds().Returns([]);
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.Markup, Does.Contain("No chats found.")));
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
         await _dialogService.DidNotReceiveWithAnyArgs().ShowAsync<SendMessageDialog>(default, default(DialogParameters)!, default);
-        _snackbar.Received(1).Add("No chats to send to", Severity.Info, Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("No chats to send to", Severity.Info) }));
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenSomeChatsFail_ShowsWarningWithCounts()
+    public async Task Broadcast_WhenSomeChatsFail_ShowsWarningWithCounts()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L, 2L, 3L, 4L]);
         SetupBroadcastDialog(DialogResult.Ok("Hi"));
         _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), "Hi", Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .Returns(new BroadcastResult(1, [2L, 3L], [4L]));
+        var cut = RenderWithRows(4);
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
-        _snackbar.Received(1).Add(
-            "Message sent to 1 of 4 chat(s); 2 unreachable (use clean-up to remove them), 1 failed (see logs)",
-            Severity.Warning,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[]
+            {
+                ("Message sent to 1 of 4 chat(s); 2 unreachable (use clean-up to remove them), 1 failed (see logs)",
+                    Severity.Warning),
+            }));
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenBroadcastThrows_ShowsError()
+    public async Task Broadcast_WhenBroadcastThrows_ShowsError()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L]);
         SetupBroadcastDialog(DialogResult.Ok("Hi"));
         _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), "Hi", Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("Bot not found"));
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
-        _snackbar.Received(1).Add(
-            "Failed to send message to all chats.",
-            Severity.Error,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("Failed to send message to all chats.", Severity.Error) }));
     }
 
     [Test]
-    public async Task LoadPage_WhenBotIsNotConfigured_ShowsNotConfiguredInsteadOfAnError()
+    public void Render_WhenBotIsNotConfigured_ShowsNotConfiguredInsteadOfAnError()
     {
-        // Arrange
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
         _botService.Client.Returns(_ => throw new BotNotConfiguredException(TestBotName));
-        _component.SetServices(_databaseService, _botService);
-        await _component.InvokeLoadChatIds(true);
 
-        // Act
-        var (rows, _) = await _component.InvokeLoadPage(0, 10);
+        var cut = Render();
 
-        // Assert
-        Assert.That(rows.Select(row => row.Available), Is.All.False);
-        _snackbar.Received(1).Add(
-            "This bot is not configured. Enter its settings first.",
-            Severity.Warning,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
-        _snackbar.DidNotReceive().Add(
-            Arg.Any<string>(),
-            Severity.Error,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
-        _logger.DidNotReceive().Log(
-            LogLevel.Error,
-            Arg.Any<EventId>(),
-            Arg.Any<object>(),
-            Arg.Any<Exception?>(),
-            Arg.Any<Func<object, Exception?, string>>());
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(2)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Rows(cut).Select(row => row.Available), Is.All.False);
+            Assert.That(
+                Snackbars().Select(s => (s.Message, s.Severity)),
+                Is.EqualTo(new[] { (NotConfigured, Severity.Warning) }));
+            Assert.That(_logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Error), Is.Empty);
+        }
     }
 
     [Test]
-    public async Task CleanUpUnreachableChats_WhenBotIsNotConfigured_ShowsNotConfiguredAndDeletesNothing()
+    public async Task CleanUp_WhenBotIsNotConfigured_ShowsNotConfiguredAndDeletesNothing()
     {
-        // Arrange
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
+        var cut = RenderWithRows(2);
         _botService.Client.Returns(_ => throw new BotNotConfiguredException(TestBotName));
-        _component.SetServices(_databaseService, _botService);
 
-        // Act
-        await _component.InvokeCleanUpUnreachableChats();
+        await HeaderButton(cut, "Clean up unreachable chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
-        _snackbar.Received(1).Add(
-            "This bot is not configured. Enter its settings first.",
-            Severity.Warning,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { (NotConfigured, Severity.Warning) }));
         await _dialogService.DidNotReceiveWithAnyArgs().ShowMessageBoxAsync(default!, default(string)!, default!, default, default, default);
         await _databaseService.DidNotReceiveWithAnyArgs().DeleteChat(default);
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenBotIsNotConfigured_ShowsNotConfiguredInsteadOfAnError()
+    public async Task Broadcast_WhenBotIsNotConfigured_ShowsNotConfiguredInsteadOfAnError()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L]);
         SetupBroadcastDialog(DialogResult.Ok("Hi"));
         _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), "Hi", Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new BotNotConfiguredException(TestBotName));
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
-        _snackbar.Received(1).Add(
-            "This bot is not configured. Enter its settings first.",
-            Severity.Warning,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
-        _snackbar.DidNotReceive().Add(
-            Arg.Any<string>(),
-            Severity.Error,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { (NotConfigured, Severity.Warning) }));
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenPageClosedMidway_FinishesWithoutTouchingPage()
+    public async Task Broadcast_WhenPageClosedMidway_FinishesWithoutTouchingPage()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
         SetupBroadcastDialog(DialogResult.Ok("Hi"));
-        var pending = new TaskCompletionSource<BroadcastResult>();
+        var pending = new TaskCompletionSource<BroadcastResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), "Hi", Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .Returns(pending.Task);
+        var cut = RenderWithRows(2);
 
-        // Act
-        var broadcast = _component.InvokeBroadcastMessage();
-        _component.Dispose();
+        var broadcast = HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.Markup, Does.Contain("Sending messages")));
+        await _context.DisposeComponentsAsync();
         pending.SetResult(new BroadcastResult(2, [], []));
         await broadcast;
 
-        // Assert
         await _broadcastService.Received(1).Broadcast(
             TestBotName,
             Arg.Any<IReadOnlyCollection<long>>(),
             "Hi",
             Arg.Any<IProgress<int>?>(),
             Arg.Is<CancellationToken>(t => !t.CanBeCanceled));
-        _snackbar.DidNotReceive().Add(
-            Arg.Is<string>(m => m.StartsWith("Message sent")),
-            Arg.Any<Severity>(),
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(Snackbars().Where(s => s.Message?.StartsWith("Message sent") == true), Is.Empty);
     }
 
     [Test]
-    public async Task LoadPage_WhenTelegramRejectsAChat_ShowsItUnavailableAndLogsTheException()
+    public void Render_WhenTelegramRejectsAChat_ShowsItUnavailableAndLogsTheException()
     {
-        // Arrange
         _databaseService.GetAllChatIds().Returns([1L]);
         _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
             .Throws(new ApiRequestException(TelegramExceptionText, 400));
-        _component.SetServices(_databaseService, _botService);
-        await _component.InvokeLoadChatIds(true);
 
-        // Act
-        var (rows, _) = await _component.InvokeLoadPage(0, 10);
+        var cut = Render();
 
-        // Assert
-        Assert.That(rows[0], Is.EqualTo((1, 1L, "⚠️ Unavailable", false)));
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Is.EqualTo(new[] { new Row(1, 1, Unavailable, false) })));
         AssertTelegramFailureLogged(nameof(ApiRequestException), 400, chatId: 1L);
         AssertNoSnackbarContains(TelegramExceptionText);
     }
 
     [Test]
-    public async Task CleanUpUnreachableChats_WhenTelegramFailsForAChat_LogsTheException()
+    public async Task CleanUp_WhenTelegramFailsForAChat_LogsTheException()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L]);
+        var cut = RenderWithRows(1);
         SetupGetChat(new Dictionary<long, Exception> { [1] = new ApiRequestException(TelegramExceptionText, 429) });
 
-        // Act
-        await _component.InvokeCleanUpUnreachableChats();
+        await HeaderButton(cut, "Clean up unreachable chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
         AssertTelegramFailureLogged(nameof(ApiRequestException), 429, chatId: 1L);
         AssertNoSnackbarContains(TelegramExceptionText);
         await _databaseService.DidNotReceive().DeleteChat(Arg.Any<long>());
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenTelegramRejectsTheRequest_ShowsTheErrorCodeWithoutTheExceptionText()
+    public async Task Broadcast_WhenTelegramRejectsTheRequest_ShowsTheErrorCodeWithoutTheExceptionText()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L]);
         SetupBroadcastDialog(DialogResult.Ok("Hi"));
         _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), "Hi", Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiRequestException(TelegramExceptionText, 403));
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
-        _snackbar.Received(1).Add(
-            "Telegram rejected the request (code 403).",
-            Severity.Error,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("Telegram rejected the request (code 403).", Severity.Error) }));
         AssertTelegramFailureLogged(nameof(ApiRequestException), 403);
         AssertNoSnackbarContains(TelegramExceptionText);
     }
 
     [Test]
-    public async Task BroadcastMessage_WhenTelegramCannotBeReached_ShowsUnreachableWithoutTheExceptionText()
+    public async Task Broadcast_WhenTelegramCannotBeReached_ShowsUnreachableWithoutTheExceptionText()
     {
-        // Arrange
-        _component.SetServices(_databaseService, _botService);
         _databaseService.GetAllChatIds().Returns([1L]);
         SetupBroadcastDialog(DialogResult.Ok("Hi"));
         _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), "Hi", Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new RequestException(TelegramExceptionText, new HttpRequestException(TelegramExceptionText)));
+        var cut = RenderWithRows(1);
 
-        // Act
-        await _component.InvokeBroadcastMessage();
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
 
-        // Assert
-        _snackbar.Received(1).Add(
-            "Telegram could not be reached.",
-            Severity.Error,
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(
+            Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { ("Telegram could not be reached.", Severity.Error) }));
         AssertTelegramFailureLogged(nameof(RequestException), null);
         AssertNoSnackbarContains(TelegramExceptionText);
     }
+
+    private IRenderedComponent<DashboardChats> Render()
+    {
+        return _context.Render<DashboardChats>(parameters => parameters
+            .Add(x => x.BotName, TestBotName)
+            .Add(x => x.Title, "Chats"));
+    }
+
+    /// <summary>
+    /// Renders the card and waits until the table shows <paramref name="count"/> rows.
+    /// </summary>
+    private IRenderedComponent<DashboardChats> RenderWithRows(int count)
+    {
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(count)));
+        return cut;
+    }
+
+    /// <summary>
+    /// Reads the table rows: the row number, the chat ID, the shown name, and whether the chat is available, which
+    /// the row shows with a copy-name button.
+    /// </summary>
+    private static List<Row> Rows(IRenderedComponent<DashboardChats> cut)
+    {
+        return cut.FindAll("tbody tr")
+            .Where(row => row.QuerySelector("td[data-label='#']") != null)
+            .Select(row => new Row(
+                int.Parse(row.QuerySelector("td[data-label='#']")!.TextContent.Trim()),
+                long.Parse(row.QuerySelector("td[data-label='ID']")!.TextContent.Trim()),
+                row.QuerySelector(".chat-name")!.TextContent,
+                row.QuerySelector("button[aria-label='Copy name']") != null))
+            .ToList();
+    }
+
+    private static AngleSharp.Dom.IElement RowButton(IRenderedComponent<DashboardChats> cut, int row, string label)
+    {
+        return cut.FindAll("tbody tr")[row].QuerySelector($"button[aria-label='{label}']")!;
+    }
+
+    private static AngleSharp.Dom.IElement HeaderButton(IRenderedComponent<DashboardChats> cut, string label)
+    {
+        return cut.Find($".card-header button[aria-label='{label}']");
+    }
+
+    /// <summary>
+    /// Whether each of the card's broadcast, clean-up and refresh buttons is disabled, in that order.
+    /// </summary>
+    private static List<bool> HeaderButtonsDisabled(IRenderedComponent<DashboardChats> cut)
+    {
+        return cut.FindAll(".card-header button").Select(button => button.HasAttribute("disabled")).ToList();
+    }
+
+    private static AngleSharp.Dom.IElement PagerButton(IRenderedComponent<DashboardChats> cut, string label)
+    {
+        return cut.Find($".mud-table-pagination button[aria-label='{label}']");
+    }
+
+    private static string PagerInfo(IRenderedComponent<DashboardChats> cut)
+    {
+        return cut.Find(".mud-table-page-number-information").TextContent.Trim();
+    }
+
+    /// <summary>
+    /// The chat IDs requested from Telegram so far, once per request.
+    /// </summary>
+    private List<long> RequestedChatIds()
+    {
+        return _botService.Client.ReceivedCalls()
+            .Select(call => call.GetArguments().OfType<GetChatRequest>().SingleOrDefault())
+            .Where(request => request != null)
+            .Select(request => request!.ChatId.Identifier!.Value)
+            .ToList();
+    }
+
+    private IEnumerable<Snackbar> Snackbars() =>
+        _context.Services.GetRequiredService<ISnackbar>().ShownSnackbars;
 
     /// <summary>
     /// Checks that one error names the bot, the error code and the chat, and carries the exception.
     /// </summary>
     private void AssertTelegramFailureLogged(string failureType, int? errorCode, long? chatId = null)
     {
-        var entries = _logger.LoggedEntries();
-        var failure = entries.Where(entry => entry.Level == LogLevel.Error).ToList();
+        var failure = _logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Error).ToList();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(failure, Has.Count.EqualTo(1));
@@ -847,11 +828,7 @@ public class DashboardChatsTests : AdminUiTestFixture
 
     private void AssertNoSnackbarContains(string text)
     {
-        _snackbar.DidNotReceive().Add(
-            Arg.Is<string>(message => message.Contains(text)),
-            Arg.Any<Severity>(),
-            Arg.Any<Action<SnackbarOptions>>(),
-            Arg.Any<string>());
+        Assert.That(Snackbars().Where(s => s.Message?.Contains(text) == true), Is.Empty);
     }
 
     private void SetupBroadcastDialog(DialogResult result)
@@ -871,6 +848,11 @@ public class DashboardChatsTests : AdminUiTestFixture
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<DialogOptions>()).Returns(answer);
+    }
+
+    private void SetUpChatTitles()
+    {
+        SetupGetChat([]);
     }
 
     private void SetupGetChat(Dictionary<long, Exception> failures)

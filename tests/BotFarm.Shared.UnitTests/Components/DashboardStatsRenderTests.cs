@@ -3,14 +3,17 @@ using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
 using BotFarm.TestKit;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 
 namespace BotFarm.Shared.UnitTests.Components;
 
 /// <summary>
-/// Renders <see cref="DashboardStats"/> with mocked chat counts and checks the chats-by-language breakdown.
+/// Renders <see cref="DashboardStats"/> over a substitute database service and checks the statistics it shows,
+/// the chats-by-language breakdown and its refresh button.
 /// </summary>
 [TestFixture]
 public class DashboardStatsRenderTests : AdminUiTestFixture
@@ -18,7 +21,18 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
     private const string TestBotName = "TestBot";
 
     private BunitContext _context = default!;
+    private IBotRegistry _botRegistry = default!;
     private IDatabaseService _databaseService = default!;
+
+    /// <summary>
+    /// A stats card that adds the stats passed in <see cref="ExtraStats"/>, as a bot's own card does.
+    /// </summary>
+    private sealed class StatsWithAdditional : DashboardStats
+    {
+        [Parameter] public Dictionary<string, string> ExtraStats { get; set; } = [];
+
+        protected override Task<Dictionary<string, string>> LoadAdditionalStats() => Task.FromResult(ExtraStats);
+    }
 
     [SetUp]
     public void SetUp()
@@ -31,16 +45,179 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
 
         _databaseService = Substitute.For<IDatabaseService>();
         _databaseService.GetChatCount().Returns(0L);
-        _databaseService.GetDatabaseStats().Returns(new DatabaseStats(0, 0, 0));
-        var botRegistry = Substitute.For<IBotRegistry>();
-        botRegistry.GetService<IDatabaseService>(TestBotName).Returns(_databaseService);
-        _context.Services.AddSingleton(botRegistry);
+        _databaseService.GetDatabaseStats(Arg.Any<bool>()).Returns(new DatabaseStats(0, 0, 0));
+        _databaseService.GetChatCountsByLanguage(Arg.Any<bool>()).Returns([]);
+        _botRegistry = Substitute.For<IBotRegistry>();
+        _botRegistry.GetService<IDatabaseService>(TestBotName).Returns(_databaseService);
+        _context.Services.AddSingleton(_botRegistry);
     }
 
     [TearDown]
     public async Task TearDown()
     {
         await _context.DisposeAsync();
+    }
+
+    [Test]
+    public async Task Render_LoadsChatCountAndDatabaseStatsOnce()
+    {
+        _databaseService.GetChatCount().Returns(3L);
+
+        var cut = Render();
+
+        Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("3"));
+        await _databaseService.Received(1).GetChatCount();
+        await _databaseService.Received(1).GetDatabaseStats(Arg.Any<bool>());
+    }
+
+    [TestCase(5L)]
+    [TestCase(0L)]
+    public void Render_ShowsTheChatCount(long count)
+    {
+        _databaseService.GetChatCount().Returns(count);
+
+        var cut = Render();
+
+        Assert.That(StatValue(cut, "Chats count"), Is.EqualTo(count.ToString()));
+    }
+
+    [Test]
+    public async Task Render_ReadsTheDatabaseServiceOfItsBot()
+    {
+        _databaseService.GetChatCount().Returns(1L);
+
+        var cut = Render();
+
+        Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("1"));
+        _botRegistry.Received(1).GetService<IDatabaseService>(TestBotName);
+        await _databaseService.Received(1).GetChatCount();
+    }
+
+    [Test]
+    public void Render_ShowsTheDatabaseSizes()
+    {
+        _databaseService.GetDatabaseStats(Arg.Any<bool>()).Returns(new DatabaseStats(1024, 256, 1280));
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(StatValue(cut, "Storage size"), Is.EqualTo("1 KiB"));
+            Assert.That(StatValue(cut, "Index size"), Is.EqualTo("256 Bytes"));
+            Assert.That(StatValue(cut, "Total size"), Is.EqualTo("1.25 KiB"));
+        }
+    }
+
+    [Test]
+    public void Render_ShowsTheAdditionalStats()
+    {
+        var extraStats = new Dictionary<string, string> { { "Key1", "Value1" }, { "Key2", "Value2" } };
+
+        var cut = _context.Render<StatsWithAdditional>(parameters => parameters
+            .Add(p => p.BotName, TestBotName)
+            .Add(p => p.ExtraStats, extraStats));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(StatValue(cut, "Key1"), Is.EqualTo("Value1"));
+            Assert.That(StatValue(cut, "Key2"), Is.EqualTo("Value2"));
+        }
+    }
+
+    [Test]
+    public void Render_ShowsTheLanguageCounts()
+    {
+        _databaseService.GetChatCount().Returns(8L);
+        ReturnCounts(new ChatLanguageCount("en-US", 5), new ChatLanguageCount("uk-UA", 2), new ChatLanguageCount(null, 1));
+
+        var rows = Rows(Render());
+
+        Assert.That(rows, Is.EqualTo(new[]
+        {
+            "en-US 5 · 63%",
+            "uk-UA 2 · 25%",
+            "Not set 1 · 13%",
+        }));
+    }
+
+    [Test]
+    public async Task Render_ReadsCachedStats()
+    {
+        Render();
+
+        await _databaseService.Received(1).GetDatabaseStats(false);
+        await _databaseService.Received(1).GetChatCountsByLanguage(false);
+    }
+
+    [Test]
+    public void Render_WhileLoading_DisablesRefreshUntilTheStatsArrive()
+    {
+        var chatCount = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _databaseService.GetChatCount().Returns(chatCount.Task);
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.True);
+            Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("N/A"));
+        }
+
+        chatCount.SetResult(4L);
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.False);
+            Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("4"));
+        });
+    }
+
+    [Test]
+    public void Render_WhenLoadingFails_ShowsErrorAndEnablesRefresh()
+    {
+        _databaseService.GetChatCount().Returns(Task.FromException<long>(new Exception("Database error")));
+
+        var cut = Render();
+
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(
+                Snackbars().Select(s => (s.Message, s.Severity)),
+                Does.Contain(("Failed to load stats.", Severity.Error))));
+        Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.False);
+    }
+
+    [Test]
+    public void Render_WhenLoadingFails_ShowsTheChatCountAsNotAvailable()
+    {
+        _databaseService.GetChatCount().Returns(Task.FromException<long>(new Exception("Database error")));
+
+        var cut = Render();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(Snackbars(), Is.Not.Empty));
+        Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("N/A"));
+    }
+
+    [Test]
+    public void Refresh_ShowsTheNewChatCount()
+    {
+        _databaseService.GetChatCount().Returns(2L, 3L);
+        var cut = Render();
+        Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("2"));
+
+        RefreshButton(cut).Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("3")));
+    }
+
+    [Test]
+    public async Task Refresh_RereadsCachedStatsFromTheDatabase()
+    {
+        var cut = Render();
+
+        RefreshButton(cut).Click();
+
+        await _databaseService.Received(1).GetDatabaseStats(true);
+        await _databaseService.Received(1).GetChatCountsByLanguage(true);
     }
 
     [Test]
@@ -116,7 +293,7 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
 
     private void ReturnCounts(params ChatLanguageCount[] counts)
     {
-        _databaseService.GetChatCountsByLanguage().Returns(counts);
+        _databaseService.GetChatCountsByLanguage(Arg.Any<bool>()).Returns(counts);
     }
 
     /// <summary>
@@ -133,10 +310,33 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
     /// <summary>
     /// Reads each breakdown row's text with whitespace collapsed, e.g. <c>en-US 6 · 60%</c>.
     /// </summary>
-    private static List<string> Rows(IRenderedComponent<DashboardStats> cut)
+    private static List<string> Rows<TComponent>(IRenderedComponent<TComponent> cut)
+        where TComponent : IComponent
     {
         return cut.FindAll(".stat-breakdown > div")
             .Select(row => string.Join(' ', row.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
             .ToList();
     }
+
+    /// <summary>
+    /// Reads the value of the stat row labelled <paramref name="label"/>.
+    /// </summary>
+    private static string StatValue<TComponent>(IRenderedComponent<TComponent> cut, string label)
+        where TComponent : IComponent
+    {
+        return cut.FindAll(".stat-row")
+            .Single(row => row.QuerySelector(".stat-label")!.TextContent.Trim() == label)
+            .QuerySelector(".stat-value")!
+            .TextContent
+            .Trim();
+    }
+
+    private static AngleSharp.Dom.IElement RefreshButton<TComponent>(IRenderedComponent<TComponent> cut)
+        where TComponent : IComponent
+    {
+        return cut.Find("button[aria-label='Refresh']");
+    }
+
+    private IEnumerable<Snackbar> Snackbars() =>
+        _context.Services.GetRequiredService<ISnackbar>().ShownSnackbars;
 }
