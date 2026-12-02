@@ -130,27 +130,4 @@ public abstract class DashboardComponentBase : ComponentBase
     protected string GetFailureMessage<TReason>(ResultBase result, string keyPrefix, string fallback)
         where TReason : struct, Enum
         => Localizer.GetFailureMessage<TReason>(result, keyPrefix, fallback);
-
-    protected static string GetResultMessage(ResultBase result, string successFallback, string failureFallback)
-    {
-        var success = result.Successes.FirstOrDefault();
-        var fail = result.Errors.FirstOrDefault();
-
-        return result.IsSuccess
-            ? !string.IsNullOrWhiteSpace(success?.Message) ? success.Message : successFallback
-            : !string.IsNullOrWhiteSpace(fail?.Message) ? fail.Message : failureFallback;
-    }
-
-    protected static string? GetResultMetadata(ResultBase result, string key)
-    {
-        var success = result.Successes.FirstOrDefault();
-        if (success?.Metadata == null)
-        {
-            return null;
-        }
-
-        return success.Metadata.TryGetValue(key, out var value)
-            ? value?.ToString()
-            : null;
-    }
 }

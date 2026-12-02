@@ -248,7 +248,7 @@ public class MongoDbBackupServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.Successes.First().Metadata["fileName"], Is.EqualTo(fileName));
+            Assert.That(result.Value, Is.EqualTo(fileName));
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "backup_created" }));
             Assert.That(tempFilesObservedDuringRead, Has.Count.EqualTo(collections.Count));
             Assert.That(tempFilesObservedDuringRead.All(fileExists => !fileExists), Is.True);
@@ -590,7 +590,7 @@ public class MongoDbBackupServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.Successes.First().Message, Does.Contain("finished successfully"));
+            Assert.That(result.Successes, Is.Empty);
             Assert.That(RecordedEvents(), Is.EqualTo(new[] { "backup_restored" }));
         }
         await AssertRanWithUpdatesPaused<bool>();

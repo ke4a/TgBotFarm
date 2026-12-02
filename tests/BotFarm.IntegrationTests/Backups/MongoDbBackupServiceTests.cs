@@ -229,7 +229,7 @@ public class MongoDbBackupServiceTests
         var result = await _backupService.BackupDatabase(_bot.BotName);
         Assert.That(result.IsSuccess, Is.True, string.Join("; ", result.Errors));
 
-        return (string)result.Successes.Single().Metadata["fileName"];
+        return result.Value;
     }
 
     private async Task<IReadOnlyList<int>> ItemIds()

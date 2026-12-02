@@ -135,8 +135,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     {
         // Arrange
         var fileName = "backup_test.zip";
-        var success = new Success("Backup created").WithMetadata("fileName", fileName);
-        _backupService.BackupDatabase(TestBotName).Returns(Result.Ok().WithSuccess(success));
+        _backupService.BackupDatabase(TestBotName).Returns(Result.Ok(fileName));
 
         // Act
         await _component.InvokeCreateBackup();
@@ -144,11 +143,33 @@ public class DashboardBackupsTests : AdminUiTestFixture
         // Assert
         await _backupService.Received(1).BackupDatabase(TestBotName);
         _snackbar.Received(1).Add(
-            Arg.Is<string>(msg => msg.Contains("Backup created")),
+            $"{Text("Backups.Create.Done")}\n{fileName}",
             Severity.Success,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
         await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+    }
+
+    [TestCase("ru-RU")]
+    [TestCase("uk-UA")]
+    public async Task CreateBackup_WhenSuccess_ShowsTheTranslatedDoneTextAndTheFileName(string culture)
+    {
+        // Arrange
+        using var _ = new CultureScope(culture);
+        var fileName = "20261202050000.zip";
+        _backupService.BackupDatabase(TestBotName).Returns(Result.Ok(fileName).WithSuccess(RawMessage));
+        var doneText = Text("Backups.Create.Done");
+
+        // Act
+        await _component.InvokeCreateBackup();
+
+        // Assert
+        Assert.That(doneText, Is.Not.EqualTo(Text("Backups.Create.Done", "en-US")));
+        _snackbar.Received(1).Add(
+            $"{doneText}\n{fileName}",
+            Severity.Success,
+            Arg.Any<Action<SnackbarOptions>>(),
+            Arg.Any<string>());
     }
 
     [TestCase(BackupOperationFailure.NoDatabase)]
@@ -185,7 +206,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task CreateBackup_WhenAlreadyWorking_DoesNothing()
     {
         // Arrange
-        var tcs = new TaskCompletionSource<Result>();
+        var tcs = new TaskCompletionSource<Result<string>>();
         var callCount = 0;
         _backupService.BackupDatabase(TestBotName)
             .Returns(callInfo => 
@@ -198,7 +219,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         var task1 = _component.InvokeCreateBackup();
         Assert.That(_component.IsCreatingBackup, Is.True);
         var task2 = _component.InvokeCreateBackup();
-        tcs.SetResult(Result.Ok());
+        tcs.SetResult(Result.Ok("backup_test.zip"));
         await Task.WhenAll(task1, task2);
 
         // Assert
@@ -457,13 +478,18 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<DialogOptions>()).Returns(true);
-        _backupService.RestoreBackup(fileName, TestBotName).Returns(Result.Ok());
+        _backupService.RestoreBackup(fileName, TestBotName).Returns(Result.Ok().WithSuccess(RawMessage));
 
         // Act
         await _component.InvokeRestoreBackup(fileName);
 
         // Assert
         await _backupService.Received(1).RestoreBackup(fileName, TestBotName);
+        _snackbar.Received(1).Add(
+            Text("Backups.Restore.Done"),
+            Severity.Success,
+            Arg.Any<Action<SnackbarOptions>>(),
+            Arg.Any<string>());
         await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
     }
 
@@ -747,6 +773,12 @@ public class DashboardBackupsTests : AdminUiTestFixture
     private static string FailureText(BackupOperationFailure reason) => Text($"BackupFailure.{reason}");
 
     private static string Text(string key) => AdminLocalizationTestExtensions.CreateAdminLocalizer<DashboardBackups>()[key];
+
+    private static string Text(string key, string culture)
+    {
+        using var _ = new CultureScope(culture);
+        return Text(key);
+    }
 
     private void ConfirmDialogs() =>
         _dialogService.ShowMessageBoxAsync(

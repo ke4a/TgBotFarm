@@ -245,7 +245,7 @@ public class NightlyBackupServiceTests
             var token = call.ArgAt<CancellationToken>(1);
             backupToken.TrySetResult(token);
             await Task.Delay(Timeout.Infinite, token);
-            return Result.Ok();
+            return Result.Ok("backup.zip");
         });
         using var service = CreateService(["BotA", "BotB"]);
         await service.StartAsync(CancellationToken.None);

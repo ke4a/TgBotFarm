@@ -15,13 +15,13 @@ public interface IBackupService
     /// <param name="botName">The bot whose database is backed up.</param>
     /// <param name="cancellationToken">Stops the backup; a partially written archive is removed.</param>
     /// <returns>
-    /// Success, or a failure carrying a <see cref="ReasonError{TReason}"/> of <see cref="BackupOperationFailure"/>:
-    /// <see cref="BackupOperationFailure.NoDatabase"/> when the bot has no database,
+    /// The file name of the new archive, or a failure carrying a <see cref="ReasonError{TReason}"/> of
+    /// <see cref="BackupOperationFailure"/>: <see cref="BackupOperationFailure.NoDatabase"/> when the bot has no database,
     /// <see cref="BackupOperationFailure.UpdatesNotPaused"/> when the bot's updates could not be paused, and
     /// <see cref="BackupOperationFailure.BackupFailed"/> when the archive could not be written.
     /// </returns>
     /// <exception cref="OperationCanceledException">The backup was cancelled through <paramref name="cancellationToken"/>.</exception>
-    Task<Result> BackupDatabase(string botName, CancellationToken cancellationToken = default);
+    Task<Result<string>> BackupDatabase(string botName, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Restores the named backup archive into the bot database.

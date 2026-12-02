@@ -205,14 +205,13 @@ public class LocalBackupHelperService : ILocalBackupHelperService
 
             File.Delete(filePath);
 
-            var successMessage = $"{logPrefix} Deleted backup file: '{fileName}' for bot '{botName}'";
             _logger.LogInformation(
                 "{LogPrefix} Deleted backup file: '{BackupName}' for bot '{BotName}'",
                 logPrefix,
                 fileName,
                 botName);
 
-            return Task.FromResult(Result.Ok().WithSuccess(successMessage));
+            return Task.FromResult(Result.Ok());
         }
         catch (Exception ex)
         {

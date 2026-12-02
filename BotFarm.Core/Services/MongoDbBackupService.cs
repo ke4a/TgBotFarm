@@ -86,7 +86,7 @@ public sealed class MongoDbBackupService : IBackupService
     /// counted as <see cref="BotEvent.BackupCreated"/> or <see cref="BotEvent.BackupFailed"/>; a cancelled one is not
     /// counted.
     /// </remarks>
-    public async Task<Result> BackupDatabase(string botName, CancellationToken cancellationToken = default)
+    public async Task<Result<string>> BackupDatabase(string botName, CancellationToken cancellationToken = default)
     {
         var result = await CreateBackup(botName, cancellationToken);
         _eventMetrics.Record(botName, result.IsSuccess ? BotEvent.BackupCreated : BotEvent.BackupFailed);
@@ -94,13 +94,13 @@ public sealed class MongoDbBackupService : IBackupService
         return result;
     }
 
-    private async Task<Result> CreateBackup(string botName, CancellationToken cancellationToken)
+    private async Task<Result<string>> CreateBackup(string botName, CancellationToken cancellationToken)
     {
         if (!_botRegistry.HasService<IBotService>(botName))
         {
             _logger.LogWarning("{LogPrefix} No databases found for bot {BotName}.", logPrefix, botName);
 
-            return Fail(BackupOperationFailure.NoDatabase);
+            return Fail<string>(BackupOperationFailure.NoDatabase);
         }
 
         string archivePath;
@@ -120,7 +120,7 @@ public sealed class MongoDbBackupService : IBackupService
                 logPrefix);
             await _notificationService.SendErrorNotification(failMessage, botName);
 
-            return Fail(BackupOperationFailure.UpdatesNotPaused);
+            return Fail<string>(BackupOperationFailure.UpdatesNotPaused);
         }
 
         if (string.IsNullOrEmpty(archivePath))
@@ -129,20 +129,17 @@ public sealed class MongoDbBackupService : IBackupService
             _logger.LogError("{LogPrefix} Database backup finished with errors.", logPrefix);
             await _notificationService.SendErrorNotification(failMessage, botName);
 
-            return Fail(BackupOperationFailure.BackupFailed);
+            return Fail<string>(BackupOperationFailure.BackupFailed);
         }
 
         var removed = await _localBackupHelperService.CleanupBackups(botName, _retention.KeepOnServer);
         await RemoveCopyFailures(botName, removed);
 
-        var filename = archivePath.Contains('\\') ? archivePath.Split('\\').Last() : archivePath.Split('/').Last();
-        _copyQueue.QueueArchive(botName, filename);
+        var fileName = Path.GetFileName(archivePath);
+        _copyQueue.QueueArchive(botName, fileName);
 
-        var successMessage = $"{logPrefix} Database backup finished successfully.";
         _logger.LogInformation("{LogPrefix} Database backup finished successfully.", logPrefix);
-        return Result.Ok()
-                     .WithSuccess(new Success(successMessage)
-                     .WithMetadata("fileName", filename));
+        return Result.Ok(fileName);
     }
 
     /// <summary>
@@ -453,10 +450,9 @@ public sealed class MongoDbBackupService : IBackupService
 
             if (restored)
             {
-                var successMessage = $"{logPrefix} Database restore finished successfully.";
                 _logger.LogInformation("{LogPrefix} Database restore finished successfully.", logPrefix);
 
-                return Result.Ok().WithSuccess(successMessage);
+                return Result.Ok();
             }
         }
         catch (BotUpdatesPauseException)
@@ -494,6 +490,9 @@ public sealed class MongoDbBackupService : IBackupService
 
     private static Result Fail(BackupOperationFailure reason) =>
         Result.Fail(new ReasonError<BackupOperationFailure>(reason, reason.ToEnglishText()));
+
+    private static Result<T> Fail<T>(BackupOperationFailure reason) =>
+        Result.Fail<T>(new ReasonError<BackupOperationFailure>(reason, reason.ToEnglishText()));
 
     /// <summary>
     /// Reads the index definitions the archive holds for <paramref name="collectionName"/>, or returns

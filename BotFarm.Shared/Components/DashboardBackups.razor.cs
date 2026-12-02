@@ -90,20 +90,14 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         try
         {
             var result = await BackupService.BackupDatabase(BotName);
-            var message = result.IsSuccess
-                ? GetResultMessage(result, L["Backups.Create.Done"], L["Backups.Create.Failed"])
-                : GetBackupFailureMessage(result, L["Backups.Create.Failed"]);
-            var fileName = GetResultMetadata(result, "fileName");
-
             if (result.IsSuccess)
             {
-                var toast = string.IsNullOrWhiteSpace(fileName) ? message : $"{message}\n{fileName}";
-                Snackbar.Add(toast, Severity.Success);
+                Snackbar.Add($"{L["Backups.Create.Done"]}\n{result.Value}", Severity.Success);
                 await LoadBackups(true);
             }
             else
             {
-                Snackbar.Add(message, Severity.Error);
+                Snackbar.Add(GetBackupFailureMessage(result, L["Backups.Create.Failed"]), Severity.Error);
             }
         }
         catch (Exception ex)
@@ -230,7 +224,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         {
             var result = await BackupService.RestoreBackup(fileName, BotName);
             var message = result.IsSuccess
-                ? GetResultMessage(result, L["Backups.Restore.Done"], L["Backups.Restore.Failed"])
+                ? L["Backups.Restore.Done"]
                 : GetBackupFailureMessage(result, L["Backups.Restore.Failed"]);
             Snackbar.Add(message, result.IsSuccess ? Severity.Success : Severity.Error);
             await LoadBackups(true);
@@ -285,7 +279,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         {
             var result = await BackupService.RestoreFromCloud(fileName, BotName, await GetUserName());
             var message = result.IsSuccess
-                ? GetResultMessage(result, L["Backups.Restore.Done"], L["Backups.Restore.Failed"])
+                ? L["Backups.Restore.Done"]
                 : GetBackupFailureMessage(result, L["Backups.Restore.Failed"]);
             Snackbar.Add(message, result.IsSuccess ? Severity.Success : Severity.Error);
             await LoadBackups(true);
