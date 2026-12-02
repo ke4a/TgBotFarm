@@ -1,15 +1,14 @@
-using System.Security.Cryptography;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using FluentResults;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using static BotFarm.TestKit.BackupTestData;
 
 namespace BotFarm.Core.UnitTests.Services;
 
@@ -60,22 +59,16 @@ public class BackupCatalogListTests
         _time = new ManualTimeProvider();
         _logger = new FakeLogger<BackupCatalog>();
 
-        _catalog = new BackupCatalog(
-            _local,
-            _cloudStore,
-            _statusStore,
-            _copyQueue,
-            new ArchiveChecksum(),
-            new BackupRetention(Options.Create(new BackupRetentionOptions { KeepRemote = KeepRemote })),
-            new BackupOperationGate(),
-            new CloudArchiveDownloader(
-                _local,
-                _cloudStore,
-                Substitute.For<IDiskSpace>(),
-                new ArchiveChecksum(),
-                Substitute.For<ILogger<CloudArchiveDownloader>>()),
-            _time,
-            _logger);
+        _catalog = new BackupCatalogBuilder
+        {
+            LocalBackups = _local,
+            CloudStore = _cloudStore,
+            StatusStore = _statusStore,
+            CopyQueue = _copyQueue,
+            Retention = new BackupRetentionOptions { KeepRemote = KeepRemote },
+            TimeProvider = _time,
+            Logger = _logger
+        }.Build();
     }
 
     [TearDown]
@@ -348,25 +341,4 @@ public class BackupCatalogListTests
             FailedCopies = new Dictionary<string, IReadOnlyList<BackupCopyFailure>> { [BotName] = failures }
         };
     }
-
-    private static CloudBackupCopy CopyOf(string path)
-    {
-        var bytes = File.ReadAllBytes(path);
-        var name = Path.GetFileName(path);
-        return new CloudBackupCopy
-        {
-            Name = name,
-            Size = bytes.Length,
-            Date = BackupArchiveName.GetDate(name, DateTime.Now),
-            Md5 = Convert.ToHexStringLower(MD5.HashData(bytes))
-        };
-    }
-
-    private static CloudBackupCopy Copy(string name) => new()
-    {
-        Name = name,
-        Size = 10,
-        Date = BackupArchiveName.GetDate(name, DateTime.Now),
-        Md5 = "0123456789abcdef0123456789abcdef"
-    };
 }

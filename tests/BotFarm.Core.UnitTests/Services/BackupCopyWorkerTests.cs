@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
-using System.Security.Cryptography;
-using System.Text;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
@@ -15,6 +13,7 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using static BotFarm.TestKit.BackupTestData;
 
 namespace BotFarm.Core.UnitTests.Services;
 
@@ -744,27 +743,6 @@ public class BackupCopyWorkerTests
         File.WriteAllText(path, content);
         return path;
     }
-
-    private static CloudBackupCopy CopyOf(string path)
-    {
-        var bytes = File.ReadAllBytes(path);
-        var name = Path.GetFileName(path);
-        return new CloudBackupCopy
-        {
-            Name = name,
-            Size = bytes.Length,
-            Date = BackupArchiveName.GetDate(name, DateTime.Now),
-            Md5 = Convert.ToHexStringLower(MD5.HashData(bytes))
-        };
-    }
-
-    private static CloudBackupCopy Copy(string name) => new()
-    {
-        Name = name,
-        Size = 10,
-        Date = BackupArchiveName.GetDate(name, DateTime.Now),
-        Md5 = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(name)))
-    };
 
     /// <summary>
     /// Makes the upload of <paramref name="backupName"/> wait until the returned source is completed.

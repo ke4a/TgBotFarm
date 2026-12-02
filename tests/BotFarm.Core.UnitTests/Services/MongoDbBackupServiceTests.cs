@@ -92,12 +92,12 @@ public class MongoDbBackupServiceTests
             _copyQueue,
             _statusStore,
             _gate,
-            new CloudArchiveDownloader(
-                _localBackupHelperService,
-                _cloudStore,
-                _diskSpace,
-                new ArchiveChecksum(),
-                Substitute.For<ILogger<CloudArchiveDownloader>>()));
+            new BackupCatalogBuilder
+            {
+                LocalBackups = _localBackupHelperService,
+                CloudStore = _cloudStore,
+                DiskSpace = _diskSpace
+            }.BuildDownloader());
     }
 
     private static BackupRetention CreateRetention() =>

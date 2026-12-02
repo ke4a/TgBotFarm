@@ -4,7 +4,6 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using FluentResults;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
@@ -37,24 +36,16 @@ public class BackupCatalogDeleteTests
         _copyQueue = Substitute.For<IBackupCopyQueue>();
         _gate = new BackupOperationGate();
         _logger = new FakeLogger<BackupCatalog>();
-        var checksum = new ArchiveChecksum();
 
-        _catalog = new BackupCatalog(
-            _local,
-            _cloudStore,
-            _statusStore,
-            _copyQueue,
-            checksum,
-            new BackupRetention(Options.Create(new BackupRetentionOptions())),
-            _gate,
-            new CloudArchiveDownloader(
-                _local,
-                _cloudStore,
-                Substitute.For<IDiskSpace>(),
-                checksum,
-                new FakeLogger<CloudArchiveDownloader>()),
-            new ManualTimeProvider(),
-            _logger);
+        _catalog = new BackupCatalogBuilder
+        {
+            LocalBackups = _local,
+            CloudStore = _cloudStore,
+            StatusStore = _statusStore,
+            CopyQueue = _copyQueue,
+            Gate = _gate,
+            Logger = _logger
+        }.Build();
     }
 
     [Test]

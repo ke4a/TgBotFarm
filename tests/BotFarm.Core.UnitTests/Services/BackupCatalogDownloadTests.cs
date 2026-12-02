@@ -1,16 +1,14 @@
-using System.Security.Cryptography;
-using System.Text;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using FluentResults;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using static BotFarm.TestKit.BackupTestData;
 
 namespace BotFarm.Core.UnitTests.Services;
 
@@ -60,19 +58,15 @@ public class BackupCatalogDownloadTests
         _diskSpace = Substitute.For<IDiskSpace>();
         _diskSpace.GetAvailableBytes(Arg.Any<string>()).Returns(long.MaxValue);
         _downloadLogger = new FakeLogger<CloudArchiveDownloader>();
-        var checksum = new ArchiveChecksum();
 
-        _catalog = new BackupCatalog(
-            _local,
-            _cloudStore,
-            Substitute.For<ICloudCopyStatusStore>(),
-            Substitute.For<IBackupCopyQueue>(),
-            checksum,
-            new BackupRetention(Options.Create(new BackupRetentionOptions())),
-            _gate,
-            new CloudArchiveDownloader(_local, _cloudStore, _diskSpace, checksum, _downloadLogger),
-            new ManualTimeProvider(),
-            new FakeLogger<BackupCatalog>());
+        _catalog = new BackupCatalogBuilder
+        {
+            LocalBackups = _local,
+            CloudStore = _cloudStore,
+            DiskSpace = _diskSpace,
+            Gate = _gate,
+            DownloaderLogger = _downloadLogger
+        }.Build();
     }
 
     [TearDown]
@@ -263,16 +257,4 @@ public class BackupCatalogDownloadTests
 
     private static BackupOperationFailure? ReasonOf(ResultBase result) =>
         result.GetReason<BackupOperationFailure>();
-
-    private static CloudBackupCopy CopyOf(string name, string content)
-    {
-        var bytes = Encoding.UTF8.GetBytes(content);
-        return new CloudBackupCopy
-        {
-            Name = name,
-            Size = bytes.Length,
-            Date = new DateTime(2026, 11, 28, 5, 0, 0, DateTimeKind.Local),
-            Md5 = Convert.ToHexStringLower(MD5.HashData(bytes))
-        };
-    }
 }
