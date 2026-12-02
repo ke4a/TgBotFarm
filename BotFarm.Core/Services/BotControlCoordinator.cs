@@ -119,12 +119,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         CancellationToken cancellationToken = default)
     {
         var bot = GetBot(botName);
-        var operationLock = _botOperationLocks[botName];
-        if (!await operationLock.WaitAsync(TimeSpan.Zero, cancellationToken))
-        {
-            throw new BotControlBusyException(botName);
-        }
-
+        using var operationLock = await EnterOrThrowBusyAsync(botName, cancellationToken);
         try
         {
             var previous = _statuses[botName];
@@ -175,10 +170,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
             SetUnknownFromOperation(botName);
             throw;
         }
-        finally
-        {
-            operationLock.Release();
-        }
     }
 
     public async Task<BotRuntimeStatus> RetryAsync(
@@ -186,12 +177,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         CancellationToken cancellationToken = default)
     {
         var bot = GetBot(botName);
-        var operationLock = _botOperationLocks[botName];
-        if (!await operationLock.WaitAsync(TimeSpan.Zero, cancellationToken))
-        {
-            throw new BotControlBusyException(botName);
-        }
-
+        using var operationLock = await EnterOrThrowBusyAsync(botName, cancellationToken);
         try
         {
             var current = _statuses[botName];
@@ -231,10 +217,34 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
             SetUnknownFromOperation(botName);
             throw;
         }
-        finally
-        {
-            operationLock.Release();
-        }
+    }
+
+    /// <summary>
+    /// Takes the bot's operation lock without waiting.
+    /// </summary>
+    /// <returns>
+    /// A handle that releases the lock when disposed, or <see langword="null"/> when another operation holds it.
+    /// </returns>
+    private async Task<OperationLock?> TryEnterAsync(string botName, CancellationToken cancellationToken)
+    {
+        var operationLock = _botOperationLocks[botName];
+        return await operationLock.WaitAsync(TimeSpan.Zero, cancellationToken) ? new OperationLock(operationLock) : null;
+    }
+
+    /// <summary>
+    /// Takes the bot's operation lock without waiting.
+    /// </summary>
+    /// <returns>A handle that releases the lock when disposed.</returns>
+    /// <exception cref="BotControlBusyException">Another operation holds the lock.</exception>
+    private async Task<OperationLock> EnterOrThrowBusyAsync(string botName, CancellationToken cancellationToken) =>
+        await TryEnterAsync(botName, cancellationToken) ?? throw new BotControlBusyException(botName);
+
+    /// <summary>
+    /// A held bot operation lock, released when disposed.
+    /// </summary>
+    private sealed class OperationLock(SemaphoreSlim semaphore) : IDisposable
+    {
+        public void Dispose() => semaphore.Release();
     }
 
     /// <summary>
@@ -270,22 +280,10 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         CancellationToken cancellationToken = default)
     {
         var bot = GetBot(botName);
-        var operationLock = _botOperationLocks[botName];
-        if (!await operationLock.WaitAsync(TimeSpan.Zero, cancellationToken))
-        {
-            throw new BotControlBusyException(botName);
-        }
-
-        try
-        {
-            ThrowIfNotConfigured(botName);
-            await bot.DropPendingUpdates(cancellationToken);
-            _eventMetrics.Record(botName, BotEvent.PendingUpdatesDropped);
-        }
-        finally
-        {
-            operationLock.Release();
-        }
+        using var operationLock = await EnterOrThrowBusyAsync(botName, cancellationToken);
+        ThrowIfNotConfigured(botName);
+        await bot.DropPendingUpdates(cancellationToken);
+        _eventMetrics.Record(botName, BotEvent.PendingUpdatesDropped);
     }
 
     /// <inheritdoc />
@@ -342,24 +340,17 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         // Values copied from BotFather or a password manager often carry a trailing space or line break.
         change = change with { Token = change.Token?.Trim(), WebhookSecret = change.WebhookSecret?.Trim() };
         var bot = GetBot(botName);
-        var operationLock = _botOperationLocks[botName];
-        if (!await operationLock.WaitAsync(TimeSpan.Zero, cancellationToken))
+        using var operationLock = await TryEnterAsync(botName, cancellationToken);
+        if (operationLock is null)
         {
             var busy = Rejected(BotSettingsRejection.BotBusy);
             LogSaveOutcome(botName, change, busy);
             return busy;
         }
 
-        try
-        {
-            var result = await SaveUnderLockAsync(bot, change, cancellationToken);
-            LogSaveOutcome(botName, change, result);
-            return result;
-        }
-        finally
-        {
-            operationLock.Release();
-        }
+        var result = await SaveUnderLockAsync(bot, change, cancellationToken);
+        LogSaveOutcome(botName, change, result);
+        return result;
     }
 
     private async Task<BotSettingsSaveResult> SaveUnderLockAsync(
