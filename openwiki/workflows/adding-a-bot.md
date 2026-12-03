@@ -1,7 +1,7 @@
 ---
 type: workflow
 title: Adding a Bot Module
-description: Step-by-step guide to adding a Telegram bot to the BotFarm host, from scaffolding with scripts/new-bot.sh or new-bot.ps1 and the botfarm-bot template to the module contract, covering discovery, naming, validated configuration, the keyed services the host expects, the update controller, health checks, pages, and tests, with TestBot as the reference.
+description: Step-by-step guide to adding a Telegram bot to the BotFarm host, from scaffolding with scripts/new-bot.sh or new-bot.ps1 and the botfarm-bot template to the module contract, covering discovery, naming, stored settings, the keyed services the host expects, the update controller, health checks, pages, and tests, with TestBot as the reference.
 tags: [workflow, bots, modules, extension]
 sources:
   - id: openwiki-source-4236d4bb95f416e69dc8cc45
@@ -18,6 +18,8 @@ sources:
     resource: repo://BotFarm.Core/Base/UpdateService.cs
   - id: openwiki-source-4f8eb3642edddaf7956b6d05
     resource: repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs
+  - id: openwiki-source-ef49977dd991e45175722186
+    resource: repo://BotFarm.Core/Health/BotStatsHealthCheckBuilderExtensions.cs
   - id: openwiki-source-69c16ef7b489cc9e0c8f29d0
     resource: repo://BotFarm.Core/Services/BotModuleDiscovery.cs
   - id: openwiki-source-946d75c27177bf361d033b02
@@ -44,8 +46,6 @@ sources:
     resource: repo://templates/BotFarm.Bot/BotTemplate/AdminLanguages/BotTemplate/en-US.json
   - id: openwiki-source-a1e0fd57e9011c8f461629a7
     resource: repo://templates/BotFarm.Bot/BotTemplate/BotTemplateModule.cs
-  - id: openwiki-source-432b071f5fd78f9fb202395a
-    resource: repo://templates/BotFarm.Bot/BotTemplate/Extensions/HealthCheckExtensions.cs
   - id: openwiki-source-fed6ea130f0d83ea0ffac32d
     resource: repo://templates/BotFarm.Bot/BotTemplate/Extensions/ServiceCollectionExtensions.cs
   - id: openwiki-source-ceee3ef0e7a6273e996e6b7c
@@ -68,10 +68,10 @@ sources:
     resource: repo://TestBot/Services/TestBotDatabaseService.cs
   - id: openwiki-source-f9f5e32d1481d29435f8e1e0
     resource: repo://TestBot/TestBotModule.cs
-generated: { by: "claude-code", at: "2026-11-25T16:31:11.118Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-11-25T16:31:11.118Z
+    at: 2026-12-03T08:46:31.897Z
 ---
 
 # Adding a Bot Module
@@ -91,12 +91,12 @@ The scripts do not touch any settings file: bot settings are not configuration.
 
 The template's source name `BotTemplate` becomes the bot name, and `bottemplate` becomes its lowercase form in file names, the logo path, and the dashboard route. The generated project contains:
 
-- `<BotName>Module` declared with `[assembly: BotModule]`, adding services and the stats health check;
+- `<BotName>Module` declared with `[assembly: BotModule]`, adding the bot's services;
 - `Constants` with the bot name and empty `Commands` and `Callbacks` structs to fill in;
-- `ServiceCollectionExtensions` registering the bot's `BotConfig` (`AddBotConfig`), markup service, keyed update service, keyed bot service, and one database service exposed as keyed `IDatabaseService` and `IMongoDbDatabaseService` plus the bot's own interface;
+- `ServiceCollectionExtensions` registering the bot's markup service, keyed update service, keyed bot service, and one database service exposed as keyed `IDatabaseService` and `IMongoDbDatabaseService` plus the bot's own interface;
 - an update service deriving from `UpdateService<<BotName>ChatSettings>` with an empty `OnUpdate`, an update controller, a bot service, and a database service deriving from `MongoDbDatabaseService`;
 - a dashboard page at `/<botname>/dashboard` rendering the shared `BotDashboard` layout and reading its own texts from an admin translation set, a placeholder logo under `wwwroot/img/`, `en-US`, `ru-RU`, and `uk-UA` chat-message translations under `Languages/<BotName>/` (including the `/start` and `/changelanguage` menu descriptions), and matching admin UI translations under `AdminLanguages/<BotName>/`;
-- `tests/<BotName>.UnitTests` with module tests for discovery, keyed registrations, and the health check;
+- `tests/<BotName>.UnitTests` with module tests for discovery and keyed registrations;
 - `tests/BotFarm.IntegrationTests/Bots/<BotName>/<BotName>Tests.cs`, which starts the whole app with `BotFarmAppFactory` and checks that `/start` replies with the welcome from the bot's translations and that its database service gives a new chat the default language. The shared platform tests under `Host/` already cover every referenced bot, so this file is for the bot's own commands and queries.
 
 After scaffolding, start BotFarm, open the new bot's settings card on its dashboard page, enter its token, admin chat and emoji, save, and turn the bot on with its switch (a new bot starts "Not configured" and, once configured, off). Then replace the logo and add command and callback handlers registered as keyed services. The template folder is not in the solution and is excluded from the Docker build context, so its placeholder projects are never built with the host.
@@ -110,11 +110,11 @@ The sections below describe the contract the generated code follows, and are wha
 3. **Declare the module.** Exactly one `[assembly: BotModule(typeof(MyBotModule))]` per project. The type must implement `IBotModule`, be concrete and non-generic, and have a public parameterless constructor. Otherwise startup fails with a message that names the type and the declaring assembly.
 4. **Pick a unique name.** `IBotModule.Name` is the bot's identity everywhere: its stored settings and on/off state, the DI key for its services, its database name, and its webhook route. Modules are ordered by name. Two names that match ignoring case stop startup with both type names in the error.
 
-For each module, the host registers the module as an `IBotModule` singleton and a `BotIdentity(Name)` singleton keyed by the name. It then calls `AddServices(services, configuration)` and `AddHealthChecks(healthChecks)`. In the request pipeline it adds the module's `ComponentsAssembly` (by default the module's own assembly) to the Razor component routes. See [System Overview](../architecture/system-overview.md).
+For each module, the host registers the module as an `IBotModule` singleton and a `BotIdentity(Name)` singleton keyed by the name. It registers the bot's settings with `AddBotConfig(Name)` and then calls `AddServices(services, configuration)`. On the health-check builder it adds a `{Name}Stats` check with `AddBotStatsHealthCheck(Name)` and then calls `AddHealthChecks(healthChecks)`, which adds nothing by default. In the request pipeline it adds the module's `ComponentsAssembly` (by default the module's own assembly) to the Razor component routes. See [System Overview](../architecture/system-overview.md).
 
 ## Configuration
 
-Call `services.AddBotConfig(Name)` in `AddServices`. It registers the bot's named `BotConfig` options, filled from the settings stored for the bot and refreshed whenever they are loaded or saved; configuration is not bound. The settings are entered on the bot's dashboard settings card:
+The host calls `services.AddBotConfig(Name)` for every module before `AddServices`, so a module does not register its settings itself. It registers the bot's named `BotConfig` options, filled from the settings stored for the bot and refreshed whenever they are loaded or saved; configuration is not bound. The settings are entered on the bot's dashboard settings card:
 
 | Setting | Rule |
 | --- | --- |
@@ -150,11 +150,11 @@ Add a controller deriving from `UpdateControllerBase`, with `[ApiController]` an
 
 ## Health checks, pages, and text
 
-- In `AddHealthChecks`, register checks on the shared builder. TestBot calls `AddBotStatsHealthCheck<ITestBotDatabaseService>(name)`, which reports the chat count and is unhealthy when the query fails.
+- The host adds every bot's stats check, which reads the chat count through the bot's keyed `IDatabaseService` and is unhealthy when the query fails. Override `AddHealthChecks` only to add the bot's own checks on the shared builder; TestBot and the template add none.
 - Routable pages in the module's components assembly are served automatically. The layout links each module to `/<Name>/dashboard` (with the bot's stored emoji, or a robot icon when none is set), so provide a page there. The page sets its own `PageTitle` and renders `BotDashboard` from `BotFarm.Shared` with the bot name. `BotDashboard` fills the layout's `TitleSection` with the bot name, when `LogoSrc` is set the `LogoSection` with the logo (the bot name is its alt text), and, when `Telemetry:DashboardUrl` is set, the `ActionsSection` with a Metrics link to the Grafana dashboard filtered to the bot; it places the backup and chat cards in the wide column and the settings (`DashboardBotSettings`), webhook (`DashboardWebhook`) and stats cards in the narrow one (a save from the settings or webhook card recreates both so they show the current settings), so cards added to `BotFarm.Shared` later reach every bot unchanged. Optional slots customize it: `Footer` fills the `FooterSection`, `Stats` replaces the stats card (for example a `DashboardStats` subclass that overrides `LoadAdditionalStats`), `MainExtra` and `SideExtra` append cards to the wide and narrow columns, and child content adds grid items after both columns. TestBot's page passes only the logo and footer.
 - Text the bot sends to chats is loaded from `Languages/<botName>/<locale>.json` in the app's output folder. `GetLocalizedString` falls back to the default language when the chat's language or the key is missing, and returns an empty string only when the default language lacks the key too. The language chooser only stores languages the bot has a file for, so add a `<locale>.json` per language the bot should offer.
 - Text on the bot's dashboard page comes from the admin UI translation set `AdminLanguages/<BotName>/<culture>.json`, named after the bot's assembly. Inject `IStringLocalizer<YourPage>` and use keys such as `Page.Title`, `Page.Heading` and `Page.Footer`, as the template and TestBot do. A set must have an `en-US` file and may use only the languages of the shared set; a key missing in the current language falls back to English. The shared cards are already localized. See [Admin UI Localization](../architecture/admin-localization.md).
 
 ## Tests
 
-The scaffolded test project already has the module tests, and the scaffolded integration tests run the bot through the real app against MongoDB in Docker; add the bot's own end-to-end cases there. Otherwise mirror `TestBot.UnitTests`: a module test that discovers the module from its assembly, checks `AddServices` registrations under the bot name, and verifies the health check. Add controller tests for the update endpoint and focused tests for handlers and the update service. `WebApplicationExtensionsTests` check that the host registers every referenced module. See [Testing Strategy](../testing/strategy.md).
+The scaffolded test project already has the module tests, and the scaffolded integration tests run the bot through the real app against MongoDB in Docker; add the bot's own end-to-end cases there. Otherwise mirror `TestBot.UnitTests`: a module test that discovers the module from its assembly, and checks `AddServices` registrations under the bot name. Add controller tests for the update endpoint and focused tests for handlers and the update service. `WebApplicationExtensionsTests` check that the host registers every referenced module. See [Testing Strategy](../testing/strategy.md).

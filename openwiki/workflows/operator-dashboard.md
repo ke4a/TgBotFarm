@@ -1,7 +1,7 @@
 ---
 type: workflow
 title: Operator Dashboard and Administration
-description: Covers first-run admin setup with a one-time setup code, sign-in, the dashboard layout and theme preference, per-bot dashboards, the host dashboard and shutdown API, bot lifecycle controls, the health page, and the /health access boundary.
+description: Covers first-run admin setup with a one-time setup code, sign-in, the dashboard layout and theme preference, per-bot dashboards including backups stored on the server and the SFTP server, the host dashboard with its backup copies card and shutdown API, bot lifecycle controls, the health page, and the /health access boundary.
 tags: [workflow, dashboard, authentication, operations]
 sources:
   - id: openwiki-source-b4d82fa7a6133507fa36a6e9
@@ -26,6 +26,8 @@ sources:
     resource: repo://BotFarm.Shared/Components/DashboardStats.razor.cs
   - id: openwiki-source-01852889bc7b895b7c5e196a
     resource: repo://BotFarm.Shared/Components/DashboardWebhook.razor.cs
+  - id: openwiki-source-d7233b32b08c8c8d4c5f600b
+    resource: repo://BotFarm.Shared/Components/DeleteBackupDialog.razor.cs
   - id: openwiki-source-48fc33ae87ba94d3e4523aba
     resource: repo://BotFarm.Shared/Components/SendMessageDialog.razor.cs
   - id: openwiki-source-dc25091fe31bca5c52af6e0a
@@ -36,8 +38,14 @@ sources:
     resource: repo://BotFarm.Shared/MainLayout.razor
   - id: openwiki-source-8a8fc7855cb8c13e5c134c88
     resource: repo://BotFarm.Shared/MainLayout.razor.cs
+  - id: openwiki-source-429a62cef9fd3fe2ef7af266
+    resource: repo://BotFarm.Shared/Utilities/BrowserFile.cs
+  - id: openwiki-source-4358a3bcbab503d08d5efac7
+    resource: repo://BotFarm.Shared/Utilities/FailureMessages.cs
   - id: openwiki-source-c96ad697daff4f9b905211c2
     resource: repo://BotFarm.Shared/Utilities/FormatUtils.cs
+  - id: openwiki-source-2ff440470ca408899cd20656
+    resource: repo://BotFarm.Shared/wwwroot/js/browserFile.js
   - id: openwiki-source-61077e32741b30cd2c00b401
     resource: repo://BotFarm/App.razor
   - id: openwiki-source-fea3c9751b25c983e22882a4
@@ -48,6 +56,10 @@ sources:
     resource: repo://BotFarm/Authentication/SetupCodeService.cs
   - id: openwiki-source-204278fa90b4849ed398b5aa
     resource: repo://BotFarm/Authentication/UserManagerExtensions.cs
+  - id: openwiki-source-f5f4691587ff315df9445269
+    resource: repo://BotFarm/Components/BackupCopiesCard.razor
+  - id: openwiki-source-d6003cb2a1c67c478f0d7e55
+    resource: repo://BotFarm/Components/BackupCopiesCard.razor.cs
   - id: openwiki-source-c1d3ffd0707fec403fc0206f
     resource: repo://BotFarm/Components/LogViewerDialog.razor
   - id: openwiki-source-b9749a4f6389f176785ce4b1
@@ -68,6 +80,8 @@ sources:
     resource: repo://BotFarm/Pages/Account/Logout.cshtml.cs
   - id: openwiki-source-54f57d8ffb92cfc1015f6a01
     resource: repo://BotFarm/Pages/Account/Setup.cshtml.cs
+  - id: openwiki-source-1590161f1d234ac12e5e01f0
+    resource: repo://BotFarm/Pages/Dashboard.razor
   - id: openwiki-source-0e78ef6b98d18c9d1f8bff7e
     resource: repo://BotFarm/Pages/Dashboard.razor.cs
   - id: openwiki-source-583b94719a5e87d96ee139f4
@@ -90,18 +104,22 @@ sources:
     resource: repo://tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs
   - id: openwiki-source-762a1b8edbdee0cefbc132ce
     resource: repo://tests/BotFarm.Shared.UnitTests/Components/BotEnabledControlTests.cs
+  - id: openwiki-source-30ca50b1d215a429a3f0bc29
+    resource: repo://tests/BotFarm.Shared.UnitTests/Components/DashboardBackupsRenderTests.cs
   - id: openwiki-source-3af48019bf47409f851d1595
     resource: repo://tests/BotFarm.Shared.UnitTests/Components/DashboardBackupsTests.cs
   - id: openwiki-source-b1f2fc86ee9cc2aabfa4426b
     resource: repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs
   - id: openwiki-source-76e4e2b325737f1e50dd8331
     resource: repo://tests/BotFarm.Shared.UnitTests/Components/DashboardStatsRenderTests.cs
-  - id: openwiki-source-bc1578065985578f38e1d93e
-    resource: repo://tests/BotFarm.Shared.UnitTests/Components/DashboardStatsTests.cs
   - id: openwiki-source-55443d04a10e8ae9a579c4ce
     resource: repo://tests/BotFarm.Shared.UnitTests/Components/DashboardWebhookRenderTests.cs
+  - id: openwiki-source-04d3badd64e8f5986a83f681
+    resource: repo://tests/BotFarm.Shared.UnitTests/Components/DeleteBackupDialogTests.cs
   - id: openwiki-source-589566a8335d3d25db40fe52
     resource: repo://tests/BotFarm.UnitTests/Authentication/SetupCodeServiceTests.cs
+  - id: openwiki-source-6feef20ee7948470333f1de9
+    resource: repo://tests/BotFarm.UnitTests/Components/BackupCopiesCardTests.cs
   - id: openwiki-source-650fcd1aa895f9944337719d
     resource: repo://tests/BotFarm.UnitTests/Controllers/DashboardControllerTests.cs
   - id: openwiki-source-a1afafc6c31904d5b8db18f6
@@ -112,10 +130,10 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/Pages/Account/SetupModelTests.cs
   - id: openwiki-source-6e74009d79e0c5bf04d65a80
     resource: repo://tests/BotFarm.UnitTests/Pages/DashboardMemoryRenderTests.cs
-generated: { by: "claude-code", at: "2026-11-25T16:31:11.118Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-11-25T16:31:11.118Z
+    at: 2026-12-03T08:46:31.897Z
 ---
 
 # Operator Dashboard and Administration
@@ -146,7 +164,7 @@ Dates and times on the dashboard are shown in the viewer's browser time zone. Af
 
 A bot's dashboard (TestBot's is `/testbot/dashboard`) renders the shared `BotDashboard` layout with the bot's name, so every bot gets the same `BotFarm.Shared` cards, which resolve that bot's services from `IBotRegistry` by name: backups and chats in the wide column, the settings card, the webhook card and stats in the narrow one. `BotDashboard` also shows the bot name as the app bar title, the optional logo (with the bot name as alt text), an optional footer, and, when `Telemetry:DashboardUrl` is set, a **Metrics** button in the app bar that opens the Grafana dashboard filtered to this bot in a new tab (see [Metrics and Observability](../operations/observability.md)). A bot can swap the stats card for its own through `Stats`, append cards to either column through `MainExtra` and `SideExtra`, and add full-width grid items as child content; see [Adding a Bot Module](adding-a-bot.md).
 
-- **Backups** lists archives newest-first with a row number and supports create, download, delete, and restore. Delete and restore need confirmation, and results and errors appear as notifications. While creating, the button becomes a progress indicator and duplicate requests are ignored. Backup and restore pause the bot through the coordinator; see [Persistence and Backups](../architecture/persistence-and-backups.md).
+- **Backups** (`DashboardBackups`) lists the bot's backups from `IBackupCatalog`, from the server and, when SFTP copies are set up, from the SFTP server, newest first with a row number, name, date, size and a **Stored in** column: on the server and SFTP, server only, copying, copy failed (with the reason), or SFTP only. A note appears when the SFTP server could not be read; the server's backups are still listed. Create, delete, restore, download and **Copy now** are row and header actions. While creating, the create button's label changes and duplicate requests are ignored; while any action runs, the row actions are disabled. **Copy now** appears only where the catalog allows a copy and queues the archive on `IBackupCopyQueue`; the card listens for `CopyFinished` and reloads the list, in the page's language, when a copy of this bot's backup finishes. Restore asks for confirmation; for an SFTP-only backup the confirmation names the SFTP server and the backup is downloaded to the server and restored as the signed-in administrator. **Download** streams a server archive to the browser; for an SFTP-only backup it first downloads the copy to the server as the signed-in administrator, then streams it, and the archive stays on the server. **Delete** opens `DeleteBackupDialog`: for a backup in both places it offers *from the server* and *from the SFTP server*, both ticked, and cannot be confirmed with neither; for a backup in one place it asks a plain confirmation naming that place. The card then deletes the chosen places as the signed-in administrator and warns, with the reason, about any copy that remains. Failures with a known reason show its localized text through `FailureMessages.ReasonText` (the `BackupFailure.*` keys, falling back to the unexpected-error text); other errors are logged with the exception and shown as a generic error. Browser downloads, here and for log files, go through `BrowserFile.DownloadAsync`, which streams the file (readable while another process writes it) to the `browserFile.js` module of `BotFarm.Shared`, which saves it under the given name. Backup and restore pause the bot through the coordinator; see [Persistence and Backups](../architecture/persistence-and-backups.md) and [SFTP Backup Copies](../integrations/sftp-backup-copies.md).
 - **Chats** loads the list of known chat IDs from the bot database once (and again on Refresh), then pages through it with a server-side table (10 rows by default; 10, 25, 50, or 100 per page). Telegram chat details are fetched only for rows on the current page whose names are not cached yet, at most five at a time; rows keep their order and numbering whatever order the fetches finish in. Fetched names are cached until Refresh clears them. A failed lookup is logged with the exception and shown as an "Unavailable" row with its send action disabled, while the rest of the page still loads; it is not cached, so it is retried on the next load. A cancelled page request returns no rows. Names longer than 45 user-perceived characters (`MaxNameLength`) are cut with an ellipsis by `FormatUtils.Truncate`, which never splits an emoji, and the full name appears in a tooltip. Hovering a name or ID cell reveals a button that copies the value to the clipboard (always visible on touch devices); copying a shortened name copies the full name. Unavailable chats have no name copy button.
 - **Delete chat** (per row) asks for confirmation, then calls `IDatabaseService.DeleteChat`, which removes the chat's settings and the bot's own data for it, and reloads the list. **Clean up** (card header) checks every known chat with Telegram, five at a time with a progress bar, and counts the chats the bot can no longer reach (kicked, blocked, or deleted chats, per `ChatReachability`). If there are any, it asks for confirmation naming how many of how many chats will go, then deletes them one by one and reports full or partial success. Chats whose check failed for another reason are kept and mentioned in the messages. See [Persistence and Backups](../architecture/persistence-and-backups.md#chat-deletion).
 - **Send message** opens `SendMessageDialog` for one chat. **Send to all** (card header) opens the same editor titled with the chat count; its Send asks for a second confirmation before the dialog closes. The message then goes out through `IBroadcastService` with Telegram-friendly pacing and a progress bar, and the result reports how many chats received it and how many were unreachable or failed. A second broadcast for the same bot is refused while one runs. Once started, a broadcast finishes even if the page is closed; only the progress and result display are dropped. See [Telegram Webhook Integration](../integrations/telegram-webhooks.md#outbound-broadcasts-and-chat-reachability). The dialog imports its own JS module, which creates a Quill editor restricted to formats Telegram HTML supports (bold, italic, underline, strikethrough, link, and a `tg-spoiler` spoiler). On Send, the module turns the content into Telegram-compatible HTML (paragraphs become newlines), and the dialog sends it through `INotificationService`, or, when a caller passes a `SubmitHandler` (as Send to all does), hands it to the handler and closes with the message only if the handler accepts. An empty message shows a warning and a failed send shows an error (the Telegram error code, or that Telegram could not be reached, never the exception text, which is logged instead; a not configured bot gets its own warning), both leaving the dialog open; a second Send is ignored while one is in flight, and the buttons show progress. The module is disposed with the dialog.
@@ -157,6 +175,8 @@ A bot's dashboard (TestBot's is `/testbot/dashboard`) renders the shared `BotDas
 ## Host dashboard and shutdown
 
 `/dashboard` shows memory and uptime from the health checks. The memory row shows the process working set and, when the memory check reports its threshold, a gauge and a caption with the working set as a percentage of the threshold ("n% of the X warning threshold"); the gauge is green below 75%, amber up to the threshold, and red once it is reached. The page also lists log files from the data folder's `logs` directory, newest first with a row number, which can be viewed or downloaded. The uptime ticks live in the browser: after the first render the page imports `js/uptime.js` and starts a one-second timer from the server's uptime at that moment, writing into the text node Blazor rendered (which serves as the fallback), so the clock costs no server renders or circuit traffic. The same module drives the home page's uptime panel and formats uptime as `dd.hh:mm:ss`, matching the health check. The page is `IAsyncDisposable` and stops the ticker when left, including when it is left while the module is still loading or the timer is still starting. The log viewer shows a loading line and marks its panel `aria-busy` until the file has been read (or failed to read), and groups multi-line entries such as stack traces, highlights entries by level, filters to all entries, warnings and above, or errors only, and renders at most the newest 5,000 matching entries, saying how many older ones are hidden. For a current (not archived) log file it follows new entries every three seconds and keeps the view pinned to the bottom; the live tail can be paused. Its shutdown button asks for confirmation and stops the host immediately, without pausing webhooks.
+
+Below the bot list, `BackupCopiesCard` shows whether backups are copied to an SFTP server. When copies are not set up, it names the first missing setting and where setup is described; when they are, it shows the target (`user@host:port/folder`, never a secret), the last successful copy, and the latest failure with its bot, archive and reason, plus a **Check connection** button that checks access as the signed-in administrator and reports success or the failure's reason. Both retention limits (`Backups:KeepOnServer` and `Backups:KeepRemote`) are always shown, even when the status cannot be read; Refresh reloads it. See [SFTP Backup Copies](../integrations/sftp-backup-copies.md#status-and-connection-check).
 
 The authenticated `POST /api/dashboard/shutdown` endpoint accepts an optional `pauseBotUpdates` body flag. When it is true, the controller calls `IBotControlService.PauseAllForShutdownAsync`, which deletes each bot's webhook and leaves the bot gated before it stops the host. It returns a success-shaped response without waiting for the process to exit. Scheduled shutdowns are in [Configuration and Operations](../operations/deployment.md).
 
@@ -174,4 +194,4 @@ Unknown or error states offer **Retry**. Unknown with a desired value means savi
 
 ## Focused tests
 
-`SetupCodeServiceTests`, `SetupAnnouncementHostedServiceTests`, and `SetupModelTests` cover code generation and configuration, checking the code first, invalidating it after use, concurrent setup, and existing-user redirects. `LoginModelTests` cover the first-run redirect, return URLs, invalid credentials, and lockout, and both account models return Russian errors when the UI is Russian; `LogoutModelTests` cover POST-only sign-out. `DashboardControllerTests` check pausing bots before shutdown. `BotEnabledControlTests`, `DashboardBotControlTests` and the bUnit `DashboardBotControlRenderTests` cover status feedback, toggles, retries, switch availability and the not configured state. `DashboardBotSettingsTests` and `BotSettingsDialogTests` cover the settings card and dialog, and `DisplayTimeZoneTests` the time-zone conversion. The shared component and `MainLayoutTests` cover backups, chats (including name caching, deletion, clean-up and broadcasts), the webhook card, the send-message dialog, stats, the language picker, translated layout labels, and the cookie-based theme. `LogViewerDialogRenderTests` cover the log viewer's highlighting, filter, live tail, and entry cap, waiting for its loading state to clear. `DashboardMemoryRenderTests` cover the memory gauge and caption, `MetricsLinkRenderTests` the Metrics button, `DashboardStatsRenderTests` the language breakdown, `HealthDashboardRenderTests` cover the health page, and `HealthEndpointAuthorizationTests` the `/health` access boundary. See [Testing Strategy](../testing/strategy.md).
+`SetupCodeServiceTests`, `SetupAnnouncementHostedServiceTests`, and `SetupModelTests` cover code generation and configuration, checking the code first, invalidating it after use, concurrent setup, and existing-user redirects. `LoginModelTests` cover the first-run redirect, return URLs, invalid credentials, and lockout, and both account models return Russian errors when the UI is Russian; `LogoutModelTests` cover POST-only sign-out. `DashboardControllerTests` check pausing bots before shutdown. `BotEnabledControlTests`, `DashboardBotControlTests` and the bUnit `DashboardBotControlRenderTests` cover status feedback, toggles, retries, switch availability and the not configured state. `DashboardBotSettingsTests` and `BotSettingsDialogTests` cover the settings card and dialog, and `DisplayTimeZoneTests` the time-zone conversion. `DashboardBackupsTests` and `DashboardBackupsRenderTests` cover the backups card through its rendered UI: listing through the catalog, locations, Copy now, the remote-unavailable note, reloading on finished copies, per-place delete warnings, and restoring and downloading SFTP-only backups; `DeleteBackupDialogTests` cover the place choice and `BackupCopiesCardTests` the copies card. The shared component and `MainLayoutTests` cover chats (including name caching, deletion, clean-up and broadcasts), the webhook card, the send-message dialog, stats, the language picker, translated layout labels, and the cookie-based theme. `LogViewerDialogRenderTests` cover the log viewer's highlighting, filter, live tail, and entry cap, waiting for its loading state to clear. `DashboardMemoryRenderTests` cover the memory gauge and caption, `MetricsLinkRenderTests` the Metrics button, `DashboardStatsRenderTests` the language breakdown, `HealthDashboardRenderTests` cover the health page, and `HealthEndpointAuthorizationTests` the `/health` access boundary. See [Testing Strategy](../testing/strategy.md).

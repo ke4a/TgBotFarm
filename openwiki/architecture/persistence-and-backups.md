@@ -1,25 +1,33 @@
 ---
 type: architecture
 title: Persistence and Backups
-description: Describes BotFarm's MongoDB ownership, the durable bot-control database, cached chat settings, and how per-bot backup and restore archives are created, paused around, stored in the data folder, and pruned.
+description: Describes BotFarm's MongoDB ownership, the shared control database, cached chat settings, and how per-bot backup archives are created, named, locked, restored, pruned, and reported as translated failure reasons.
 tags: [architecture, mongodb, backups, persistence]
 sources:
-  - id: openwiki-source-7ad51b6d1b593870aa816553
-    resource: repo://BotFarm.Core/Abstractions/IDatabaseService.cs
   - id: openwiki-source-c20f310ef0f21eb05cbaa2d6
     resource: repo://BotFarm.Core/Base/MongoDbDatabaseService.cs
-  - id: openwiki-source-01ac72d9bed3a42f79f9d578
-    resource: repo://BotFarm.Core/Extensions/MongoCollectionCountExtensions.cs
+  - id: openwiki-source-394d7358c7acb4665c742341
+    resource: repo://BotFarm.Core/Exceptions/BackupException.cs
   - id: openwiki-source-4f8eb3642edddaf7956b6d05
     resource: repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs
+  - id: openwiki-source-525e7e6c7834eaad9be6d891
+    resource: repo://BotFarm.Core/Models/BackupOperationFailure.cs
   - id: openwiki-source-7e0fbf7825e41e66fdf4eae2
     resource: repo://BotFarm.Core/Models/BotControlState.cs
   - id: openwiki-source-7d566a7bdfb7e136e4ec44fd
     resource: repo://BotFarm.Core/Models/BotRuntimeStatus.cs
-  - id: openwiki-source-f1c72c08165a9648448f817e
-    resource: repo://BotFarm.Core/Models/ChatSettings.cs
   - id: openwiki-source-8ca2e1285d7e7a015b568dd0
     resource: repo://BotFarm.Core/Models/ChatSettingsMoveResult.cs
+  - id: openwiki-source-6f8628abbe2cf45e78944c55
+    resource: repo://BotFarm.Core/Services/BackupArchiveName.cs
+  - id: openwiki-source-1de9c5ed9359728ff08de041
+    resource: repo://BotFarm.Core/Services/BackupOperationGate.cs
+  - id: openwiki-source-7bfe8609b371ce26156e2710
+    resource: repo://BotFarm.Core/Services/BackupRetention.cs
+  - id: openwiki-source-89c702c4dfa26fc3c0255d0e
+    resource: repo://BotFarm.Core/Services/BackupRetentionOptions.cs
+  - id: openwiki-source-a3807d7afe9ffbf489fc915f
+    resource: repo://BotFarm.Core/Services/ControlDatabase.cs
   - id: openwiki-source-480fc983c32a8ad500166592
     resource: repo://BotFarm.Core/Services/LocalBackupHelperService.cs
   - id: openwiki-source-a06f6c23ee056cc162bc8d5a
@@ -28,6 +36,8 @@ sources:
     resource: repo://BotFarm.Core/Services/MongoBotSettingsStore.cs
   - id: openwiki-source-c36511a0bb6e7ceb140fb521
     resource: repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs
+  - id: openwiki-source-101408b41a10ece979884d5e
+    resource: repo://BotFarm.Core/Services/MongoClassMaps.cs
   - id: openwiki-source-1fb310329694d31da9ee3a1e
     resource: repo://BotFarm.Core/Services/MongoConnectionManager.cs
   - id: openwiki-source-fda3ca8d1dc7d40f51b3c1ea
@@ -60,21 +70,21 @@ sources:
     resource: repo://tests/TestBot.UnitTests/Models/GifDataSerializationTests.cs
   - id: openwiki-source-1aa36b0f627137c2408dc39b
     resource: repo://tests/TestBot.UnitTests/Services/TestBotDatabaseServiceTests.cs
-generated: { by: "claude-code", at: "2026-11-25T16:31:11.118Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-11-25T16:31:11.118Z
+    at: 2026-12-03T08:46:31.897Z
 ---
 
 # Persistence and Backups
 
 ## MongoDB ownership
 
-`AddCoreServices` registers one shared `IMongoClient` from `ConnectionStrings:MongoDb`; resolving it throws when the setting is missing. Each bot's database service derives from `MongoDbDatabaseService`, which receives that client, keyed `BotIdentity`, notifications, and `HybridCache`. Its database name defaults to the lowercase bot name, and a bot can supply another. It delegates the database handle and collection operations to `MongoConnectionManager`, and chat settings to `MongoChatSettingsRepository`.
+`AddCoreServices` registers one shared `IMongoClient` from `ConnectionStrings:MongoDb`; resolving it throws when the setting is missing. Core models such as `BotSettings`, `BotControlState`, `ChatSettings` and `RemoteCopyStatus` carry no MongoDB attributes: `MongoClassMaps.Register()` maps them (keys, ignored extra fields, enum names) once, before anything is serialized, and `AddCoreServices` and each Mongo store call it. Database statistics are the storage-neutral `DatabaseStats` record (storage, index and total bytes). Each bot's database service derives from `MongoDbDatabaseService`, which receives that client, keyed `BotIdentity`, notifications, and `HybridCache`. Its database name defaults to the lowercase bot name, and a bot can supply another. It delegates the database handle and collection operations to `MongoConnectionManager`, and chat settings to `MongoChatSettingsRepository`.
 
-`MongoConnectionManager` gets its database handle once, in its constructor; there is no reconnect or disconnect step, and the shared client is never disposed by a bot. Database statistics failures are logged and return `null` without an alert. Collection listing and BSON reads let exceptions propagate to the caller. Create, drop, populate, rename, and index-creation failures are logged, sent to the admin chat through the notification service, and return `false`. `GetIndexDefinitions` lists a collection's indexes without the automatic `_id_` index and strips the `v` and `ns` fields so the definitions can be recreated elsewhere; a collection that does not exist (MongoDB error code 26) yields an empty list, while other listing errors propagate. `CreateIndexes` recreates such definitions with one `createIndexes` command.
+`MongoConnectionManager` gets its database handle once, in its constructor; there is no reconnect or disconnect step, and the shared client is never disposed by a bot. Database statistics failures are logged and return `null` without an alert. Every other operation (listing, reading, create, drop, populate, rename, index creation) lets the driver's exception propagate, so the caller decides how to report it; the backup service logs it and sends one alert per failed backup or restore. `GetIndexDefinitions` lists a collection's indexes without the automatic `_id_` index and strips the `v` and `ns` fields so the definitions can be recreated elsewhere; a collection that does not exist (MongoDB error code 26) yields an empty list, while other listing errors propagate. `CreateIndexes` recreates such definitions with one `createIndexes` command.
 
-`IDatabaseService` is the common bot-persistence contract for chat IDs/counts and language settings. `IMongoDbDatabaseService` adds collection, index-definition, and database-stat operations used by backups and the dashboard. Chat and collection counts default to MongoDB's estimated count; callers can request an exact count.
+`IDatabaseService` is the common bot-persistence contract for chat IDs/counts, language settings and database statistics. `IMongoDbDatabaseService` adds collection and index-definition operations used by backups. The chat count may be approximate: the Mongo implementation uses MongoDB's estimated document count of `ChatSettings`.
 
 The web host configures MongoDB-backed ASP.NET Identity separately, in the `BotFarmIdentity` database. See [System Overview](./system-overview.md) for service composition.
 
@@ -102,11 +112,13 @@ TestBot's `MigrateBotChatData` reads the source chat's GIF records, upserts each
 
 ## Durable bot-control state
 
-Bot desired state has its own persistence boundary: `MongoBotControlStateStore` uses the `BotFarmControl` database and its `BotControlStates` collection, one record per bot name. Records hold the desired enabled flag, the last command ID, and the update time; process-local applied status is not stored. Desired-state updates use find-and-update and return the updated record. The store creates its database handle lazily, so a failed first attempt can be retried by a later operation.
+Platform control data has its own database, `BotFarmControl`. One `ControlDatabase` singleton holds its handle for every control store; the handle is resolved on first use, and a failed resolution is not cached, so the host starts without a working MongoDB and a later operation retries. Driver errors from the control stores are rethrown as `PersistenceException` (or `DuplicateKeyException` for a unique-index rejection).
+
+`MongoBotControlStateStore` uses the `BotControlStates` collection, one record per bot name. Records hold the desired enabled flag, the last command ID, and the update time; process-local applied status is not stored. Desired-state updates use find-and-update and return the updated record.
 
 `BotControlState` ignores extra BSON fields, so older documents that still contain a removed `Revision` field deserialize, as covered by `MongoBotControlStateStoreTests`.
 
-The same database holds the `BotSettings` collection, one document per bot with its encrypted token and webhook secret, admin chat, emoji and the Telegram bot ID under a sparse unique index; see [Bot Settings](./bot-settings.md). The encrypted values can only be read with the host's Data Protection key ring, so a copy of `BotFarmControl` restored on another host without the `dpkeys` folder leaves every bot's secrets unreadable until they are entered again.
+The same database holds the remote copy status of backups (see [SFTP Backup Copies](../integrations/sftp-backup-copies.md)) and the `BotSettings` collection, one document per bot with its encrypted token and webhook secret, admin chat, emoji and the Telegram bot ID under a sparse unique index; see [Bot Settings](./bot-settings.md). The encrypted values can only be read with the host's Data Protection key ring, so a copy of `BotFarmControl` restored on another host without the `dpkeys` folder leaves every bot's secrets unreadable until they are entered again.
 
 Per-bot backup archives do not include this control database: backup and restore resolve only the selected bot's `IMongoDbDatabaseService` through `IBotRegistry`. Preserve `BotFarmControl` (and the key ring) separately if lifecycle intent and bot settings must survive MongoDB replacement. See [Bot Runtime Lifecycle](./bot-runtime.md) for how desired state is applied.
 
@@ -120,20 +132,36 @@ When a chat has no language or a blank one, `GetChatLanguage` writes the default
 
 ## Backup creation and retention
 
-`MongoDbBackupService.BackupDatabase` first checks that the bot is registered, returning a failure otherwise. It then runs the archive work inside `IBotControlService.RunWithUpdatesPausedAsync`, so an enabled bot's webhook is paused for the duration and its desired state is re-applied afterwards. If the pause cannot be confirmed, no archive is created; the service alerts and returns failure.
+`MongoDbBackupService.BackupDatabase` first checks that the bot is registered, failing with `NoDatabase` otherwise. It then runs the archive work inside `IBotControlService.RunWithUpdatesPausedAsync`, so an enabled bot's webhook is paused for the duration and its desired state is re-applied afterwards. If the pause cannot be confirmed, no archive is created; the service alerts and fails with `UpdatesNotPaused`.
 
-Inside the pause, it writes one `<collection>.bson` ZIP entry per collection, followed by an `indexes/<collection>.bson` entry holding that collection's index definitions. The index entry is written even when the collection has no secondary indexes, so a restore can tell an empty list from an archive that predates index saving. Each document is serialized to a seekable in-memory buffer before being appended, because BSON serialization backpatches the document length. A failure is logged and alerted, the partial archive is deleted, and the call returns failure. Cancellation also deletes the partial archive but rethrows without an alert. After a successful archive, the service asks `LocalBackupHelperService` to keep the seven newest archives by creation time and returns the archive file name as result metadata.
+Inside the pause, it writes one `<collection>.bson` ZIP entry per collection, followed by an `indexes/<collection>.bson` entry holding that collection's index definitions. The index entry is written even when the collection has no secondary indexes, so a restore can tell an empty list from an archive that predates index saving. Each document is serialized to a seekable in-memory buffer before being appended, because BSON serialization backpatches the document length. Any failure is logged with its exception and sent as one alert, the partial archive is deleted, and the call fails with `BackupFailed`. Cancellation also deletes the partial archive but rethrows without an alert.
 
-Archives live under the data folder's `backups/<bot-name>/` directory (see `IAppDataPaths`) with `yyyyMMddHHmmss.zip` names. The local helper also lists archive metadata newest-first (only `.zip` files), resolves a named archive path, and deletes archives. A missing folder yields an empty list. File-system failures are logged and alerted; operations that return `Result` report failure.
+After a successful archive, `LocalBackupHelperService.CleanupBackups` keeps the newest `BackupRetention.KeepOnServer` archives and also deletes stale partial downloads (`.partial` files not written for an hour). It skips any archive whose `BackupOperationGate` lock is held, so a backup being restored, copied or downloaded is kept until a later cleanup. A cleanup failure is logged and alerted, but the backup still succeeds. The copy failures stored for the removed archives are then deleted (a failure here is only logged), and the new archive, and only that one, is queued for copying to the SFTP server; see [SFTP Backup Copies](../integrations/sftp-backup-copies.md). The call returns the archive's file name.
 
-Each finished backup is counted in `BotEventMetrics` as `BackupCreated` or `BackupFailed` (a cancelled backup is not counted), and each restore as `BackupRestored` or `RestoreFailed`; see [Metrics and Observability](../operations/observability.md).
+Retention comes from the `Backups` configuration section through the options pipeline: `KeepOnServer` (default 7) and `KeepRemote` (default 30) must each be a whole number from 1 to 365. `BackupRetentionOptionsSetup` reads them as text, so a missing, empty, non-numeric or out-of-range value falls back to its default; anything but a missing or empty value also logs one warning naming the setting, the value, the range and the default. `BackupRetention` reads both values once, when it is created.
+
+### Archive names and locks
+
+`BackupArchiveName` owns the naming rules. A new archive is named after the server's local time as `yyyyMMddHHmmss.zip`; only the lower-case `.zip` extension counts, and a file being transferred carries an extra `.partial` extension and is never listed. Archives sort newest first by the time in the name; names without a time count as older than every dated name. Retention on the server and on the SFTP server both pick the expired names with `SelectExpired`, so the two places agree on which backups are oldest. `IsPlainName` rejects names with a folder part, which is how every lookup by name guards against path traversal.
+
+Archives live under the data folder's `backups/<bot-name>/` directory (see `IAppDataPaths`). The local helper lists archive metadata newest-first, taking each date from the archive name or, when the name has none, from the file's last write time; resolves a named archive path; deletes archives; and prepares and finalizes downloaded archives. A missing folder yields an empty list. Its failures are logged and thrown as `BackupException`; it sends no alerts itself.
+
+`BackupOperationGate` is an in-process lock per backup, identified by bot name and archive name (`BackupKey`, compared exactly). Copying waits for it; restoring, downloading and deleting take it only when it is free and otherwise fail with `Busy`; server and remote retention skip a held backup until their next run. Entries exist only while held or awaited, and disposing a hold releases it once. `ArchiveChecksum` computes an archive's MD5, cached by full path, size and last write time.
+
+### Failure reasons
+
+Backup operations report failure by throwing `BackupException`, whose `Reason` is a `BackupOperationFailure` value (for example `Busy`, `NotEnoughSpace`, `Network`, `StorageFull`, `AccessRejected`, `HostKeyMismatch`, `ChecksumMismatch`, `NotFound`, `UpdatesNotPaused`, `BackupFailed`, `RestoreFailed`, `NotConfigured`, `Unexpected`). The exception message is the reason's fixed English text from `ToEnglishText()`, and the underlying error is kept only as the inner exception, so exception details never reach the dashboard. Alerts and logs use the English text; the dashboard shows a translated text for the reason (see [Operator Dashboard and Administration](../workflows/operator-dashboard.md)).
+
+Each finished backup is counted in `BotEventMetrics` as `BackupCreated` or `BackupFailed` (a cancelled backup is not counted), and each restore, including a restore from the SFTP server whose download failed, as `BackupRestored` or `RestoreFailed`; see [Metrics and Observability](../operations/observability.md).
 
 ## Restore lifecycle and limits
 
-`RestoreBackup` resolves the bot's database service and archive path, then runs inside `RunWithUpdatesPausedAsync`. If the pause fails, restore returns failure without reading the archive. Each ZIP entry is extracted to the data folder's temporary directory and read in batches of up to 500 BSON documents into a uniquely named `_restore_<guid>` staging collection. The staging collection is then renamed over the destination with `DropTarget` enabled; an empty entry creates an empty staging collection and still replaces the destination. Entries under `indexes/` are not restored as collections; they are read together with their collection. Before the rename, the archived index definitions are created on the staging collection; an archive without an index entry for the collection (made before indexes were saved) reuses the destination's current indexes instead. If staging, index creation, or rename fails, the destination is left untouched, and the staging collection and extracted file are cleaned up.
+`RestoreBackup` first takes the backup's gate lock without waiting (failing with `Busy` while another action holds it) and holds it for the whole restore. It then resolves the archive path, failing with `NotFound` before pausing anything when the archive is missing, and runs inside `RunWithUpdatesPausedAsync`. If the pause fails, restore fails with `UpdatesNotPaused` without reading the archive. `RestoreFromRemote` holds the same lock once across downloading the SFTP copy and restoring it, and restores nothing when the download fails; see [SFTP Backup Copies](../integrations/sftp-backup-copies.md).
 
-Restore replaces collections one by one and is not an archive-wide transaction: a failure partway through can leave earlier collections restored and later ones unchanged. Any exception is logged and alerted, and the call returns failure. Whether the restore succeeded or not, the service then removes every `HybridCache` entry tagged with the bot name, so cached chat settings and cached dashboard statistics never outlive data they no longer match, even after a partial restore. Because the coordinator owns the pause, the bot's desired state is re-applied after the restore whether it succeeded or not; if re-enabling fails, the bot goes to `Error` and admins are alerted.
+Each ZIP entry is extracted to the data folder's temporary directory and read in batches of up to 500 BSON documents into a uniquely named `_restore_<guid>` staging collection. The staging collection is then renamed over the destination with `DropTarget` enabled; an empty entry creates an empty staging collection and still replaces the destination. Entries under `indexes/` are not restored as collections; they are read together with their collection. Before the rename, the archived index definitions are created on the staging collection; an archive without an index entry for the collection (made before indexes were saved) reuses the destination's current indexes instead. If staging, index creation, or rename fails, the destination is left untouched, and the staging collection and extracted file are cleaned up.
+
+Restore replaces collections one by one and is not an archive-wide transaction: a failure partway through can leave earlier collections restored and later ones unchanged. Any exception is logged and sent as exactly one alert, and the call fails with `RestoreFailed`. Whether the restore succeeded or not, the service then removes every `HybridCache` entry tagged with the bot name, so cached chat settings and cached dashboard statistics never outlive data they no longer match, even after a partial restore. Because the coordinator owns the pause, the bot's desired state is re-applied after the restore whether it succeeded or not; if re-enabling fails, the bot goes to `Error` and admins are alerted.
 
 ## Focused tests
 
-`MongoChatSettingsRepositoryTests` cover the settings cache (including updates that drop the chat-ID list without loading it and an estimated chat count), settings moves (a missing source, copy-then-delete, a kept existing target, and keeping the source when the insert fails for another reason), and settings deletion with cache removal. `MongoDbDatabaseServiceTests` cover database statistics caching until a refresh, `MigrateChat` ordering, equal IDs, failure propagation with settings left moved, the no-op default hook, and logging, plus `DeleteChat` ordering (bot data before settings) and keeping settings when the bot hook fails. `TestBotDatabaseServiceTests` cover compound-key lookups, the upsert and its single duplicate-key retry, chat-range deletes that never drop a collection, GIF migration (existing target records kept, no records, bulk-write failure leaving the source), and deleting a chat's GIF records. `GifDataSerializationTests` cover the `ChatId`-first key order and reading restored documents. `MongoConnectionManagerTests` cover the single database handle, stats mapping and failure, exception propagation for listing and reads, and false-plus-alert results for create/drop/populate/rename, and index-definition reads and creation. `MongoDbBackupServiceTests` cover unknown bots, refusal when pausing fails, cancellation and partial-archive cleanup, writing each collection's index definitions, creating archived indexes before the rename and keeping current indexes for older archives, 500-document batching, empty-collection replacement, target preservation when staging, index creation, or rename fails, clearing the bot's cache after a restore, and alerting after restore exceptions. `LocalBackupHelperServiceTests` cover retention, listing order, and missing files. The integration tests in `tests/BotFarm.IntegrationTests/Persistence` exercise chat settings storage (including counts by language), the bot-control state store, and the bot settings store and its encryption against a real MongoDB container, and `tests/BotFarm.IntegrationTests/Backups/MongoDbBackupServiceTests` runs a real backup and restore, checking documents, indexes and chat settings come back and that bot settings are neither changed nor archived (see [Testing Strategy](../testing/strategy.md)). Operator actions are described in [Operator Dashboard](../workflows/operator-dashboard.md); scheduled backups are in [Configuration and Operations](../operations/deployment.md).
+`MongoChatSettingsRepositoryTests` cover the settings cache (including updates that drop the chat-ID list without loading it and an estimated chat count), settings moves (a missing source, copy-then-delete, a kept existing target, and keeping the source when the insert fails for another reason), and settings deletion with cache removal. `MongoDbDatabaseServiceTests` cover database statistics caching until a refresh, `MigrateChat` ordering, equal IDs, failure propagation with settings left moved, the no-op default hook, and logging, plus `DeleteChat` ordering (bot data before settings) and keeping settings when the bot hook fails. `TestBotDatabaseServiceTests` cover compound-key lookups, the upsert and its single duplicate-key retry, chat-range deletes that never drop a collection, GIF migration (existing target records kept, no records, bulk-write failure leaving the source), and deleting a chat's GIF records. `GifDataSerializationTests` cover the `ChatId`-first key order and reading restored documents. `MongoConnectionManagerTests` cover the single database handle, stats mapping and failure, exception propagation for every collection operation, and index-definition reads and creation. `MongoDbBackupServiceTests` cover unknown bots, refusal when pausing fails, one alert per failed backup or restore, cancellation and partial-archive cleanup, queueing only the new archive after cleanup and removing the pruned archives' copy failures, writing each collection's index definitions, creating archived indexes before the rename and keeping current indexes for older archives, 500-document batching, empty-collection replacement, target preservation when staging, index creation, or rename fails, clearing the bot's cache after a restore, `Busy` while the backup's lock is held, and restoring from the SFTP server inside one hold. `LocalBackupHelperServiceTests` cover name-based retention, skipping held archives, stale partial files, listing order and dates, plain-name checks and downloaded-archive handling; `BackupArchiveNameTests`, `BackupOperationGateTests`, `BackupRetentionTests` and `ArchiveChecksumTests` cover the naming rules, the lock, the retention settings and the checksum cache. The integration tests in `tests/BotFarm.IntegrationTests/Persistence` exercise chat settings storage (including counts by language), the bot-control state store, and the bot settings store and its encryption against a real MongoDB container, and `tests/BotFarm.IntegrationTests/Backups/MongoDbBackupServiceTests` runs a real backup and restore, checking documents, indexes and chat settings come back and that bot settings are neither changed nor archived (see [Testing Strategy](../testing/strategy.md)). Operator actions are described in [Operator Dashboard](../workflows/operator-dashboard.md); scheduled backups are in [Configuration and Operations](../operations/deployment.md).

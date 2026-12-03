@@ -22,12 +22,18 @@ sources:
     resource: repo://BotFarm.Core/Services/BotControlCoordinator.cs
   - id: openwiki-source-1d926748a20c3e7b9c558fe5
     resource: repo://BotFarm.Core/Services/BotWebhookInitializerService.cs
+  - id: openwiki-source-a3807d7afe9ffbf489fc915f
+    resource: repo://BotFarm.Core/Services/ControlDatabase.cs
   - id: openwiki-source-32d040660ba266e85195778b
     resource: repo://BotFarm.Core/Services/JsonLocalizationService.cs
   - id: openwiki-source-a06f6c23ee056cc162bc8d5a
     resource: repo://BotFarm.Core/Services/MongoBotControlStateStore.cs
+  - id: openwiki-source-101408b41a10ece979884d5e
+    resource: repo://BotFarm.Core/Services/MongoClassMaps.cs
   - id: openwiki-source-bf7aab55fdcc76f1565f8375
     resource: repo://BotFarm.Core/Services/TelegramBotClientFactory.cs
+  - id: openwiki-source-5a536b1d1238628d18b1fa5c
+    resource: repo://BotFarm/Extensions/WebApplicationExtensions.cs
   - id: openwiki-source-254c9b517d5aa3409beaff97
     resource: repo://TestBot/Controllers/UpdateController.cs
   - id: openwiki-source-b273e7de5ce8bb6689e05057
@@ -46,17 +52,17 @@ sources:
     resource: repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs
   - id: openwiki-source-39c908a420b2fc3ea4e2c02c
     resource: repo://tests/TestBot.UnitTests/Services/TestBotUpdateServiceTests.cs
-generated: { by: "claude-code", at: "2026-11-25T16:31:11.118Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-11-25T16:31:11.118Z
+    at: 2026-12-03T08:46:31.897Z
 ---
 
 # Bot Runtime Lifecycle
 
 ## Ownership and registration
 
-The web host owns process startup. Reusable lifecycle and update-processing behavior lives in `BotFarm.Core`, and each bot project contributes its implementation through an `IBotModule` (see [Adding a Bot Module](../workflows/adding-a-bot.md)). The host registers each bot's `BotIdentity` as a singleton keyed by the bot name; the bot's module calls `AddBotConfig(name)` for its named `BotConfig` (filled from the bot's stored settings, not from configuration; see [Bot Settings](./bot-settings.md)) and registers its `IBotService`, `IUpdateService`, database services, and command/callback handlers as keyed services under that same name. `TestBot` is the reference bot hosted in the same process.
+The web host owns process startup. Reusable lifecycle and update-processing behavior lives in `BotFarm.Core`, and each bot project contributes its implementation through an `IBotModule` (see [Adding a Bot Module](../workflows/adding-a-bot.md)). For each discovered module the host registers the bot's `BotIdentity` as a singleton keyed by the bot name and calls `AddBotConfig(name)` for its named `BotConfig` (filled from the bot's stored settings, not from configuration; see [Bot Settings](./bot-settings.md)); the module then registers its `IBotService`, `IUpdateService`, database services, and command/callback handlers as keyed services under that same name. `TestBot` is the reference bot hosted in the same process.
 
 `BotService` (in `BotFarm.Core.Base`) creates its Telegram client lazily: the first use of `Client` reads the token from the `BotConfig` named by `BotIdentity.Name` and builds the client through `ITelegramBotClientFactory`; with no token it throws `BotNotConfiguredException`. The client is kept until `ReloadClient()` drops it, which the coordinator calls after settings are loaded or the token changes, so the next use authenticates with the current token. The factory gives every Bot API request a 25-second timeout by default (a bot may pass its own `clientTimeout`), which stays well under Telegram's 60-second webhook deadline (`Constants.TelegramWebhookTimeout`), so a stalled request fails and the webhook answers before Telegram gives up. Its pooled HTTP connections are recycled (30 seconds idle, five minutes at most) so a silently dropped connection is less likely to be reused. All clients share one handler with cookies off, and the factory does not use `IHttpClientFactory`, whose request logging would write Bot API URLs containing the token. `BotService` provides initialization (`GetMe` plus a per-bot temporary folder under the data folder), webhook setup with the bot's secret token, and `Pause`, which deletes the webhook and returns `false` after logging a non-cancellation failure. It does not own the desired enabled flag and has no resume operation of its own; the control coordinator is authoritative for lifecycle state and re-applies it.
 

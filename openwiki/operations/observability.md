@@ -4,6 +4,8 @@ title: Metrics and Observability
 description: How BotFarm records per-bot update, command and lifecycle-event metrics plus app memory gauges, exports them over OTLP when an endpoint is configured, charts them in the provisioned Grafana dashboard, and links the admin UI to it.
 tags: [operations, observability, metrics, opentelemetry, grafana]
 sources:
+  - id: openwiki-source-98c56e8428edd42144345e40
+    resource: repo://BotFarm.Core/Services/BackupCopyWorker.cs
   - id: openwiki-source-358534168ec187b0e4e08640
     resource: repo://BotFarm.Core/Telemetry/BotEventMetrics.cs
   - id: openwiki-source-9bb6cc228180a1ce5f363c2b
@@ -36,16 +38,20 @@ sources:
     resource: repo://monitoring/grafana/dashboards.yaml
   - id: openwiki-source-1ebda987297831b98b3b8714
     resource: repo://monitoring/grafana/dashboards/botfarm-dashboard.json
+  - id: openwiki-source-869318689d1886d1c379f12a
+    resource: repo://tests/BotFarm.Core.UnitTests/Services/BackupCopyWorkerTests.cs
+  - id: openwiki-source-bc022c02c0c5701e8affdfdf
+    resource: repo://tests/BotFarm.Core.UnitTests/Telemetry/BotEventMetricsTests.cs
   - id: openwiki-source-4bfbd4fa3f322f7823f69219
     resource: repo://tests/BotFarm.IntegrationTests/Host/TelemetryExportTests.cs
   - id: openwiki-source-70e840ba1fcef5b7c52af756
     resource: repo://tests/BotFarm.UnitTests/Telemetry/DashboardDefinitionTests.cs
   - id: openwiki-source-94d5dc5377cfb917bc904df0
     resource: repo://tests/BotFarm.UnitTests/Telemetry/TelemetryRegistrationTests.cs
-generated: { by: "claude-code", at: "2026-11-25T16:31:11.118Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-11-25T16:31:11.118Z
+    at: 2026-12-03T08:46:31.897Z
 ---
 
 # Metrics and Observability
@@ -75,14 +81,14 @@ All measurements carry only low-cardinality tags: the bot name and, depending on
 | `botfarm.update.duration` (`botfarm_update_duration_seconds`) | histogram, seconds, buckets 0.01–60 s | `bot` | same; time from just after the duplicate check until handling ended |
 | `botfarm.commands` (`botfarm_commands_total`) | counter | `bot`, `command` | same, for updates of kind `command` |
 | `botfarm.update.outcomes` (`botfarm_update_outcomes_total`) | counter | `bot`, `outcome` = `failed`, `retried`, `dropped`, `duplicate`, `rejected` | `UpdateControllerBase` for deliveries that did not simply succeed |
-| `botfarm.bot.events` | counter | `bot`, `event` = `backup_created`, `backup_failed`, `backup_restored`, `restore_failed`, `bot_enabled`, `bot_disabled`, `pending_updates_dropped`, `settings_changed` | `MongoDbBackupService`, `BotControlCoordinator` |
+| `botfarm.bot.events` | counter | `bot`, `event` = `backup_created`, `backup_failed`, `backup_restored`, `restore_failed`, `backup_uploaded`, `bot_enabled`, `bot_disabled`, `pending_updates_dropped`, `settings_changed` | `MongoDbBackupService`, `BackupCopyWorker`, `BotControlCoordinator` |
 | `botfarm.memory.working_set`, `botfarm.memory.gc_heap`, `botfarm.memory.threshold` | observable gauges, bytes | none | `AppMemoryMetrics`, read at each collection |
 
 The export also includes .NET's built-in `System.Runtime` meter (GC, thread pool, CPU, process memory).
 
 How an update is classified comes from `IUpdateService.Describe`, which must do no I/O and never throw. `UpdateService<TChatSettings>` reuses its routing: a message is a command only when it is meant for this bot (so a group command addressed to another bot counts as `other`), and the key is lower case without `/` or `@botname`. A command with no built-in flow or registered handler is counted under `(unknown)` (`Constants.Telemetry.UnknownCommand`), which keeps the `command` tag bounded. See [Bot Runtime Lifecycle](../architecture/bot-runtime.md) and [Telegram Webhook Integration](../integrations/telegram-webhooks.md) for the delivery outcomes themselves.
 
-A backup that is cancelled is not counted. On/off events are counted only when an operator's enable, disable or retry ends `Applied` in a different state than before, so maintenance pauses around backups do not appear as on/off changes. `settings_changed` is counted once per accepted settings save that changed at least one setting (see [Bot Settings](../architecture/bot-settings.md)).
+A backup that is cancelled is not counted. A restore from the SFTP server whose download failed counts as `restore_failed`. `backup_uploaded` is counted once per archive actually uploaded to the SFTP server and verified; a copy found already in place is not counted (see [SFTP Backup Copies](../integrations/sftp-backup-copies.md)). On/off events are counted only when an operator's enable, disable or retry ends `Applied` in a different state than before, so maintenance pauses around backups do not appear as on/off changes. `settings_changed` is counted once per accepted settings save that changed at least one setting (see [Bot Settings](../architecture/bot-settings.md)).
 
 ## Export lifecycle
 
@@ -99,7 +105,7 @@ A backup that is cancelled is not counted. On/off events are counted only when a
 
 ## Grafana dashboard and links
 
-`monitoring/grafana/dashboards/botfarm-dashboard.json` (uid `botfarm`) has `datasource` and `bot` variables and five panels in this order: Throughput (updates per interval by kind), Errors (outcomes by outcome), Handling time (p50 and p95 against the webhook deadline), Command usage (commands over the selected range, highest first), and App memory (working set and GC heap with the threshold, panel id 5). Annotations mark each bot event for the selected bot, including settings changes, and app restarts (a new instance starting to report). Counter panels and event markers subtract each series' value one step earlier (`x - x offset $__interval`) instead of using `increase()` over a step-long window, so every counter change is counted exactly once at any step size; the App memory queries take `max()` so each metric draws one line across restarts. `DashboardDefinitionTests` pin these properties, including that every query uses only exported metric names.
+`monitoring/grafana/dashboards/botfarm-dashboard.json` (uid `botfarm`) has `datasource` and `bot` variables and five panels in this order: Throughput (updates per interval by kind), Errors (outcomes by outcome), Handling time (p50 and p95 against the webhook deadline), Command usage (commands over the selected range, highest first), and App memory (working set and GC heap with the threshold, panel id 5). Annotations mark each bot event for the selected bot, including settings changes and verified SFTP uploads ("Backup uploaded"), and app restarts (a new instance starting to report). Counter panels and event markers subtract each series' value one step earlier (`x - x offset $__interval`) instead of using `increase()` over a step-long window, so every counter change is counted exactly once at any step size; the App memory queries take `max()` so each metric draws one line across restarts. `DashboardDefinitionTests` pin these properties, including that every query uses only exported metric names.
 
 `IMetricsLinks` (implemented by `MetricsLinks`) builds admin links from `Telemetry:DashboardUrl`, read on every call so a changed setting applies without a restart. `ForBot` adds `var-bot=<name>`, `ForAppMemory` adds `viewPanel=panel-5`; existing query parameters are kept. With no dashboard URL both return `null` and the `MetricsLink` button is not rendered. Each bot's dashboard header (`BotDashboard`) shows the bot link, and the health page shows the app-memory link; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
 

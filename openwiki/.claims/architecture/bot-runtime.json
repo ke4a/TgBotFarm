@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e10e10a67bcd1971ad8cce8570ff729570ec5d8fc2333e3fe9ce36dac0cc12c3",
+  "pageVersion": "sha256:8346f97ee735d28a36eb8cf882589ddbce806054bb1c56dc563bd80aa2ec3aef",
   "claims": [
     {
       "id": "claim_18857001ed2343148319fa593f683c45",
@@ -18,11 +18,15 @@
     },
     {
       "id": "claim_953ace3d77a8485e85546aadfbf67977",
-      "statement": "TestBot's registration calls AddBotConfig for its named BotConfig and registers its bot, update, database services and command/callback handlers as keyed services under the TestBot name.",
+      "statement": "The host calls AddBotConfig for each discovered bot module's named BotConfig and registers its BotIdentity; TestBot's own registration adds its bot, update, database services and command/callback handlers as keyed services under the TestBot name.",
       "evidence": [
         {
-          "resource": "repo://TestBot/Extensions/ServiceCollectionExtensions.cs#L20-L37",
-          "version": "repo-lines-v1:sha256:a31c75b86dc9bb63774c31e29f12d26d9848aef1b7dcf54d90666ab15821fe8a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYjFkYWEyMzJmYzkzNTVlZWU0OTQyODljMzA1ZTNkN2U5NDQ2OGZlMTVkZTA5NzIzNDNkNjRiMDViNzhiMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwN2Y5ZDhlNjNmNGNhMDBkMDY1NWY0N2ZiZmI2NzA2NzI3OTkyZmFhZTk2YzU4MmJkNzJjMWJhMDQxNzQ3NWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L105-L112",
+          "version": "repo-lines-v1:sha256:3754f88fa5fff86a326b709ee7045ffdc5e4e8362600b2d0b207340dc6fd2afd:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJkNGU0OTgzYjIyNmM0NGNlZTlmOWRmYzQwMWM5ZjkyNTczMTg5MDdmM2RlYTRhNDdjYTZlNDI4MTQwM2ViMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFhNjg0YTMyNTBjYjg1MWZjOGZkMDg2ZDQwMTg2NzRhZmU3MmRhZGZlNzM5NjkyNjg1NDRhY2U5ZGU1YmFiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI2ZDdkZDVkNjNhNWY3MjE4NjlmODI4OTk1NDcyN2VlYjhlNDcxMWE4MjAwNWY0NmM5Y2JmNGZkYjYzNGMwZCJ9"
+        },
+        {
+          "resource": "repo://TestBot/Extensions/ServiceCollectionExtensions.cs#L18-L31",
+          "version": "repo-lines-v1:sha256:35fbab2bb90de48ef3d89a036b6586c1c31173f42a51239c9bfec573fa9f6ec5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3MTQzZGI1ODJmMzQzYTIwOWE2NDBlNjgwNmQwMjE1NDk1ZDE5YmQxZjI5ZWIyN2FjOGVmN2IzNThhNWIxNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0YTMzYmU5MzdhYzBjYjk0YjJlYjJiZWZlMzZiYWI5YjBhNTU5MWI3MmExMmEzOTMyZmVkNWIwNDU5NjA1NzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -31,8 +35,8 @@
       "statement": "TestBot binds its webhook route and keyed update service through a bot-specific controller, while UpdateControllerBase in BotFarm.Core owns the shared POST handling.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Controllers/UpdateControllerBase.cs#L18-L184",
-          "version": "repo-lines-v1:sha256:94cc78cb261ec658383f93e74be44dc83eca2efc46549d46bfe6e504ef030558:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYTFiZjllZThjNjEzYzM4ZGRmNmExNDg2Y2IyZWJjYmI5MTM4YWQxYjJkYzJiYTY4NjZjZjdmN2VkNzIzYjRkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3MmJmYzdhY2JlYzlkNDZiYzE4M2FlODU3NGQyOWRkOGEwOWZlN2VlODRlMTYyOGRiZmY0NjM2OTNiYjQxMmY1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxNzZlYTZhZWQxYTRlNWI5ZmY3NmRjODhlNjJiNjNiMmU2MGE2ZTczYzhkZjI5YjJmMTRkODc5OWM1NmExZWE1In0"
+          "resource": "repo://BotFarm.Core/Controllers/UpdateControllerBase.cs#L18-L75",
+          "version": "repo-lines-v1:sha256:cadce60ea4d740de9d759e494fddbd802e872938aa8ec97a52f87940721fbe48:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMWJmOWVlOGM2MTNjMzhkZGY2YTE0ODZjYjJlYmNiYjkxMzhhZDFiMmRjMmJhNjg2NmNmN2Y3ZWQ3MjNiNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0MDg1MzZiN2VhOGQ1MzdiYjRkM2UwYTk0MjU4ZGViYmZjNTgzMTdkMTlmZjRmMWQzOWYyNjBkZTdmNzVhMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYmZjN2FjYmVjOWQ0NmJjMTgzYWU4NTc0ZDI5ZGQ4YTA5ZmU3ZWU4NGUxNjI4ZGJmZjQ2MzY5M2JiNDEyZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNmNlODg1NjJmOTA3OGM2MjczMmVlMzQ0ODQzYjdjNTliODc4YzgxYmRlZDhlMWE2OGY1NGZjYWYyZTQ5ZjUifQ"
         },
         {
           "resource": "repo://TestBot/Controllers/UpdateController.cs#L12-L28",
@@ -59,12 +63,12 @@
       "statement": "TestBotUpdateService overrides only OnUpdate to save GIF messages with the chat ID, sender user ID and file ID, skipping messages without a sender user; when saving throws it logs the failure and sends an error notification.",
       "evidence": [
         {
-          "resource": "repo://TestBot/Services/TestBotUpdateService.cs#L47-L91",
-          "version": "repo-lines-v1:sha256:0b646c7ade7dfe40c0b6c6523a939569db6e469f5ad25eafc7c31024ef11b827:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwZjBjYzYwZTczZjVhMGIwMGQxNmVlYmY2ZTllYmQxMzlkYjFlYmRmZjk2ZWI4MzBmZTE4NzgzMDAxNjIzZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIifQ"
+          "resource": "repo://TestBot/Services/TestBotUpdateService.cs#L60-L91",
+          "version": "repo-lines-v1:sha256:ec27278d1bedd0332564d6bf43f3f8ffc3f1703849adf8223646edb5e8999fb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkZjk1NjkxOTU4ODQwMDU2Yjg2MjE3MDA3Y2ZkMzRmMTEzOWNmY2FlZjU5NWZjMjBmYTE1MDlhM2U3ZTI0ZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIifQ"
         },
         {
-          "resource": "repo://tests/TestBot.UnitTests/Services/TestBotUpdateServiceTests.cs#L101-L140",
-          "version": "repo-lines-v1:sha256:b9643c6703db5cdd3ac2090d0d1526c7851c1f614a181f8c963b00a4815b1160:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxZDgyYTE1NTZjZTAzNTA5NjZlMDk4NjBjNTEzZGM1YWZkOGI0MTZlNDZiODM0OGRiYWJjNzA0NGQ0YWI2ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZmE4M2QzNzI5ZTMxYjRlZDcxOGI0YzRjZTc5NjgyNTEzNDE4ODViMjk1ODFlMmU0NDgwZGQ4NmVkMzBiNGUifQ"
+          "resource": "repo://tests/TestBot.UnitTests/Services/TestBotUpdateServiceTests.cs#L100-L139",
+          "version": "repo-lines-v1:sha256:fbf298f3fc0204f6a8ed91ef25ab1d2e367e68bea5dd580a6aaffd096265265c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzMTNjYTRjMmM2MWUyOTlmOWY2NGUyMzhlMDZhZGZmYTkyZGU1NDJiZjc1NzZmMTA0NTQ5MGYyYzNkMGMzYjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZmE4M2QzNzI5ZTMxYjRlZDcxOGI0YzRjZTc5NjgyNTEzNDE4ODViMjk1ODFlMmU0NDgwZGQ4NmVkMzBiNGUifQ"
         }
       ]
     },
@@ -87,16 +91,24 @@
       "statement": "Bot control state is stored per bot in the BotFarmControl database's BotControlStates collection, keyed by bot name; desired-state updates use MongoDB find-and-update and return the updated authoritative record.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Models/BotControlState.cs#L5-L17",
-          "version": "repo-lines-v1:sha256:e4204a8fbf4482d7b81a04534dc7b923be142d39e5f91814c0b8cfb92c226840:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMTk3YjE5MDQ4M2YxYjcwZDQxNDEwNmFlNjEyYzk5ODdlMjczMjY3MDE1MGJjYTBjMmM5NzRmNzkzYzBhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiZjQ0ZjllZjIwYmJjYmYwOTE5ZWQ5Mjk4ODM1YWY2YzUwZWJmOTkzYzJiZmNlYzA2ZWNjYzU5ZjA4MjE2MzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4NTgwNWM5YmQ1MjNiMzZiZTlmNTA4OWZhN2EyOTkzZTdlMDBkMTc1NWNmMzBiNmQ1ZmQ3MDczODJkM2U0NWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIifQ"
+          "resource": "repo://BotFarm.Core/Models/BotControlState.cs#L6-L15",
+          "version": "repo-lines-v1:sha256:48646489446c9b9a0e445825de6bd32f65572878b60040f0187b7ecb21eed38c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNmYwOWYwYmNjM2M1OWRiMjE3ZjlmOGNmMDFiNzAyNWUzYzQ1Yjc0MzRiMmEyMjk5NzhiYTA3ZWNiMGIxZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyZmM5NmU3ZjBhZWQyMzE2MTFkYTNjYWQ5ZmIyNTljOWQ1ZTY4NmRiNDcwYWY5NDhlZjMyNGMyNzZkOWI5ZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/MongoBotControlStateStore.cs#L10-L13",
-          "version": "repo-lines-v1:sha256:3b92227e34bd2855e5b9b8951910eb68a7b7153762b01bdf1277e95208c8ab13:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYwMDRhZmMzODBjYmRlYzkwMTNmMTA1MDcyZjUwNDRiODVkNDE5MjNiZWZjMTc4NTMzNTBmMDY0YTU3N2UyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQxZjI5YjNjZDQwNDY3YWEzNzMxMzlkNmMzZTM2YmM0YmVlYjc2NTdkNWJjNmQ3YzU2MTI0YWQzMTE5NzUxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTFmYjkxZTEwN2ZiOGFmNzgyYjJhMGJiNjNhOWJmZGI3YTRiNWQ2YmY4Y2M0NDM4Yzc3OTM1MGYzYjVjOTJkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzc0OTAzNTUzZTk4NzFiYzNhY2M2MTA3ZmFjM2I1MDU3ZmJmMzZiMTE5ZjY4NTlkZGE4M2VjNTEwOTdiODlmMiJ9"
+          "resource": "repo://BotFarm.Core/Services/ControlDatabase.cs#L13-L18",
+          "version": "repo-lines-v1:sha256:e20742796f0bb1a42aace047d2090b06a7b5d491aeb32bb9711f989f529fae18:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE2NzM1ZDUwMWQ5ZDRjMDcxZWQ0ZTVlNDNkZmQ3OWY2YTI5NTVhM2Y5ZjZhNDUwNjczMjA2N2UzYWNkMjU2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk0OTkwN2UxZTY2M2FlNDljN2Y5MDAxZDlkY2IzZWU2M2EyM2MzZjcyMGYxNGYwYmZlY2VhYmUzMzUyNzk0NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQ0Y2M2NWQ5NDgwOWI0ZDMyZjg5YWNhZTg0Y2VlOTBjMDdiYzg4MGIwMTdkZjI3OTNhNjI1MDRiOTcwMGEyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDJhNDIzYWE0MzAyMDM3NzcyZDFjNGUxZTQ1MDA5YzJjYzZlYjcyNmViNmUxN2VlYzNmNzkyMjc0Mzg3YmYwYyJ9"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/MongoBotControlStateStore.cs#L41-L80",
-          "version": "repo-lines-v1:sha256:c7e328b8e661e8d829aa8392b06eb18e168a2aaf0f413b0d7934ad9abb539363:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlZDg4MTgxZWM5MjJmYmZiYzM4YzJkYTllMjRiMjM1ZWQ1ZDczMmFhYThjNWM5Mzk2MjVjNmIwYjIwYTYxZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIifQ"
+          "resource": "repo://BotFarm.Core/Services/MongoBotControlStateStore.cs#L14-L35",
+          "version": "repo-lines-v1:sha256:0883274230140f585d0c2dea398a3b9def13d2058f75e078c29e6353d1d2ad62:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MDA0YWZjMzgwY2JkZWM5MDEzZjEwNTA3MmY1MDQ0Yjg1ZDQxOTIzYmVmYzE3ODUzMzUwZjA2NGE1NzdlMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlZDg4MTgxZWM5MjJmYmZiYzM4YzJkYTllMjRiMjM1ZWQ1ZDczMmFhYThjNWM5Mzk2MjVjNmIwYjIwYTYxZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxODQyMzY1YjE4NmUxMTI0NTA3YTZjOTI0YTcxZDJiYzUzNjZjMTViZDQ1MjcyZWY4YmI4MjU1NjM2YTMyZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzYTlkOTA5NTkzYWU1ZTA0NjM1ZTkwYjlmM2FmYzBjM2FhZGIyYmJiZDg0YTk5NDk2ZjkwYjdmMzE0MjUyMmIifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoBotControlStateStore.cs#L67-L90",
+          "version": "repo-lines-v1:sha256:e35c2d9eda65d256a4798ec9d8eba71e9b9580f3fc0dacf5af59ebc2d6c2d13e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTA1MDA5Y2RjZmRhOGVhZGRjYWVkNTViZTVlNmRmMzUzY2E2NzY1NmQ3NjkyZjgwZmZlNmEzZjhhOWFlN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNDllZjRmZDE1ODc3NjcwOWYyZmY4NzE3ODI0MDUwYmRiNDFmNWNjN2MzMjRlZGY1YmZiMzlkNGJhYTliMWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxNTdhY2Q4N2Q3NWRiYjI2NjJmOWZkZGQ4MGRjZjE2Njg2MGE1MDg0MGY2OTZhOTQ3OGFkMjRlODkzMWFkYzEifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoClassMaps.cs#L45-L50",
+          "version": "repo-lines-v1:sha256:0b4ca90f39f33b47b594235e257a7d924d3a02b93c22630892343915be348490:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNThlNGY4N2Q2NWFiYzU2YWNjOTg4YmRlMDE3OTVhZjQxMzRhODM2ZDdhNmU1ZjdmYjdlZDBiZGNiYTczMDY1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU0NjJiZDg1ZWEzNTIyODIyYTlhZDNlYjI0MDk5YjAzMmExYjYyN2JlY2ZkN2M1ODMxZTk5MjdkNGJhYzQwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzYTdmNDgzZDIyZDEyMzU2YWQ1MTRkNTk2NTJiODI4ZWQ2ZWJjZGI1MWQ4MGYwNzQzZDAwZjhlNDRhY2ZkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGY0ZjE2OTIyOTFkZTVkY2RiYzEwMTQwYzAzYmJkOWIwYzM0ZjZiMjlhZGUwOTQxYzk4NmEwOTZjOTI2MjU3MCJ9"
         }
       ]
     },
@@ -105,11 +117,11 @@
       "statement": "Startup initialization loads each bot's settings and reloads its client before loading its desired state; an unreadable settings store leaves the bot Unknown, a missing desired-state record is seeded disabled, and a bot without usable settings becomes NotConfigured with applied enabled false instead of being applied.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L847-L897",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L837-L887",
           "version": "repo-lines-v1:sha256:a74ee817c3491ec61365f60a756ee3c8ef24717c7b30e22752c2e9340bc908e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ODNkNDhkMTY2ZDIyNjQ4ZWU1NmQ4NjVjN2Q1MzQ5MDIwZjRkZTMzNzM1ODMzNTRmYjJlOGU4YzBkNTFmZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmODEwNmU3MjRhMDk2MzBjZmVjOGFlYTUwMDY5YWFhYWQ1MDMzYmE2ZGFhZWUzMWNjM2NlMTUyM2I0YmE1MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlNmYxNDc5NTQ3ZGFjNGViZGY5Njc1ZjBmYWZlZjVkOWM4ZmY4MTk4Y2YxNzYyZTMwMzhiNzIyMzViNGQwZWUifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L940-L965",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L930-L955",
           "version": "repo-lines-v1:sha256:a4f0a0dd223a771a7d9efb7e57289cc2b842e7b0334ed9fe115188ac7ff14c9e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiOTg0ZmI1NjE1YjcyNjdjODI1MjIxMmVkMmZiMTdjOGIwMmE0NGFkZjRiZGExYzhkZDBiMDhlNmUxZmE3ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3NTkxOGU1YWQwZGM5Y2NjNWVlNDhmZjQ2NGY4MDI1NzdiZDdhZDI3M2ZmMWRmY2IxY2Q1OGQyMDJhZWM1ZjgifQ"
         }
       ]
@@ -119,12 +131,12 @@
       "statement": "A bot-control command marks runtime status pending and persists a uniquely identified desired-state command before applying the webhook transition; if a MongoDB write has an ambiguous outcome, a read-back matching the command ID confirms persistence, otherwise the bot remains unconfirmed and gated.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L117-L183",
-          "version": "repo-lines-v1:sha256:02abfaeeab2a19fcea757e0b6e06af5ce27d3535343e2d6fafb1225e59105502:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDAyMzI5MjFlMjgxZDQzNDQ3OGM4YjVhMDE0YzI1YzAzM2Y1ZDI2YjkyMWVmMTAxZTE5YmQyZjRjYzNjN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2MzllZmVhNzk3MWZiYThhYzVlY2E3Mzk2MmVkYzU5ZDM3NWM2NGYzNGFjYzg5NjE0ZTRkYTY2MDgxZTExMWUifQ"
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L116-L173",
+          "version": "repo-lines-v1:sha256:997d60939a4dc0d2c263d5ae192da8817d7cd9f1adc35623bf7e3cd8f243ebc5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDAyMzI5MjFlMjgxZDQzNDQ3OGM4YjVhMDE0YzI1YzAzM2Y1ZDI2YjkyMWVmMTAxZTE5YmQyZjRjYzNjN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2MzllZmVhNzk3MWZiYThhYzVlY2E3Mzk2MmVkYzU5ZDM3NWM2NGYzNGFjYzg5NjE0ZTRkYTY2MDgxZTExMWUifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L899-L938",
-          "version": "repo-lines-v1:sha256:fca803e6ea30d44b70e97760662962fa4e07d082243f8a72956cb6427c51acb2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZTQ3MTlkZWI4Njk4MmYwOWM0MWJkMjE1ZDkxZGI5MzU3ZGMyYTI5MjJhNGRhMWU0NWI4M2I3OGMxY2FlNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkN2VkM2MzZTUwYTViMzkwNTVhMWU1ZTg0MGI1MzMzNTJmNThiNDI4MzVkM2ExZmU1ZDg4YjU0NGNlZmIxYzkifQ"
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L889-L928",
+          "version": "repo-lines-v1:sha256:e46ac18a4e08ac72c3a61b7835e9ab3d6dbedbb6607da741c19b193475c18a6e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZTQ3MTlkZWI4Njk4MmYwOWM0MWJkMjE1ZDkxZGI5MzU3ZGMyYTI5MjJhNGRhMWU0NWI4M2I3OGMxY2FlNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkN2VkM2MzZTUwYTViMzkwNTVhMWU1ZTg0MGI1MzMzNTJmNThiNDI4MzVkM2ExZmU1ZDg4YjU0NGNlZmIxYzkifQ"
         }
       ]
     },
@@ -133,11 +145,11 @@
       "statement": "The shared update controller dispatches an authenticated update only when the bot control service reports Applied with AppliedEnabled true; otherwise it returns HTTP 503 without processing the update.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Controllers/UpdateControllerBase.cs#L96-L100",
+          "resource": "repo://BotFarm.Core/Controllers/UpdateControllerBase.cs#L100-L104",
           "version": "repo-lines-v1:sha256:226bfadbbebabbd0c1a1b9058c9164d393e44ae0b604b6a04edd626e80b71097:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWMyMGQ1ZjY3MDMyMGM4MzQ3NGYwN2M0NGRjYTk3YTVkODAwYjFhNzIyZjIyY2RmN2YwY2NjNjFlZTM3YzliMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmNhNWU5YTIzMWU1MThhNDA5NDdlMzEyN2ZlYjdlNTExMTA1MGIwMmVlNjM2YWI4ZDg3MjBhOWY1YjkyYzFjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTY5MzAwY2Y4ZWExMWM0N2QxZTg5ODAxYTM0MmY2NDk2MmU1NmNhNzc3Y2FkOTQ3ZDY0ZDYwY2U2MDQ1OGRhOSJ9"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L76-L80",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L75-L79",
           "version": "repo-lines-v1:sha256:234371eeade52c4757469a1916fdc3e69dbfbb84f4d476a25f5058382bfecfb5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTBhYTdjOTY0YTZjZjBiZTk3YmM3NzczMDAyMzUxZGJiNzhlYjA3MjlhMDM4YmYxNDlmNWZjMWM1YTQ5OWUyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2RlMDg4OTUxMWQ3MjhhODY4YzFlY2M1NjYzYzhkMTFlNzEzM2MyNjFhNTBjY2ZkN2I4NDYyOTUwMzE4NzIxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY2MTE5MGQxYzU1MjVjNjNmNDhkYzQyZDYyYjRiYzRlYzA3ZDJiZjYwNGNiMGUzM2EwOTYxNWM1MjczM2MyOSJ9"
         }
       ]
@@ -147,11 +159,11 @@
       "statement": "Webhook application makes up to three attempts with delays of one and two seconds; a terminal transition failure produces Error status with only the exception type and attempt count, while cancellation or unconfirmed persistence leaves status Unknown, and the update gate stays closed until successful application.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L1062-L1072",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L1052-L1062",
           "version": "repo-lines-v1:sha256:061211bcf4fb7b933d0b1589e491d063a71543ea33b4b1b3481ca24b36616efd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4YTQyZjYxODE2MDA4MDQ3NDdjOTRlZWUzZDA5NzU1Zjc5ZGZhYzllN2IwOGZmOTJkMjRjY2FiM2ZkODQ5Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2NTA5YTMwOGRmOTRhMTlhNjc0MWI1NDkwNTVlMjE2MGUzYzM5ZmY1NGFmNDM4NmY4YzRlNmRmOWIyZjU5ZmIifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L967-L1020",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L957-L1010",
           "version": "repo-lines-v1:sha256:e6fac00d5f2eab4f1c856cca24e5bdebd37bc7e38a8cb06f2ad732958cbf9172:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMDZhNDM3ZmQxZmQ0NGQ3ZTgyZWIwZDY4ZDI1M2M5MDQ4OWYxZTA2ZTE0ZjUxNmRhNTQ5NWUyMGUxMjg1M2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1OTcxMzk3NzIyNzg2NjIzNjBkYTRjMWMzOWVkN2EzYzJkNTQyZTA3NDgwNjdhNmQzZjQ4Y2U0NDgyNTdmNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhODMwOWQ3OTgzZmY5N2ViMjk2Yjg1NDQxZDEzYzVjMmQ4MjgzOTIyMmE1ZGI2MTcyNDM3OWMyNmM5ZWU5OTYifQ"
         }
       ]
@@ -179,11 +191,11 @@
       "statement": "RunWithUpdatesPausedAsync pauses an applied, enabled bot before running the maintenance action, throws BotUpdatesPauseException without running it when the pause is not confirmed, and afterwards re-applies the enabled state with a non-cancellable token, alerting admins if the bot ends in Error; a bot without usable settings only runs the action.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L711-L757",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L701-L747",
           "version": "repo-lines-v1:sha256:05a8929d8737097a9f22f4fb4664acbce498f7c8e0f0d83539f33ffb7e9b3b78:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNTMxNTBhNjhmN2Q4NGFmYjg4MWQzNzIwMTA1Y2VhZTkzMTg1YjE4ZTBlNWU0MzgzMjAzZjQxZjM1ZDUxOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkYjJjZDg5YTlhZWUwYWQyNTQyZmM2YWU5YTg4OGYxYjdiMTk0YjBkZDMyMDUwY2NhZjBjYWI1MGE4NTNhODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDcifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L821-L840",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L811-L830",
           "version": "repo-lines-v1:sha256:842ba8088ca3d2a98b9525c9d1e026b5d527ff318e41864c495bfe1b3676ccc5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZGQyMjdjMzQwMGE3MmZmNWUwZDcxOWZmNWQxZTFjZTNmNWZhODUzZGYyOTIzNzM2YmUzOGFjOGIyYTM2NjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMWU5NmNkMjQ0NWU3NjRjOTg3YmVjOGQ2MDM1OTZjMTNlNjY1YTMzMDU1MTA2MzFhMWFkZjI4OWU2OTJkZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4M2E5MTEwZmU3MjIxMGViZWVjNDk4Y2I3NzIyZjMyNjBlMjE3YzlkYWJlZGUzMTRjYTFlMmQ0YTQzYjA3M2YifQ"
         }
       ]
@@ -193,7 +205,7 @@
       "statement": "PauseAllForShutdownAsync pauses the webhook of each bot with usable settings, only gates bots without them, and leaves every bot Pending so updates stay gated and operator commands are rejected until the host stops.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L760-L797",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L750-L787",
           "version": "repo-lines-v1:sha256:0e6cb6a36f1ebe4f11526a25b9f5399ce2da5e9a7944ec07a7ae2124123754a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjdmNGZjOTI2OWI3MDY0MDZkZTg5MWI2NTM0NWM3NWFkZTk0OWJjZDY3NjM1YzFmZDIyNWRlOGJlMjkzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MTg1MDg1YzEyYjg0Y2UxNTRmMGRiNzhhNThlNWQwOWQxNzUzMjczZjE4MTczYmY2ZWJiZWI2ZTk0YWIzMGUifQ"
         }
       ]
@@ -231,12 +243,12 @@
       "statement": "When MigrateChat fails during a supergroup upgrade, UpdateService logs an error with both chat IDs, rethrows, and does not call OnChatMigrated; the default OnChatMigrated does nothing.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Base/UpdateService.cs#L186-L223",
-          "version": "repo-lines-v1:sha256:6537db1dfc5340bc192d29ba569d8cba8a04ff1cae1bafb89f9a6c96cd5e2451:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwZWY0ZDE1ODU3OTc0MDc4Y2YzYTBhNDY4M2M4N2Y1ZDMzZjc5YmMyYThjYWViZjk4NTg4NTM1NDJiMmJkNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3ODExMTA1OTRiMDRiOWMwM2E1OTQ4M2RhZWRmNDk1ZjAwMzQ5MTFmMzUxZTMxNGE5MjkyZDgxZjNmNTE1MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0MGIzZDQ5Mjg5ZmUzNjllMWQ5NDZmYjhkOGNiZTU0YTUyY2ZhOTU1MmI5NGRmZGRhZWZhMjliMTkwMWQyYzMifQ"
+          "resource": "repo://BotFarm.Core/Base/UpdateService.cs#L185-L223",
+          "version": "repo-lines-v1:sha256:ce2f3e9ee2e4ce1730113f2fb8e5eb75818fdacec741a8079e382a30a3b0564f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMTJiMmNlMDI4MjkyOGUyOGJhZjc0NjQ3YmI5MzJjOGYwMDcyYjI4MDQxYTlmZjk2OTMxMjMyMmQ4MjVjN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MGM3MGQ2NTZkZjJmYzg0YzE4ZmI1NmQ3MmRkZWE0NmZiNGFlNzYxYWM0YzJhNjIwMjQ5MjhmZjEwNTA1MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0MGIzZDQ5Mjg5ZmUzNjllMWQ5NDZmYjhkOGNiZTU0YTUyY2ZhOTU1MmI5NGRmZGRhZWZhMjliMTkwMWQyYzMifQ"
         },
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs#L605-L630",
-          "version": "repo-lines-v1:sha256:a9be54b2f69be24a94107e10702546dd46349652c8219025ae8fb0143e888d39:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2YTI3NzRiZGFhYmFlZTM1ZDNmOWYzMjY4YmQ2OWI1YzZkNWVlNmRiOTdjZDIzZTU4MWVlMGQ1ODg0OTg4MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkM2EyMTY0NDM3Njc3M2RmM2RlNzgwOTA4Y2U3ZDZkM2U4ZGYyNjc0NTQzZDU2NWQyNzUxYzU5NjJiZjk3YmYifQ"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs#L600-L628",
+          "version": "repo-lines-v1:sha256:2c4fa68e9c411cb7404c1fe18a0b9870df1f8bc9fc2030ca3fe0a7a3c8027139:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNTFhYzkwZjYxYjZmOGZkYjczZWZjNDdkMDNmNGY2ZGM2ZWFhZDc1MWE0NzMyOGM1MTc5YWY1NDM5NjUyN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwM2FlNmY3N2NjZTQ1N2FjZTY2YjdiYjA3NzliYWM2ZGNmMDdlZjdhN2ExYTJmNmFhMzdlYjY5ZWYyZjIyYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhM2FlNzM5NTZjZjM2YjcxNzJjNjc4Mjg2YTI3Mjc3MzEwNDkxZjAwOTg2ZGVlMTAzMjc3NGU1YTgyNDNlNGIifQ"
         }
       ]
     },
@@ -245,8 +257,12 @@
       "statement": "DropPendingUpdatesAsync discards Telegram's queued updates without changing the bot's enabled state, failing fast with BotControlBusyException when the bot's operation lock is held and with BotNotConfiguredException for a not configured bot.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L265-L291",
-          "version": "repo-lines-v1:sha256:d2712a3c3a720246c234419cc66feb6b2b81484bc0a55d41c9104255552f856f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjdmNGZjOTI2OWI3MDY0MDZkZTg5MWI2NTM0NWM3NWFkZTk0OWJjZDY3NjM1YzFmZDIyNWRlOGJlMjkzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkOTBhYWE0M2Y0OWRjMzdkOWM1ODJlNjUwMmM5NmU3Y2E0M2JhMWEwN2NhMmJhMDc2ZGRkZjBjMDFmZjUzNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmZjRiZTk2ZGFhMTVjYzFhY2IzNDk3YmM4MTE1ZjEzODE5MGFiN2VmNGJmYzA2NzM1ZDAyNzM3ZjZmZWU5OWQifQ"
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L228-L240",
+          "version": "repo-lines-v1:sha256:632ed31cebc872779eb05663482815cac7e02002092222351f7341e805692e28:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMDBhYWU1ODEwZWFlMWExZTMyYzc1OThkNGE1OTYzNzhlZWM1MWMwZjk3YzRhMDAxNDk0YzYwYWQ1MTY1OWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZGQ0NmUwNWIxYjE5ZTczOGJmMDc5YWI1Mzg3ZDNmMjBkNjY2OTkwNmNlZWE2MWRiMWU3MTIxZGNlNmJmZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NmExMTI3M2I2YWJjODMxNzk2ZTM3NGVkMDcyYzU4YmE5OTU1YjRhZDVlY2EwZjA3YjU0MTE5N2JhY2FlOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5NzJhZDhlMWE1MjZjOGU4YmU2YjZmODI3MmU0ODAzZmFiNGUwMzgxYjI0YjM2NzJjZjFiNmE3ZDk2ZDA5NmEifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L274-L287",
+          "version": "repo-lines-v1:sha256:a22c70c1a80c03512aa2c66b65ff1d57a4703af604d2dc099262a5e4f3d4b2c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjdmNGZjOTI2OWI3MDY0MDZkZTg5MWI2NTM0NWM3NWFkZTk0OWJjZDY3NjM1YzFmZDIyNWRlOGJlMjkzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkOTBhYWE0M2Y0OWRjMzdkOWM1ODJlNjUwMmM5NmU3Y2E0M2JhMWEwN2NhMmJhMDc2ZGRkZjBjMDFmZjUzNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYWQzMDllYTdiMzNlYjRlYjZhYTk1MzhmNDU1YzUyMmUxNjExZGZmNjBhZDRmODMwMThiODQ5NDNhYjIxZGEifQ"
         }
       ]
     },
@@ -273,7 +289,7 @@
           "version": "repo-lines-v1:sha256:ccb909147332d65b972d7d4a494045dbca4a6cc65e01e8f36071b360a33d580e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiYTY2NmIzNDRkNTAwOTMwOWRhY2M4NDcwYmIzMjczYTEzODBhZWU2ODY2Y2VkOGE3NjRhNTVkMjVjZTNkM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhZmExNmYzMzIwZDcyZGEwNjcxNjg2ZDJiMTUxMjlmN2NjNTYzOTk4ZWI5YjNkMDMyMWM0ZDRhM2UzODhjYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2ODVmZGM2MTIxYTYyMWZlZWU0ZTRlOGYxYTg5Yzc1ODFkYTljMDE5NGU5NGUyYzY0NmFjMzdmOWFmMjQyNWYifQ"
         },
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Helpers/TgUserAuthorizationHelperTests.cs#L150-L200",
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Helpers/TgUserAuthorizationHelperTests.cs#L149-L199",
           "version": "repo-lines-v1:sha256:f5c161f9ad3b8a0c5d07581f4d486bd8c2871a7bcc96df910f8e1688e714bc6c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzN2EyMmE5ZDlmMzFjYmQ4YWQ4YjMyOTE4ZmVmNDUwMzMxOGEyOWE1Y2ZjYWU0YWYyZTY2N2ZjZGY4OTQyNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlZWE1NDc3Yjg5NTBkZjkyYTZmYWRhOTUyOTE1NDU1YTI4ODY3ZWJhY2RmODAxNGE1ZTZiZDRjN2FlNTc0YWIifQ"
         }
       ]
@@ -297,8 +313,8 @@
       "statement": "Localized chat strings fall back from the chat's language to the default language, and to an empty string only when the default language lacks the key.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/JsonLocalizationService.cs#L54-L72",
-          "version": "repo-lines-v1:sha256:293fdc798eb3212b0b05aed3905131bba6547b7101b22f2eb04197fa523ac64d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzOTcxZDAzZGYwNTVhZjY1ZGVkZDBkYmRjODM4ZDg4ZTI5MmVkMjI5OTZhZmI1MmMzNDIwMjIyNjY5YmYzZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://BotFarm.Core/Services/JsonLocalizationService.cs#L45-L64",
+          "version": "repo-lines-v1:sha256:796bcc6a047ad17deb9e88765ad0c3363149cd4ac73771cf62b591fdcb61e82c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0MGNjZTEyM2M4NWQ2NTBkYjMwMTM0Mjk1MTJlOThiMmJmOGZjMTcxYzVlY2M2ZDU0OGUyMGViNzA5OGQyYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -351,12 +367,12 @@
       "statement": "The coordinator records BotEnabled or BotDisabled events only when an operator change ends Applied in a different on/off state, and records PendingUpdatesDropped after a successful drop.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L241-L254",
-          "version": "repo-lines-v1:sha256:3db0e39f421a7c821f1fc994c60abba7a92b84f4225554939fb14f45ab0d7b88:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYjZmMmRmY2YxYWViNTQxMWIwNWRjNTc4MzFmNTJlYmNmNWE4YzY4MDNjMjQ0OTQyY2ZiYmVmNDIwY2FmNjQifQ"
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L250-L263",
+          "version": "repo-lines-v1:sha256:3db0e39f421a7c821f1fc994c60abba7a92b84f4225554939fb14f45ab0d7b88:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlYTc2MjY4MWU1MDI2NWVkMGY5ZDRlNjVlNGRhYzc2MjRkZmQxMWE5MDA2NDBjNDg5MmE2YzlhZmY1NjVhNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYjZmMmRmY2YxYWViNTQxMWIwNWRjNTc4MzFmNTJlYmNmNWE4YzY4MDNjMjQ0OTQyY2ZiYmVmNDIwY2FmNjQifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L282-L285",
-          "version": "repo-lines-v1:sha256:99fcde4453202fd14e814841941480709f6358dd08de220b242ba9c371431ce4:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU5Nzk5NzAzYmNjYzkxY2M2NTEwMTU5Zjk3N2U0NmZiMWQ4NmQzODQzNjM2ZDliOGM1NzdkNzE4NTMwZDliYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTY4NWZkYzYxMjFhNjIxZmVlZTRlNGU4ZjFhODljNzU4MWRhOWMwMTk0ZTk0ZTJjNjQ2YWMzN2Y5YWYyNDI1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzI5OTBhMDJiNzcxYjVkNDlmN2U3Mzk2MGU2ZWRjNTM0NTliMTllNWNkMzgxMWNmZTRjNWIwMTliMzFjZGQ3ZCJ9"
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L283-L286",
+          "version": "repo-lines-v1:sha256:bb3a1f639ddd6a3f638151789ede5fb90d18c5162638e35a2ce0cedc7fceebb1:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDgwNTNlZDNhMTU0ZmU3OWQ3ZGMxMDM4NjZkYjBiOTc3MjhmZmMwZDcwNzEzNTA2NWIxNmNjOGM0Y2QxZTRlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDExODIzYTJhNjkyY2VlOGQ4N2YzOTljOWMyM2MxZGVlMjFjYmQwNDcyNjQyZjZkYTIwNzgzNjBlZTM4ZjhlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjRiYWYzZTYxY2RmYWVlZGM5Y2M0ZjgyZDQwYjgyNjU4YjY1ZjJjMTdjZDY2YjYzM2YyZDdiNDNjNjIxNTc2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzFmMjFjZmYyN2M3ZTc5YjUwMjI3MDg4NDEyNDAzOTk3MWZkZDA2NTI0OTM0ZmFkMmY1MTgxZGU4ZDQ4NGIwNyJ9"
         }
       ]
     },
@@ -365,15 +381,15 @@
       "statement": "SetEnabledAsync, GetWebhookInfoAsync and DropPendingUpdatesAsync reject a NotConfigured bot with BotNotConfiguredException, while RetryAsync accepts Unknown, Error and NotConfigured bots.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L130-L135",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L124-L129",
           "version": "repo-lines-v1:sha256:e22228c7bad5c8c31932c61b5964ea8204a732cf78ccc4b2054edca3e221adcf:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkzZmM5Nzg5NDE0MDYyMzA5NmNhOWRiNzE1NDQyMmQ0MDQ0Y2RkYmZjOTVhZDQwZGFhNzg1ZjliOTM0MmNmYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUyMmM0MmNkMTljNmQwM2Q4MDhjNDUyNzIwNTUyODI1YjdlYTFjNWI0OTFiMjE4NTExY2FjNzQxNWNmOWQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzdlZWY5MTJmYzBhODIzNGIxMDQ4YTkzZDRkYTljYjUxNjdjMDJjYjY1MzkxYTY0NGVkNzZlYjMwNTRhNTNiNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWQ1YzU2ODhjMGRhNWFkZTMxNGRmNWEzODcwNzc5ZWIwODJkNDk2YzUwYjA0YTZkZDZjMDQ4N2I0ZmViNjgxNiJ9"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L196-L201",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L181-L186",
           "version": "repo-lines-v1:sha256:7bae978197aba6c1eaae63d7ac127c0656bdb6b94f0dbc2da238efe2435f0272:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQwODUzNmI3ZWE4ZDUzN2JiNGQzZTBhOTQyNThkZWJiZmM1ODMxN2QxOWZmNGYxZDM5ZjI2MGRlN2Y3NWEyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U1ODU5YzlmOWZkY2M4ODQ3NTlmYTQ3OWQ4Y2E0NDBmNmUwOGY2N2U3OWQ5Mzc2MTRlN2VhMDkwMTUzM2ZiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFhYmIwMzE3MWQ3MzgwZmRjNjAyZjQ1YWVmNGQ3ZDZlMzNkMzg0N2Q0NjQ1Nzc2NGE3Y2MwNTUzZjQ3MzQyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODk3OWM1ZTMzMDk3NTJjN2YyMDA0ODUyMmRiOTEyOTg4ZGNiNTlkNmI2M2E5M2NlODc2ZWM3NzcxNmE1ZWU0ZSJ9"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L256-L263",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L265-L272",
           "version": "repo-lines-v1:sha256:921a93df32f40d949c9fd57a6780421600351b4550cc240175f0c87508850434:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYyOGFiNDU5MDU2MDhiNTg0ZGY4MDQwNWE3YjcyOWQxOGZlYTMyYjlhYjFmYjVhZmNhM2E4MGQyY2E1YTZiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjlhYzMyOTA2MWY0YTRmMGNiMThjNTZkODQxMDRjMmJjNTRmNmEyNmI4NThjNzNkMmI2MmRjNzAyNDIwYmJkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDJhZDMwOWVhN2IzM2ViNGViNmFhOTUzOGY0NTVjNTIyZTE2MTFkZmY2MGFkNGY4MzAxOGI4NDk0M2FiMjFkYSJ9"
         }
       ]
@@ -381,6 +397,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-11-25T16:31:11.118Z"
+    "at": "2026-12-03T08:46:31.897Z"
   }
 }

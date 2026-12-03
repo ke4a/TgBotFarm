@@ -18,18 +18,22 @@ sources:
     resource: repo://BotFarm.Core/Services/BotControlCoordinator.cs
   - id: openwiki-source-1d926748a20c3e7b9c558fe5
     resource: repo://BotFarm.Core/Services/BotWebhookInitializerService.cs
+  - id: openwiki-source-6a9a06440d9e4ee27b99fc01
+    resource: repo://BotFarm.Core/Services/MongoTransientErrorClassifier.cs
+  - id: openwiki-source-095e1e0df73ae8acb4a0ff4d
+    resource: repo://BotFarm.Core/Services/SshTransientErrorClassifier.cs
   - id: openwiki-source-ba905435b28d4d9a14061449
     resource: repo://BotFarm.Core/Services/TelegramBroadcastService.cs
   - id: openwiki-source-c431b57e452c6e5737ea444d
     resource: repo://BotFarm.Core/Services/TelegramNotificationService.cs
   - id: openwiki-source-6c446316689379bd2b784eb5
     resource: repo://BotFarm.Core/Services/UpdateDeliveryGuard.cs
+  - id: openwiki-source-838f27f09d3a8e08cca44685
+    resource: repo://BotFarm.Core/Services/WebhookOptions.cs
   - id: openwiki-source-ad7162f18047d8868daf8de9
     resource: repo://BotFarm.Core/Services/WebhookSecretProvider.cs
-  - id: openwiki-source-690fe93b9a60304c981f08d3
-    resource: repo://BotFarm.Core/Services/WebhookUrlResolvers/DevTunnelWebhookUrlResolver.cs
-  - id: openwiki-source-e457059d4a7df0aecbe849d8
-    resource: repo://BotFarm.Core/Services/WebhookUrlResolvers/LocalTunnelWebhookUrlResolver.cs
+  - id: openwiki-source-43d1cb159b2bb7d56bc65c62
+    resource: repo://BotFarm.Core/Services/WebhookUrlResolvers/EnvironmentTunnelWebhookUrlResolver.cs
   - id: openwiki-source-19e12a2587c9394abe699e13
     resource: repo://BotFarm.Core/Services/WebhookUrlResolvers/NgrokWebhookUrlResolver.cs
   - id: openwiki-source-2a6cbd0aae5db70f8ee8dcaa
@@ -56,10 +60,10 @@ sources:
     resource: repo://tests/BotFarm.IntegrationTests/Host/WebhookPipelineTests.cs
   - id: openwiki-source-e2012c4a08961c92b5c9c92c
     resource: repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs
-generated: { by: "claude-code", at: "2026-11-25T16:31:11.118Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-11-25T16:31:11.118Z
+    at: 2026-12-03T08:46:31.897Z
 ---
 
 # Telegram Webhook Integration
@@ -68,7 +72,7 @@ verified:
 
 Webhook transitions are driven by `BotControlCoordinator`, not by configuration snapshots. Once the app has started, `BotControlStartupService` asks the coordinator to load each bot's stored settings and apply its saved desired state through `IBotWebhookInitializer`. An enabled bot follows the enable path, and a disabled bot follows the pause path. A bot without usable settings is left `NotConfigured` and nothing is sent to Telegram for it. Operator commands, maintenance pauses, retries and settings saves that change the token or webhook secret use the same initializer. See [Bot Runtime Lifecycle](../architecture/bot-runtime.md) for persistence, retries, and status transitions.
 
-`BotWebhookInitializerService.EnableAsync` initializes the bot (`GetMe`), resolves the configured `WebHookUrl` (a missing value is treated as empty), and calls `SetWebhook` on this endpoint with the bot's secret token:
+`BotWebhookInitializerService.EnableAsync` initializes the bot (`GetMe`), resolves the `WebHookUrl` setting, read on each enable from `WebhookOptions` (bound to the root of configuration, so the key stays `WebHookUrl`; a missing value is empty), and calls `SetWebhook` on this endpoint with the bot's secret token:
 
 ```text
 <base-url>/api/<bot-name>/update
@@ -80,12 +84,12 @@ After the webhook is set, `EnableAsync` registers the bot's Telegram command men
 
 ## Resolver selection
 
-`AddCoreServices` registers tunnel resolvers only in Development, in this order: Visual Studio Dev Tunnels, localtunnel, then ngrok. `StaticWebhookUrlResolver` is registered after them in all environments as the catch-all fallback. The first resolver whose `CanResolve` returns true wins.
+`AddCoreServices` registers tunnel resolvers only in Development, in this order: Visual Studio Dev Tunnels, localtunnel, then ngrok. The first two are one class, `EnvironmentTunnelWebhookUrlResolver`, registered twice with the keyword it handles and the environment variable that holds the tunnel's public URL. `StaticWebhookUrlResolver` is registered after them in all environments as the catch-all fallback. The first resolver whose `CanResolve` returns true wins.
 
 | `WebHookUrl` value | Resolver behavior |
 | --- | --- |
-| `devtunnel` | Reads `VS_TUNNEL_URL`; a missing or blank value fails. |
-| `localtunnel` | Reads `LOCALTUNNEL_URL`; a missing or blank value fails. |
+| `devtunnel` | Reads `VS_TUNNEL_URL` and trims trailing slashes; a missing or blank value fails. |
+| `localtunnel` | Reads `LOCALTUNNEL_URL` and trims trailing slashes; a missing or blank value fails. |
 | `ngrok` | Queries the ngrok inspection API at `NGROK_API_URL` (default `http://ngrok:4040/api/tunnels`), retrying up to ten times with a three-second delay. Prefers an HTTPS public tunnel, otherwise the first reported tunnel. |
 | A literal URL | Static fallback: trims trailing slashes and requires an absolute HTTPS URL. |
 
@@ -110,7 +114,7 @@ Each request is also recorded in `UpdateMetrics`: a processed update (success or
 
 Telegram gives a webhook request 60 seconds (`Constants.TelegramWebhookTimeout`). The bot's Telegram client times out its own Bot API requests after 25 seconds by default, so an update stalled on an outbound call fails as a temporary error and gets an answer before Telegram gives up on the delivery.
 
-`TransientErrors` searches the exception chain, including aggregate inner exceptions. It treats MongoDB connection and execution-timeout errors, timeouts, HTTP, socket, and I/O errors, and Telegram API errors with code 429 or 5xx as temporary. A cancellation counts only when it wraps a timeout. Other Telegram rejections are permanent.
+`TransientErrors` searches the exception chain, including aggregate inner exceptions. It treats timeouts, HTTP, socket, and I/O errors, and Telegram API errors with code 429 or 5xx as temporary, plus anything a registered `ITransientErrorClassifier` recognizes: `MongoTransientErrorClassifier` adds MongoDB connection and execution-timeout errors, and `SshTransientErrorClassifier` adds SSH connection, timeout and lost-connection errors (used by [SFTP Backup Copies](./sftp-backup-copies.md)). A cancellation counts only when it wraps a timeout. Other Telegram rejections are permanent.
 
 Error alerts go through `INotificationService` with the update's message for context. They are limited to one per minute per bot via `TryAcquireAlertSlot`. Sending is best-effort: the notification service logs a failed alert as a warning instead of throwing, so it never changes the response.
 
@@ -130,4 +134,4 @@ Error alerts go through `INotificationService` with the update's message for con
 
 ## Focused tests
 
-`UpdateControllerTests` cover metrics recording for each outcome and processed kind, the 401 rejection before the readiness check, the 503 gate (including a bot with no token), duplicate suppression, redelivery after 401/503, transient retries up to the drop limit, failure-count reset, permanent Telegram rejections, and alert throttling. `TelegramNotificationServiceTests` cover a failed alert being logged rather than thrown. `UpdateDeliveryGuardTests` cover windows, per-bot isolation, and capacity eviction. `WebhookSecretProviderTests` and `BotConfigValidatorTests` cover stored and derived secrets and the not-configured case. `TransientErrorsTests` covers classification, and `ChatReachabilityTests` covers lost-access versus other errors. `TelegramBroadcastServiceTests` cover pacing, separating unreachable from failed chats, rate-limit waits and the attempt limit, progress, cancellation, and one broadcast per bot. `BotServiceTests` cover dropping pending updates with and without a registered webhook. `BotWebhookInitializerServiceTests` and the resolver tests cover the enable/disable order, resolver precedence, missing resolvers, HTTPS validation, environment variables, and ngrok retries. `WebhookPipelineTests` in `BotFarm.IntegrationTests` run the real host against a fake Telegram API: startup registers the webhook at the public URL with the secret, `/start` gets the welcome, a request without the secret is rejected, a repeated update is processed once, group commands are answered only when addressed to the bot, and updates are counted by kind and outcome. Operational configuration is in [Configuration and Operations](../operations/deployment.md).
+`UpdateControllerTests` cover metrics recording for each outcome and processed kind, the 401 rejection before the readiness check, the 503 gate (including a bot with no token), duplicate suppression, redelivery after 401/503, transient retries up to the drop limit, failure-count reset, permanent Telegram rejections, and alert throttling. `TelegramNotificationServiceTests` cover a failed alert being logged rather than thrown. `UpdateDeliveryGuardTests` cover windows, per-bot isolation, and capacity eviction. `WebhookSecretProviderTests` and `BotConfigValidatorTests` cover stored and derived secrets and the not-configured case. `TransientErrorsTests` covers classification and the dependency classifiers, and `ChatReachabilityTests` covers lost-access versus other errors. `TelegramBroadcastServiceTests` cover pacing, separating unreachable from failed chats, rate-limit waits and the attempt limit, progress, cancellation, and one broadcast per bot. `BotServiceTests` cover dropping pending updates with and without a registered webhook. `BotWebhookInitializerServiceTests` and the resolver tests cover the enable/disable order, resolver precedence, missing resolvers, HTTPS validation, the tunnel environment variables (`EnvironmentTunnelWebhookUrlResolverTests`), and ngrok retries. `WebhookPipelineTests` in `BotFarm.IntegrationTests` run the real host against a fake Telegram API: startup registers the webhook at the public URL with the secret, `/start` gets the welcome, a request without the secret is rejected, a repeated update is processed once, group commands are answered only when addressed to the bot, and updates are counted by kind and outcome. Operational configuration is in [Configuration and Operations](../operations/deployment.md).

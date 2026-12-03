@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:59536f9ab8c9e4989d30bce48fb3f390a74d3bccab4e80433b26182480616fa1",
+  "claims": [
+    {
+      "id": "claim_454e07f40a724c008202fe70e38e6922",
+      "statement": "Backup copies count as set up only when Sftp:Host, Sftp:UserName, one of Password/PrivateKey/PrivateKeyPath, and HostKeyFingerprint are present; MissingSetting names the first missing one and Target describes the server without any secret.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/SftpOptions.cs",
+          "version": "repo-file-v1:sha256:298dbcad158a2a4c95383cdc952c74e527e2c32fcbdeae8ff6f1109e5884c841"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f3d354db1344ec285c417443b3db3aa",
+      "statement": "SftpBackupStore opens a connection per operation and trusts the server only when its SHA256 host key fingerprint matches the configured fingerprint, rejecting other keys before anything is sent.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/SftpBackupStore.cs#L13-L47",
+          "version": "repo-lines-v1:sha256:ad29bfa4d5d4a2d6991a41c9fcbff95679a6b19b15e1c5b47816c3084bed5d54:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMTk3YjE5MDQ4M2YxYjcwZDQxNDEwNmFlNjEyYzk5ODdlMjczMjY3MDE1MGJjYTBjMmM5NzRmNzkzYzBhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMGZkZDgzZTcwOTMzZTEwYTc5NmYwZWYxZTM0ZjYwOWE3ZTBjZTNhMDZmYWFlMzU5YjcyMjc3MDEzMzkyZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxYzgwOWEzZWMwMTQ4MzQ5ODEyMzYxNDU4Yjk5YzQ5NGY1Y2ZiZjEzMDkyYjcwM2FlNTdkZjgxOTU2MzYxNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjOGNmZTcyNGFjZWI2ZmJhN2FmMDQ5NzU4NDNmNWJkYTIwMDJmMWM3OWMyMzVjMjE0OThkZjM2NDNkMGZlMjAifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/SftpBackupStore.cs#L224-L275",
+          "version": "repo-lines-v1:sha256:e903e6a2d65bc463a065b720926037cd10981b55952d5f80f537f2e557d79c5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkY2MxYWZmM2FiNDhkMDUyZmIyMDYxZGE5Y2Y4ZjhjZTI4NjFiY2NkYzQwY2Q4MDNiNzVlZDk0MThmMDM5M2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4NmI3NzUzNmIyYWI5MjU3NjE2ZTgwMGQ2NTU5OGYxN2I5ZDdmNTVmM2I2Y2JjMGY0OGZkMDE1NWZlNjJjZDEifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/SftpBackupStore.cs#L334-L350",
+          "version": "repo-lines-v1:sha256:1308f8ef0d44551ab0da815b825a4d269fcdc8cce689fa2a4b496d52a51a080d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MDg4M2RjYzQ1NWNiNGUwODk3NDkxNzMwZmVhYmQzOWM3MTRhYTRmYTUzZTc4MzA1YThkN2ViMWQyZjYxZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyNDU5YzQxMjkzMTQ1NWU0YWJjYzRhMmE3ODVkZmI3NTBkMGUzMjJiYzI3NTkwZmJkOTgyMjJmNmExNWRjNTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae3934e738e645628237248b1397438d",
+      "statement": "An upload is written to a .partial file, size-checked against the local archive, given a .md5 checksum file, and only then renamed over the copy, so an interrupted upload never appears as a complete copy.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/SftpBackupStore.cs#L136-L170",
+          "version": "repo-lines-v1:sha256:3cac75d334e30e027c1a58c2618fc97b90127e491a07f01e8372bf3042ebfd79:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjdmNGZjOTI2OWI3MDY0MDZkZTg5MWI2NTM0NWM3NWFkZTk0OWJjZDY3NjM1YzFmZDIyNWRlOGJlMjkzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMTU3ZDA4NGU0M2I4NTlmMDRmYTg0MzY2ZWFiZmM1NTAyZDg2YjFkZjE1NmE0ZDU0Y2Y4YjI0ZTRjZDI5OWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZDUyNDg2Yjk5YTNhNGU0NDYxM2RkMGQxNmM3YTgwYjJmYTJhMmE0N2MwOTQ1NDFkMTAzZDE5N2Q0ODhhNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkODM2NzdjOGExZjc3MmFkYzZmMTY3MDEwMmYxYTYwZDBiODIxNTM1Y2ZkNWRlZWY0NmI3YTZiZWM0ODgwMDEifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/SftpBackupStore.cs#L415-L451",
+          "version": "repo-lines-v1:sha256:1c050a428f0b76aec083a4d07cfb66c4344aea09073017c9d8cfd0e5fffa6128:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkZGQ3ODM2NTFjZTY0MmE4ODdmMDUxYmIzMGM5YTBlODU0MGQ5YjZlYzA3NDY1MTE1NDJlNGMwMTA0YzZmZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMTk5MThhOWUyYjljZWI4NjM1Yjc1YTFlMmNiOWE1YzdmMGZiZmE3YjIyMmJiNTYxYjZlNGVmYTRlZDRjODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Backups/SftpBackupStoreTests.cs#L76-L118",
+          "version": "repo-lines-v1:sha256:b65fff7a88aeea60bccab54e6c10e71956b12240dc7f174e09bf0a0840387d60:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4NGIzMTMwZTExZDMyNTZjYzRlMTI0YjRjNjQ5ZWRjODI0MjU4ZTE1NzJkM2ExMWFlNmE1ZmI5OTA5YThkNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmNDBiNWU1YWEwMjM1MmI1OTdjYWVjNTg4OTAwYjQ3YTNjZTlhYzM3NDNlZWE3OWQzZGU5N2NkYjhhZjc4ODkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_36b4a5c2616b4c5daa0a493f59a65d21",
+      "statement": "SftpBackupStore is the single place that translates SSH.NET errors into BackupOperationFailure reasons: HostKeyMismatch, AccessRejected, NotFound, Network for transient errors, StorageFull for 'No space left on device', and Unexpected otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/SftpBackupStore.cs#L300-L333",
+          "version": "repo-lines-v1:sha256:05bd517d3ecb3a7b360fc026455898121f1a4e2eee73a657c19c0e16c9c82bc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjOGIzYmMwMTY5ODE4ZDY2NzMwNmQwNDg1ZGJmOTZhNmVmMGM4YjQ0NjVmMDIxZThjNTM0M2RlM2YyMDIxZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMTRiNzQzZjE3Y2I3MDFjNDBhODQ2MGU2M2U4MzlhMjAwYjgyOWRhN2RlMjBhNzBjNTcyNmMyMzNlZDU5N2MifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/SftpBackupStore.cs#L37-L46",
+          "version": "repo-lines-v1:sha256:abfda2f59be00c192c613007aa68c0d016ed8e2f73803714d88620a43bd4c24a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYTZhZjc2MjU2OGQzMzBlNDAzMGQ0MGM1ZGJiMGU1YWE5ZjNlMzA4YWRiZTMyZWIxYmRhOWY4ZjdmNWU0MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4YWUwZTlkMTMzOGUwZDhjNWQyYzU3NmQ5Y2I4MDFmOWJlOGM0MzFjZDZlMWM0Zjc5NmVhZmI0MmVhOGRjNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyODU2MDUzOTY2NTQ2NDM4Y2RhM2VjOGJkZTYyMjY1ODk5ZDYwZTBlZTQxYTA1NDhjZjc0ZmZiNzNmNDk3YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YTE0YjUyYzI1OGVhNGM1MjczODU4ZmNhYTFhOGIyYjc0NDI5M2U3Mzk2YmJkYjM5YWMxZWYwYzMwNTY5ZDQifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/SshTransientErrorClassifier.cs",
+          "version": "repo-file-v1:sha256:7fff2f488600d628ee801666688df64aea1a2c693dfbc366a0b23188caaf242b"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a5cc2f918854cae8bacf2aaf8e1f003",
+      "statement": "After each successful backup only the new archive is queued; BackupCopyWorker copies queued archives one at a time in order, collapses repeated requests, waits for the backup's lock, skips uploading when a same-name copy matches size and MD5, and deletes copies beyond KeepRemote after a verified copy.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L104-L130",
+          "version": "repo-lines-v1:sha256:628ec35b5de952366a63d8acb48aa433753a949ab7ede23552703ae9eff20e9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMDEyZDExYWUxY2I2NzVlMDc5Mjk4NmY3ZTdiMjBhMjdjYWFjN2Q5ZGE2YzIxM2ZmNjI1YTUxYTNhZmY0ZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5M2ZjOTc4OTQxNDA2MjMwOTZjYTlkYjcxNTQ0MjJkNDA0NGNkZGJmYzk1YWQ0MGRhYTc4NWY5YjkzNDJjZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3YTU5Nzk4ZmYzY2UzYzAyNjNjNjQyNzZjNDVmYTgzZjc2ZjRjYzA4MTZhNDUwZjc3YWI3Mzk4YjEzODczZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlMmZkYjFhNDkyNzcwZjE4MTNmMDlhNTMyZjE3MDliYTk3ZThhNDJhYTQ0N2Y1MGU1NzIzOTY0NWRjYTRmNmUifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L190-L260",
+          "version": "repo-lines-v1:sha256:d813dfe6546f8e5767a5e1b9bcd9cf1a221b5dba64c8a8086fb1a3665b7346f9:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyODkyYTlkOWQ0MTFkODI5MTY1OTRkYTBiODYwMjQwOTI1OGIzNmIxZGE2ZjI3ZDcwYmEyODc2ZjQzNmM3OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NjI2MTA5ZThkMGQxN2Y1Mjg2MDJiN2I1MmJkMTkxNDg5OTFlYThmM2VmYTg0OGYyNDYwNDVkZGFjN2RiNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwMTE3MDAxZjAzMmYzODZjNjIxOWM1MjQzNGMxZGFlNzAwMTRiNzFmNzkwOTdmNzYxMjRhOGM2NzBkYTE2ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NWUzZjA0NTg3MjAyNzUyYzNlM2M4OGQwYjIyZjMyODNjZmM5Y2E0NzRkZDBkZTBjMWVjODRmN2EyMWUzNTQifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L385-L400",
+          "version": "repo-lines-v1:sha256:a70e9fee4a44d36b29fcab055574cdf380f9a6b864df3e00da9e31c0bb189cc0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZGViNDgwZTFmMTk4YzQ4MWU5NmZkZGI1Nzc3ODc3YTU0MzhlNDQ5YTllNDM0NGNiYWUwYzU3NGFkZTU3OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5M2ZjOTc4OTQxNDA2MjMwOTZjYTlkYjcxNTQ0MjJkNDA0NGNkZGJmYzk1YWQ0MGRhYTc4NWY5YjkzNDJjZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkZDkxN2E5YjdmZGY1ZGYzYjA0ZmY1MWMzMjFkYzg4ZTFhMjljMjk0YjhlOGU5NjFmOGQ1MGVjOGQ1YzE5YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNmQ3ZWNjMDJmZDIwMTFlNGRkY2NjY2NjYTM3MTVlM2E4ZTZiNWUwYjEyMjUyMmM2M2U4OGVmNjgwYzZhMjUifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L9-L53",
+          "version": "repo-lines-v1:sha256:1be166f39b1be0592334ea85767c1ea538515378771002656fa6bd2a892c0d3a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYWYxNzc4YzExNzJmZmRmOGY3ZjRlNGIxZjZmMTQ5MDVmNTFiMjQyMjQ4NzcwM2FiZThjZDYwZmM1NmE4OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDA1YjA3MjljYzdmMjhiMmY4MzAyYzE4OTI1MThmYjNjZmQwNmVmMGI4NTM5MjlmODk5YTYzZWI5YWQxNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2OTUzNzdmM2VjMzBkMzQyZmFjNTQ5OGIyZjRhODg3ZmVjYzNiODEzY2JlODQzYzI5NmE0OTk3NWUyM2M5NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0NGU1ZjQ0Y2JlMjQyYTBkYzFjMWFiNjE2MGIxOWM3MjA1ZDg2YzIxNTAyN2FkMzM4NmY4NGJjZmNjZjNlNTQifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BackupCopyWorkerTests.cs#L97-L260",
+          "version": "repo-lines-v1:sha256:7e5c6933edd43d9fd741659961f1421b058cc12bfb0d6c77c41b9bb5cf9cc757:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwZTc1MWQ3NDY4ZTUyYjczNTBmMmRhYzAzMzJhZDU4ZDZkNzg2ZDEwZGUzYmQxMzY0YmRkOTIzYTc4NmFkOTA1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5ODc2N2EwOGExZmMwZDVmZjVhNzY0OGIxOTJkMmY0NTJmMGI4MzNlYWYyZjFkMTIyN2UyNTliNzFlZWMzZmZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4ZTBhYWYxZTRjMDgyYzY1OTA4ZDcwZDIxYTgyMDRiMDIzMGMzMzU4YjljYzYxNDcyY2RjMTYxZDllYzc3ZTJkIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e6cb3410ce3459890a52aa99a338b4f",
+      "statement": "Sign-in, host-key and private-key failures alert a bot's admin chat once until a copy for that bot succeeds again, and other copy failures are not alerted for a bot already on the alerted list.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L340-L380",
+          "version": "repo-lines-v1:sha256:9d9c8c964d02bd9a9aa4298d67e7af784e5a7659c28b62eb60bf0a494d3931ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyZjBiZjgzOWVhMjg0ZGVkNzkwNjdmZTAxZTU1YTVhYmNhYzYyZmE4YThhYTczMWZhMDRlYWNkMzA1NGE0Y2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5ZWM5MDQxMmUwYTFjMTIxZGQ1ZDZhZGY1MGVjZDllMTdhMGQ0N2E0MGQzNTJkZmJiMGIwYjZkYmRkZGZjYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYmZlMmRiNWQzYzZiNWYwNjY5NDY4MWJhNWFmODdhZTk4NmU3ZWFmZGM5OGEzZTdhNTgxNTlhODVlZGZhOTYifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L35-L46",
+          "version": "repo-lines-v1:sha256:21f2ad70db2983d7c6ed07200db72d2a69b20fc4d5a123f86e390f61815f0385:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MzAyNGJlMTFiMWExYThlYTk1MzU3ZDk1ZmQ4ZmU1MDIzZWIyZmYxZmUwM2U1MzFmYTI0N2QyNTZkYzVkYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1MmUxMDNkYjA0NmQ0ZjVkNDEyYjU0NDJjZjBkODViNTYxYzY3M2QxM2QyODdiY2MxYjA3Njg0MDEwYzU5YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5OTRmYjBjNDRkOWYyNjk5ZDE3ZGYyOGEzNzYxOTM1Y2ExZDcyYWM4NWI0MjNkNGE1ODU2ZGUzYzQ5NTNlMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxOTZlYjE4NjVlMzI0NzJhZmU5ZTg4YzViZDRmYjM0NDBmMGE2Y2IzZWI4YjBlNDdmZTY1OGNhYTIwNjVkMzkifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BackupCopyWorkerTests.cs#L313-L625",
+          "version": "repo-lines-v1:sha256:e47b22cfcdaeb1744dcbf6f36e6f553bc2ade8f282033ea2de248f6d7491f124:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4MTYxZTExM2EwYjk2NmFlMmY5MzQxMDEyYjY1N2U0MmFiZjg1YmVmNDVjNWZjNjRhY2RlNjMzYzBiZGFkYjYwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlOTJlOGY0MjViMTBkMzdlYjQ3MmUzMDZhMjhiYmNhY2NhMzEyODJhYzNmMTI2OTM2Y2M4Y2I0NDZkNTdhNjcxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5MGE4ODRlNDMzNWZjOTQ2N2RlMGVmMzQ5OTgyZWEzYzFlMjBhMjUzOGFkMjkxOWU0ZGZmOTNmMTQ5YTRkODc3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhMzk4OGQxMzdiMjVjNDZhOWQ2YjNkNTU3NzVmMDc4NDkyOGZmNjY2MzExYWRhMmMyOWJjODA3MDFiMGQyNTA4In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_31d7f9e2930146a5b648a70146bcd4be",
+      "statement": "The farm's copy status is one document keyed copy-status in the BotFarmControl CloudCopyStatus collection, changed only by atomic targeted updates with upsert.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Abstractions/IRemoteCopyStatusStore.cs",
+          "version": "repo-file-v1:sha256:0d5569efd1a06a8575c5a54c8ba89a6fd91052519b776cad378a106020575f6e"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoRemoteCopyStatusStore.cs#L1-L40",
+          "version": "repo-lines-v1:sha256:f594686ecb1c07ea0dacc8f54ebefe5f907ed54242f5f409d962aabc2df47312:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MjAyNzI5ZjhmNjVjNjM5NGZjZDRlNzBiMGYwMzdiYjljNDVjMjY5NGIxNmViODJiYWY4NmE5NWM0NGVlNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMTMwZjVkOWQwNDdlZGYzMWRkZTU5ZmM4MzgyMmM3MDkxYjMzMzQzZDY5YjhjMzUyNWQ3ZjcyNDRmYjU1ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlNGI1ZmI4Nzg1ZTJiNzVlYzMzNTg4NWY2OGU3OWQ4ZjBhOThlOWJhMTk4OGU5YWUzZWZiYWY3ZGU0MzE0M2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_98857590804d470cbdb485571657de83",
+      "statement": "BackupCatalog merges server archives and remote copies by name, size and MD5 into entries located ServerAndRemote, ServerOnly, Copying, CopyFailed or RemoteOnly, and lists only server archives as Unavailable when remote storage fails or takes longer than 10 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Models/BackupEntry.cs",
+          "version": "repo-file-v1:sha256:7e97bba6e0a2b0df350d64bca9c661cfecf95affc190887c89727ea1c3388c74"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCatalog.cs#L12-L31",
+          "version": "repo-lines-v1:sha256:ea01811b0e4ca4eb8d466dde8347fdfb5f161ce74eb54761ff1f1a2d95fee68f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYTZhZjc2MjU2OGQzMzBlNDAzMGQ0MGM1ZGJiMGU1YWE5ZjNlMzA4YWRiZTMyZWIxYmRhOWY4ZjdmNWU0MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjMzJkZmZmNjg4ZmE2NjRiNjgyZGEzNjJiZjU4ZWUzZmM2Y2E3ZDIyYjI3NWQ3MTViMTY0MWQ0MGYxMmQ4YzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczYzAyMGFjOGYyZjJhYjFjNGY4ZWY2MGU0YWQwNGQ2Nzk5MzQzN2YxM2Q1MDllNGIxOGRhNDhhY2U3ZDIwZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlYjRkYTkyNDVmODg0MzI2ZTVlMWQzYjdjOTUwMjI1M2EyNjE5NzUzN2I0MDNjM2U0MDdlYTc2MmEyZjM2ZTkifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCatalog.cs#L345-L370",
+          "version": "repo-lines-v1:sha256:f2d7048fb83b3568101be5a9afbbf90483e8de81681e49415cc418a74741f65e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5M2ZjOTc4OTQxNDA2MjMwOTZjYTlkYjcxNTQ0MjJkNDA0NGNkZGJmYzk1YWQ0MGRhYTc4NWY5YjkzNDJjZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjOTI5YTgyMWRlNDUzYjQzMWUwMjEyNmViYmI0MmFkMDUzYTU3ODgwM2ViNjBjMDIyMDdlZGU2NDRiNWU3NjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlYzU0OGM0OWYyYzEyYmUzZGEyYTJiNWJlZTdkNWIwODI3OGQwYmZkYzg2NTZiMmFmNTFhZDE3YTljOTcwODgifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCatalog.cs#L70-L150",
+          "version": "repo-lines-v1:sha256:146e535082efb4b1ec0eb2457b0237067ef9f43d5ae724ebf537bbe37ab01d1d:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhOGZiZGUyZGEzNmIyMDFiYWJjZDkxMjI4NDNhMzIwNjE3NGI2OTUzOGZlMGJhNTc2YTgzZTg1MjE4N2Q1Y2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MzNiMDliODA5NTY2ZTVkNmRkZGYyYWJiNzQzZjBiOGQ2OWJiYjg1MDlkN2ZlMGNkMjdiODczZmM1MmU4MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwZjlkY2Q3OTMwMmM2ZDY2YmE4YTM2ZjMxNDI2NzVkNWY4MGQyYWIxZTRjMGYxNmRjY2FkMjQ5NmM1ZjIwMzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3654189558e94b12b5aee8afe85d9bf7",
+      "statement": "Copy now is not offered for a backup older than the bot's oldest copy once the bot has KeepRemote copies, because remote retention would remove it at once.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCatalog.cs#L400-L420",
+          "version": "repo-lines-v1:sha256:4261d191bf78bba090095ff52e82613a2077c363c071ef4b1668d11fac7ed0d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiYmRjNmJkMDdmNWRkMzk1YWY2N2RjZjk3YzBlY2ZhY2Q1NDVhNWM2Y2IwNWU1MGI5ZTE4MzUzNzdkZTM2YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlYmFkY2ZlMmRmMTU2OGExZTI5YjVhMTMyODk5MmQ3NTViYTljNzkxYTM4NjkzNTJiYjI4NGVhNzc3Yzk1OTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d6e4421ff9a442da0cf4dde12abd9a7",
+      "statement": "Downloading an SFTP-only copy requires a stored checksum and free space for the copy plus 10%, writes to a partial file, verifies size and MD5, and only then moves the archive into the bot's backup folder.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/RemoteArchiveDownloader.cs#L1-L189",
+          "version": "repo-lines-v1:sha256:d20ebdbc4196b677568de36f1efdb5483a25c1be18f8cbb4d3ef8151ac783bd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTg5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlNzIwMjcyOWY4ZjY1YzYzOTRmY2Q0ZTcwYjBmMDM3YmI5YzQ1YzI2OTRiMTZlYjgyYmFmODZhOTVjNDRlZTUyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_7bc4eae3f5784c5b80a7c53895ffd45e",
+      "statement": "Restoring from remote storage holds the backup's lock once across the download and the restore, and restores nothing when the download fails.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoDbBackupService.cs#L282-L348",
+          "version": "repo-lines-v1:sha256:a57cf996b2468e4e149de64022637937aab617a045b2875021e2e9b1db601054:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljN2U1MmJjODAzZTMwNWY4ZmUwYjcxNWFiZDlkZWZiOTRmNDQzMjAwMmIzODEwOWVkYThiMWM1MDEzMjAzNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiNGM0YTQ5MmU0MDM4ZjQ0NDBhMmQ5YzEyYmZjZGU2MzJmZGQ1MzYyNjNkMDVkY2I0NmIxNDBmYmZiMDZlMjgifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoDbBackupServiceTests.cs#L1007-L1105",
+          "version": "repo-lines-v1:sha256:854930de0a9168b304de6d6312a55f43417dcd627c2a95da0e9f549ac3c3805c:eyJzZWxlY3RlZExpbmVDb3VudCI6OTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMGRmMDgyZjFmZDFjNDcwZTBlMThlZTNjMGRkNjFhZmUwMjhhYWYyOWY0YjcwYjI5OWVkOGFkOTg2NDVjYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3ZDZlZTY3MmJhZWE5N2NlMGI3ZDAxNWU0NWJjMTQ0ZDFiMTI4ZWI2MTgyNjYxNTdkZjJlNTAyNjliMGZjMjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_809817b818184fe7937c37f75dade441",
+      "statement": "Deleting a backup deletes from each requested place independently under the backup's lock, failing every requested place with Busy when the lock is held, and removes its stored copy failure once it is gone from either place.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Abstractions/IBackupCatalog.cs",
+          "version": "repo-file-v1:sha256:6c638f2dd435be91cfd70639a29c6baafbfcff90f07999b9e47c2553d0eaec28"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCatalog.cs#L157-L210",
+          "version": "repo-lines-v1:sha256:87b67d511cb981c22d9a1a67d5316ecfcf9dab81f736857b0692c9ec69cfac9e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1NzE2YzBlYzM4ODQxY2ViMmY3MDUyNjMxMTNkMmUxOTc1M2QwYzMyNTIzOTU4YTcyNGZhYWI3NmIxYjAxNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyNTc3ZWQ4NTcxY2QwODIzMDEzM2I1ZDE0NWUzYzU1NGM5Y2NkNzY1MWRmYzM3NGIyM2M1Y2E0NThkMjE2ZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYWQzMDllYTdiMzNlYjRlYjZhYTk1MzhmNDU1YzUyMmUxNjExZGZmNjBhZDRmODMwMThiODQ5NDNhYjIxZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b075223efbb349b5ad683ab00541b75d",
+      "statement": "Without SFTP settings the host reports copies as not set up, keeps backups only on the server without attempting a copy, and the connection check fails without contacting a server.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/RemoteStorageStatusService.cs#L1-L112",
+          "version": "repo-lines-v1:sha256:60f972db424a659e00fae7d259235232a283d7e2badb38528535d4a41b404409:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlNzIwMjcyOWY4ZjY1YzYzOTRmY2Q0ZTcwYjBmMDM3YmI5YzQ1YzI2OTRiMTZlYjgyYmFmODZhOTVjNDRlZTUyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Host/SftpStartupTests.cs#L35-L80",
+          "version": "repo-lines-v1:sha256:55a460ca70cc92e75d944922c52368d34280c6f38ac8a63c5a4724255c7f5a64:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyNzMxNTY3YmJmNTBhNWQ4ZjFhMWY0Y2Q1Y2UwYTlhODczMTgzOWRkYTBhMzUxMzg3NjBiZGY1ZDQxZTJhOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_33d91fdef6bd48b6a159796b299946c6",
+      "statement": "SFTP passwords and private key text appear in neither the copy status view, health output, telemetry, logs nor alerts, as checked against the running host.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Host/SftpSecretExposureTests.cs",
+          "version": "repo-file-v1:sha256:0c732f4728fc9f0ba364af83d947cc9f32a6fbedb39017c1818c0d9c385aed5d"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-03T08:46:31.897Z"
+  }
+}

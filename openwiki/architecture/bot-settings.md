@@ -3,9 +3,6 @@ type: architecture
 title: Bot Settings
 description: How each bot's token, admin chat, webhook secret and emoji are stored encrypted in MongoDB, loaded into named BotConfig options, validated and verified on save, applied to a running bot without a restart, and edited from the dashboard.
 tags: [architecture, bots, settings, security, persistence]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-11-25T16:31:11.118Z
 sources:
   - id: openwiki-source-4f8eb3642edddaf7956b6d05
     resource: repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs
@@ -23,6 +20,8 @@ sources:
     resource: repo://BotFarm.Core/Services/BotSettingsProtector.cs
   - id: openwiki-source-cf8c4beffd2134d6e08d23b5
     resource: repo://BotFarm.Core/Services/BotSettingsProvider.cs
+  - id: openwiki-source-a3807d7afe9ffbf489fc915f
+    resource: repo://BotFarm.Core/Services/ControlDatabase.cs
   - id: openwiki-source-fd8329a660d312e225645b1a
     resource: repo://BotFarm.Core/Services/MongoBotSettingsStore.cs
   - id: openwiki-source-23d8d972a87f9e0f29281045
@@ -34,6 +33,9 @@ sources:
   - id: openwiki-source-5a536b1d1238628d18b1fa5c
     resource: repo://BotFarm/Extensions/WebApplicationExtensions.cs
 generated: { by: "claude-code", at: "2026-11-25T16:31:11.118Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-03T08:46:31.897Z
 ---
 
 # Bot Settings

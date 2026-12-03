@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a224ae98e37cc0294c78e65d61bb7569a5c7b1c9e4cc2f63a016f667f7f2109b",
+  "pageVersion": "sha256:e00e706cb29146169a90c31fc4b49ff47074b6f0d6d0663237f0368c9f33cded",
   "claims": [
     {
       "id": "claim_904c75cfbbc8480d9368a638af048b25",
       "statement": "JsonAdminStringLocalizerFactory loads every translation set under AdminLanguages/<set>/<culture>.json once at construction, rejects files that are not flat JSON objects of string values with InvalidDataException, and resolves a set by the requesting type's assembly name.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Localization/JsonAdminStringLocalizerFactory.cs#L41-L63",
-          "version": "repo-lines-v1:sha256:c51a084f6aae41aa73312290a78342ad2593d764608eb639e620a4265b94cb28:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2YWVkMDM3YTM3MmJkNzdjOTY4NzkwZmE4YjY2NzRiZmE0MzgwYzk0ZDg5Yzg4YjM2ZGI4NjhhMmI0ZTJjOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1YWMzY2NkMDA3MmE4ZDBiMzQ1ZjczOWNlNzA5MmYzOTkwZThiYjQ4MjIwZjkyMzU0ZjU4YjljZmFhMTQ5ODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4ZmY5NDJhM2M0NWUyNzBlOTk2ZGVmZGZjNjdlZmQ0OTdjZjMyNGYwODZkNjM2ZjA1YmYyMWI3MDFmM2Q2YmEifQ"
+          "resource": "repo://BotFarm.Core/Localization/JsonAdminStringLocalizerFactory.cs#L31-L62",
+          "version": "repo-lines-v1:sha256:fab03c79e811e6bed31c9d5ac7275282995d067b8d4c5a1efade22579fe97c6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyZmEwNWQ4MGI3OWFlNDQxZTMwYzEwYTNiODYxMjdkMTNmMTNiYjVhMWYyMDMyODAyNDE5ZGYyNDBjNGY1MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4ZmY5NDJhM2M0NWUyNzBlOTk2ZGVmZGZjNjdlZmQ0OTdjZjMyNGYwODZkNjM2ZjA1YmYyMWI3MDFmM2Q2YmEifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Localization/JsonAdminStringLocalizerFactory.cs#L97-L155",
-          "version": "repo-lines-v1:sha256:49dadfffa56abf661e4a9a5ad1d06add6a36d1b9647e16614eb1e795ea6c8253:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYTFlNTM2MDlmNDY1MDNhZjM2YjE1OWY0NDU4Yzk5NzhmZTU0NzM4MDZmOGVlNmYxOGZlMzAwNDdlNWNmNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2YzBiNDYyNGJhN2VlZDc2NGE3YjQwZWU2YzkzMTFjOWIzMzkwYTYxZTRlMTFhYzk2MzYxY2I5YzZmZTE2YzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://BotFarm.Core/Localization/TranslationFiles.cs#L18-L76",
+          "version": "repo-lines-v1:sha256:47d44bb1e11974a20632f9cdeda47708cfe01923743ee04333c37b2fa45bbeb5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjYTc0MWFhMTIxYzM5Y2QwZTBjMDFjZTViNjE2MWYxZGFkNDZiYjk4ZDYyNDJlN2YxZGM3NTRlODIxM2U3YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlNWQwMGY3MDc4NWFmYTY4YWUwMDIxNzk4ODJiMTJiYTk0ZWZlOTU4ZjUzNmE1YzUxN2QxOTQ0YmQ4Y2ViMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -25,7 +25,7 @@
           "version": "repo-lines-v1:sha256:38698fabe71d04871553e9eaf8ef36512bf53d6d148f65b21c6e36f140e4ced3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjU0OTYwNjY4NTk1NTlkOGUzMDNmMjgyNzQ0MDM4NmE1M2I4OTQ4NTM0NzA2YzlhYjQ5NGVlNjlmYTZmYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0ZjVmNzQ1NGE3YmFmYTllMTkyY2MxYzMxZTA2MDEyZDRmNTk2ODRiNGQzMTUyMzExNTAyMmIzZjk3ZjhjMzEifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Localization/JsonAdminStringLocalizerFactory.cs#L85-L92",
+          "resource": "repo://BotFarm.Core/Localization/JsonAdminStringLocalizerFactory.cs#L84-L91",
           "version": "repo-lines-v1:sha256:17b65763b9f6706dc55a2307970af336a80bb0c30e463c8d9b432fe0da94ef6d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWE2N2EwMmU1NzAxNzA3ZWM4YTYxYjRmNTgzMjExNjAzY2I0ZGY5ODgzMjZjMGY4ZmM0ODk3MTdjNDY4YzZiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGZjMTNjZGU2OWJkNjgxNjMwNmZmNjJmZGNiY2Y4ZmQzMGJlZGUxYjYzMjA0Mjc5NjZkYjJiZmNhYzJjMGNkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjlkMDQ5NjdkZWNjOGQwMzk4MGM0OTZhZmI5ZWUzYzU2YzFjYzY2ODI0NTM4YzBmYTIzNjkxNjNkYTRlYTUwZSJ9"
         }
       ]
@@ -45,7 +45,7 @@
       "statement": "AddAdminLocalization replaces IStringLocalizerFactory with the JSON factory and configures request localization with the catalog's cultures, an en-US default, and the cookie provider followed by Accept-Language matching.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L136-L160",
+          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L154-L178",
           "version": "repo-lines-v1:sha256:1b97fd8e910e70b0b75a96f7f43bfd5c3ca0c00500019366e437eaf21fa40a78:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMjVkNDFiMjk3ZDE3NjA4YmVhNzYyMjZmOTNjOGMzMzViMGMxNGE2ZThjZDRlZjY2N2UxOGI0OWE1ODRmNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhM2IyYmIxNzdiMWQ5M2Y3ZjJlYmQxZWUyNWM1OGUwZGVlZjQ3MzU4NmUzNjM0MTcyOTMyM2E5ODFiYjIxZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
@@ -79,7 +79,7 @@
       "statement": "UseBotFarm resolves the admin language catalog before building the pipeline so broken translation files fail startup, and places UseAdminLocalization after routing and before authentication.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L185-L203",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L190-L208",
           "version": "repo-lines-v1:sha256:b59ee7f2f8af53908c75feaf039549cd90cced75695e60a263f0a4558fa3ec5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiOWNjNTdjMDAyOGI0NTZiOTgzNTNiNzJmNGE0YWU3ZjEzZmIwYmYxMzA4NGVhMTQ5M2Y3OTFhM2FlN2JiZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMDEwNWYyNWI3M2NmMDAwODZhNjIwZjIzMWE0YzY1ZDA4M2EzNzNjYWUwNDUxZWJiZWY1OWJlYjJkMzA0NjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlYjI3NjdiMmMzMTBmNzQ5YmVkMjU2OTE3Y2JlZGE4OGMxMGMxMjhjN2M0NjQ5ZDQxYTFhMzdkNDQ5NTBiMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNTY5YWI0MWJmMTdjNWJmYTcwNTYwNWRhNmUxYWU2Zjk5YjEzYzI4ZjdkNTVlOTdmZWMxMDE2ZWQ2YmRkMzEifQ"
         }
       ]
@@ -131,7 +131,7 @@
           "version": "repo-lines-v1:sha256:6c046a7f09bfd71824a015794c7169838ae6d2ad4707e3c3d50b01139c028eb9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMTk3YjE5MDQ4M2YxYjcwZDQxNDEwNmFlNjEyYzk5ODdlMjczMjY3MDE1MGJjYTBjMmM5NzRmNzkzYzBhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4OTFhNGUwNDBhMjNhY2U2YTE5OTA2ZmMxZjMxZGM3MTI4Mzc0ZDU2ZjMwNjA1MWM5OTYyZGQwNDU1NjE3ZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L90-L90",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L94-L94",
           "version": "repo-lines-v1:sha256:bf8e113db9c27f298e3e01bbf4e41857c2da9f8801f7e59b51f25c387c4dcc04:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY4ZTExM2RiOWMyN2YyOThlM2UwMWJiZjRlNDE4NTdjMmRhOWY4ODAxZjdlNTliNTFmMjVjMzg3YzRkY2MwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY4ZTExM2RiOWMyN2YyOThlM2UwMWJiZjRlNDE4NTdjMmRhOWY4ODAxZjdlNTliNTFmMjVjMzg3YzRkY2MwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTdjNzQ1YjM0NTU0ZGY5Y2Q1M2NhZmZmYTU0NWViZGJmMzM0ZDQ1NTE3NGY0YjkyZjFiMjMxMTIwOTY3NTY2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQ0ZTVlNjc3MDczZGQ3MzY1YmQ0OTcxYWRiNzYyYWNlNzZkOTg0OWUzZDg0OWM1NzMyMTQyZTM0ZjFkMTUyZiJ9"
         }
       ]
@@ -141,7 +141,7 @@
       "statement": "LocalizedIdentityErrorDescriber translates the Identity password and user-name policy errors through Identity.* keys while keeping Identity's error codes.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L134-L137",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L139-L142",
           "version": "repo-lines-v1:sha256:87448c86900db248a4090824ce3355432cc01ded571663e9f5721a19106f4761:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYyZjlkNGU0NGUwYmEzMzU0ZTNkYjk5ODM4YTY3Nzc4NTNjYTg3MmIzODBiMjJmZGEwYWZlNmIwYjQxYjAxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2VmZjM3YzI4YzI4MWQzYWQyYTc2N2EyOWE1ODhjZjRlNGEzMDQ3ZjhiNjFkNGM3NDdmMzU0YmE0ZGQwNzg0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjFlMjMyM2YyYTE0YjJjZjBhYzllMzQ3MDczMjRlMDVkZGZhYTc3M2VlNDMxNGYwZGNjMTQ1ZjIwM2FmM2FjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzg1MjY1YTQ5ZjRjOTI1ZWRlMGE3Y2IyN2FiNjBjZjUyYTJhNDJkMDRmY2Q0Y2IzMmYxYzE3MGFiMDA5YmU3NiJ9"
         },
         {
@@ -207,10 +207,28 @@
           "version": "repo-lines-v1:sha256:f2585c48cdf6cf5e8d0f6ab7bf18a659b84fd84c0ab348eb4e3040ab8ea73325:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQwMWMxNDliOWIwMTgwZDk3Nzc4NmRkNzljY2U4M2E0Y2FhMGU5M2NjYWU0NWNhOTc2MDFiNTY2NTU2ZTEwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzlmMGYyOTY0YmViYjFiZTVjNjE4YjhlZmI0ZWE5ZWJjYjE1YmI1NzU5Mjk5ZmI4YzhjOWFjY2ZiMmRiNDM4MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU0MGU4NWY1ZDBlNTc2ZjkxN2NlN2YyMDQzM2E5NWM2MTIzOTM1YmVhZmI0YzJlZGE4OGI0NDMzZDRmMjU0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDA3ZDU5NDNlZGJhM2MxMTZkMTUzMmY4NjEyYmYyNWFmYzk4NTE3YzNkMDlkMmFjMjgzZmUxMDlmNmI4NDEwOCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_052e666b9b3744c392a6bad2a7460880",
+      "statement": "Admin translations and bot translations are both read by the shared TranslationFiles reader, which matches set and culture names ignoring case and keys exactly.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Localization/JsonAdminStringLocalizerFactory.cs#L96-L100",
+          "version": "repo-lines-v1:sha256:ceda61d2bb32fa2adb098deb97136e8f69dba2716995ad88c8bdbf7fca88630a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA2MjMzNzNiODQxZWUzYTIxMWQ0YTllZTNlYzhlNTM4MTc1NTE2NzliNWJhODI4ZDhjY2ZhMzUyZGEyMDUxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVjMDE5MDYxZmNjZWMyMzFmYTg3NTM0MjU1NjA2ZTM4YWRlN2EwMzIyZGFhM2NiMDJkZGFiZjQ2MGNjYmZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODZjMGI0NjI0YmE3ZWVkNzY0YTdiNDBlZTZjOTMxMWM5YjMzOTBhNjFlNGUxMWFjOTYzNjFjYjljNmZlMTZjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Localization/TranslationFiles.cs#L6-L39",
+          "version": "repo-lines-v1:sha256:9a59eac62b872b311792758902f0e2b514dd6ee8fe956c7e033733f443f7223c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMTk3YjE5MDQ4M2YxYjcwZDQxNDEwNmFlNjEyYzk5ODdlMjczMjY3MDE1MGJjYTBjMmM5NzRmNzkzYzBhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0ZWNhZjQ2ZjQ0NzZiZWNjZTcwZTQ3MmQ5NjY4MGJkMjM2OGU4NjgxYjI0NWI2OTZjZGY2MTg0OGY2M2U0ODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhN2JlZTViMjAyNzE4ZjdjNDIyYzQ4NjFiMTg1ZjE4M2M3M2UwNTA4ODZjNjI3ZTk1YmI4YTdhNDdiNGViNTIifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/JsonLocalizationService.cs#L7-L30",
+          "version": "repo-lines-v1:sha256:24338d41fc3f9de8519e2453e7ba389dc0efb608ad120c3d8683c4ac0c08f17f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMTk3YjE5MDQ4M2YxYjcwZDQxNDEwNmFlNjEyYzk5ODdlMjczMjY3MDE1MGJjYTBjMmM5NzRmNzkzYzBhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxYzgwOWEzZWMwMTQ4MzQ5ODEyMzYxNDU4Yjk5YzQ5NGY1Y2ZiZjEzMDkyYjcwM2FlNTdkZjgxOTU2MzYxNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxYmQ1NzUzMmUzNmZiNGFhNGY4M2Y0ZWFhZGI2MGI2ZGZmMTM4ZjBiOGVkNDc5YjI0NDVlZTQzNDU1NjM1MmMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-11-25T16:31:11.118Z"
+    "at": "2026-12-03T08:46:31.897Z"
   }
 }

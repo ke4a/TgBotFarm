@@ -5,7 +5,7 @@ description: How the operator UI (dashboard, bot pages, sign-in and setup) choos
 tags: [localization, i18n, admin-ui, culture, blazor]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-11-25T16:31:11.118Z
+    at: 2026-12-03T08:46:31.897Z
 sources:
   - id: openwiki-source-4f8eb3642edddaf7956b6d05
     resource: repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs
@@ -17,6 +17,10 @@ sources:
     resource: repo://BotFarm.Core/Localization/JsonAdminStringLocalizer.cs
   - id: openwiki-source-ee16bbb41eefa7ab7e600c6e
     resource: repo://BotFarm.Core/Localization/JsonAdminStringLocalizerFactory.cs
+  - id: openwiki-source-07a30f25bb78c785a45370e6
+    resource: repo://BotFarm.Core/Localization/TranslationFiles.cs
+  - id: openwiki-source-32d040660ba266e85195778b
+    resource: repo://BotFarm.Core/Services/JsonLocalizationService.cs
   - id: openwiki-source-b4d82fa7a6133507fa36a6e9
     resource: repo://BotFarm.Shared/Components/BotDashboard.razor
   - id: openwiki-source-4d54ab90f322b145293055bc
@@ -47,7 +51,7 @@ sources:
     resource: repo://TestBot/Pages/TestBotDashboard.razor
   - id: openwiki-source-2490216e45d5bee4b169d769
     resource: repo://tests/BotFarm.TestKit/AdminLocalizationTestExtensions.cs
-generated: { by: "claude-code", at: "2026-11-25T16:31:11.118Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
 ---
 
 # Admin UI Localization
@@ -64,7 +68,7 @@ Strings live in flat JSON files at `AdminLanguages/<set>/<culture>.json`. A **se
 | `BotFarm.Shared` | shared component library | layout, navigation, shared dashboard cards, `LanguageName`, MudBlazor built-in texts |
 | `<BotName>` | each bot module | that bot's dashboard page texts (title, heading, logo alt text, footer) |
 
-`JsonAdminStringLocalizerFactory` replaces the default `IStringLocalizerFactory`. It loads every set under `AdminLanguages` in the application base directory once, when it is created. Each file must be a JSON object with only string values; anything else throws `InvalidDataException`, so a broken file stops startup. Set and culture names compare ignoring case; keys compare exactly. `IStringLocalizer<T>` picks the set named after `T`'s assembly, so a component only needs `@inject IStringLocalizer<MyComponent> L`.
+`JsonAdminStringLocalizerFactory` replaces the default `IStringLocalizerFactory`. It loads every set under `AdminLanguages` in the application base directory once, when it is created. It reads them through `TranslationFiles`, the same reader `JsonLocalizationService` uses for bot translations under `Languages/<bot>/<culture>.json`. Each file must be a JSON object with only string values; anything else throws `InvalidDataException`, so a broken file stops startup. Set and culture names compare ignoring case; keys compare exactly. `IStringLocalizer<T>` picks the set named after `T`'s assembly, so a component only needs `@inject IStringLocalizer<MyComponent> L`.
 
 A key resolves to the current UI culture's value, then the `en-US` value, then the key itself marked as not found. Missing keys are logged at Debug level once per set, culture and key.
 

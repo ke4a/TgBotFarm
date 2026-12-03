@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a333b6ede2c1701c7ad898366a6bb62cbe14c8a2c3f724269156f719be3f313c",
+  "pageVersion": "sha256:57dcc74ebfd85e19df8d64cc42a478cef37572c91ee8e43a61c8c819febb534a",
   "claims": [
     {
       "id": "claim_03aeebd259be401d9e4e3952a248a4ba",
-      "statement": "The solution contains separate NUnit unit test projects for BotFarm.Core, the BotFarm host, BotFarm.Shared, and TestBot, with NUnit, NSubstitute, bUnit and ASP.NET Core TestHost versions declared centrally in Directory.Packages.props; the host and Shared test projects reference bUnit.",
+      "statement": "The solution contains separate NUnit unit test projects for BotFarm.Core, the BotFarm host, BotFarm.Shared, and TestBot, with NUnit, NSubstitute, bUnit, ASP.NET Core TestHost and Testcontainers versions declared centrally in Directory.Packages.props; the host and Shared test projects reference bUnit.",
       "evidence": [
         {
           "resource": "repo://BotFarm.sln",
           "version": "repo-file-v1:sha256:8e1b218c6daf78e1901972a544102719109f2b54bcf2d8f125f5c72a38345106"
         },
         {
-          "resource": "repo://Directory.Packages.props#L21-L31",
-          "version": "repo-lines-v1:sha256:a25964869877393e980b5cf24bb19ef065292595261c6f57621a8804051c2c55:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNGI2NDNmZTQ3ZjI0NzliZjBmZTQxM2QwNjZhMWIzYjczYTcyZjFkNWU2MWI1NGExNDNmYWE0NDEzNWE1MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NDdjMjQ5MTQ0OWQ0YmZlYTdiZTMxMmYwOWFiYzhkYTZjZjQ0M2JiNDU4MTUyNDZhY2I5OWJiNTZhYTYyMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyYzMzNmJkZTBiODEyZWEwYTU5NGNjNzc1MDdjZmViNmFmNzIwMjI4NjRjZGYzNmE1OGZlZDY5NzJiZGViOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMDQwNzEzNmMyZjg5MzM2ZmU0NDM5ZjNmZTQ4MWY1OGZhNGZkZmY0NWJmNmQyNmNiMDMxOTNlZDQ4NGZiMGQifQ"
+          "resource": "repo://Directory.Packages.props#L21-L33",
+          "version": "repo-lines-v1:sha256:eed738b8110e07b02316e7a3e7f42970ab9c221a4969889c1124781b3019d7bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNGI2NDNmZTQ3ZjI0NzliZjBmZTQxM2QwNjZhMWIzYjczYTcyZjFkNWU2MWI1NGExNDNmYWE0NDEzNWE1MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZGMxNTliYjU5NzQ5OGY1MjJlNzkzNWM4MTIxN2JlZTI3OTcyODZlMDNkNmRlYWQ2YWUxZDUyNjI1ZTdlNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MjE1N2YwMTRmNmI0OWZiZjUzODgxNjkxM2Y1ZmM5ZWM5MWJiMDNmYzM1Y2YzYTZmOWI3NDdjM2Q0NTMwOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0YTM0YWNiNDZiOGU2YTIzMDQxY2RlMGE0N2E1NWIwY2Y5NjQ5MGFiYzllYjU2NDE0NTNhYjFjNTM4ZmFiMzAifQ"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/BotFarm.Core.UnitTests.csproj",
@@ -20,7 +20,7 @@
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/BotFarm.Shared.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:f8361017ab6e9cb07222450c84ad7c1d7163da6b20e3fcd4745588c7082d14a0"
+          "version": "repo-file-v1:sha256:a1198bcefc5a3118d5f161412a47f6715b199f543966bfda4db0306b7184d099"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/BotFarm.UnitTests.csproj",
@@ -64,27 +64,27 @@
     },
     {
       "id": "claim_c8c7a3051d02416698f7e67f03ea4335",
-      "statement": "Focused Core tests cover webhook initializer decisions, MongoDB count selection and alerting collection-operation failures, chat-settings defaults, cache and moves to a new chat ID, plus index-definition backup and restore, restore batching, empty-collection replacement, target preservation on staging, index-creation or rename failure, cache clearing after restore, and refusal when pausing fails.",
+      "statement": "Focused Core tests cover webhook initializer decisions, collection-operation failures propagating to the caller, chat-settings defaults, cache and moves to a new chat ID, plus index-definition backup and restore, restore batching, empty-collection replacement, target preservation on staging, index-creation or rename failure, cache clearing after restore, refusal when pausing fails, and Busy while the backup's lock is held.",
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BotWebhookInitializerServiceTests.cs",
-          "version": "repo-file-v1:sha256:1f0b7d9e9f9e47bc6a5b1a2f733cbc782f172d12b6c11050326d66e2f2419ccd"
+          "version": "repo-file-v1:sha256:e50cb36561bb323a646026ba5441005d6546747e60ed447213087f590f678ff9"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoChatSettingsRepositoryTests.cs",
-          "version": "repo-file-v1:sha256:be32de8c7178762dc9917e41f95b9848505cbe3ab7d1535b87d991afe6569b02"
+          "version": "repo-file-v1:sha256:4b4d8492357a80eb079a74bfda5186e1f7280f441fa9f1cdca5bf5dc49d0927f"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoConnectionManagerTests.cs",
-          "version": "repo-file-v1:sha256:2463b134af1179ab38d62b979915793c37fa5edd57739cf5484424c219ebd508"
+          "version": "repo-file-v1:sha256:dda846a32d97b5365c145112f0179464095b4173fb96eb3cab42eefe0f345483"
         },
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoDbBackupServiceTests.cs#L155-L172",
-          "version": "repo-lines-v1:sha256:b3b2a894429a2584c0c116f349739316ced768acb96cc9306b8b5d4d6996f71c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiNGE1MmU0NjEwNjYwODQ5NTNmMmQ4YjQ4MjIwM2M2ZDVhNjU3NzI4MDYwODliNzYyNWQyODJiY2ZjZWRjM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwOGZlZDZhZDYyMzlkM2M5MDE2MDMxNDNiMjc3Zjg4OWYwYWYyZWZmODA3N2QxMjkwODQ3MzM5ZWQyNTBjNjcifQ"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoDbBackupServiceTests.cs#L167-L200",
+          "version": "repo-lines-v1:sha256:13626183fc0bbf2b2ecf94c03cfbb3cbcfa53b976f6ea41885d0e768d415ea7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxOTEyMjIzNWQ1YzE3YjViNTIzNzE3ZWNjM2EyYzU4MDZkZTA4ZTIzMzgxMTUzYjVkMDk2ZjM4OTQyZGYzMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwOGZlZDZhZDYyMzlkM2M5MDE2MDMxNDNiMjc3Zjg4OWYwYWYyZWZmODA3N2QxMjkwODQ3MzM5ZWQyNTBjNjcifQ"
         },
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoDbBackupServiceTests.cs#L417-L745",
-          "version": "repo-lines-v1:sha256:b1d4f4c4e4df81b3e75aa0924ab68d8cfe4c576d427d480895d92f68cd376c92:eyJzZWxlY3RlZExpbmVDb3VudCI6MzI5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhY2NhOTg3OTVlZWYzNjhjNjg1MDYwMjEwMjViNjc5NGNjYjRjNzEzZWVjZGQyZDQ0NDM4OGQzMjI1ZDQzMDFhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiNDgxZjg5YTM1OGY1ZTUzZjVhMDVmNTU3YzNiOTBlNzExNWMzODQxMzVjYzczNDBhODc1MzMxZDI3ZmVmYTk4In0"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoDbBackupServiceTests.cs#L617-L989",
+          "version": "repo-lines-v1:sha256:ea30cb512a9b47ea732e27377eb45ee8e058f175454f5bf644faf42c9020a0ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MzczLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0YmE3OTNmOWExMjkwZGQ5N2NjNjg0YTA3NTI2NjAzN2IxNWQ5NWNiNjgzZmE0ZDQ3MzQ5YTljOGFmYmNlNzBjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlOTJlOGY0MjViMTBkMzdlYjQ3MmUzMDZhMjhiYmNhY2NhMzEyODJhYzNmMTI2OTM2Y2M4Y2I0NDZkNTdhNjcxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlNTAzZTQ3MDhiNGNhZmVkNGVlNDEyOTY5YzNhZDE1ODI4OGFmOWExZTkxZjY3N2M0MzYyNDcxNDYwODA3ZjQ3In0"
         }
       ]
     },
@@ -106,15 +106,15 @@
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/HostedServices/NightlyBackupServiceTests.cs",
-          "version": "repo-file-v1:sha256:a89cd54e6bb0066a6dd988826a9422c5bd13b408d408535f51d85bbce2a94770"
+          "version": "repo-file-v1:sha256:c80e250ff0aeaec40764b2a8ea5c3e3a9ff061faf70283ed963c608442b6242f"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/HostedServices/PeriodicShutdownServiceTests.cs",
-          "version": "repo-file-v1:sha256:d32667b707d3525169525224713ab7b6a8a89d66962dc74d3880e17c471ea93f"
+          "version": "repo-file-v1:sha256:41506beaf0c35ca8b3be54772f6bb7745430387a7f5f67c5e404b3b2981d4cab"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/HostedServices/SetupAnnouncementHostedServiceTests.cs",
-          "version": "repo-file-v1:sha256:eb660cd118d564260e91e5d4e8d35771951af2967947153e84dcd922275ff016"
+          "version": "repo-file-v1:sha256:ff0434604997d4fb6b63c615dda89610759988e58a80a8e89ea4932826bb1578"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/Account/LoginModelTests.cs",
@@ -128,23 +128,23 @@
     },
     {
       "id": "claim_ba27cd1eb9844ab6bd769ccae359385f",
-      "statement": "Shared component tests exercise backup progress, confirmation and ordering, plus dashboard stats selection and loading errors; TestBot and Core tests cover update delivery, chat-data authorization including anonymous group administrators, bot statistics health, markup, and update-service behavior.",
+      "statement": "Shared component tests exercise backup progress, confirmation, delete places and catalog ordering, plus dashboard stats loading and errors through the rendered UI; TestBot and Core tests cover update delivery, chat-data authorization including anonymous group administrators, bot statistics health, markup, and update-service behavior.",
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Helpers/TgUserAuthorizationHelperTests.cs",
-          "version": "repo-file-v1:sha256:eee5476cf1e3d1eef9b5a96fe65c7d4175cbf78e2dc61d214f2ba7c33f652eda"
+          "version": "repo-file-v1:sha256:f99f1630da3822c8d93179793c08973d26134a4b01401da52dae6c7e1dbe1e98"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardBackupsTests.cs",
-          "version": "repo-file-v1:sha256:fe605f298670d84536d0e6c5fc70444613668a792e70394c1295a5de0e5177fc"
+          "version": "repo-file-v1:sha256:a7cbf1c01b623f5fa28f41f98244991caa36553580f51d58f3a7568b3cfdaefc"
         },
         {
-          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardStatsTests.cs",
-          "version": "repo-file-v1:sha256:b5dc17d05082f174ca09019a88349ab7395ad73692ee4de209ed3a0ced5e4bd0"
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardStatsRenderTests.cs",
+          "version": "repo-file-v1:sha256:a898a574ab795c2c08fed791ea06c35e04b76b501ac0e7369ca8bea43fbc3a1f"
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs",
-          "version": "repo-file-v1:sha256:660d4af7f8f73f7d5211539ca0d880409425008afddddd1a6b0b09e82f1fd1c0"
+          "version": "repo-file-v1:sha256:d9b7c34c554c190d7b09246ee61a91ef2222ac90ffe5cc153c386e9605c3782d"
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Handlers/Callbacks/ClearChatDataCallbackHandlerTests.cs",
@@ -175,8 +175,8 @@
       "statement": "BotControlCoordinatorInitializationTests verify that settings load before control state, missing state is seeded disabled, persisted state is preserved, a concurrently seeded record is applied, unusable settings give NotConfigured with the saved desired state, an unreadable settings or state store leaves the bot unknown and gated, and retry or cancellation preserves safe status behavior.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BotControlCoordinatorInitializationTests.cs#L15-L470",
-          "version": "repo-lines-v1:sha256:6adff372bd5a3d8cefefa66ba4ec94e9169c83623406d78ad29078822d62d695:eyJzZWxlY3RlZExpbmVDb3VudCI6NDU2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlOTJlOGY0MjViMTBkMzdlYjQ3MmUzMDZhMjhiYmNhY2NhMzEyODJhYzNmMTI2OTM2Y2M4Y2I0NDZkNTdhNjcxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiOTAxMDA5YWQxZjBiZTM1YzA1MWQyZTcyMWVmOTIzZjA0MzEzOTU1NGQ3OWU0YmQ3Mzc0ZDU5YjE0ZmRhM2UzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1OWJmZjQzNmMxN2Y2MmVhMzQwNmI2NTU3MDQ0MDM4ODMxZmE5YjM0ZTZjNWNiZDk1NTNhOTU1ZWQ0NzdlYTkzIn0"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BotControlCoordinatorInitializationTests.cs#L15-L604",
+          "version": "repo-lines-v1:sha256:414973baeb88b6b92e243c5bf3ae14b532396270ae47b3312f98101b8f611588:eyJzZWxlY3RlZExpbmVDb3VudCI6NTkwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhYmM5MDlmYmZhZDVhYzNkYThkNWRlZjI5Y2E5YTVlNjI4ZDkxMjYxZWRhYzNkYzZiNWQzM2Q4NjU1YmNiODQzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjY2ZjYWFmZjYzODJlZjE0NzRjZGI1ZjYzMzg2NDFlZTUyY2Q4MGNlNTBmMjIzZWUwNTMwNmQ2NzI4ZDZhNDNhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -203,18 +203,18 @@
           "version": "repo-file-v1:sha256:3f6bd9fa2e727bb620c13c7a7ead84e32a9147b59f8ed4dcf41dbb76c7bce4fb"
         },
         {
-          "resource": "repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs#L120-L146",
-          "version": "repo-lines-v1:sha256:ea09fabaae68e31ca0b8c1c01cba980e64500048aaaad51625c76d7459e34a8d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MmU3N2M3NjAyOWFkYzZhNTI2YjI0MGJlYzNiZTg0YTQwZDU4MDQ1NmEzYzI4ZjE4OGQ5MGMyZTZhZGUzMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlYmMwODIxNjg0YmE3ZTJiMDI4YjNjOGVmNGZmOTk4ZWRmZWE3ZTZkZGE0OWUxY2JjNjI0MDFkYWVlNjJhMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzMzI3M2ZiYjJjNTYxOWE3YjVhNWRhODAyOGQwYWQwZGNmODBlZGNmYWFmNTI2MTU4NjE5YmQ3ODU0ZmNjMzMifQ"
+          "resource": "repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs#L127-L158",
+          "version": "repo-lines-v1:sha256:93031b7060159a66e66774638760ded172d838287f23b351318d5df2c6aac161:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZmQ1YmMwMzc3NTEzNWNiZTBiNTIzOTM3NjY1YWRmOTM0NWVkN2I2MzY0MTA0YzZmNjczOGMzMDI3NzA2MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2YTRiY2M4NjY0NjlkOGQzMDY1ZmU5MDVkMjdjMjRmY2JjMzcxNzVhNGNlMWNkMzhmMGZlMGIxZjM4YzZiZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNjMyN2JmZmUyMDdhMjlmNjAyYmViZGE3NTk4ZmY1ODdlNGI3NzFiNjEwYTk5ODZkZjQyYzU2ZTNiOTMzYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjZDM2OTkzMTcyMjJkOTJjNDUxYjg3OWRjNThhZjQ4MGQ1NzM0NGFiYzIyNTNkYzM0ZjJhYzU5MDdlYjhmZDUifQ"
         }
       ]
     },
     {
       "id": "claim_9abc1dd53f7a44c3b15882ee1a7bbeb1",
-      "statement": "MongoBotControlStateStoreTests cover control-record insert, read and update behavior, lazy database creation retries after factory failure, and backward-compatible deserialization of a record with a removed Revision field.",
+      "statement": "MongoBotControlStateStoreTests cover control-record insert, read and update behavior, failures rethrown as PersistenceException, lazy database creation retries after factory failure, and backward-compatible deserialization of a record with a removed Revision field.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoBotControlStateStoreTests.cs#L20-L160",
-          "version": "repo-lines-v1:sha256:97959ccc59116f3e22857b795b156ad4432e7f6441e2d09d5c351167d7339613:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmNTk0ZDQ4ZmUzNjRjZTY2NzE0YTdlMzVjNjRiMDg5Yjc1ZTZhODI1MjYxNzdlYzM4ZDA2N2FiMmRkZjdjMDY5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhYmFmNDEyZDQyN2NiOTg4NzQ3NGMxOTllMzkyMzhjMjVhMjFkYTk4ZThmODhjMDMzMGUzNTJmN2ZhOTE0NjBkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4NTgxMWMyYjQ1NmMzY2QxNjgxZTk2MjIwNzkzMTE0OGQwOGE5MDNiYTMwNjZiNjdiOGZmYjcwMzlhYTYzZmNhIn0"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoBotControlStateStoreTests.cs#L15-L204",
+          "version": "repo-lines-v1:sha256:decff5e9cd06b4882058559ec36e7aafe726991ded7236e27411a650db7d4dac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTkwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlOTJlOGY0MjViMTBkMzdlYjQ3MmUzMDZhMjhiYmNhY2NhMzEyODJhYzNmMTI2OTM2Y2M4Y2I0NDZkNTdhNjcxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxYzBhYjdjMDlmNzQxYTlmMDdjOTc0MzNiZDNjZjJkN2UxYzBiNjlkYTdiMWY5N2Q4YjNmZjE2MWQ1NGE0YmFlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkMTBiMzZhYTc0YTU5YmNmNGE4ODE4NTgzN2Y2NThhZmFmMzY0NmVmZjJiYjE2YzM5MjhkMGU5MzM1ZTk0NWQyIn0"
         }
       ]
     },
@@ -241,8 +241,8 @@
           "version": "repo-lines-v1:sha256:0442e3b2f3313012364550baeb593051c3daa508bd4510d31ee5c85a8427d5cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyMjMwZjI0ZmM4ODAwOGZhZGYzMzZlMTRmNjg3Yzc1MzczNWNiYzc3YjBlOTdkYWU5ZTMxOTBkZmQ2NGMwMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMThmYWFkMWJiODIwMTgzZGZhMmZkZDg1NjRhOWVmZTlmYWMyZDcxYWIyYjJiMzgwZDQ3NjM5MThhN2M3NWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlNjQ0MGEyYTVjZGQ5ZGJlYTJlZDM3NGE0OTE3YzcyOTE2OWMwZGI5YjA0MTU3NDYwMTY4ODU0YTA2ZjEzN2IifQ"
         },
         {
-          "resource": "repo://tests/BotFarm.UnitTests/HostedServices/NightlyBackupServiceTests.cs",
-          "version": "repo-file-v1:sha256:a89cd54e6bb0066a6dd988826a9422c5bd13b408d408535f51d85bbce2a94770"
+          "resource": "repo://tests/BotFarm.UnitTests/HostedServices/NightlyBackupServiceTests.cs#L193-L287",
+          "version": "repo-lines-v1:sha256:a12d89f68bb842aa807e83a51e5b16d52984760569598d6f48278ff4d03caccd:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NTI4ZGQwNzA4MTA5NDFkN2RiM2U3ZTI0MDg5MjMwODAwYmI4MTQxYTU4ZjMwODc0MWQyYmNhYzFhNTkyODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -261,40 +261,36 @@
       "statement": "Chat migration is tested at three layers: UpdateServiceTests check that only the new-supergroup notice moves data before the hook and that a failed move skips the hook, MongoDbDatabaseServiceTests check settings-before-hook ordering and failure propagation, and TestBotDatabaseServiceTests check GIF migration keeps existing target records.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoDbDatabaseServiceTests.cs#L865-L936",
-          "version": "repo-lines-v1:sha256:55d06a59a57370d6eba935be8c290eaa8ecfcd68304e0077634c0d4dcd80668a:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNTdlM2ZjMGI2OGZkMjIxMTAyMWZjZGFkOTFkZDViNWMwNGJjYTRjNGRmNjk0ZjQ2YzcyNGUzMTRiOGI5ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMjExMDY2NWE1NWYxM2VjOGI5YjJjZDI1NmI1Zjc1YzAyZDhjNTMxMTZhZGM1MzJhYmVlZjBiZDI2YTYyNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjOGYzZTc1NTEwZDMyOGRjM2I2ZDE5ZjQyYjIxZGFkYjE0NjQxZmMzYjRkNDg1NTMyODYxNzE3MzBmNGYzOTUifQ"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoDbDatabaseServiceTests.cs#L796-L879",
+          "version": "repo-lines-v1:sha256:2fc0f22f5c5f0bb5627bee6b7040b11df9032ec8f73857a82832d8d979bd5cb2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNTdlM2ZjMGI2OGZkMjIxMTAyMWZjZGFkOTFkZDViNWMwNGJjYTRjNGRmNjk0ZjQ2YzcyNGUzMTRiOGI5ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4N2JhNmQzZjhmZWYxYjUzM2IyZTU2NzMwODlmMzgzY2YyZTA4Y2E4YzgyYWFlZWU2ODFkOGMyYjkyMTlhYTEifQ"
         },
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs#L569-L630",
-          "version": "repo-lines-v1:sha256:94cefd039edd7a1c9a8728e9c86224da9fe11b6685c09c756396d98bf0f1885c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNzM1MTQ1N2E5MzdjNTgyOTk3MjRmN2I2ZjQ0MGQ3YTJjNThlZTllMGU1NTE1NDUxOGMzZjAyMTc0ZTJlOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkM2EyMTY0NDM3Njc3M2RmM2RlNzgwOTA4Y2U3ZDZkM2U4ZGYyNjc0NTQzZDU2NWQyNzUxYzU5NjJiZjk3YmYifQ"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs#L569-L640",
+          "version": "repo-lines-v1:sha256:4262df5e3ce01519a0c90607ef442e16a5933e11bc42b15f8bdfc6afef1625cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNzM1MTQ1N2E5MzdjNTgyOTk3MjRmN2I2ZjQ0MGQ3YTJjNThlZTllMGU1NTE1NDUxOGMzZjAyMTc0ZTJlOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NGUxODQwZjlhZDE4M2JkNmJjZTA1ZWM4NGE3NWRkZDQxZTA1ZWM2ZGM1ZmM3ZDEzNjg4ODYxZWQwMmE0ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmZmVmYzYyMzlkMDkwODk5ODc1ZWMwMmQ0YjNlODkwZWIwY2VhOGJjMjA2Nzc0YjAwNTJlYzgzZDkzODUxMTcifQ"
         },
         {
-          "resource": "repo://tests/TestBot.UnitTests/Services/TestBotDatabaseServiceTests.cs#L201-L281",
-          "version": "repo-lines-v1:sha256:9fbb47fdf97fc39c644be50dd8bb2e7876d1aded333cffda6501789bc43acf11:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2IxNTk3NTk3MDk3OWQwODAyODFmYjFmMjFiOGQyODg2ZGVkNjk1MmQyMzcxOTc5MDIyNTg0ZmQ2N2E3MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ZTFiOTIyMjFhYzllMTg5OWJkZTYwMTZkN2YxMmQ4ODc5MThlMzMxYWU2YzBiMTU5NzY1ZjY2Yzk3NmRjMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1MWM1NTU4NWNhMTM5ZWE2OWU1YTkxOGUwMDE2MzJlYzk0NTkxOTY0ZTlhNWMzYzlkY2M3NWZmYjA3MTc5ZDUifQ"
+          "resource": "repo://tests/TestBot.UnitTests/Services/TestBotDatabaseServiceTests.cs#L196-L260",
+          "version": "repo-lines-v1:sha256:28b910fab2da43e334db7e1bcce699285cc25676fb983afb0b4c107a0aae3f11:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2IxNTk3NTk3MDk3OWQwODAyODFmYjFmMjFiOGQyODg2ZGVkNjk1MmQyMzcxOTc5MDIyNTg0ZmQ2N2E3MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4OWJkYWE3NDJmZmY2ODA0MzI4NWQ0Y2ZiOWFjYTFiNGFlYzlhN2NjOTM1NDI5ZTY2MmZmZDQ1Yjc4MzUzYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmZWQ2MWIzZjNiZjBjMzEzMzc2YWJhY2U0YzM2ZWM4OWY4YzM4MzM5YWRmNGJmNDA1ZTliMGYyOWJkOTQ2OGUifQ"
         }
       ]
     },
     {
       "id": "claim_836c03bf95614e3aa6bd1008b529af91",
-      "statement": "DashboardChatsTests check that loading chat IDs fetches no chat details, that a page fetches only its own chats, that a failed fetch yields an unavailable row retried on the next load, that cached names are reused until a refresh clears them, and that rows keep order and numbering regardless of fetch completion order.",
+      "statement": "DashboardChatsTests check that the first page fetches only its own chats, that a failed fetch yields an unavailable row retried when the page is shown again, that cached names are reused until a refresh, and that rows keep order and numbering regardless of fetch completion order.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs#L140-L350",
-          "version": "repo-lines-v1:sha256:fcca172b886f86706ed484091fae7655ee83a1f62b8987e744fe1b1a8fd400c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjExLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1MzU5OTJiYzNmYjQyMTU4NjQ5ZjIwYTdhYTExMTY0YTMyNDVkZjEyNDM5OWViZDkwMjBmMzk5MGYwMDRhZDZkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwMDM4Y2E3MmRjNGViOGE0N2Y0NGM1NDQ5N2YyNWQyZDQwZTNhZWQ0MjBmMGY1MzY0ZjViYTI0YmE5NjI3MzMyIn0"
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs#L92-L292",
+          "version": "repo-lines-v1:sha256:d501f14884d553d9f0e3eb3b2b07a334151190b5bec8ff2a61095a8de614fc42:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzMzU4ZjBkZTNmNjk1Zjc4ZGI3NzRlNjk3MThmN2FmMzIxYTRmNTRhNGYyOTBlNTA2ZWJiZWZmZTRkYjkyZDMzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlOTJlOGY0MjViMTBkMzdlYjQ3MmUzMDZhMjhiYmNhY2NhMzEyODJhYzNmMTI2OTM2Y2M4Y2I0NDZkNTdhNjcxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjZTMzZjU5MjMyN2RjMGY2MGZjMGIyZTJlNDkzZDE0NTM4NWUxZmNkNDQ0ZTU4ZjNhM2VkN2E3MjFmZmI1ZWY0In0"
         }
       ]
     },
     {
       "id": "claim_d4cf88c5749f4de4a02799981dd41f71",
-      "statement": "SendMessageDialog tests cover editor module initialization on first render only, sending HTML and closing on success, keeping the dialog open on an empty message or send failure, ignoring a second send while one is in flight, accepting or declining submit handlers, disposing the JS module, and showing Telegram rejections, unreachable Telegram and not configured bots without exception text.",
+      "statement": "SendMessageDialogRenderTests cover editor module initialization on first render only, sending HTML and closing on success, keeping the dialog open on an empty message or send failure, ignoring a second send while one is in flight, accepting or declining submit handlers, disposing the JS module, and showing Telegram rejections, unreachable Telegram and not configured bots without exception text.",
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/SendMessageDialogRenderTests.cs",
-          "version": "repo-file-v1:sha256:b29299a6b6a77ed1617c42ab505335c407a7ef3bf38faf2ffb5c38691ae6efc7"
-        },
-        {
-          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/SendMessageDialogTests.cs",
-          "version": "repo-file-v1:sha256:5ec2cf5270099bfed533969d2652e4adf4d611c74d9f3a51922da88da9f541c5"
+          "version": "repo-file-v1:sha256:26070ae197aa23a20e4f80ce016a8a8c0facefe370dce06449c1f605fcd56264"
         }
       ]
     },
@@ -350,21 +346,21 @@
     },
     {
       "id": "claim_dca8f670da2e40c6b36675781e957a14",
-      "statement": "NightlyBackupServiceTests verify that one bot's backup exception still lets the other bots back up and sends exactly one alert, and that a failed Result is logged as a warning without an alert.",
+      "statement": "NightlyBackupServiceTests verify that one bot's backup exception still lets the other bots back up and sends exactly one alert, and that a BackupException is logged as a warning without an alert.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.UnitTests/HostedServices/NightlyBackupServiceTests.cs#L181-L212",
-          "version": "repo-lines-v1:sha256:6297e4684c5d95dc04ab5d89d77d45acae1c58eb3dc3827f4a43cfa14a6eec4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NGQxY2UyMTFkNmU0MTE1MjRjMThiZjBiODQ4YTE1M2RmYTZlOTQ0NzU0MGNiMWY3ZGJlMTI2ZmVhYTg0NzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwYjg3MDdlN2QxMTA1ZmI2Y2ZiZGI3MzcwMzkyYzJiOGUyMjMwMzc5NzZjNjZiZWI3NTQ3NjU5MThmZDVkYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQifQ"
+          "resource": "repo://tests/BotFarm.UnitTests/HostedServices/NightlyBackupServiceTests.cs#L212-L246",
+          "version": "repo-lines-v1:sha256:8cf5d9832e309ba446d07ad0019fb771ea3655ca5fc713adaf64c76d1ab66223:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYmViYTMzOGI5NTBkNjcyOGI5NGQ4MmNiODY1NWQyY2I3MTlkY2E0OWNhM2M4OTYyZTY3ODQyMTIwMzMxZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiNDM0MmE3ZDNmMjk1Nzc0MWJkNjYzM2JlNTMzMzRlYjNmYjAxMDJkY2VlM2UwZTI0OGY0ZGZiNGM1ODIzM2QifQ"
         }
       ]
     },
     {
       "id": "claim_f1a000347fee4cd58bcfb22f36a60d93",
-      "statement": "The bot template includes a unit test project whose module tests check discovery of the generated module, keyed registration of its update and bot services under its name, and its stats health check.",
+      "statement": "The bot template includes a unit test project whose module tests check discovery of the generated module and keyed registration of its services under its name.",
       "evidence": [
         {
           "resource": "repo://templates/BotFarm.Bot/tests/BotTemplate.UnitTests/BotTemplateModuleTests.cs",
-          "version": "repo-file-v1:sha256:c1f24e1d2cd5e3c864a811066e8a564a784454a89752ddd999fb3fde4058f140"
+          "version": "repo-file-v1:sha256:3af41e592d37b4017b7235949ee1fb82c930e22f541038fa52ac3856f090c040"
         }
       ]
     },
@@ -393,18 +389,18 @@
       "statement": "DashboardChatsTests cover single-chat deletion, unreachable-chat clean-up after confirmation, send-to-all broadcasts including partial failures and completion after the page is closed, and not configured bots or Telegram failures shown without exception text.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs",
-          "version": "repo-file-v1:sha256:07e400e0341e66aeb3ad73e584bd61205b3807cfafd989c3486172ebcb61e659"
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs#L345-L740",
+          "version": "repo-lines-v1:sha256:57ba11add1091af1e33291727476572900ed96deab8f34466bb4a5271558e13a:eyJzZWxlY3RlZExpbmVDb3VudCI6Mzk2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NzZkNGM5ZWRjZjE3ZWY1NmZjMzMxMWE4Y2UxODJiNGUzNDM2MmRjNGNkYTZjNTBmODM1ZDRlNWJlNWIwMGIyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1NDM0ZWFjZGZlZWMwZGUwZjNjYmZiNTFkNGVjYWMzNzViZTBlMTQ0MGNlM2Y4N2RjNjZkNzBmMDg3OGEzZTk1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlOTVhYmQxYTAzY2I1ZjI1MDM3NDQxMDExNWEwOGMxMzI3Y2ZlZjNhODBhNDFmOWVlZDIwZjgxODFmNzFlODMwIn0"
         }
       ]
     },
     {
       "id": "claim_994ee82d18fd40b7981f30c02affc714",
-      "statement": "LogViewerDialogRenderTests cover level highlighting, the errors-only filter, live tailing and pausing, no live tail for archived files, and capping rendered entries.",
+      "statement": "LogViewerDialogRenderTests cover level highlighting, the errors-only filter, live tailing and pausing, no live tail for archived files, capping rendered entries, an empty file, and an unreadable file shown without exception text.",
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.UnitTests/Components/LogViewerDialogRenderTests.cs",
-          "version": "repo-file-v1:sha256:7529d6486e18b2eb4a4f005a84df28b494d79d17ee7d158d20a0cd30ad97911a"
+          "version": "repo-file-v1:sha256:aa899bb488669a0ec1ebacb282ce85e57ee77f5054d7bc22afd1bda9ea13b289"
         }
       ]
     },
@@ -427,8 +423,8 @@
       "statement": "BotDashboardRenderTests verify the standard cards per column for the given bot (including the settings card), extra content placement, the Metrics link shown only with a dashboard address, Stats replacing the standard stats card, title/logo alt/footer from the bot name, and empty logo and footer outlets when omitted.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs#L28-L206",
-          "version": "repo-lines-v1:sha256:ee975fc4e3dd719f7d34026d356dfa4088aa6d812c3a4d40b6352811ce7781f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NmQ2NzRmMzc4NDJmYWI1YmMxNDhkZWIwZGY2MjY3NjIxMDY1NjA4MzBjMDNlOGVjMjAwODQ5NTExNzYwOWE2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNmFiMWIxYjM1N2VmNjM4OWFiNDAxMGEwM2IwYWIwNjI0Mjg0ZDNjMDkyNDFmNDM1Y2QwYTNlNjM3OTU0OTQzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs#L28-L227",
+          "version": "repo-lines-v1:sha256:d402aca41edfc45a0e7aa2680d1536419d940eab32511d4441be02fa022c82a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NmQ2NzRmMzc4NDJmYWI1YmMxNDhkZWIwZGY2MjY3NjIxMDY1NjA4MzBjMDNlOGVjMjAwODQ5NTExNzYwOWE2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNmFiMWIxYjM1N2VmNjM4OWFiNDAxMGEwM2IwYWIwNjI0Mjg0ZDNjMDkyNDFmNDM1Y2QwYTNlNjM3OTU0OTQzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -444,11 +440,11 @@
     },
     {
       "id": "claim_53ff1863860e4db58a86378875a4d8d6",
-      "statement": "HealthDashboardRenderTests render the health page with bUnit and check that every check is listed with its status, data and error, that Refresh runs the checks again, and that the memory Metrics link appears only with a dashboard address.",
+      "statement": "HealthDashboardRenderTests render the health page with bUnit and check that every check is listed with its status, data and error, that Refresh runs the checks again, that a failed run shows a translated error without exception text, and that the memory Metrics link appears only with a dashboard address.",
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/HealthDashboardRenderTests.cs",
-          "version": "repo-file-v1:sha256:78b9fc3351e4fb4915eb7ac66fb557db5575784c8ebaa8561e8d3cd3602d3bdb"
+          "version": "repo-file-v1:sha256:d72a6f4dcb897fe6afdd95b27c48251ea11567eca3f5215b45fc698d45dd9469"
         }
       ]
     },
@@ -457,8 +453,8 @@
       "statement": "JsonLocalizationServiceTests cover falling back to the default language when the requested language or key is missing, and an empty string when the default language lacks the key too.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/JsonLocalizationServiceTests.cs#L62-L92",
-          "version": "repo-lines-v1:sha256:ffef5804b9858a64cadf23cb1ee8393647c9bf5d4f15955176079a91325202a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NzI2MTA2MTVkMmMwOTgxZDliYzQ0YzJjNjAyYTM2NzZiNDgwMTljZmJlNGIyOWQxNDkyZmJkYTMyMDBhZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZDZlN2JlN2E3NDZmMWM1ZjcxZjRhZDRmMWRhMmM2NGRmODM2NDVhNDNlMzQxMzY0NzY1Y2FlODg1NmRkMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmMWFmODQwZDM1ZTM1MzM1MTQ1NjcxYzNhYjJiYzBjNjU5ZDY4Njg2ZGE1NmQwZTQwZGJjYzMwYzA0Y2MxMTAifQ"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/JsonLocalizationServiceTests.cs#L60-L92",
+          "version": "repo-lines-v1:sha256:b59c4c536c8a6531851131ef6c74e28d1b47079f4e2520d75c80b40a8ea0e26c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkYjdlOTM1NjM2ZWZhY2Q5NmYwY2UyMWY0ZDg2MjQ3YTAxMzVmNzU4N2Q3MjRjN2U0MTlmZTdkNmUzZmFmOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiNGU5ZTI1NDM1NzQyMjQ3NTEyZTJkYjIwZjUyY2FlMjJkZTc2ODQ0ZmVmYWQxMmMxODllZTU0MzU4NDI0YWIifQ"
         }
       ]
     },
@@ -468,7 +464,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.IntegrationTests/MongoServer.cs",
-          "version": "repo-file-v1:sha256:0f63f411145081f7e2e14c2c0085a972ee588c825237af9542287f226d7b33eb"
+          "version": "repo-file-v1:sha256:e0761302e11b1951eaebfc9f791ccc5a0ec5fca9de0c364ca2fc8174f8601f6c"
         }
       ]
     },
@@ -531,10 +527,52 @@
           "version": "repo-file-v1:sha256:3ab03e3185958d64494ea3baa4881508e2df81a9e5e452fde18b46cd9fa01678"
         }
       ]
+    },
+    {
+      "id": "claim_74d6b4c2bd2f45059438783c67ea81c7",
+      "statement": "BotFarm.TestKit provides backup test helpers: BackupTestData builds remote copies, BackupCatalogBuilder wires a BackupCatalog or RemoteArchiveDownloader with defaults, and BackupAssert checks the BackupException reason of a failed operation.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.TestKit/BackupAssert.cs",
+          "version": "repo-file-v1:sha256:161fd8b95d1d8abfb48e7c3cc04a0f20132aede8223b873e46dde288998b406e"
+        },
+        {
+          "resource": "repo://tests/BotFarm.TestKit/BackupCatalogBuilder.cs",
+          "version": "repo-file-v1:sha256:693e125ee828e8e024516d80e8675a1cc30bbebcbb403e0604d62cd4a4ab1b16"
+        },
+        {
+          "resource": "repo://tests/BotFarm.TestKit/BackupTestData.cs",
+          "version": "repo-file-v1:sha256:703283e6b2d75c06f8966bcbfaf450b84722bf535590e57d90fbd317dcff5280"
+        }
+      ]
+    },
+    {
+      "id": "claim_43584dee5c8e478dbebc2bfec8837dfc",
+      "statement": "SftpBackupStoreTests run the SFTP store against an atmoz/sftp:alpine container with password and generated-key sign-in, reading the container's host key fingerprint for verification.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Backups/SftpBackupStoreTests.cs#L20-L66",
+          "version": "repo-lines-v1:sha256:06b6174cddd1d424aae37eb88df90c390e1c3bd652f48e2742c92dfb717c7914:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMGM1NjFjMmUwYzE4MTUzOTE2YzhiNzg1YWVkM2U3ZWE4Njk5MTIxOWQ3YTE0NWI1MjBhMmE2MTBiZTU3NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNGEyZGNjMTY3Y2NiZjA1MDRlMGJjZGZlNTY4ZWI0ZDU3Njg4ZjBiYWQzMmM4ZGNmODBkZWU5YWIyYTY5ZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiMzlkMTI1Njc1OWRlMTc0YjBmY2UyMDNjYTY4YzA2ZDc5YWZiMTI1NGM0N2UyMDE1MjcwMzljYzZlMzA3OGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_053606774cd44bb68f16a3dd2d1a8db9",
+      "statement": "Shared dashboard component tests act through the rendered UI and assert on markup, snackbars and substitute calls, with backup tests covering delete places, Copy now, and restoring or downloading SFTP-only backups as the signed-in user.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardBackupsTests.cs#L74-L660",
+          "version": "repo-lines-v1:sha256:2758a8592ba0694f3d255399d6c10bfdd41373a23d19cd4aaabdc571ae7e8057:eyJzZWxlY3RlZExpbmVDb3VudCI6NTg3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjY2E2ZTUzMDY1MDE1NmQ5YTA5MTllNTYxY2EwNjgyYzljYThmMDJkMDVkZmM1ZTVjOGQ5ZTdmNzgwYzlkMjQyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxY2E2YmRmZjZjNDc5YWJiMjhlYWEyMzNiOWUzZmViNjU5ZTIyMjJmN2U5ZWRjM2FhMDU5M2E0MmQ1NmMzMjlkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjMjVmNTc1MTI4NjJjNGQ4ZjI3NTY5YmE4MzJjZjMxOWFjODBiNGQxN2RjMmMxOTA1ZThhZWU0ZmQwZDJlOGUwIn0"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DeleteBackupDialogTests.cs",
+          "version": "repo-file-v1:sha256:536b6bbbf27bb8ab613d3dcc3c9731534384069e28263df5da0946639b61a3f9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-11-25T16:31:11.118Z"
+    "at": "2026-12-03T08:46:31.897Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1fa41e1cb0d8f7518176f20ca29236dffb97dec3d544c483ec3de790a6bbbc7b",
+  "pageVersion": "sha256:d85fd23ad7bd47b7c19023cc9d49620a022306b331f3829faefbbe17c9204be2",
   "claims": [
     {
       "id": "claim_9d1a3d202fe640bc8df3c87e8b8a1189",
@@ -14,11 +14,15 @@
     },
     {
       "id": "claim_965390e6389f48cdb4836681532c835a",
-      "statement": "BotEventMetrics counts backups created or failed, restores done or failed, bots enabled or disabled, pending updates dropped and settings changed on the botfarm.bot.events counter tagged only by bot and event.",
+      "statement": "BotEventMetrics counts backups created or failed, restores done or failed, verified uploads to remote storage, bots enabled or disabled, pending updates dropped and settings changed on the botfarm.bot.events counter tagged only by bot and event.",
       "evidence": [
         {
           "resource": "repo://BotFarm.Core/Telemetry/BotEventMetrics.cs",
-          "version": "repo-file-v1:sha256:f32bd329d57cb18a22c53a64ad243c6e464fe4ae73459a609b7ed595947ecf6e"
+          "version": "repo-file-v1:sha256:50551f669d5cf3cbc3d1a4352fd0b1e7e0b14ef0335385efe6ec1c9e92890f5c"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Telemetry/BotEventMetricsTests.cs",
+          "version": "repo-file-v1:sha256:ea735f49e24c5bb960079472fe5625de056bbdfe3d15c830fb6b572416801901"
         }
       ]
     },
@@ -136,11 +140,11 @@
     },
     {
       "id": "claim_cba75d77c4ec4348b2c326ea77ff4a3b",
-      "statement": "The provisioned Grafana dashboard has uid botfarm, a bot variable, Throughput, Errors, Handling time, Command usage and App memory panels, and annotations for bot events (including settings changes) and app restarts, with counter panels and markers computed as the difference from one step earlier.",
+      "statement": "The provisioned Grafana dashboard has uid botfarm, a bot variable, Throughput, Errors, Handling time, Command usage and App memory panels, and annotations for bot events (including settings changes and backup uploads) and app restarts, with counter panels and markers computed as the difference from one step earlier.",
       "evidence": [
         {
           "resource": "repo://monitoring/grafana/dashboards/botfarm-dashboard.json",
-          "version": "repo-file-v1:sha256:2f8edd8de1e816359430ff56c60154d51c7b82357f505fd4a532a3e77c49a4fb"
+          "version": "repo-file-v1:sha256:39f696ea0f0508ff78c472b2e9fa9bfb434149486ca787ef9177fa3a9a35629c"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Telemetry/DashboardDefinitionTests.cs",
@@ -157,14 +161,32 @@
           "version": "repo-lines-v1:sha256:9c1499ceaf630a38ac96b6fbde9f0b6cd198b97016e03f6915b959317c5a4729:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDJjNjEwMmY0MjQ2YzQ1NzgxYzAxYzkzYjg4NjUyMmQyNTZkZDAyNzdiMmVjNTFjYmZkOThmMjY1ODIyOTYxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNmNmVjMjdhNGFhNmU0NDUzMTAwMGIxYjZjMWU5YTI1YzkzNWVjMGQyNDM5YTZhOTkzMDY4NmI0YjA3Y2E2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWMzNThkNzYzZGJmYTg5OTU2ZjdmMzljOWUwMzNhYmYwZjJlNjVmMDg4OTYzZTQ1NjllYjk1MjhiMTA2MzkwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDk4ZmI4NmY4OTg3YTY5NWY0YWNhN2ZhMmNmN2QzOGM5NGNhOGE4MTY2YzI2YWFiODQ5OTM1YjUyNmIzZTMwNSJ9"
         },
         {
-          "resource": "repo://BotFarm/appsettings.json#L7-L16",
+          "resource": "repo://BotFarm/appsettings.json#L22-L31",
           "version": "repo-lines-v1:sha256:8a8889e55a9b334ee768e1f2b2f471027b5c4b211b598769724dfcf0c65aa36a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNDhhNWZhYWRmNGVmNzIwZjUwMTMyM2ZiNmYzZTg0NzY1ZTMzNjk1MWMyNDFkMDNkMzBhMzZhMjUzMTMwNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkOTMwNzE5MzU5NDI3NzBkYTU4YTJkNmQzMDVlMzU1ZWU2M2UyNjE4Y2FiMTQ1ZDM2ZTRjYzMwNTM2ZDAwNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMzA3NTEwNmQwNTYzZGIzOTU3NDM2Yzk2ZTVlZTcwNTg4Mzg1MjRjOGY5ZTQyOTdkNWY0MGNkMGNhM2ZhMzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf3773b0ac6c4c60903250aa90403a58",
+      "statement": "BackupCopyWorker records the BackupUploaded event only for an archive it actually uploaded and verified.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L250-L260",
+          "version": "repo-lines-v1:sha256:cc9a40e961b1914a2d343280172036ce0be229e7c3d4eb60bbf560a4bdffb4e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjMGI0NDhhODU2NGM3OGQ0NjZlOGNiZWI5MzUyYWMyNWFjN2VlYWMyNWE2ZDJjYzQwYzBlMDBkNGI3OGM1M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NjI2MTA5ZThkMGQxN2Y1Mjg2MDJiN2I1MmJkMTkxNDg5OTFlYThmM2VmYTg0OGYyNDYwNDVkZGFjN2RiNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1OGI0ZGY3ZDJjMGU4MmM4NjkzYmVhOWI2ZjBhZjZjMmZmN2UzY2Q5YjUxZGZhYmJkZGNkYTI1MmQ4MDY0OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NWUzZjA0NTg3MjAyNzUyYzNlM2M4OGQwYjIyZjMyODNjZmM5Y2E0NzRkZDBkZTBjMWVjODRmN2EyMWUzNTQifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L28-L34",
+          "version": "repo-lines-v1:sha256:566e8d002067206ab7741d111a035afb3c70c1c87dbab65f76eea793c122aacc:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRiZTc5Y2E2OGNlNjU3OWQxOTMwZmU2Y2E5NzhiMmM4YzAwMzA4NWNlYTY4YWYxYTNjZjgwZTVhZTBhZjFiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTMwZTA1OTNlYTRhZTU2YzMwOGNjYjcyYWMyMWZhMWNjMWUzOWUwYTNjN2NmZjhjNzhjNjZiMzZkYWM5YmMyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWIzYTBkMDJmOGE0MTQ1MmUzZjllZjlmMWUwNjY3MmQxODIxZjI5YWI5MDdmYjQ3M2NhOTA3Nzk0ZWZiODdiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDc3NzdhOTczZWRlNzIxNGI1M2E0MDEyZDhkMGQyMjQwODhjMjBjOTNlNzljMWViMzYyNDIzODUyMzc0NTAxYiJ9"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BackupCopyWorkerTests.cs#L723-L740",
+          "version": "repo-lines-v1:sha256:c14ea356f1cc0d90eab529990cc70671e69e58f2c5e75a35f6b5df5cbd0c291a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1ZGMzNjgwZDQ4MTU2M2JlYjQxNTU2M2Y1MmU0NDM5MDc4MjVmNjUyYWUwMzc0ZmU5ODEyMWFjZGI1NDMyY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYjMxMjI4ODk1OTIwZWY5MDE3OTE3NjhiYmMyZTljOTk0ZjIyMTc3YTFlYzU0YjUwOTg1Y2I4ODNkMzg0MTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlMTE5YjYyZDVmYzg1YTYwN2ZhNWZmNWVkZmJiMzkwZjA4MDI3OWNkOGFkNmFjODAxZmViY2RiMzcwNzlhODYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-11-25T16:31:11.118Z"
+    "at": "2026-12-03T08:46:31.897Z"
   }
 }

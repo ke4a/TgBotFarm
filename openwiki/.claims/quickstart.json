@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:425f64f6799990b38f903e3b5a984eb2942f7cb6283814cc5c8a39a064d1bc2e",
+  "pageVersion": "sha256:6778bc33b4ed883dd87be490aec7ddf200c20a9fda4cd3abd4c0073d4bab0462",
   "claims": [
     {
       "id": "claim_848a39b56f95400392d918a4a568e43b",
@@ -20,11 +20,11 @@
         },
         {
           "resource": "repo://tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj",
-          "version": "repo-file-v1:sha256:b0dbb7fb581b0306bd0bfbb57225bcd8be94df440faeb88bcbfda3e37cf3d119"
+          "version": "repo-file-v1:sha256:d1e9b37680cf5e2c6f1d5607616bcf6f2553fc80931fa97e780f4c159a88aefd"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/BotFarm.Shared.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:f8361017ab6e9cb07222450c84ad7c1d7163da6b20e3fcd4745588c7082d14a0"
+          "version": "repo-file-v1:sha256:a1198bcefc5a3118d5f161412a47f6715b199f543966bfda4db0306b7184d099"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/BotFarm.UnitTests.csproj",
@@ -38,15 +38,15 @@
     },
     {
       "id": "claim_6a0cf0b255b3472997e5732914d88a9e",
-      "statement": "The production Compose file supplies MongoDB, webhook, optional setup-code, optional health API key, memory threshold and optional telemetry configuration through environment substitutions, maps host port 9090 to container port 5000, and persists /app/data in a named volume.",
+      "statement": "The production Compose file supplies MongoDB, webhook, optional setup-code, optional health API key, memory threshold, optional telemetry, optional SFTP backup copy and optional backup retention configuration through environment substitutions, maps host port 9090 to container port 5000, and persists /app/data in a named volume.",
       "evidence": [
         {
           "resource": "repo://BotFarm/Dockerfile#L65-L68",
           "version": "repo-lines-v1:sha256:07e4b70465b75521deea42676674bbfbf6cf8919b32e64826334b606927823d5:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQxYWZmOTg1N2MxODc5NDUyYzBhZTE3ZTUwNjYwMDFjYTQ0NjI4YjgwYTdlNmE1M2ZhMDNkNzQzMzEwZWI0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTk3OTkyYWRiNGM1NzY4NmQxYmQwYWVmY2Q5OTk5Y2Y1ZmIyZThiYjI0ZjFiZTZhYzE2MjNlYjliMDExNjMzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzU5YjdkNWM1ZjUxMDgzNDljZDIzZGZmZTQ5ZmQyZGE0Y2FiNDlhOTg2ODE4MDQ2NDFkODY5YWExZGJlYTk0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIwOTAzNmJlMzgyMDY1YWQ4YjZhOTVjNGI3NWZjNTMzYjA0NWRiNTA3MjdmYzM4MDhhYjgyNmQwZjFjNmFlNSJ9"
         },
         {
-          "resource": "repo://docker-compose.yml",
-          "version": "repo-file-v1:sha256:8f28eab7cbb707a0dfb2355f6b5f0853d13ecaeabcaaefee772fd18744e8267d"
+          "resource": "repo://docker-compose.yml#L13-L64",
+          "version": "repo-lines-v1:sha256:823f66137f9d328d7ea3f11f826f7bd4ff1bf064322770dafd7e7a787ee8f11d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMTZlZDIzOWEzNjUxYjUwNzljMGU0ZTdmMDc4NDRlYTMyOWM4NzYyOGJmOWZjYzQ2MzY3NzMzZjVlMWU5M2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNTUyNDI4NTIyZGQ0OGY1MzM3ZTMzMDhkYjNjMTkwNTg2NWQyMzhmODY3MzU5MGIzMjQ4NTNiMWZhY2I5ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjZTUzZTU4MDNlZGIzNjI2ODFjOTNlMmFiYzRiZTAxN2EyYTEyN2QzY2E1Y2YxMjQwNDk0ODNmZGU1NjE1YWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5NjYyZGEwYTMwMjMyYTQ2YzFkYzY3YzFmY2JiOTc0Yzc2ZTM3NGNiMzU5MTFjYWE3ODllZGUzOWRhYzg1NWIifQ"
         }
       ]
     },
@@ -56,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://.env.example",
-          "version": "repo-file-v1:sha256:966004ca2bb54bb894ae28fb30e27c9faa0281c5a0833e108d298f827b25c322"
+          "version": "repo-file-v1:sha256:a566e9c0462d0ca49ac0bfca3e2cb98a514f00a4f06cdb58722d84dfbc2c0f71"
         },
         {
           "resource": "repo://docker-compose.override.yml",
@@ -69,7 +69,7 @@
       "statement": "The first-account setup flow is available only while the Identity user store is empty and requires the setup code from Setup:Code or the code logged at startup; login redirects first-run visitors to setup, while Development registers a synthetic authentication scheme.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L139-L170",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L144-L175",
           "version": "repo-lines-v1:sha256:8ad0a997c9827d25c29931369d062ee2fa71d6fffd84ab2d536e00622ea75c87:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhODcyYjNkNjU2MWJiNDJjOWU3MWM1Y2ViYzI4MWI4MzA1OGFjNDgwZTVhZjExZDhmZGNmZWJkOGJlYmFjYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5YzdlMjc0ZDIwYzQ2MjEwMjE2ODliNzhhN2IwNzQwNDRlODUxYWUxOWI3ODI5NTUzYjVhOTljMjZmN2ZmMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0ZTcxM2YxYTBiMjc2ZjAyMWIxNTU2MGYyMzIzNGY5MmY3MGJkOTk0OTM2YzJkODdkZGYzMzAzNjcwZjI5YjMifQ"
         },
         {
@@ -101,7 +101,7 @@
       "statement": "New bots are scaffolded by running scripts/new-bot.sh or scripts/new-bot.ps1 with a bot name, which generate the bot, its unit test project and its integration tests from templates/BotFarm.Bot, wire them into the solution and host, and build; the bot's settings are then entered in the dashboard.",
       "evidence": [
         {
-          "resource": "repo://README.md#L320-L350",
+          "resource": "repo://README.md#L453-L483",
           "version": "repo-lines-v1:sha256:7883f3ef3db27255d700d9524776f1d951d04cbf28c9a7fbdcca606b8760f973:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNjEzN2VmNzU2ZThjNWE1MWQ4MTY1YWQ3MTU2NjJlMDIzMjk3MThlNzYzZmNkNTA0YzI3Zjc1YTg0OTMwNWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzYjk3ZmM5ZmEyZWYxODAwN2E1ODdlN2MxODNmZGE0NjViY2QwNmZmOGRlYzY4NDJhZTBiYWUzMTk3MDlmOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MWU4MTIyODdjMGJmMmY5Yzc3N2MzNGU4NDhjMWI3NDBhY2EwMGJkZTc4YjhmMmY0MzQ5YjRkZTUyOWY3ZmYifQ"
         },
         {
@@ -115,7 +115,7 @@
       "statement": "The admin UI defaults to the browser's Accept-Language when it matches a supported language, otherwise English, and can be switched from the account pages or the app bar.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L145-L157",
+          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L163-L175",
           "version": "repo-lines-v1:sha256:19ec2464f41cf2cc61eadf15031b241778335dbde6b54a54fb50548a373f9c8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZjMyZmVhYjk3NGI1OTdkYWIxMzYzZjJkNWIyZTg2MGUyNjY0Y2E1MGQ3ODUyYmMxNGVlMjhmYjM1YTYxMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNDYyYmQ4NWVhMzUyMjgyMmE5YWQzZWIyNDA5OWIwMzJhMWI2MjdiZWNmZDdjNTgzMWU5OTI3ZDRiYWM0MGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZDYxNTBmODU4OTk3NDFmYmZmNjllNTU1ZWFkOTdmYTVmYTRjZDk2MGNkZDNjZWI3NmY5M2QwN2MxYmYxMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3MzMwN2Q3NjZlM2Q0MGY5MjRlMTYwZjM4MTI3NjA0Y2U3ZGRjYzZlMTAyNTE3MGFhYjA1M2MzOTE2NGRjYjUifQ"
         },
         {
@@ -133,11 +133,11 @@
       "statement": "Outside Development the app expects a TLS-terminating proxy: it trusts forwarded scheme headers and marks the sign-in cookie Secure.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L158-L161",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L163-L166",
           "version": "repo-lines-v1:sha256:608a81e7ac0c00e248c1ae0bd3d01a221a052a59a5402dbda875d50c86903f05:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZmYjNkNmMwYWEyNjA2ZmQyZjA3NjQ1ODIzNDZjYTY5YzhhZTg2MzY2NDVjYjRmMTY0ZDczMGIxOWVlMjgxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODMyYzUxYTkxMjU5ODVjNDY3M2NjOWM5NDhiYjRmZTQ5YTMyZmY3ZGIwMTI4YWU4YzJjMzM3NzEzNzEwM2FkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM5YzVhYzFiYzJjZjA5MTRmNTliNjgyN2U0MTZjMjhmOTliNjAwMzVkZWIyNDllYjkwYzE5NjkyOWRiOTYyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmE4ZjhiMDlmYmQzY2I3Y2Q0MjkzYjViY2ViY2FjZjViYzFlYzdlYzlhNTUyOTZiMmVkNjM1NjhhN2E3M2JkYSJ9"
         },
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L52-L59",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L57-L64",
           "version": "repo-lines-v1:sha256:a6ad77764c9c35ea96fc0ffd4764d91a0b7077907863df532b61b6d76d73cf74:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFmMTcyNWU0NDkxODU3MTQ0MTkxODViNzViODQ2ZGJkYTMwMjYxNjRhOGU5OGUwMGU4OGRhMDE2ZGZhYjA5ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTljMTM1OTA2NjU2MzIzZDFjNWVhNDE2NTRlZTY2YWZiNTg1YWNkY2ZhZWFjYTEyMWQ1ZTMwYmYxOTNlZWRkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGU4NDkwZDhkOGNkZTJiZjUwZjRiMmM2ZDY0ODlmMDE4NWVlNWVhMDdkODYxNDEzZmNmZDczNWY2ZDA1MzA0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzEyMWZhMmY3Yjc1ODZlNzUxYmZjYzRmMjg1OTE1NWFiN2Y1YTg4MmQ5YjU0YjUyZWNiMDkzNWQ1NWI2OWNkYiJ9"
         }
       ]
@@ -147,18 +147,46 @@
       "statement": "Bot settings are stored in the BotSettings collection of the BotFarmControl database and edited on the dashboard rather than read from configuration; a bot without a usable token and admin chat is Not configured, and a bot without a stored on/off state starts off.",
       "evidence": [
         {
-          "resource": "repo://README.md#L132-L143",
+          "resource": "repo://README.md#L147-L158",
           "version": "repo-lines-v1:sha256:54fb6361094d8a3f935a1304b70a602e49b7c926e82003110ccb0f27ce91bf22:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjNWMwZDFkZTNjZjhjMzI1ZGVjODQzYWY3MTk3ZGY4OTEzNmJhNDUxOTBiYWNiZWFhYzcwNzk1NzVkMGZjNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkYTM1OTlmNDk0YzRhOTcwZmE5M2E3ZTVhYTdmNmExMWVkYjg2YjVmYmNhNGQzZjQ2ZDRjYzU2OTQ1ODU5ODQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlODVhOWVjMTBhNzcyZWEwOGVjYzc0ZWVmNWRmNmE5YTUzNGQ0NjhhYzAxYjU4MTk2NmUyZmM2OWJjYjg5MjgifQ"
         },
         {
-          "resource": "repo://tests/BotFarm.UnitTests/WebApplicationExtensionsTests.cs#L36-L56",
+          "resource": "repo://tests/BotFarm.UnitTests/WebApplicationExtensionsTests.cs#L38-L58",
           "version": "repo-lines-v1:sha256:9d6396db01c82fc92bf627d643cf47ffca7c753540d93903f2f154016042f3c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlMDNiZGI4NGViMWFjMjhkODU3NTI2YjQ1NmYzZjQ1OGJjZmU5ZTYyNjFlYWNhZWNmYjNjNzAwMjY0ZmM3NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyOTNkOWE4MzI3MzgzZmRiODRlYjc5ZWI1Y2ExZjVhZDdkNDJiYWVmMWIyOGEyMjg2NGYxOGZmZGMyYmY3MmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_83b0f4cff0274f5484bca2237c2b3c52",
+      "statement": "Backup copies to an SFTP server stay off until the SFTP host, user name, a password or private key, and the host key fingerprint are all set; Backups:KeepOnServer and Backups:KeepRemote default to 7 and 30 and accept 1 to 365.",
+      "evidence": [
+        {
+          "resource": "repo://.env.example#L22-L48",
+          "version": "repo-lines-v1:sha256:83fcc4e39225c6b01ca5f67a147cb5f84642830e5c1c174a1e2ccd9959f57ee5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkNGMwNDUxNDQ4MTI1ZTRjYWM1OWI5YzI1N2U2OTRiOWY2NzIzZmRlM2MwNjdiZjg4YWExZjQwZjI3ZDRlZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZDliMmI5ZGZiNmUxOTk4MDIxMTEwODZiNzAwMDkwODA4NmNiMDNhM2M4MDYyMTliNjU5NjMzYzcyNjlhNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzYjQ0N2VjMmJhMGNkNWFiZmMxMGU3NTY5NWMwOTI0ZTc5MjA3OTdhMWM4MTZhYTVjMTNhMzVhOTQwMGZlNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L42-L59",
+          "version": "repo-lines-v1:sha256:85ed6370c00871766e5a8551cb0172e6cfe74e50405ba24ba4a2240dd0a8c095:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiY2U0MGJjZmU5NzE0ZWVhMTYzMzU3MDRhOTg2Y2I3YzQ5M2EyZWNiMDIzNWJhNDJkODk1ZWVjNTAxY2VkMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZTgzYjI3MDdjYTkwNWI0MzA4Y2VjZTY1MTEwZjgzZDBlNWVmYWIwMzk2YWQwMmFlNjg5NjkyZGY4ZTlhMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzZjg2MzZlM2YzYTYzODAxMjNmYWFmY2RlNGQ1MzAyNDVlMmU0ODEwYzM0ZTM3ZmM1ZTIwOGY5OTZjNTI0ZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhMDcwMjU3MGMzYTIzOGNhNmY3Y2EzYzhhYjc4Mjc5NzEwMzlhM2YwOGFhMGI5MmQwOWUyMDM5NDRmNGJlZmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0cd03f9876654f36a38b3048d2ee0128",
+      "statement": "The integration test project runs the SFTP backup store against an atmoz/sftp:alpine container through Testcontainers, so the full test run needs Docker for both MongoDB and the SFTP server.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Backups/SftpBackupStoreTests.cs#L20-L30",
+          "version": "repo-lines-v1:sha256:59f484b36a8534c730c3aafffa5de1cf0929131e71d4c8c6e90ae18d69d8ee1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMGM1NjFjMmUwYzE4MTUzOTE2YzhiNzg1YWVkM2U3ZWE4Njk5MTIxOWQ3YTE0NWI1MjBhMmE2MTBiZTU3NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNDk3NDc3YTk0MTU1NTI0ZTkxMWY0ZWI2NzNkZjkwZThiOTk1N2Y3MzkzMmRkZjllNjUyOWRhNTE5ODUyNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNGEyZGNjMTY3Y2NiZjA1MDRlMGJjZGZlNTY4ZWI0ZDU3Njg4ZjBiYWQzMmM4ZGNmODBkZWU5YWIyYTY5ZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhZDI3NTMxMzRhYzFhZWMxZTgxM2FlZTI1NGI4M2E0ODkxNDdjMjg5ZmJkMjUwODBhMDlkNzNmYTk2MjUzZDgifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj#L12-L22",
+          "version": "repo-lines-v1:sha256:9a746d10873af66f0c5c991fd8b6cddfa78ca9d0c78fd3333268889778d2d48b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0OWM1NjhkM2ZkOWE5M2E4MmVjYzQwNzZjNThlYjNlYjQ0YjBjZTU1YTJkMGJiMTFiZTdhOGFlOTRiYjdjNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNDNjZDllZjE0MGRiYWRiMzk1ZWVjMmI2MWE2ZmVmYzhiYzU2NDYwYTM2ZmY3OGUwYWViZjMxNmE2MmM1OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhOGQzMDE3OGQwYTExMTkzYmRhYmUyOTYzMTBkZjc4MDI3MmJmYzhlMmM3NmFmZmVhYjViYmZiZTU2MjczYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMDY3Y2UzMmM1NjVhNjUwN2JiNTY5NmJlMjI3MjEyMzBmNDVhNzIzYTI2NDFlZGUwZWIwMzM0ZmVlY2U5OTYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-11-25T16:31:11.118Z"
+    "at": "2026-12-03T08:46:31.897Z"
   }
 }

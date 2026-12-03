@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:31283646480ff7aa9d688bcca404d1e99f34fb5328e2bc3377a6a331a327f317",
+  "pageVersion": "sha256:f8f626979e95a82ef875cafec3666b12c46c9f4a4aa74222f8832a36ab8c6ba9",
   "claims": [
     {
       "id": "claim_9c56a2892a6b4501b6e52246578099fa",
@@ -80,11 +80,15 @@
     },
     {
       "id": "claim_4b0a8916bb164cd8bfe7597464293db5",
-      "statement": "The project constitution (v1.1.0) requires layered ownership, settings through the configuration and options pipeline with store-backed credentials encrypted at rest, behavior-focused tests using service substitutes rather than live deployed systems, per-bot persistence isolation with only the Identity and BotFarmControl databases shared, and documented operational recovery expectations.",
+      "statement": "The project constitution (v1.2.0) requires layered ownership, settings through the configuration and options pipeline with store-backed credentials encrypted at rest, behavior-focused tests using service substitutes rather than live deployed systems, per-bot persistence isolation with only the Identity and BotFarmControl databases shared (BotFarmControl also holding platform-wide data such as backup copy status), a scheduled daily backup with configurable per-bot server retention defaulting to seven archives, and documented operational recovery expectations.",
       "evidence": [
         {
-          "resource": "repo://.specify/memory/constitution.md#L16-L60",
-          "version": "repo-lines-v1:sha256:43eb45d60f0781017c670b2827a3491be478daf0c9210f5fa33bf537e4f73395:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZTFjZDQ3OWY5ZjAxZmU2MjAxYzEzYzEwZjRhYTQ3YjkwNTU5MzExNmYyM2ZiYjkyZmRiYzJmYTBlM2NlZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMDM1NzkyODA2NWZlNThhNTlkM2ZiZDZmNjY5M2ZlMTMwM2E5YzBlOWY5ODc2NjIxMjQ4YTc3OGQ2ZmU3ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4NzMzM2IxMmZhZDIwY2FlNDVlYmY2NTczZTlhNGRiNDYzZjNiY2EzYjlmNjhlMjg0ZGM0ZGYwMTI3MTVlODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4NTk1YWU0MzU1YmE3OTY0MTRiZmJiYWUwNGUwOGQ4Y2FlMDg5NjdkYWU2OGUxMWI3MzEwNGE2YTg3Y2M4YWQifQ"
+          "resource": "repo://.specify/memory/constitution.md#L17-L68",
+          "version": "repo-lines-v1:sha256:f2d6aed2c7e24c4d44a1a85a34f8283d559567b6a396d99a7c6e5f6c82d5b84f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZTFjZDQ3OWY5ZjAxZmU2MjAxYzEzYzEwZjRhYTQ3YjkwNTU5MzExNmYyM2ZiYjkyZmRiYzJmYTBlM2NlZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTlkYmQ3NTA3OGYzZTczOTE5NjFmMmZmNmY2MmU3MmZhNGNlNmFjNGViOWY1NTg2ZDMyYzVkMTBjYjQ5YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4NzMzM2IxMmZhZDIwY2FlNDVlYmY2NTczZTlhNGRiNDYzZjNiY2EzYjlmNjhlMjg0ZGM0ZGYwMTI3MTVlODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0MTI2MDEwZThjNzE2NmNiMTlmOTVhM2VjMjc0NzM1YjJkZjM5YTc0ZTY3ZjVlMDM1MDc0MWQzMWY5NTBkYzEifQ"
+        },
+        {
+          "resource": "repo://.specify/memory/constitution.md#L92-L92",
+          "version": "repo-lines-v1:sha256:9e885142e12e6e920022459241fdc090746e8c2c78c300e307c2d47b567a7778:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU4ODUxNDJlMTJlNmU5MjAwMjI0NTkyNDFmZGMwOTA3NDZlOGMyYzc4YzMwMGUzMDdjMmQ0N2I1NjdhNzc3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU4ODUxNDJlMTJlNmU5MjAwMjI0NTkyNDFmZGMwOTA3NDZlOGMyYzc4YzMwMGUzMDdjMmQ0N2I1NjdhNzc3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmRiMGU4ZWVkOTliNzQ5M2E5MmUyZGViOTE0YTYzZjgxMTRjYzFkYjFhMDQ3NjIwZDRhNTljMDgzZjU4ZDU2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -141,10 +145,24 @@
           "version": "repo-file-v1:sha256:16fc281343503fd754afd7065ac1b2ed4229ed1bb8fe25b4b0cb0e6a1ab50a7d"
         }
       ]
+    },
+    {
+      "id": "claim_cab1ee040f974818873b30b674ac38ad",
+      "statement": "The SFTP backup copies feature has a Spec-Kit artifact set under specs/006-sftp-backup-copies, whose contract records the core services, configuration, dashboard, and log and alert contracts.",
+      "evidence": [
+        {
+          "resource": "repo://specs/006-sftp-backup-copies/contracts/sftp-backup-copies.md#L1-L127",
+          "version": "repo-lines-v1:sha256:6830378b62c6ba903d8dfef66c6bf8ae5ecb4bc4d20374cf439e5060dac9c331:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjYzYwYTU4NDM0Yzg3ZGQ1YjJiYTQ4NzFiZTU0ZTUzNGE5MzI2NGVkOGI4MDQyZjkxM2YzMWUwZTVmNmI0YjcyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3ZWVlODg1ZGQ4MTc2OTg2MjAzNTRkNGUxYjYzOWRhMjEwZmY3M2RjNzgyOWJlODA0MDI1YzBlN2UxNGI3M2FkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1NmZjZjNlY2YxNWNhYzViNDQ3YTc0NmFiZTJlNjIzMTIwMTFhNmY2OTQ2ODhmZGNkZjRlNTU0YTFmNGE1ODAxIn0"
+        },
+        {
+          "resource": "repo://specs/006-sftp-backup-copies/plan.md",
+          "version": "repo-file-v1:sha256:a2117f6381aca20ba37fe14717c560aea53e2e4f8c0233985b226d22d9e98f17"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-11-25T16:31:11.118Z"
+    "at": "2026-12-03T08:46:31.897Z"
   }
 }
