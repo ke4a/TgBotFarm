@@ -1,6 +1,7 @@
 using BotFarm.Components;
 using BotFarm.TestKit;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -96,7 +97,8 @@ public class LogViewerDialogRenderTests : AdminUiTestFixture
     {
         var path = await OpenAsync("nlog-all.log", $"{InfoLine}\n");
 
-        _provider.Find(".log-viewer-tail").Click();
+        // Awaited: while tailing, the poll keeps the renderer busy, so the click may be handled only later.
+        await _provider.Find(".log-viewer-tail").ClickAsync(new MouseEventArgs());
         Assert.That(_provider.Find(".log-viewer-tail").TextContent, Does.Contain("Paused"));
 
         await File.AppendAllTextAsync(path, $"{ErrorLine}\n");
