@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using MongoDB.Driver;
 using CoreConstants = BotFarm.Core.Constants;
@@ -61,6 +62,7 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
     private readonly IReadOnlyDictionary<string, string?> _settings;
     private readonly bool _seedBotSettings;
     private readonly Dictionary<string, string> _tokens = new(StringComparer.Ordinal);
+    private ServicesDisposalSignal? _servicesDisposal;
 
     private BotFarmAppFactory(IReadOnlyDictionary<string, string?>? settings, bool seedBotSettings)
     {
@@ -253,6 +255,7 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
             services.RemoveAll<ITelegramBotClientFactory>();
             services.AddSingleton<ITelegramBotClientFactory>(Telegram);
             services.AddLogging(logging => logging.AddFakeLogging());
+            services.AddSingleton<ILoggerProvider>(_ => _servicesDisposal = new ServicesDisposalSignal());
             if (_seedBotSettings)
             {
                 services.AddHostedService(serviceProvider => new EnabledBotsSeeder(
@@ -263,9 +266,22 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
         });
     }
 
+    /// <summary>
+    /// Stops the app and returns once its services are disposed, so work they do while being disposed, such as the
+    /// final metrics export, has finished.
+    /// </summary>
+    /// <remarks>
+    /// The app's own <c>Main</c> disposes the host when it stops, on its own thread, while the base class disposes it
+    /// too; the base class can return while the other disposal is still under way.
+    /// </remarks>
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
+        if (_servicesDisposal is not null)
+        {
+            await _servicesDisposal.Disposed.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+
         _dataDirectory.Dispose();
     }
 
@@ -328,6 +344,22 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Completes <see cref="Disposed"/> when the app's service container disposes it. As a log provider it is created
+    /// when the host is built, before any service the host starts, and the container disposes singletons in the reverse
+    /// order of their creation, so it is disposed after those services. It logs nothing.
+    /// </summary>
+    private sealed class ServicesDisposalSignal : ILoggerProvider
+    {
+        private readonly TaskCompletionSource _disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Disposed => _disposed.Task;
+
+        public ILogger CreateLogger(string categoryName) => NullLogger.Instance;
+
+        public void Dispose() => _disposed.TrySetResult();
     }
 
     [GeneratedRegex("""name="__RequestVerificationToken"[^>]*value="(?<token>[^"]+)"|value="(?<token>[^"]+)"[^>]*name="__RequestVerificationToken""")]
