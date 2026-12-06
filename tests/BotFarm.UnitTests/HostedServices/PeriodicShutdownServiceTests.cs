@@ -56,11 +56,13 @@ public class PeriodicShutdownServiceTests
         await service.StartAsync(CancellationToken.None);
         await WaitUntilAsync(() => _timeProvider.ActiveTimerCount == 1, "the shutdown timer is created");
 
-        _timeProvider.Advance(TimeSpan.FromHours(6) - TimeSpan.FromMinutes(1));
-        await Task.Delay(50);
-        _appLifetime.DidNotReceive().StopApplication();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_timeProvider.NextTimerDueAt, Is.EqualTo(_timeProvider.GetUtcNow() + TimeSpan.FromHours(6)));
+            _appLifetime.DidNotReceive().StopApplication();
+        }
 
-        _timeProvider.Advance(TimeSpan.FromMinutes(1));
+        _timeProvider.Advance(TimeSpan.FromHours(6));
         await WaitUntilAsync(() => _appLifetime.ReceivedCalls().Any(), "the application is stopped");
         await service.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
 

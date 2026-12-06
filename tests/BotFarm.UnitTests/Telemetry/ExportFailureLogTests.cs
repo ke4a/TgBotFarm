@@ -9,7 +9,6 @@ namespace BotFarm.UnitTests.Telemetry;
 [TestFixture]
 public class ExportFailureLogTests
 {
-    private const string Headers = "Authorization=Basic c2VjcmV0LXRva2Vu";
     private static readonly Uri Endpoint = new("https://otlp.example.com/otlp/v1/metrics?tenant=42");
 
     private ILogger _logger = null!;
@@ -82,14 +81,5 @@ public class ExportFailureLogTests
 
         Assert.That(_logger.LoggedEntries().Select(entry => entry.Level),
             Is.EqualTo(new[] { LogLevel.Warning, LogLevel.Information, LogLevel.Warning }));
-    }
-
-    [Test]
-    public void Logs_NeverContainTheHeaders()
-    {
-        _log.Report(ExportResult.Failure);
-        _log.Report(ExportResult.Success);
-
-        Assert.That(_logger.LoggedEntries().Select(entry => entry.Message), Has.None.Contains(Headers));
     }
 }

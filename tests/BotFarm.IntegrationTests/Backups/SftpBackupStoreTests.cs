@@ -213,7 +213,11 @@ public class SftpBackupStoreTests
 
         await CreateStore().CheckAccess(CancellationToken.None);
 
-        Assert.That(await Exec($"ls -A {Home}/{_remoteFolder} | wc -l"), Is.EqualTo("0"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await Exec($"test -d {Home}/{_remoteFolder} && echo exists || echo missing"), Is.EqualTo("exists"));
+            Assert.That(await Exec($"ls -A {Home}/{_remoteFolder} | wc -l"), Is.EqualTo("0"));
+        }
     }
 
     [Test]

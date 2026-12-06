@@ -6,6 +6,7 @@ using BotFarm.TestKit;
 using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Services;
@@ -308,7 +309,7 @@ public class BotSettingsDialogTests : AdminUiTestFixture
             .Returns(new BotSettingsSaveResult.Rejected([rejection]));
         var expected = AdminLocalizationTestExtensions.CreateAdminLocalizer<BotSettingsDialog>()[
             $"BotSettingsDialog.Rejection.{rejection}"];
-        Assume.That(expected.ResourceNotFound, Is.False);
+        Assert.That(expected.ResourceNotFound, Is.False, $"'{expected.Name}' has no text.");
         var provider = await OpenAsync(StoredView);
 
         ClickButton(provider, "Save");
@@ -316,6 +317,30 @@ public class BotSettingsDialogTests : AdminUiTestFixture
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Find(".settings-problems").TextContent, Does.Contain(expected.Value)));
         Assert.That(provider.FindAll(".token-input"), Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task SaveThatThrows_ShowsTheErrorLogsTheExceptionAndCanBeRetried()
+    {
+        var failure = new InvalidOperationException("The store is down.");
+        _settingsService.SaveAsync(TestBotName, Arg.Any<BotSettingsChange>(), Arg.Any<CancellationToken>())
+            .Returns<BotSettingsSaveResult>(_ => throw failure, _ => Saved(null));
+        var logger = Substitute.For<ILogger<BotSettingsDialog>>();
+        _context.Services.AddSingleton(logger);
+        var provider = await OpenAsync(StoredView);
+
+        ClickButton(provider, "Save");
+
+        provider.WaitForNUnitAssertion(() =>
+            Assert.That(provider.Find(".settings-problems").TextContent, Does.Contain("The settings could not be saved.")));
+        Assert.That(
+            logger.LoggedEntries().Select(entry => (entry.Level, entry.Exception)),
+            Is.EqualTo(new[] { (LogLevel.Error, (Exception?)failure) }));
+
+        ClickButton(provider, "Save");
+
+        provider.WaitForNUnitAssertion(() => Assert.That(SavedChanges, Has.Count.EqualTo(2)));
+        Assert.That(provider.FindAll(".settings-problems"), Is.Empty);
     }
 
     [Test]

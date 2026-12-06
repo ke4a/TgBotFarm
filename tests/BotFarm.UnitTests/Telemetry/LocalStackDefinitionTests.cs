@@ -1,3 +1,4 @@
+using BotFarm.TestKit;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -134,7 +135,7 @@ public partial class LocalStackDefinitionTests
     [Test]
     public void DevelopmentCompose_IncludesTheStack()
     {
-        var overrideLines = File.ReadAllLines(Path.Combine(RepositoryRoot(), "docker-compose.override.yml"));
+        var overrideLines = File.ReadAllLines(Path.Combine(RepositoryRoot.Find(), "docker-compose.override.yml"));
         var include = overrideLines.SkipWhile(line => line.TrimEnd() != "include:")
             .Skip(1)
             .TakeWhile(line => line.StartsWith("  ", StringComparison.Ordinal))
@@ -164,27 +165,9 @@ public partial class LocalStackDefinitionTests
     /// </summary>
     private static JsonObject? TelemetryOf(string fileName)
     {
-        var path = Path.Combine(RepositoryRoot(), "BotFarm", fileName);
+        var path = Path.Combine(RepositoryRoot.Find(), "BotFarm", fileName);
         var settings = JsonNode.Parse(File.ReadAllText(path), documentOptions: SettingsOptions);
         return settings?["Telemetry"] as JsonObject;
-    }
-
-    /// <summary>
-    /// Returns the nearest folder above the test output that contains <c>BotFarm.sln</c>.
-    /// </summary>
-    private static string RepositoryRoot()
-    {
-        for (var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); folder is not null;
-             folder = folder.Parent)
-        {
-            if (File.Exists(Path.Combine(folder.FullName, "BotFarm.sln")))
-            {
-                return folder.FullName;
-            }
-        }
-
-        Assert.Fail("No folder above the test output contains BotFarm.sln.");
-        return string.Empty;
     }
 
     private static string? StringOf(JsonNode? node) =>

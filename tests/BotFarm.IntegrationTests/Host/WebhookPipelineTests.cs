@@ -43,7 +43,7 @@ public class WebhookPipelineTests(string botName)
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(calls.IndexOf("getMe"), Is.LessThan(calls.IndexOf("setWebhook")));
+            Assert.That(calls.IndexOf("getMe"), Is.InRange(0, calls.IndexOf("setWebhook") - 1));
             Assert.That(
                 setWebhook.Parameters["url"]?.GetValue<string>(),
                 Is.EqualTo($"https://{BotFarmAppFactory.PublicHost}{BotFarmAppFactory.WebhookPath(botName)}"));

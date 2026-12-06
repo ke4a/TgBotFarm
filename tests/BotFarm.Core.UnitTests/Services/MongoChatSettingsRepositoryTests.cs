@@ -120,6 +120,7 @@ public class MongoChatSettingsRepositoryTests
             Arg.Any<UpdateDefinition<TestChatSettings>>(),
             Arg.Is<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(options => options.IsUpsert && options.ReturnDocument == ReturnDocument.After),
             Arg.Any<CancellationToken>());
+        AssertSetsLanguage(chatId, Constants.DefaultLanguage);
     }
 
     [Test]
@@ -155,6 +156,7 @@ public class MongoChatSettingsRepositoryTests
             .Returns(updatedSettings);
 
         await _repository.SetChatLanguage<TestChatSettings>(chatId, "fr-FR");
+        AssertSetsLanguage(chatId, "fr-FR");
 
         _database.ClearReceivedCalls();
         _settingsCollection.ClearReceivedCalls();
@@ -503,6 +505,20 @@ public class MongoChatSettingsRepositoryTests
         Assert.That(values, Is.Null);
         await _documentCollection.DidNotReceiveWithAnyArgs().InsertOneAsync(default!, default, default);
         Assert.That(_documentCollection.ReceivedCalls().Select(call => call.GetMethodInfo().Name), Is.All.EqualTo("FindAsync"));
+    }
+
+    /// <summary>
+    /// Checks that the only update sent to the settings collection sets the language of the chat
+    /// <paramref name="chatId"/> to <paramref name="language"/>.
+    /// </summary>
+    private void AssertSetsLanguage(long chatId, string language)
+    {
+        var (filter, update) = MongoRender.SingleFindOneAndUpdate(_settingsCollection);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(filter, Is.EqualTo(new BsonDocument("_id", chatId)));
+            Assert.That(update, Is.EqualTo(new BsonDocument("$set", new BsonDocument(nameof(ChatSettings.Language), language))));
+        }
     }
 
     private void SetupDocumentCollection(IEnumerable<BsonDocument> documents)

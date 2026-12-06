@@ -81,6 +81,8 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
 
         provider.WaitForNUnitAssertion(() =>
             Assert.That(DeleteButton(provider).HasAttribute("disabled"), Is.True));
+        // The disabled button swallows a click, so the confirmation goes to the handler the click would reach.
+        await provider.InvokeAsync(() => provider.FindComponent<DeleteBackupDialog>().Instance.Confirm());
         Assert.That(dialog.Result.IsCompleted, Is.False);
     }
 

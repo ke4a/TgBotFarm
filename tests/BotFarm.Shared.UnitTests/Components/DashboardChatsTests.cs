@@ -267,17 +267,17 @@ public class DashboardChatsTests : AdminUiTestFixture
     public void Render_KeepsOrderAndNumberingRegardlessOfCompletionOrder()
     {
         _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 20).Select(i => (long)i));
+        var pending = Enumerable.Range(1, 20).ToDictionary(
+            id => (long)id,
+            _ => new TaskCompletionSource<ChatFullInfo>(TaskCreationOptions.RunContinuationsAsynchronously));
         _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
-            .Returns(async call =>
-            {
-                var id = call.Arg<GetChatRequest>().ChatId.Identifier!.Value;
-                await Task.Delay(TimeSpan.FromMilliseconds((20 - id) * 5));
-                return new ChatFullInfo { Id = id, Title = $"Chat {id}" };
-            });
+            .Returns(call => pending[call.Arg<GetChatRequest>().ChatId.Identifier!.Value].Task);
         var cut = Render();
+        CompleteInReverse(1, 10);
         cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(10)));
 
         PagerButton(cut, "Next page").Click();
+        CompleteInReverse(11, 20);
 
         cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut)[0].Id, Is.EqualTo(11)));
         var rows = Rows(cut);
@@ -286,6 +286,28 @@ public class DashboardChatsTests : AdminUiTestFixture
             Assert.That(rows.Select(r => r.Id), Is.EqualTo(Enumerable.Range(11, 10).Select(i => (long)i)));
             Assert.That(rows.Select(r => r.Number), Is.EqualTo(Enumerable.Range(11, 10)));
             Assert.That(rows.Select(r => r.Name), Is.EqualTo(Enumerable.Range(11, 10).Select(i => $"Chat {i}")));
+        }
+
+        // Answers the requests for the chats first to last out of order: the latest of the waiting ones is
+        // answered while at least two wait, so the first chat is answered last.
+        void CompleteInReverse(int first, int last)
+        {
+            var unanswered = Enumerable.Range(first, last - first + 1).Select(id => (long)id).ToHashSet();
+            while (unanswered.Count > 0)
+            {
+                var waiting = new List<long>();
+                var enoughWaiting = SpinWait.SpinUntil(
+                    () =>
+                    {
+                        waiting = RequestedChatIds().Where(unanswered.Contains).ToList();
+                        return waiting.Count >= Math.Min(2, unanswered.Count);
+                    },
+                    TimeSpan.FromSeconds(5));
+                Assert.That(enoughWaiting, Is.True, $"Only chats [{string.Join(", ", waiting)}] were requested.");
+                var id = waiting.Max();
+                unanswered.Remove(id);
+                pending[id].SetResult(new ChatFullInfo { Id = id, Title = $"Chat {id}" });
+            }
         }
     }
 

@@ -80,7 +80,7 @@ public partial class DeleteBackupDialog : ComponentBase
         ? L["Backups.Delete.ConfirmRemote", BackupName]
         : L["Backups.Delete.ConfirmServer", BackupName];
 
-    private void Confirm()
+    internal void Confirm()
     {
         if (Chosen == BackupLocations.None)
         {

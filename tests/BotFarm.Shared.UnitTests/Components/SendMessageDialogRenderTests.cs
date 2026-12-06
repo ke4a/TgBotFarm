@@ -129,7 +129,7 @@ public class SendMessageDialogRenderTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task Send_WhileInFlight_IgnoresSecondClick()
+    public async Task Send_WhileInFlight_IgnoresASecondRequest()
     {
         await ShowDialogAsync();
         _module.Setup<string?>("getContent", _ => true).SetResult("Hi");
@@ -139,8 +139,10 @@ public class SendMessageDialogRenderTests : AdminUiTestFixture
         ClickAction("Send");
         _provider.WaitForNUnitAssertion(() =>
             Assert.That(ActionButton("Send").HasAttribute("disabled"), Is.True));
-        ClickAction("Send");
+        // The disabled button swallows a click, so the second request goes to the handler the click would reach.
+        var second = _provider.InvokeAsync(() => _provider.FindComponent<SendMessageDialog>().Instance.Send());
         send.SetResult();
+        await second;
 
         _provider.WaitForNUnitAssertion(() => Assert.That(_provider.FindAll(".mud-dialog"), Is.Empty));
         await _notificationService.Received(1).SendMessage(TestChatId, TestBotName, Arg.Any<string>());

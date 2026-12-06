@@ -87,7 +87,7 @@ public partial class SendMessageDialog : DashboardComponentBase, IAsyncDisposabl
     /// Sends the editor content to the chat, or passes it to <see cref="SubmitHandler"/>, and closes the dialog on
     /// success. Ignored while a previous send is still in flight.
     /// </summary>
-    protected async Task Send()
+    protected internal async Task Send()
     {
         if (_sending || _module == null)
         {

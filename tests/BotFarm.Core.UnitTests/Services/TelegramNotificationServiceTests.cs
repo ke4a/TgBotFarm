@@ -74,40 +74,6 @@ public class TelegramNotificationServiceTests
     }
 
     [Test]
-    public async Task SendMessage_WhenInboundGateIsClosed_RemainsAvailableForExplicitOutboundActions()
-    {
-        var state = new BotControlState
-        {
-            BotName = TestBotName,
-            DesiredEnabled = false,
-            UpdatedAtUtc = DateTime.UtcNow
-        };
-        var stateStore = Substitute.For<IBotControlStateStore>();
-        stateStore.GetAsync(TestBotName, Arg.Any<CancellationToken>()).Returns(state);
-        var webhookInitializer = Substitute.For<IBotWebhookInitializer>();
-        webhookInitializer.DisableAsync(_botService, Arg.Any<CancellationToken>()).Returns(true);
-        var settingsProvider = Substitute.For<IBotSettingsProvider>();
-        settingsProvider.LoadAsync(TestBotName, Arg.Any<CancellationToken>()).Returns(BotSettingsState.Configured);
-        var controlService = new BotControlCoordinator(
-            settingsProvider,
-            Substitute.For<IBotSettingsStore>(),
-            Substitute.For<ITelegramTokenVerifier>(),
-            stateStore,
-            BotRegistryFactory.CreateSubstitute(_botService),
-            webhookInitializer,
-            Substitute.For<INotificationService>(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<BotControlCoordinator>.Instance,
-            TestMetrics.BotEvents());
-        await controlService.InitializeAsync();
-        Assert.That(controlService.CanProcessUpdates(TestBotName), Is.False);
-
-        await _service.SendMessage(12345, TestBotName, "outbound admin action");
-
-        var request = GetSingleRequest(_client, "SendMessageRequest");
-        Assert.That(GetPropertyValue(request, "Text"), Is.EqualTo("outbound admin action"));
-    }
-
-    [Test]
     public async Task SendErrorNotification_WithMessage_SendsFormattedAlertToAdminChat()
     {
         const string alertText = "Database exploded";

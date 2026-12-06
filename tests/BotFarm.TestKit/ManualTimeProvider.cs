@@ -19,6 +19,20 @@ public sealed class ManualTimeProvider : TimeProvider
     }
 
     /// <summary>
+    /// When the next waiting timer fires, or null when no timer is waiting.
+    /// </summary>
+    public DateTimeOffset? NextTimerDueAt
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _timers.Min(timer => timer.DueAt);
+            }
+        }
+    }
+
+    /// <summary>
     /// Number of timers that are currently waiting to fire.
     /// </summary>
     public int ActiveTimerCount

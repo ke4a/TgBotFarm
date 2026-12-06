@@ -173,33 +173,35 @@ public class MongoBotControlStateStoreTests
         var database = Substitute.For<IMongoDatabase>();
         var states = Substitute.For<IMongoCollection<BotControlState>>();
         database.GetCollection<BotControlState>(MongoBotControlStateStore.StateCollectionName, null).Returns(states);
-        var updated = new BotControlState
+        var updatedAt = new DateTime(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        var stored = new BotControlState
         {
             BotName = "TestBot",
-            DesiredEnabled = true,
-            LastCommandId = "command-1",
-            UpdatedAtUtc = DateTime.UtcNow
+            DesiredEnabled = false,
+            LastCommandId = "command-2",
+            UpdatedAtUtc = updatedAt
         };
         states.FindOneAndUpdateAsync(
                 Arg.Any<FilterDefinition<BotControlState>>(),
                 Arg.Any<UpdateDefinition<BotControlState>>(),
                 Arg.Any<FindOneAndUpdateOptions<BotControlState>>(),
                 Arg.Any<CancellationToken>())
-            .Returns(updated);
+            .Returns(stored);
         var sut = new MongoBotControlStateStore(database);
 
-        var result = await sut.TrySetDesiredStateAsync("TestBot", true, "command-1", updated.UpdatedAtUtc);
+        var result = await sut.TrySetDesiredStateAsync("TestBot", false, "command-2", updatedAt);
 
+        var (filter, update) = MongoRender.SingleFindOneAndUpdate(states);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result!.LastCommandId, Is.EqualTo("command-1"));
-            Assert.That(result.DesiredEnabled, Is.True);
+            Assert.That(result, Is.SameAs(stored));
+            Assert.That(filter, Is.EqualTo(new BsonDocument("_id", "TestBot")));
+            Assert.That(update, Is.EqualTo(new BsonDocument("$set", new BsonDocument
+            {
+                { nameof(BotControlState.DesiredEnabled), false },
+                { nameof(BotControlState.LastCommandId), "command-2" },
+                { nameof(BotControlState.UpdatedAtUtc), updatedAt }
+            })));
         }
-
-        await states.Received(1).FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<BotControlState>>(),
-            Arg.Any<UpdateDefinition<BotControlState>>(),
-            Arg.Any<FindOneAndUpdateOptions<BotControlState>>(),
-            Arg.Any<CancellationToken>());
     }
 }

@@ -733,6 +733,7 @@ public class MongoDbDatabaseServiceTests
             Arg.Any<UpdateDefinition<TestChatSettings>>(),
             Arg.Is<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(opts => opts.IsUpsert == true && opts.ReturnDocument == ReturnDocument.After),
             Arg.Any<CancellationToken>());
+        AssertSetsLanguage(chatId, Constants.DefaultLanguage);
     }
 
     [Test]
@@ -761,6 +762,7 @@ public class MongoDbDatabaseServiceTests
             Arg.Any<UpdateDefinition<TestChatSettings>>(),
             Arg.Is<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(opts => opts.IsUpsert == true && opts.ReturnDocument == ReturnDocument.After),
             Arg.Any<CancellationToken>());
+        AssertSetsLanguage(chatId, language);
     }
 
     [Test]
@@ -790,6 +792,7 @@ public class MongoDbDatabaseServiceTests
             Arg.Any<UpdateDefinition<TestChatSettings>>(),
             Arg.Is<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(opts => opts.IsUpsert == true && opts.ReturnDocument == ReturnDocument.After),
             Arg.Any<CancellationToken>());
+        AssertSetsLanguage(chatId, newLanguage);
     }
 
     [Test]
@@ -923,6 +926,20 @@ public class MongoDbDatabaseServiceTests
         await service.TestDeleteBotChatData(-100);
 
         Assert.That(_mockDatabase.ReceivedCalls(), Is.Empty);
+    }
+
+    /// <summary>
+    /// Checks that the only update sent to the settings collection sets the language of the chat
+    /// <paramref name="chatId"/> to <paramref name="language"/>.
+    /// </summary>
+    private void AssertSetsLanguage(long chatId, string language)
+    {
+        var (filter, update) = MongoRender.SingleFindOneAndUpdate(_mockSettingsCollection);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(filter, Is.EqualTo(new BsonDocument("_id", chatId)));
+            Assert.That(update, Is.EqualTo(new BsonDocument("$set", new BsonDocument(nameof(ChatSettings.Language), language))));
+        }
     }
 
     private IMongoCollection<BsonDocument> SetupSettingsDocuments(IEnumerable<BsonDocument> documents)

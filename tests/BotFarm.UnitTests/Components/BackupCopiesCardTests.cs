@@ -105,7 +105,11 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         {
             Assert.That(cut.Markup, Does.Contain("Set up"));
             Assert.That(cut.Find(".backup-copies-target").TextContent, Is.EqualTo(Target));
-            Assert.That(cut.Markup, Does.Contain("Last successful copy").And.Contain("Kept on the SFTP server"));
+            Assert.That(StatValue(cut, "Last successful copy"),
+                Is.EqualTo(DisplayTimeZone.ServerLocal.FormatDateTime(SuccessAt)));
+            Assert.That(StatValue(cut, "Last failed copy"),
+                Is.EqualTo(DisplayTimeZone.ServerLocal.FormatDateTime(SuccessAt.AddHours(1))));
+            Assert.That(cut.Markup, Does.Contain("Kept on the SFTP server"));
             Assert.That(cut.Find(".backup-copies-last-failure").TextContent,
                 Does.Contain("TestBot").And.Contain("20261128060000.zip")
                     .And.Contain("host key does not match the configured fingerprint"));
@@ -207,4 +211,12 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     private IRenderedComponent<BackupCopiesCard> Render() =>
         _context.Render<BackupCopiesCard>(parameters =>
             parameters.AddCascadingValue(DisplayTimeZone.ServerLocal));
+
+    /// <summary>
+    /// The value shown in the row labelled <paramref name="label"/>.
+    /// </summary>
+    private static string StatValue(IRenderedComponent<BackupCopiesCard> cut, string label) =>
+        cut.FindAll(".stat-row")
+            .Single(row => row.QuerySelector(".stat-label")?.TextContent.Trim() == label)
+            .QuerySelector(".stat-value")!.TextContent.Trim();
 }

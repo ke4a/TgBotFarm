@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using BotFarm.Extensions;
 using BotFarm.IntegrationTests.Support;
 
 namespace BotFarm.IntegrationTests.Host;
@@ -47,7 +48,7 @@ public class HostPipelineTests
     }
 
     [Test]
-    public async Task HealthReport_WithTheApiKey_ReturnsTheReportOfEveryCheck()
+    public async Task HealthReport_WithTheApiKey_ReturnsTheReportWithTheHostsChecks()
     {
         using var client = _app.CreateBrowser();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/health");
@@ -58,7 +59,8 @@ public class HostPipelineTests
         // An unhealthy check answers 503 with the same report; the test only needs the key to be accepted.
         Assert.That(response.StatusCode, Is.AnyOf(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable));
         using var report = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.That(report.RootElement.ValueKind, Is.EqualTo(JsonValueKind.Object));
+        var checks = report.RootElement.GetProperty("entries").EnumerateObject().Select(entry => entry.Name);
+        Assert.That(checks, Is.SupersetOf(new[] { HealthCheckExtensions.MemoryCheckName, "AppStats" }));
     }
 
     [Test]

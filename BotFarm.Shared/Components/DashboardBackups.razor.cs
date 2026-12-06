@@ -79,7 +79,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         });
     }
 
-    protected async Task CreateBackup()
+    protected internal async Task CreateBackup()
     {
         if (_workingBackup)
         {

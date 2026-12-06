@@ -34,7 +34,6 @@ public class BackupOperationGateTests
         var first = _gate.TryAcquire(BotName, BackupName)!;
 
         var waiting = _gate.AcquireAsync(BotName, BackupName, CancellationToken.None);
-        await Task.Delay(50);
         Assert.That(waiting.IsCompleted, Is.False);
 
         first.Dispose();

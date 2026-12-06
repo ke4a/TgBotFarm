@@ -166,6 +166,7 @@ public class LocalBackupHelperServiceTests
     public void CleanupBackups_WhenAnArchiveCannotBeDeleted_ReturnsTheErrorAndKeepsTheArchives()
     {
         Assume.That(OperatingSystem.IsWindows(), Is.False, "Folder permissions are set with Unix file modes.");
+        Assume.That(Environment.IsPrivilegedProcess, Is.False, "A privileged process ignores file modes.");
 
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
         Directory.CreateDirectory(botBackupPath);
@@ -338,6 +339,7 @@ public class LocalBackupHelperServiceTests
     public void GetBackupsList_WhenTheBackupFolderCannotBeRead_FailsAsUnexpectedAndLogsTheException()
     {
         Assume.That(OperatingSystem.IsWindows(), Is.False, "Folder permissions are set with Unix file modes.");
+        Assume.That(Environment.IsPrivilegedProcess, Is.False, "A privileged process ignores file modes.");
 
         // Arrange
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);
@@ -414,6 +416,7 @@ public class LocalBackupHelperServiceTests
     public void RemoveBackup_WhenTheFileCannotBeDeleted_FailsAsUnexpected()
     {
         Assume.That(OperatingSystem.IsWindows(), Is.False, "Folder permissions are set with Unix file modes.");
+        Assume.That(Environment.IsPrivilegedProcess, Is.False, "A privileged process ignores file modes.");
 
         // Arrange
         var botBackupPath = Path.Combine(_testBackupsPath, TestBotName);

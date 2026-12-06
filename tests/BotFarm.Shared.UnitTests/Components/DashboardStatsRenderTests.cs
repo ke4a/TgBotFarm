@@ -221,7 +221,7 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
     }
 
     [Test]
-    public void LanguageBreakdown_ListsLanguagesLargestFirstWithCountAndShare()
+    public void LanguageBreakdown_ListsLanguagesInTheOrderGivenWithCountAndShare()
     {
         ReturnCounts(new ChatLanguageCount("en-US", 6), new ChatLanguageCount("uk-UA", 3), new ChatLanguageCount(null, 1));
 

@@ -282,7 +282,8 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
 
         _copyQueue.CopyFinished += Raise.Event<Action<string, string>>("OtherBot", "2.zip");
-        await Task.Delay(50);
+        // The card reloads on its dispatcher, which runs work in the order queued: a reload would be over by now.
+        await cut.InvokeAsync(() => { });
 
         _ = _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
     }

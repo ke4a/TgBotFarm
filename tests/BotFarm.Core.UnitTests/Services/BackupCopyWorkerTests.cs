@@ -24,6 +24,9 @@ public class BackupCopyWorkerTests
     private const string NewArchive = "20261128050000.zip";
     private const string OlderArchive = "20261127050000.zip";
     private const string OldestArchive = "20261126050000.zip";
+
+    /// <summary>An archive that is not on the server, queued to mark the end of the requests before it.</summary>
+    private const string LastArchive = "20261125050000.zip";
     private const int KeepRemote = 3;
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 5, 1, 0, TimeSpan.Zero);
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
@@ -138,11 +141,12 @@ public class BackupCopyWorkerTests
         _worker.QueueArchive(BotName, OlderArchive);
         _worker.QueueArchive(BotName, OlderArchive);
         release.SetResult();
-
         await WaitForFinishedAsync(2);
-        await Task.Delay(100);
+        // Requests are processed in the order queued, so a repeated one would finish before this last one.
+        _worker.QueueArchive(BotName, LastArchive);
+        await WaitForFinishedAsync(3);
 
-        Assert.That(_finished.Select(item => item.BackupName), Is.EqualTo(new[] { NewArchive, OlderArchive }));
+        Assert.That(_finished.Select(item => item.BackupName), Is.EqualTo(new[] { NewArchive, OlderArchive, LastArchive }));
         await _remoteStore.Received(1).Upload(BotName, _directory.GetPath(BotName, NewArchive), Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _remoteStore.Received(1).Upload(BotName, olderPath, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -217,7 +221,7 @@ public class BackupCopyWorkerTests
         var held = _gate.TryAcquire(BotName, NewArchive)!;
 
         _worker.QueueArchive(BotName, NewArchive);
-        await Task.Delay(200);
+        await WaitUntilAsync(() => _gate.UserCount(BotName, NewArchive) == 2, "the worker waits for the archive's gate");
         await _remoteStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
         Assert.That(_finished, Is.Empty);
 
@@ -767,14 +771,20 @@ public class BackupCopyWorkerTests
         await WaitForFinishedAsync(1);
     }
 
-    private async Task WaitForFinishedAsync(int count)
+    private Task WaitForFinishedAsync(int count) =>
+        WaitUntilAsync(() => _finished.Count >= count, $"{count} copy attempts finish");
+
+    /// <summary>
+    /// Polls <paramref name="condition"/> until it is true, failing the test after <see cref="WaitLimit"/>.
+    /// </summary>
+    private static async Task WaitUntilAsync(Func<bool> condition, string description)
     {
         var deadline = DateTime.UtcNow + WaitLimit;
-        while (_finished.Count < count)
+        while (!condition())
         {
             if (DateTime.UtcNow > deadline)
             {
-                Assert.Fail($"Only {_finished.Count} of {count} copy attempts finished.");
+                Assert.Fail($"Timed out waiting until {description}.");
             }
 
             await Task.Delay(10);

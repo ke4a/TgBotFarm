@@ -130,7 +130,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task CreateBackup_WhileInProgress_ShowsProgressDisablesActionsAndIgnoresAnotherClick()
+    public async Task CreateBackup_WhileInProgress_ShowsProgressDisablesActionsAndIgnoresAnotherRequest()
     {
         var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var callCount = 0;
@@ -150,7 +150,8 @@ public class DashboardBackupsTests : AdminUiTestFixture
             Assert.That(CreateButton(cut).HasAttribute("disabled"), Is.True);
             Assert.That(RowButtonsDisabled(cut, BackupName), Is.EqualTo(new[] { true, true }));
         });
-        var second = CreateButton(cut).ClickAsync(new MouseEventArgs());
+        // The disabled button swallows a click, so the second request goes to the handler the click would reach.
+        var second = cut.InvokeAsync(() => cut.Instance.CreateBackup());
         pending.SetResult("backup_test.zip");
         await Task.WhenAll(first, second);
 

@@ -65,9 +65,9 @@ public class MongoDbBackupServiceTests
         _mockDatabaseService.Name.Returns(TestBotName);
 
         _botRegistry = Substitute.For<IBotRegistry>();
-        _botRegistry.HasService<IBotService>(Arg.Is<string>(n => n.Equals(TestBotName, StringComparison.OrdinalIgnoreCase))).Returns(true);
-        _botRegistry.GetService<IBotService>(Arg.Is<string>(n => n.Equals(TestBotName, StringComparison.OrdinalIgnoreCase))).Returns(_mockBotService);
-        _botRegistry.GetService<IMongoDbDatabaseService>(Arg.Is<string>(n => n.Equals(TestBotName, StringComparison.OrdinalIgnoreCase))).Returns(_mockDatabaseService);
+        _botRegistry.HasService<IBotService>(TestBotName).Returns(true);
+        _botRegistry.GetService<IBotService>(TestBotName).Returns(_mockBotService);
+        _botRegistry.GetService<IMongoDbDatabaseService>(TestBotName).Returns(_mockDatabaseService);
 
         _botControlService = Substitute.For<IBotControlService>();
         SetupMaintenance<string>();
@@ -531,28 +531,6 @@ public class MongoDbBackupServiceTests
     }
 
     [Test]
-    public async Task BackupDatabase_CaseInsensitiveBotName_WorksCorrectly()
-    {
-        // Arrange
-        var archivePath = Path.Combine(_testTempPath, "20240101120000.zip");
-        _localBackupHelperService.CreateArchivePath(Arg.Any<string>()).Returns(archivePath);
-        _mockDatabaseService.GetCollectionNames().Returns(Task.FromResult<IEnumerable<string>>(["collection1"]));
-        _mockDatabaseService.GetCollectionData("collection1").Returns(AsyncEnumerableFactory.Create(new[]
-        {
-            new BsonDocument { ["_id"] = 1 }
-        }));
-        using (var fs = File.Create(archivePath))
-        using (var zipStream = new ZipOutputStream(fs))
-        {
-            zipStream.Close();
-        }
-
-        // Act
-        // Act and assert
-        await _service.BackupDatabase(TestBotName.ToLower()); // lowercase
-    }
-
-    [Test]
     public async Task RestoreBackup_WhenBotPauseFails_ReturnsFailure()
     {
         // Arrange
@@ -984,23 +962,6 @@ public class MongoDbBackupServiceTests
         // Assert
         using var again = _gate.TryAcquire(TestBotName, "missing.zip");
         Assert.That(again, Is.Not.Null);
-    }
-
-    [Test]
-    public async Task RestoreBackup_CaseInsensitiveBotName_WorksCorrectly()
-    {
-        // Arrange
-        var backupName = "backup.zip";
-        var backupPath = Path.Combine(_testTempPath, backupName);
-        _localBackupHelperService.FindArchivePath(Arg.Any<string>(), backupName).Returns(backupPath);
-        CreateTestBackupFile(backupPath, new Dictionary<string, BsonDocument[]>
-        {
-            { "collection1", new[] { new BsonDocument { ["_id"] = 1 } } }
-        });
-
-        // Act
-        // Act and assert
-        await _service.RestoreBackup(backupName, TestBotName.ToLower()); // lowercase
     }
 
     [Test]

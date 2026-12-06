@@ -123,7 +123,12 @@ public class BotCommandMenuTests
 
         var lists = BotCommandMenu.Build(BotName, [], _localization);
 
-        Assert.That(lists.Select(list => list.LanguageCode).Distinct(), Is.EqualTo(new[] { null, "en" }));
+        var registered = lists.Select(list => (Scope: list.Scope.GetType(), list.LanguageCode)).ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(registered, Is.Unique);
+            Assert.That(registered.Select(list => list.LanguageCode).Distinct(), Is.EqualTo(new[] { null, "en" }));
+        }
     }
 
     [TestCase("getlastgif")]

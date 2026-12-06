@@ -122,10 +122,8 @@ public class UpdateControllerTests
         Assert.That(result, Is.TypeOf<OkResult>());
     }
 
-    [TestCase("disabled")]
-    [TestCase("unknown")]
-    [TestCase("enable pending")]
-    public async Task Post_WhenBotCannotProcessUpdates_ReturnsServiceUnavailableWithoutCallingHandler(string state)
+    [Test]
+    public async Task Post_WhenBotCannotProcessUpdates_ReturnsServiceUnavailableWithoutCallingHandler()
     {
         _updateService.CanProcessUpdates.Returns(false);
         var controller = CreateController(WebhookSecret);

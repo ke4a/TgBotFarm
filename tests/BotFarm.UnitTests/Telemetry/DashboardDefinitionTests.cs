@@ -1,5 +1,11 @@
 using BotFarm.Core;
 using BotFarm.Core.Telemetry;
+using BotFarm.Health;
+using BotFarm.Telemetry;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -18,19 +24,7 @@ public partial class DashboardDefinitionTests
     /// <summary>
     /// The metric names as the monitoring service stores them, from the app's instruments.
     /// </summary>
-    private static readonly string[] StoredMetricNames =
-    [
-        "botfarm_updates_total",
-        "botfarm_update_outcomes_total",
-        "botfarm_update_duration_seconds_bucket",
-        "botfarm_update_duration_seconds_sum",
-        "botfarm_update_duration_seconds_count",
-        "botfarm_commands_total",
-        "botfarm_memory_working_set_bytes",
-        "botfarm_memory_gc_heap_bytes",
-        "botfarm_memory_threshold_bytes",
-        "botfarm_bot_events_total"
-    ];
+    private static readonly IReadOnlyList<string> StoredMetricNames = ReadStoredMetricNames();
 
     /// <summary>
     /// The panels whose bars or lines show counts per interval, which need at least two exports in each interval.
@@ -45,6 +39,67 @@ public partial class DashboardDefinitionTests
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "monitoring", "grafana",
             "dashboards", "botfarm-dashboard.json");
         _dashboard = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+    }
+
+    /// <summary>
+    /// Creates the app's instruments on a meter factory of its own and names each as the monitoring service stores it.
+    /// </summary>
+    private static List<string> ReadStoredMetricNames()
+    {
+        using var provider = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        var meterFactory = provider.GetRequiredService<IMeterFactory>();
+        var instruments = new List<Instrument>();
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, _) =>
+            {
+                if (ReferenceEquals(instrument.Meter.Scope, meterFactory))
+                {
+                    instruments.Add(instrument);
+                }
+            }
+        };
+        listener.Start();
+
+        _ = new UpdateMetrics(meterFactory);
+        _ = new BotEventMetrics(meterFactory);
+        _ = new AppMemoryMetrics(meterFactory, Substitute.For<IOptionsMonitor<MemoryCheckOptions>>());
+
+        return instruments.SelectMany(StoredNames).ToList();
+    }
+
+    /// <summary>
+    /// The names under which the monitoring service stores <paramref name="instrument"/>: dots become underscores,
+    /// the unit and the kind are appended, and a histogram is stored as its buckets, sum and count.
+    /// </summary>
+    private static IEnumerable<string> StoredNames(Instrument instrument)
+    {
+        var unit = instrument.Unit switch
+        {
+            "s" => "_seconds",
+            "By" => "_bytes",
+            ['{', .., '}'] => "",
+            _ => throw new NotSupportedException($"'{instrument.Name}' has the unit '{instrument.Unit}'.")
+        };
+        var name = instrument.Name.Replace('.', '_') + unit;
+        var kind = instrument.GetType().GetGenericTypeDefinition();
+
+        if (kind == typeof(Counter<>))
+        {
+            return [name + "_total"];
+        }
+
+        if (kind == typeof(Histogram<>))
+        {
+            return [name + "_bucket", name + "_sum", name + "_count"];
+        }
+
+        if (kind == typeof(ObservableGauge<>))
+        {
+            return [name];
+        }
+
+        throw new NotSupportedException($"'{instrument.Name}' is a {instrument.GetType().Name}.");
     }
 
     private IEnumerable<JsonObject> Panels => _dashboard["panels"]!.AsArray().Select(panel => panel!.AsObject());

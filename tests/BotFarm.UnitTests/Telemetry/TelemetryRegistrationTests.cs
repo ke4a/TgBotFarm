@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using System.Reflection;
 using BotFarm.Core;
 using BotFarm.Core.Telemetry;
 using BotFarm.Extensions;
@@ -104,6 +105,9 @@ public class TelemetryRegistrationTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(OtlpExportSettings.ConnectionIdleTimeout, Is.LessThan(TelemetryExtensions.ExportInterval));
+            Assert.That(HandlerOf(client), Is.InstanceOf<SocketsHttpHandler>()
+                .With.Property(nameof(SocketsHttpHandler.PooledConnectionIdleTimeout))
+                .EqualTo(OtlpExportSettings.ConnectionIdleTimeout));
             Assert.That(client.Timeout, Is.EqualTo(TimeSpan.FromMilliseconds(options.TimeoutMilliseconds)));
         }
     }
@@ -206,6 +210,15 @@ public class TelemetryRegistrationTests
         services.AddBotFarmTelemetry(configuration);
         return services;
     }
+
+    /// <summary>
+    /// The handler <paramref name="client"/> sends through, which <see cref="HttpClient"/> does not expose.
+    /// </summary>
+    private static HttpMessageHandler? HandlerOf(HttpClient client) =>
+        typeof(HttpMessageInvoker)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(field => field.FieldType == typeof(HttpMessageHandler))
+            .GetValue(client) as HttpMessageHandler;
 
     private static OtlpExportSettings GetSettings(IServiceCollection services)
     {

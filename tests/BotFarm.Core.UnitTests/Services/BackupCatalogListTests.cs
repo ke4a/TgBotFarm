@@ -197,10 +197,13 @@ public class BackupCatalogListTests
         _remoteStore.List(BotName, Arg.Any<CancellationToken>()).Returns(neverAnswers.Task);
 
         var listing = _catalog.List(BotName);
-        _time.Advance(TimeSpan.FromSeconds(9));
-        await Task.Delay(50);
-        Assert.That(listing.IsCompleted, Is.False);
-        _time.Advance(TimeSpan.FromSeconds(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_time.NextTimerDueAt, Is.EqualTo(_time.GetUtcNow() + TimeSpan.FromSeconds(10)));
+            Assert.That(listing.IsCompleted, Is.False);
+        }
+
+        _time.Advance(TimeSpan.FromSeconds(10));
         var list = (await listing.WaitAsync(TimeSpan.FromSeconds(5)));
 
         using (Assert.EnterMultipleScope())

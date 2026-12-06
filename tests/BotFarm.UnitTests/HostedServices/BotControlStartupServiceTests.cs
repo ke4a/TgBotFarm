@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using static BotFarm.UnitTests.HostedServices.HostedServiceTestHelpers;
 
 namespace BotFarm.UnitTests.HostedServices;
 
@@ -65,7 +66,9 @@ public class BotControlStartupServiceTests
     {
         using var service = new BotControlStartupService(_coordinator, _appLifetime);
         await service.StartAsync(CancellationToken.None);
-        await Task.Delay(50);
+        await WaitUntilAsync(
+            () => _appLifetime.ReceivedCalls().Any(),
+            "the service waits for the application to start");
         await _stateStore.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
 
         await _applicationStarted.CancelAsync();

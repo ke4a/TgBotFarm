@@ -57,6 +57,17 @@ public sealed class BackupOperationGate
         return new Hold(this, key, entry);
     }
 
+    /// <summary>
+    /// The number of operations that hold or wait for the lock of the backup.
+    /// </summary>
+    internal int UserCount(string botName, string backupName)
+    {
+        lock (_sync)
+        {
+            return _entries.TryGetValue(new BackupKey(botName, backupName), out var entry) ? entry.Users : 0;
+        }
+    }
+
     private Entry Join(BackupKey key)
     {
         lock (_sync)

@@ -51,7 +51,7 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
         GivenWebhook(new WebhookInfo
         {
             Url = "https://example.com/api/TestBot/update",
-            PendingUpdateCount = 12,
+            PendingUpdateCount = 4711,
             LastErrorMessage = "Connection timed out",
             LastErrorDate = errorDate
         });
@@ -61,7 +61,7 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
         using (Assert.EnterMultipleScope())
         {
             Assert.That(cut.Markup, Does.Contain("https://example.com/api/TestBot/update"));
-            Assert.That(cut.Markup, Does.Contain("12"));
+            Assert.That(StatValue(cut, "Pending updates"), Is.EqualTo("4711"));
             Assert.That(cut.Markup, Does.Contain("Connection timed out"));
             Assert.That(cut.Markup, Does.Contain(errorDate.ToLocalTime().ToString("dd MMM yyyy HH:mm:ss")));
             Assert.That(DropButton(cut).HasAttribute("disabled"), Is.False);
@@ -266,6 +266,14 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
 
     private void GivenWebhook(WebhookInfo info) =>
         _controlService.GetWebhookInfoAsync(TestBotName, Arg.Any<CancellationToken>()).Returns(info);
+
+    /// <summary>
+    /// The value shown in the row labelled <paramref name="label"/>.
+    /// </summary>
+    private static string StatValue(IRenderedComponent<DashboardWebhook> cut, string label) =>
+        cut.FindAll(".stat-row")
+            .Single(row => row.QuerySelector(".stat-label")?.TextContent.Trim() == label)
+            .QuerySelector(".stat-value")!.TextContent.Trim();
 
     private static IElement DropButton(IRenderedComponent<DashboardWebhook> cut) =>
         cut.Find("button[aria-label='Drop pending updates']");
