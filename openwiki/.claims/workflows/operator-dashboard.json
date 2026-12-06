@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b763438c20ca2e9214b6898a9143ea167ee8def5d15edb1ce4b8f365c367c67f",
+  "pageVersion": "sha256:073d54e2939bf6b93dd2de1136936497679c30187f44b606f310ebea28b861df",
   "claims": [
     {
       "id": "claim_18ef52ee508c4743bc4e60259ab4e7e9",
@@ -57,8 +57,8 @@
       "statement": "DashboardChats resolves the bot's database and bot services from IBotRegistry by name, loads known chat IDs up front, fetches Telegram chat details only for uncached chats on the current table page with at most five concurrent requests, caches fetched names until Refresh, and shows a failed lookup as an uncached unavailable row while the page continues loading.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs#L28-L215",
-          "version": "repo-lines-v1:sha256:dd52aeb1712aad487411d6ea6f0c8c2a8be645e8f106a54603d61d5616cd45b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTg4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxOGI2MzAwMjYwYWY1ZDEzMmZmMDIyMTI5YzlkYTU3YzgxZjcwMzA2YTdiM2Q3MWVmZjBiYzU1Zjk1N2EzOThkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3YjQyZDAxZTcxMmJmM2MyYTVhNTkzYTllOWRkNDhjNzU1NGYzZWVlNzU5ZGM0ZmE4MWI2NjY1MmE0ZTVlYTY1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwNDlkMjY3Y2ZjMzc4YTY4Y2ZlNTg1MjllZjBkMWZkMTM2ZjQ0NTc5NTFmOTIwNzM3MmMwM2JjZWY2YWMwYTE0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1NTNhMzk1NjMzOTgyNzQ2ZDhhYWU4ZjIwYTM2ZmU2NGM2OWRiZWRmYTE3ZTEzZjJkYmVkNmY1OTc3YzYyNzZjIn0"
+          "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs#L28-L223",
+          "version": "repo-lines-v1:sha256:b612502523eb06e084b52cb56ac8716e0931f14398e5cecc50c8297b061a4e34:eyJzZWxlY3RlZExpbmVDb3VudCI6MTk2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxOGI2MzAwMjYwYWY1ZDEzMmZmMDIyMTI5YzlkYTU3YzgxZjcwMzA2YTdiM2Q3MWVmZjBiYzU1Zjk1N2EzOThkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3YjQyZDAxZTcxMmJmM2MyYTVhNTkzYTllOWRkNDhjNzU1NGYzZWVlNzU5ZGM0ZmE4MWI2NjY1MmE0ZTVlYTY1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwNDlkMjY3Y2ZjMzc4YTY4Y2ZlNTg1MjllZjBkMWZkMTM2ZjQ0NTc5NTFmOTIwNzM3MmMwM2JjZWY2YWMwYTE0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1NTNhMzk1NjMzOTgyNzQ2ZDhhYWU4ZjIwYTM2ZmU2NGM2OWRiZWRmYTE3ZTEzZjJkYmVkNmY1OTc3YzYyNzZjIn0"
         }
       ]
     },
@@ -218,11 +218,11 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor#L37-L61",
-          "version": "repo-lines-v1:sha256:7ed1e9843ee059364a5bf4b6f5d2be438fad1d9b17d155d97e5f64a444d8258c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlM2QzYjUyYmEyYjZkZDYzYTc3Yzk0NDY2OGVlYTk1NDM3OGFmNmMwY2Y2ODViMWEzMzhlYTBkMDhlNDJhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1OTE2MDg0YjQ1Yzc2NzI0ZDEwY2E4MTRiYzcwMzNkMzA2ZDcyZTI4ODU5OWZhYWM5N2U4ZWUxMjk2MDExYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5NjY1YjAxYjJmN2IxMzg3MjRmNDAyZjhkYzFmOWJiYzJmMjdlMThmOTczNDU3ODY5YTc0ZDFlNjJhNmE2YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhZjY2MGI0OTg3MjVhNTAzN2UxN2I2NGQ3OTA0YzBlYWJhOGUyMDcxZWY2ZDMzOWY0ODEyYjZhZDQxNzExZmEifQ"
+          "version": "repo-lines-v1:sha256:132c9b87f5517e162e1ad824cf55b4675b979679aeca7bb1c8e882b0dcbd6c95:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlM2QzYjUyYmEyYjZkZDYzYTc3Yzk0NDY2OGVlYTk1NDM3OGFmNmMwY2Y2ODViMWEzMzhlYTBkMDhlNDJhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1OTE2MDg0YjQ1Yzc2NzI0ZDEwY2E4MTRiYzcwMzNkMzA2ZDcyZTI4ODU5OWZhYWM5N2U4ZWUxMjk2MDExYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5NjY1YjAxYjJmN2IxMzg3MjRmNDAyZjhkYzFmOWJiYzJmMjdlMThmOTczNDU3ODY5YTc0ZDFlNjJhNmE2YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhZjY2MGI0OTg3MjVhNTAzN2UxN2I2NGQ3OTA0YzBlYWJhOGUyMDcxZWY2ZDMzOWY0ODEyYjZhZDQxNzExZmEifQ"
         },
         {
-          "resource": "repo://BotFarm/wwwroot/css/site.css#L421-L442",
-          "version": "repo-lines-v1:sha256:6ec6e3c8a556853f380e75176e20d8d3233699261450fff3a90e34a1dad11503:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMjY5MTk1NDE0NjFjZDRkOTliM2ZiZWE2MDMwNTU0MDQ2NzkxNGFjNjJjODFhYjIwMjk3MjE2NTAwNzU0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiZjI1ZWNlYzVjZDU1Zjg1YzA4ZjMxNzgxZGM2NzA3YTZjNjU5ZDZjMjI2ZjE1OTUzM2QwOTZiNDkxY2RmMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiYzJiZDQ3N2M3NGNmMDNhNGI4NDMwMmE4YWNmNzJhYzA5NGJlZTViMTJiYTU3MDc2YTFlZWQwMzNiZmFhOGUifQ"
+          "resource": "repo://BotFarm/wwwroot/css/site.css#L588-L609",
+          "version": "repo-lines-v1:sha256:6ec6e3c8a556853f380e75176e20d8d3233699261450fff3a90e34a1dad11503:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMjY5MTk1NDE0NjFjZDRkOTliM2ZiZWE2MDMwNTU0MDQ2NzkxNGFjNjJjODFhYjIwMjk3MjE2NTAwNzU0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiZjI1ZWNlYzVjZDU1Zjg1YzA4ZjMxNzgxZGM2NzA3YTZjNjU5ZDZjMjI2ZjE1OTUzM2QwOTZiNDkxY2RmMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhOWFmMDhhMjZlNDc3MTI4Y2MwMjU0Zjg2ZDllNTQwMjFjYWRhMGY3OTc4YjJkNjUxNWU3ZTMwNmNhMTA5MDcifQ"
         }
       ]
     },
@@ -274,11 +274,11 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor#L37-L52",
-          "version": "repo-lines-v1:sha256:e50baa5642dfe29199e54d392051726acb885065afa6417374913d8858fceedc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlM2QzYjUyYmEyYjZkZDYzYTc3Yzk0NDY2OGVlYTk1NDM3OGFmNmMwY2Y2ODViMWEzMzhlYTBkMDhlNDJhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNjQ3OWNjMjMwNDQwZmQ0MWU4MjI0MjE4Njc5Njk4NTU5ZDI4OTNiZDY3YjQzODBhZmFiODExYjM4YTU1YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5NjY1YjAxYjJmN2IxMzg3MjRmNDAyZjhkYzFmOWJiYzJmMjdlMThmOTczNDU3ODY5YTc0ZDFlNjJhNmE2YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiYzM2MjJjYjA4NTA5ZDU0ZWJlMWI4NmM3NzI0N2RlMTA1MTdiNDczNWE4ZTY5MjFiODhhM2M4MGZhMzQ5MjkifQ"
+          "version": "repo-lines-v1:sha256:6454d93d8991466d19b96a66638016e23178218a27beb53dc7db8bb6ef6bbe02:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlM2QzYjUyYmEyYjZkZDYzYTc3Yzk0NDY2OGVlYTk1NDM3OGFmNmMwY2Y2ODViMWEzMzhlYTBkMDhlNDJhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNjQ3OWNjMjMwNDQwZmQ0MWU4MjI0MjE4Njc5Njk4NTU5ZDI4OTNiZDY3YjQzODBhZmFiODExYjM4YTU1YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5NjY1YjAxYjJmN2IxMzg3MjRmNDAyZjhkYzFmOWJiYzJmMjdlMThmOTczNDU3ODY5YTc0ZDFlNjJhNmE2YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiYzM2MjJjYjA4NTA5ZDU0ZWJlMWI4NmM3NzI0N2RlMTA1MTdiNDczNWE4ZTY5MjFiODhhM2M4MGZhMzQ5MjkifQ"
         },
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs#L30-L33",
-          "version": "repo-lines-v1:sha256:d6bce2997314ca373bd44742c90fd086e282ee911c27edd1c45e666ab5e5af75:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJiNmRjOTBiMmY3OTI5NjNkY2RhZGZlZmI0MDg0ODU0OTNjMDNjM2UxYTgwZjE0OWJjNjM4MDNjZGQwNDY4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzk1MDI1ZTUyN2E1ZTJkMjdjNzJmY2UwNWY4NWJlODI4ZWExYzEzYWEwYjBhN2ZkN2I4Y2U5MjE0MmNjYjYwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJjZjZmMmIwMmYzYWUyMGI1NTFlY2Y2NDNiNTQ5ZGJiN2IyYTMyYzQ4MmE2MTJhNzRhOGVjZGIxMDQxMWUyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2M5OTQ0Yzg1NDUzZTA0OGRkOTE0NDA4ZWUzZmM0MzYzZjkyMmIyNzE3YzMzNjNmOTM1MzY1OWI0YTZhN2YwMCJ9"
+          "version": "repo-lines-v1:sha256:f2c419d7bcf2ae65c99bf7862fa302a5fc5d1fc3faa914558e978a6bfcc97ee8:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJiNmRjOTBiMmY3OTI5NjNkY2RhZGZlZmI0MDg0ODU0OTNjMDNjM2UxYTgwZjE0OWJjNjM4MDNjZGQwNDY4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDEzNDlhMzk2Mzc2MzdiZjkxNzQ1YTkxNTRiZDc4YjdhNWVjYzg3YTVmODdkM2IwYjZjNTEwZGI3OGNmNWU1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJjZjZmMmIwMmYzYWUyMGI1NTFlY2Y2NDNiNTQ5ZGJiN2IyYTMyYzQ4MmE2MTJhNzRhOGVjZGIxMDQxMWUyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2M5OTQ0Yzg1NDUzZTA0OGRkOTE0NDA4ZWUzZmM0MzYzZjkyMmIyNzE3YzMzNjNmOTM1MzY1OWI0YTZhN2YwMCJ9"
         },
         {
           "resource": "repo://BotFarm.Shared/Utilities/FormatUtils.cs#L50-L65",
@@ -291,7 +291,7 @@
       "statement": "Chat clean-up checks every known chat with Telegram at most five at a time, and after confirmation deletes only chats classified as unreachable, keeping chats whose check failed for other reasons.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs#L272-L401",
+          "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs#L310-L439",
           "version": "repo-lines-v1:sha256:4b04911ead3700b992e63ce29ee13d7615260b07c65c60955e10dd5cca93c435:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjNmJkMWU0ZTY4YzAzNDFjNmZlNWQ4YWYwZWUyNzJkOWM1OTM2N2Y1YjRiZjY3M2Y0YWY5OWIyNzRmYTMxOTI3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4NThkNWFhYzY3MmE0OTRlZmFkNDJjNzM3OTg5NTc1N2RmNjZhMDliM2UxMDkzMmNiZjAyMTE3YmNmODY3OThkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3ZDMwN2FiNTBlMDBiOTM4MDlhYzQ1NWI2ZTA4YTU0ZjEzYmM2ZThiZjQ0MjlhMWY4NjExM2Q4NmVlNDgzYzYyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxN2Y0N2ViYTExYmE2M2VmNWY4NDMzMjA4NjYyYTM4NTI5MGJhYTkwZGUyMzAxZTFkNjViMGZlZmJjOTQ0MDdiIn0"
         }
       ]
@@ -301,12 +301,12 @@
       "statement": "Send to all opens the message editor with a confirming submit handler, then broadcasts through IBroadcastService with progress and reports unreachable and failed counts, finishing even when the page is closed.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs#L403-L550",
-          "version": "repo-lines-v1:sha256:57e8135282bea55e9541bb9c9bebcf52b628eb25c4c088739c63490d5f068f6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjMzYwNzY0YzY2NGVkMGYwZDBhMjcxNWFhYWJmMjA4Nzg0N2YzOTgwNDliYzYyYzQ3Y2ZkZWFlNzJkZDI4YWFhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlZmM5MDYwZTRiMDQ5ZmQzYTQ1YjY0ZmIzMjZmYmNiNzJiZTE3ODc3ZDkyMDQzMmQ1ODM2YmE3Y2FjMDQwNDFkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4OTJhMmE4YzFhNTg2ZDQxYmE2OWRmNDIwZWIzZjkxZTcxMmM0YmM3YmI1YjkwOTFiZDhhNzUxZDA0Yjk5MWExIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1NzkyN2U1OTY3NDY3MjA0ZTNiMDgxMWRhZjQzNzVjZjAwZDQ3ZGMyZmI4MTFhYTRhYTZlYjJmZTlhZDE5ZDRlIn0"
+          "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs#L435-L596",
+          "version": "repo-lines-v1:sha256:e1b6fc4af1458236d4c037572b8329439e83e4f716e2542c0037cfff50b532c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzMmI2ZGM5MGIyZjc5Mjk2M2RjZGFkZmVmYjQwODQ4NTQ5M2MwM2MzZTFhODBmMTQ5YmM2MzgwM2NkZDA0NjgwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzMmI2ZGM5MGIyZjc5Mjk2M2RjZGFkZmVmYjQwODQ4NTQ5M2MwM2MzZTFhODBmMTQ5YmM2MzgwM2NkZDA0NjgwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjZWRhZmU0NDEzNTY1M2I3MWVlZDY3YTBkNjNjY2M3NmQ5OGJlOGQ1N2RkYzhlY2IwODE3N2Q5MGVjNTJlNGYwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1ODFkOWM1ZGI5YmQ0ZTA1YTQ1YzgxZGQxMTI1NDJlOTU1ZWFkZjU2Zjk0NmVjODcxMDdiMjkzNTM4ZWE4ZmE5In0"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs",
-          "version": "repo-file-v1:sha256:c607284808422a41ec78fed4160f097a54510bcb74f6b39afa02409f186a389f"
+          "version": "repo-file-v1:sha256:3dc451812b0deaefebc70b7af083dc422d18886fb40f9db6599f8423de46f1a6"
         }
       ]
     },
@@ -615,10 +615,90 @@
           "version": "repo-file-v1:sha256:736e319d2425a4c99d4ac9b0907e72e59044a843932eac12074fb0217a1f3da3"
         }
       ]
+    },
+    {
+      "id": "claim_40e062d851e540dc99220cfdd258e017",
+      "statement": "A chat's name in the Chats table is a button that opens ChatInfoDialog for that chat, passing the listed name only for an available chat; when the dialog closes with an action, the card starts the confirmed chat deletion or opens the send-message dialog with the name the dialog returned.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor#L39-L48",
+          "version": "repo-lines-v1:sha256:4f5d84b87c7de4274678d2b8d4a37d4730ebf9893b642018185805bfda8683c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3YWNlZGFjZWZlMDA0MjY1NDZmODhlZDA4MzNiMDIzNzllYzA3MzVkNzI3ZjFmOWZiZGIyNDVjZmQzNDMwZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNjQ3OWNjMjMwNDQwZmQ0MWU4MjI0MjE4Njc5Njk4NTU5ZDI4OTNiZDY3YjQzODBhZmFiODExYjM4YTU1YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmZmUzMzg0MWMxZTA1YmMxNjYwMDdlN2MzZTE3ZjllZTc4OWZkYzBhNDZkMDhlMzIzMGEzODNjMzJiYzVkMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMmRkM2E3MjJiNmFmMTUzMjAwNDVmYzExNzE2Mzk5ZjRhNjA0Y2Y2YWUxYTY2NmM4M2FhMjhiMDgwMjllZTYifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs#L237-L265",
+          "version": "repo-lines-v1:sha256:cf2ee879f76c6cdfb5a89e03067d669c6ae13f4c4f30918125408ffe43aeedda:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzYjIyNGM5MWY3YWM1MjdlMThkZDEzZGZjODhjZDZhODYyNzI1MWJkNTMwOWZmODIwZjFjZmJlNDMxYWRjNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1M2U0ODM4YWE0YTM5YTUzZjE5ZDBiMzQxMWNhMDk0NmViZjUzMzMyOTJlMDU3MjI3OTVhMmFjOGZmOGVmNzgifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs#L344-L434",
+          "version": "repo-lines-v1:sha256:cb88ca6bd3efa158886b9d5f3ea2e0d6f316a7011698005f182b2c08fa9fb59e:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NjFmN2ZhOTkwODA2NWE2ZWQyZThlYWY5YTE3ZjQ1Mjk1Y2EzZjdmY2FiMGM4ZDhlYzVmODJhOGIzMDI3YjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliMDUzYTdmYWM5M2Q3YjQwYzhiNjI1NzY0OTA2ZjUzODRmODhkMGM4MjhhMzdhMDBhNTE4YThlMDUzNjllOGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_72a0ccad7142448e823123855a5fd45a",
+      "statement": "ChatInfoDialog loads the chat's stored settings and its Telegram chat info concurrently, then, once the chat is loaded, fetches the photo and, for non-private chats only, the member count, the bot's membership and the administrators as independent requests whose failures are recorded per part.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Shared/Components/ChatInfoDialog.razor.cs#L100-L189",
+          "version": "repo-lines-v1:sha256:56ff39c8fb462478dfe8d819e4710db957ea58c1c07552ca9a321a3ad33da1f4:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MzAzOTdkYzEyODAwMWFmMjc1NTU5M2UzZmY0YjYwNDUxMTMyMWY4NTc1NjBjOGI1ZDBmYWNlNTVmMDk2YTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiZWY4YmZjMGEyNzE1NjcyZjA4NWU2ZDMwY2U2MDgyNzYwN2Q3NWRiNTM3NTkxN2QzMWQ4MTVlNGJmZTJkODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiYWI5OGM1NzQ1MDNkOGY4MWNlMzgzMTlmYzEyNzVjYzYyOTFmYWE4NGUzZDk0N2YxMGQxZjI3NjIwZWNiZWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_188752f806e740ab94a214839d2bd43a",
+      "statement": "When the chat request fails because the bot cannot reach the chat, the dialog shows a localized reason chosen from Telegram's error (not found, kicked, blocked, deactivated, not a member, or the error code) and still shows the stored settings; other Telegram failures show only the error code or an unreachable message.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Shared/Components/ChatInfoDialog.razor#L161-L185",
+          "version": "repo-lines-v1:sha256:5c086894ab47bcfd6c04f80d9f0688dddb3297fe1b8693fced7b92f447c65da7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2YzFiYzI5OTNhODcyNzIyNTcxOTdiMmRhNGRmNjRiZmM0ZTA5Nzk4MDJmZWEwMzQwMWVlZmNiMjM3OGNlMzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlYjYwOWZhOGY1N2JhMjdmMmZiNWQ4ZmY2ZDg5MzZmNWYyMDE4ZDE2ODIxY2I2ZDU2MzQ4NzFlMDljZTI4MzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlOThlNDc4MjQ4ZjNjN2E4ZGQ2ZDc0NjBhYjA3YzcyZGMyOTg0ZDk5NTFkMzAzZmZjODA5MjFlNDFkNGI5NjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1NzdlZjBmYmY2NjgwYWM4ZDI2ODY3MjIxN2ZjMDk3ZDlkY2IyYTYyYjg0MTUzZjRjYTFlMDcwY2I5MjZkMWQifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Shared/Components/ChatInfoDialog.razor#L51-L54",
+          "version": "repo-lines-v1:sha256:1954eb67c2b56a39235882c43014c97fd0ce02a32a48b2e31e12e18cb817339a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJlNTk3MDNmOGNlODk5Yzk3MTlhOGJjMTIyNDRhMjQxYWNhMDZjN2ZjYTk5YWZiNzk3NTAzNWE3OGU0YjZlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y3OTg3MzY2OWVjZjhiZWQ2YjY4NTNmMzM4YzBhZWU3ZThkMDAxYmZhMTc1ZDUyYTA1YTY1NzhiYjhiZDdkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjMzN2EwOWQxZDQyMzJmZWUzMGI0ZWQ1ZGQxODY1NDkxZjYxMTNmNDhlYTlmYjdhOWE4YTNiOTY2OTM3MjYzYSJ9"
+        },
+        {
+          "resource": "repo://BotFarm.Shared/Components/ChatInfoDialog.razor.cs#L167-L232",
+          "version": "repo-lines-v1:sha256:0cf1b7b0849303e2cc2051598b25e2f430211bf08952ae3ded9b86561a97c440:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NjEyNTI1NTAzOGZkMDI3NWJjMjRhYzA2MGJiMmMyYmNiMjM4YjdlMzNkZjU5MmE3YzBlNTE0NGRlNDFhODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwYzNkNjBmNWNjYTdjYWRiYjliM2FlNjU1MzNkNDZmNmNkNDY4YjAzODczMTIxOGM4ODRjZGE5Y2UyNTE3NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiYjkzZjQ1NDJjN2IxYTdhNjQ0YzFjNjIxZDg3ZWJhMGM2NmVjMzFlYjY2ODFlOTBkNjJhZTUwN2FiMjBlNDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e8bd421f5444b38be30eaca64360da1",
+      "statement": "The dialog downloads the chat's small photo through the bot client and embeds it as a data URL, so the browser never receives the bot token; a failed download is logged as a warning and leaves the initial-letter avatar.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Shared/Components/ChatInfoDialog.razor.cs#L191-L214",
+          "version": "repo-lines-v1:sha256:8889e6214a214281b11838ebd4fb423696b9825dc8924d823bf61735145010a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1Y2YwMjY2MDY2MjRlMDc5MjQwNjllOGEwMTM2MmExN2E0NTRmYjQ5ZTQ3YzYxMzE2NTc3ZjlkMGRjYjA5M2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1NmFhNDBhMWRkNzYxODBlNWYzMzc5OTJlOTlmMDNiZTI1YmRjZjAzMzFjMTQwNjk2OTNlZmM2Yzk4ZDA2NGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5b98cbbf30134d2fb6525babb04cd87a",
+      "statement": "The bot's permissions shown in the dialog are its administrator rights when it is an administrator, its own restrictions when restricted, and the chat's default member permissions when it is an ordinary member of a non-channel chat; otherwise only its status is shown.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Shared/Components/ChatInfoDialog.razor.cs#L271-L365",
+          "version": "repo-lines-v1:sha256:d2023310ccec31243baa4856481d17e53e99db6415ec7389d340e9592148056f:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiYjg4NzM1ZTY3YjMwZDk2ZTI0ZjUyODNkMjk2Mzg1MWFkZGU5ZWExODBmMDRlOWJmYjk5NGU0YmZhOWY5OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0ZTY0MWQ5ZDdhMjQwM2Q1NTBiNTQ3ZjQwMjY4M2U3MmU2ZGFkNDA5NWZmOGRhOTk2YTNiOGFlY2MwMTY2ZjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_57641b0fd02945698f47e80996410a99",
+      "statement": "The dialog's Send message button is disabled until the chat is loaded, and its action buttons close the dialog with a ChatInfoResult carrying the action and the known chat name; disposing the dialog cancels requests still in flight.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Shared/Components/ChatInfoDialog.razor#L237-L246",
+          "version": "repo-lines-v1:sha256:b405582283ec6833be584e61eb73ffa687294bbef66f24fd3f127388a8fb8c53:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMzgyYmM0NzQ0MWZjOGQxYWZkMGI0ZDRjMTZmN2FkM2IxZjA3MTc1MzhkOTllYjAxNzc0Y2IxY2VhOWEzNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyN2VkNGRlNGIwYWRkNmE0NzJiZWU4NGI3Y2NmZGIwY2VmNmE5ZTYzOWI1YWNkY2E3YjRiNGVhYWJhZWYxZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3ZjYzYjc5MTExZWQwNjhhYmY3NGU1M2E0NTZiZGU4NDEwODc0OTBlZDRiYzYwYzZiMzYzNDRhNWMzZWU4MzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyY2Y4NTQ5NWM3MmFkN2U5MWUyZDFkY2JhYjg1NDY0ZmIzMTVkODM0NGM0NzEzYmU3OTQ3YjgzZjQyYjI0ZDYifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Shared/Components/ChatInfoDialog.razor.cs#L417-L431",
+          "version": "repo-lines-v1:sha256:0e0d5757e716cfee3a2c979c17881ac78d0f107db569a864e1c85b9abff72699:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YTE2YTY1OGI0ZTc5M2IyZWYyNDQ2NmZlNTAwYzgwMjQzMzgzZDQ0YzI2N2Q2MWU3M2I1Yjk1YzRkNzRlMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwZmU1MGE4ZGM2YWRiNzY4NWYyMGIxOWEzNmU1MmRmOGZiZjhkMjUxZmZmNzZiZjU3ZjI0OGMxYWE4NmU2NmQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-03T08:46:31.897Z"
+    "at": "2026-12-06T20:23:47.826Z"
   }
 }

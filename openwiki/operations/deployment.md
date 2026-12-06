@@ -56,6 +56,8 @@ sources:
     resource: repo://BotFarm/Logging/LogFileTail.cs
   - id: openwiki-source-28081e19fa0768d84d8b5007
     resource: repo://BotFarm/nlog.config
+  - id: openwiki-source-ded4995a1847efcad19b2be1
+    resource: repo://Directory.Packages.props
   - id: openwiki-source-7b43f8d2fe7b509c09f79842
     resource: repo://docker-compose.override.yml
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
@@ -70,10 +72,10 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/Logging/LogFileTailTests.cs
   - id: openwiki-source-9d620e927295728ff40c40a5
     resource: repo://tests/BotFarm.UnitTests/Logging/NLogConfigTests.cs
-generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
+generated: { by: "claude-code", at: "2026-12-06T20:23:47.826Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-03T08:46:31.897Z
+    at: 2026-12-06T20:23:47.826Z
 ---
 
 # Configuration and Operations
@@ -139,4 +141,4 @@ The host allows 25 seconds for graceful shutdown; stopping cancels a running SFT
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to `master`, pull requests, and manual dispatch. It uses .NET 10 on Ubuntu, restores, and builds `BotFarm.sln` in Release, with a 15-minute timeout. It then runs the unit tests (every test project except `BotFarm.IntegrationTests`, excluded by a name filter) and, as a separate step, the integration tests, which start MongoDB in Docker on the runner. Concurrent runs for the same ref are cancelled. See [Testing Strategy](../testing/strategy.md).
+`.github/workflows/ci.yml` runs on pushes to `master`, pull requests, and manual dispatch. It uses .NET 10 on Ubuntu, restores, and builds `BotFarm.sln` in Release, with a 15-minute timeout. It then runs the unit tests (every test project except `BotFarm.IntegrationTests`, excluded by a name filter) and, as a separate step, the integration tests, which start MongoDB in Docker on the runner. Both test steps pass `--logger GitHubActions`, so the `GitHubActionsTestLogger` package referenced by every test project reports the test results in the job summary and marks failures on the run. Concurrent runs for the same ref are cancelled. See [Testing Strategy](../testing/strategy.md).

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:59d56e720498fd967691513c199fd9dcdbba9cdbac0cc9c9e1084d77a2fc175d",
+  "pageVersion": "sha256:fdeb482b2b09cd9a93bf8f0a758ab0084e73dec655fbc09b067a1ce32f48aeed",
   "claims": [
     {
       "id": "claim_e968f30b67eb4225ab15c7c1ccda32b5",
@@ -212,7 +212,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:c23219a26ff445f7895db65fa2e7c519563b6086c40ca7353f6816d2a018a36f"
+          "version": "repo-file-v1:sha256:ef1e0497ef6a7ca0f3b6d848e0a53f8b82c4642461be8f984c11550db53cc5a9"
         }
       ]
     },
@@ -409,10 +409,24 @@
           "version": "repo-lines-v1:sha256:1eb01cb3169e4898f68a8fdddc5855fed81febf09b6b135160dab4c310e14c01:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNzhhYWZiNjgzOWMwNjJlNTcwNGM4NTZlMTlkOWJlMzQ3OWFiMzhkZTM2ZTgzNWZlZGMyODIzNzQ3NTQwMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3YzU4MGIyOWFlYTU3NzUzNWM3Njk1ZDExYTkzY2M2YjQyYWZlZGU2ZTg5ZTQyNmQwNTE0MGZjOWJiOWEzZTEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_2d48bc7302f5447fac72d1f7ee49f031",
+      "statement": "Both CI test steps run dotnet test with the GitHubActions logger, provided by the GitHubActionsTestLogger package whose version is pinned centrally.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L34-L39",
+          "version": "repo-lines-v1:sha256:a4d8e1ad052cebe28efc26d34c8e95919717dcc9a550aea9eb9196c52d475e7f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg1ZjBjNTA3NjgwMWM3ZDA3Nzg2NTc1NGE0YTZkNGQyYjI0YjEzZGMyNTk3NzIwZjRmMjNmZGQ1YTdlZDY0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY2YjU3YTVlMTQ1MzIzNDNmM2MzMTliYjRiODUwYjNmMDgxNzU4YjA5MjA2OTk0MjdmOTI1MDY1NjMzNTMwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjA5ZDY2NmY1N2JkZGI2ZWE3NmY2MjhmMjMwNzMxNjY5ZTk0YTEyMGNjMjk3MzNkNjZjYzM0Nzc3ODFhZDM4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://Directory.Packages.props#L23-L23",
+          "version": "repo-lines-v1:sha256:7d5c11ac60ca10356f90c6a52fc1997b5f9aa04472d7b1680a006a6979f8542c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q1YzExYWM2MGNhMTAzNTZmOTBjNmE1MmZjMTk5N2I1ZjlhYTA0NDcyZDdiMTY4MGEwMDZhNjk3OWY4NTQyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q1YzExYWM2MGNhMTAzNTZmOTBjNmE1MmZjMTk5N2I1ZjlhYTA0NDcyZDdiMTY4MGEwMDZhNjk3OWY4NTQyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmMwMGU0MDFhYWViMDhhNzNhMDY0NWExOWMyZTNmNThlNzgzYmZlNDQzNmQ1OTViZmU1YzAzODkxNWY3NWQ5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTIxYjg0ODIxZjFlNzNhNTllM2RhOTIyYWU2NDI3ZjIzMjdiNzRjY2ZhNDY5YWU2ZWU3NzJkZjcyYzc1MTBhYiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-03T08:46:31.897Z"
+    "at": "2026-12-06T20:23:47.826Z"
   }
 }

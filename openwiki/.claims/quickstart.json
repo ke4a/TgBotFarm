@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6778bc33b4ed883dd87be490aec7ddf200c20a9fda4cd3abd4c0073d4bab0462",
+  "pageVersion": "sha256:8b775b244777723fe3252306d06b86f1b2a96707c567cfc3188ae310085b9b74",
   "claims": [
     {
       "id": "claim_848a39b56f95400392d918a4a568e43b",
@@ -16,23 +16,23 @@
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/BotFarm.Core.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:2a07e1165168ca7ff8abba9d4ff1ba0864e11f9af658fe2608c2202f04bb9f01"
+          "version": "repo-file-v1:sha256:bb53e195f72aac0d6fff10e170c9cdbef9e31585007c5f97031463c622ad5bcc"
         },
         {
           "resource": "repo://tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj",
-          "version": "repo-file-v1:sha256:d1e9b37680cf5e2c6f1d5607616bcf6f2553fc80931fa97e780f4c159a88aefd"
+          "version": "repo-file-v1:sha256:762a01e88b8b944a49b7079abf9a7624560b3d425670d0f0078a6baa24acada9"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/BotFarm.Shared.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:a1198bcefc5a3118d5f161412a47f6715b199f543966bfda4db0306b7184d099"
+          "version": "repo-file-v1:sha256:fa866b7d867496d8bf609dafa40df225bc03331a11eb544cba10c9e54fed940b"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/BotFarm.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:418926598ea4ab0d888d2d0c47afe655932baeb6dd2e01bcdedbef31f3f2aa4c"
+          "version": "repo-file-v1:sha256:b3fa25c71767358aec5de302f1d6af971193f270b5368ae4806a284eec10f364"
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/TestBot.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:53c2f58ea4153b830a02b0ebdf404e31f2bc98edbcad1f781636fa837eb57d8e"
+          "version": "repo-file-v1:sha256:9082966e08848762e3a5ab2f5c52b405c276a9295eafc6583114b45780d55b4c"
         }
       ]
     },
@@ -179,7 +179,7 @@
           "version": "repo-lines-v1:sha256:59f484b36a8534c730c3aafffa5de1cf0929131e71d4c8c6e90ae18d69d8ee1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMGM1NjFjMmUwYzE4MTUzOTE2YzhiNzg1YWVkM2U3ZWE4Njk5MTIxOWQ3YTE0NWI1MjBhMmE2MTBiZTU3NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNDk3NDc3YTk0MTU1NTI0ZTkxMWY0ZWI2NzNkZjkwZThiOTk1N2Y3MzkzMmRkZjllNjUyOWRhNTE5ODUyNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNGEyZGNjMTY3Y2NiZjA1MDRlMGJjZGZlNTY4ZWI0ZDU3Njg4ZjBiYWQzMmM4ZGNmODBkZWU5YWIyYTY5ZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhZDI3NTMxMzRhYzFhZWMxZTgxM2FlZTI1NGI4M2E0ODkxNDdjMjg5ZmJkMjUwODBhMDlkNzNmYTk2MjUzZDgifQ"
         },
         {
-          "resource": "repo://tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj#L12-L22",
+          "resource": "repo://tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj#L13-L23",
           "version": "repo-lines-v1:sha256:9a746d10873af66f0c5c991fd8b6cddfa78ca9d0c78fd3333268889778d2d48b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0OWM1NjhkM2ZkOWE5M2E4MmVjYzQwNzZjNThlYjNlYjQ0YjBjZTU1YTJkMGJiMTFiZTdhOGFlOTRiYjdjNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNDNjZDllZjE0MGRiYWRiMzk1ZWVjMmI2MWE2ZmVmYzhiYzU2NDYwYTM2ZmY3OGUwYWViZjMxNmE2MmM1OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhOGQzMDE3OGQwYTExMTkzYmRhYmUyOTYzMTBkZjc4MDI3MmJmYzhlMmM3NmFmZmVhYjViYmZiZTU2MjczYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMDY3Y2UzMmM1NjVhNjUwN2JiNTY5NmJlMjI3MjEyMzBmNDVhNzIzYTI2NDFlZGUwZWIwMzM0ZmVlY2U5OTYifQ"
         }
       ]
@@ -187,6 +187,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-03T08:46:31.897Z"
+    "at": "2026-12-06T20:23:47.826Z"
   }
 }

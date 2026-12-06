@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:02a4d3fb54442464a5e52c5a03970a3ae445a5cd37093a2eb5e44a94d96f2f71",
+  "pageVersion": "sha256:c2c9d094771e6dc4251c316378d9c95bc064fc62918aa51f398bee77f5429172",
   "claims": [
     {
       "id": "claim_2b948614a0774b059afd386334a09ac1",
@@ -39,7 +39,7 @@
       "statement": "MongoChatSettingsRepository stores settings in the ChatSettings collection, uses bot-scoped HybridCache keys tagged with the bot name, persists the default language when a chat has no language, and drops the cached chat-ID list on every settings update without loading it.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L95-L160",
+          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L97-L162",
           "version": "repo-lines-v1:sha256:46bb9671a29832acd26be7495ce6d72f0312773d4433be0c3e496b143801eefd:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2OTY0YTQwOTcyNjRlYjZlZGQxNjdhYmFlYjY3YzI0ZDg5MDVkZDUyMzFlYWFkMjQ1Yzg1NjBlMWNiY2Q3YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1NmEyODhjMzdiMWQ3YjdkMTYxNjRiOTg4NmRkMjY2YWJkZTQ4MGE3ZWU4MDI2MzA3ZjVlNTczMzQ4ZTYwYWQifQ"
         },
         {
@@ -203,7 +203,7 @@
       "statement": "MongoDbDatabaseService.MigrateChat does nothing for equal chat IDs, otherwise moves chat settings first and then calls the virtual MigrateBotChatData hook (a no-op by default); a hook failure propagates and leaves the moved settings in place.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Base/MongoDbDatabaseService.cs#L213-L257",
+          "resource": "repo://BotFarm.Core/Base/MongoDbDatabaseService.cs#L222-L266",
           "version": "repo-lines-v1:sha256:62e1d4f598ed5763c5ffe78f2021fda103b7b683c70237974706c22877bd13d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjdmNGZjOTI2OWI3MDY0MDZkZTg5MWI2NTM0NWM3NWFkZTk0OWJjZDY3NjM1YzFmZDIyNWRlOGJlMjkzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4MmY1NjQ2MzMxNTEzNWU1Y2I1Y2U3ZWVhNzVhYjdjNWU4MjNhYmU0YTYyNTBkMzU3NDEyMDIyOWIxYWE0MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
@@ -221,7 +221,7 @@
           "version": "repo-file-v1:sha256:e126f83c640dce2a0236a8764f2efd0bf0c540343783470680f8be8901f0d9d6"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L186-L237",
+          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L225-L276",
           "version": "repo-lines-v1:sha256:c10d6dcdd0b45fbff0e6b6851eeb07cd535706a226ac1fb062500819a75106c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2YjE4ZDY3OTc3MGNlYjAxYjRhMGYzNTBhOTgxODUzMjAxOTJkZjUwYTAzOGVmY2QzYjBjZjJiNjRlNTMwYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1YWQyZWQ5NTNhNmNkNTMyY2EyZGY3NWJkOTI4ZDc1MDhmZmQzMTE5NWYzY2QzN2U4NTRjZjI2ZjYxOWJmYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjZjM2MGQ0YjZhYTc1YzZkNWE1YTFkMzMyNmUxMzc4ZmMwZjhjMDgxYzYwNTY2MmM0ZWU3YzEyZDBlZjljYjgifQ"
         },
         {
@@ -249,7 +249,7 @@
       "statement": "MongoDbDatabaseService.DeleteChat deletes the bot's own per-chat data through the overridable DeleteBotChatData hook before deleting chat settings, and a hook failure propagates leaving the settings so the chat stays listed for retry.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Base/MongoDbDatabaseService.cs#L259-L290",
+          "resource": "repo://BotFarm.Core/Base/MongoDbDatabaseService.cs#L268-L299",
           "version": "repo-lines-v1:sha256:25008e9e416c0fc51c41042d20ba980ad2f6b074a92efc8f6bf1017b8a4f1866:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjdmNGZjOTI2OWI3MDY0MDZkZTg5MWI2NTM0NWM3NWFkZTk0OWJjZDY3NjM1YzFmZDIyNWRlOGJlMjkzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMDllOGQ0Y2E1NGQ4ZTRhMjc1ODJkMjM1NTk3M2U2ZWYzMTljYzgxZWRlNWNjOTVhNzY1MGEwN2NjYWZlY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
@@ -263,12 +263,12 @@
       "statement": "DeleteChatSettings deletes the settings document by _id, removes the chat's cache entry and the cached chat-ID list, and returns whether a document existed.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L217-L230",
+          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L256-L269",
           "version": "repo-lines-v1:sha256:d2cdd923834f116b93f3aca0f501e9e847de8a74aa0784b5acc09f3e7a2c081c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0YWU0ZDVkYzQ0ZTU4MGI4OTc3OWM1NDdhYzRkYzJiZjI2YWEzMzE1MTNkMzg1MDQ4ZjQzNTBiNGMxMzMyMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyMWM4ZDQyOTNkNGYwNTgyOTFlZmQxODAwZjZiNTE2NDBkNWQ4MDE5MzU3MWY2ZTA1YjQ2YzRkMWJmNjY4ODQifQ"
         },
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoChatSettingsRepositoryTests.cs#L414-L460",
-          "version": "repo-lines-v1:sha256:881ba5cf98882238848799e35dcabc3a0981bb2b0390e7438f4053a1ff9aa9f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ODUzMGU4ZWZjYTVjZDNjMDU2YzFmY2M0MmExYjAyNDk3MjdlODA4MzI1NTdiZjk0NDljYTY5Y2QxYWM4NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MmEwY2Q2OGI3NzJlMzAyNGY1ZDA2MmY4MTgxNzBlOWMxNTcxZTY5YjI5OTU1ZDFmZTBkNDdlOTBlZWY3ODcifQ"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoChatSettingsRepositoryTests.cs#L413-L453",
+          "version": "repo-lines-v1:sha256:9de94d6a10df7ffbe4950a48236fdc9af74336230670dc20fbdf6df9105802b0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3NGZkMjhjYTU1MjhjMzMyYjgzM2MyYmNkOTFlMmU4YTNjNzQwNzEyYWYwYTI1ZWFhMTY5YWZmNWIyNDRjMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjZjBlZDdiMjE5NjIyMmFiMDg3YjY0MDZlOWQ3MjQwNWYwZmM2N2RiYWMwMGRjZGY2NzYxNjI2Y2I5OTI5YzIifQ"
         }
       ]
     },
@@ -323,7 +323,7 @@
       "statement": "GetChatCountsByLanguage groups ChatSettings by Language on the server, counts missing, non-string or blank languages under null, orders by count descending then language, and caches the result for five minutes under a tag of the bot name until refreshed.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L55-L95",
+          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L57-L97",
           "version": "repo-lines-v1:sha256:6f3a3b8bcc4cdee71ed5b3be2feb4139700effa1de857dcc9318720f1e060d31:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhM2E0MGVhNGU5MjcxNzkwMjk5MWE2OTYxYjQ5NmRkYTc1NzE0MjcyZWNmMzM1Y2VlNDU3NDdmYmU1MDRiZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1ZjVhMTYzM2I2NWJiYWMyYmFjMWYyMWYwMTY3Y2U1YTM0ZTRkMDlkYTVjYWYyNzRlYmFiMWQ2MDY1ZGY3Y2EifQ"
         },
         {
@@ -489,10 +489,42 @@
           "version": "repo-file-v1:sha256:146c618413d8fd7e769afb0a7a2f2d4786e4c0dbe50e9e2269b0df0cc8c535aa"
         }
       ]
+    },
+    {
+      "id": "claim_6b4d88fbd82948b7b3879cbd91564e8d",
+      "statement": "GetChatSettingValues reads a chat's settings document as raw BSON without touching the settings cache and returns its fields as name and text pairs in stored order, leaving out fields whose name starts with an underscore; it returns null and writes nothing when the chat has no settings document.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Abstractions/IDatabaseService.cs#L43-L48",
+          "version": "repo-lines-v1:sha256:304caff56a1e3b71be2eaab369e63f8b7b29c1221061baa484c6813feeb22a83:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJiNmRjOTBiMmY3OTI5NjNkY2RhZGZlZmI0MDg0ODU0OTNjMDNjM2UxYTgwZjE0OWJjNjM4MDNjZGQwNDY4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDYyYzc0YWE1NjdhN2E4YjcxNzBlNjA4YzEzODNlZWYwYWQ2YWE0Y2JhYjg0Yjk4MjUxNjM0OGM0YmY1YmQyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjY3MDIyMzZlNjg4ODE4MmRjNTNmYTA0NzgwZGUyMDI2Zjk3ZDQ5NjZiYmY5YjUyNGQ2Mjk2YzZhOTM0ZDU5ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODQxMTEzMDliYTRjMWY0ZmJkNDc2M2Y5OWZmMmIyYzBiZDVmY2JhNDM5Y2RiMjg2N2Y4N2QwMWQ1MTE3MjhhYyJ9"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L181-L200",
+          "version": "repo-lines-v1:sha256:18f5c7e4dca135533c50383c82493eb6fcb5c29d7389f3e7f230888df128a579:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMmRhM2MwNzM5YzlhMzc3NWJiYzQ1MjE2OGU2YWZiNjI4MTg0ZGFhNzZjMTJhYjA2YjFlZjIzOGU5MmUzZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4MGEzMjU4MjM5YjFlYmU3ZjU1YTEzMGZiYjExNTQwYjNhNGY3NjM0NjQxOGUxMDkyNDY0ZjM0NjU4ZTI5NmIifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Persistence/ChatSettingsStorageTests.cs#L144-L169",
+          "version": "repo-lines-v1:sha256:f0a34644e07731376a81acf95e1097830cf6ff6e08cd7317d8e32e5b5364409a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3NTY0N2UzZDRjNmI5NGE2ZjRhZjdkZjc2MTNkNTIxMWVhOTMxNjM3MWJkNWFhNTczMDNmZmIxN2MzOThhMDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_06781f9685b34737ab67a26f15fe473c",
+      "statement": "Stored setting values are formatted for display with the invariant culture: booleans as true or false, dates as UTC yyyy-MM-dd HH:mm:ss'Z', null or undefined as a null value, and arrays and nested documents as relaxed extended JSON.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoChatSettingsRepository.cs#L202-L216",
+          "version": "repo-lines-v1:sha256:e7d20043e019b880db2d5597e72c99f6c5cce2f5944a15039b08ea06feb61e20:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzMTNjMjliNjQ5MjBmNzUxZGJkMjc1YjdmNjM0ZmE0OTk1ZGExYzFiNjY5MWNlZWE2ZTZmNjIwNjVmYjYyZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzN2Y0MjA1YTcxOGVkMTZmOTlmMDg5MGQxNGZjZTYyOTNlODg1ZGE4MWEwODJiOTBlMWFjNmIxYzBiZTEzNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2ODY4NjkxMDA4MDQwZjRlNzUzM2Y1ZTRiODBiNmZmZWU1NDZiMWNlNTFhMDQxYmY3YWZjZDlhMDJlMzgxOGUifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoChatSettingsRepositoryTests.cs#L455-L494",
+          "version": "repo-lines-v1:sha256:a658480d77e81d3367fc6eb87882644278355e3bc00a7786e427416af530797e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjMGM4N2JmMjFhZWE0YjFkZmY0ZmY3ZDQwNWFhN2E0NjJjNjU1NDdkNWRkMTkyN2M4MGE3ZGFjMTI1NTU5MTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ZTM3YzI4ZTE0ZjFiMzZhZDUzNWEyN2NiNjhiNDg3Y2E0OGJlODI3YTc0MGE0NTRhNDM1MzY1OTEyMzdhOTAifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-03T08:46:31.897Z"
+    "at": "2026-12-06T20:23:47.826Z"
   }
 }

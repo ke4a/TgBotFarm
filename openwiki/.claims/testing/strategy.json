@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:57dcc74ebfd85e19df8d64cc42a478cef37572c91ee8e43a61c8c819febb534a",
+  "pageVersion": "sha256:073b0e437be7dff4e94620f201b00c266e89b6beb54f47235d9102f1cfcf9635",
   "claims": [
     {
       "id": "claim_03aeebd259be401d9e4e3952a248a4ba",
@@ -11,24 +11,24 @@
           "version": "repo-file-v1:sha256:8e1b218c6daf78e1901972a544102719109f2b54bcf2d8f125f5c72a38345106"
         },
         {
-          "resource": "repo://Directory.Packages.props#L21-L33",
-          "version": "repo-lines-v1:sha256:eed738b8110e07b02316e7a3e7f42970ab9c221a4969889c1124781b3019d7bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNGI2NDNmZTQ3ZjI0NzliZjBmZTQxM2QwNjZhMWIzYjczYTcyZjFkNWU2MWI1NGExNDNmYWE0NDEzNWE1MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZGMxNTliYjU5NzQ5OGY1MjJlNzkzNWM4MTIxN2JlZTI3OTcyODZlMDNkNmRlYWQ2YWUxZDUyNjI1ZTdlNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MjE1N2YwMTRmNmI0OWZiZjUzODgxNjkxM2Y1ZmM5ZWM5MWJiMDNmYzM1Y2YzYTZmOWI3NDdjM2Q0NTMwOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0YTM0YWNiNDZiOGU2YTIzMDQxY2RlMGE0N2E1NWIwY2Y5NjQ5MGFiYzllYjU2NDE0NTNhYjFjNTM4ZmFiMzAifQ"
+          "resource": "repo://Directory.Packages.props#L21-L34",
+          "version": "repo-lines-v1:sha256:a6307aa9be82f2ff48f172e0a1a2772889b0117d6bc353ef6eca5378be36d1ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNGI2NDNmZTQ3ZjI0NzliZjBmZTQxM2QwNjZhMWIzYjczYTcyZjFkNWU2MWI1NGExNDNmYWE0NDEzNWE1MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZGMxNTliYjU5NzQ5OGY1MjJlNzkzNWM4MTIxN2JlZTI3OTcyODZlMDNkNmRlYWQ2YWUxZDUyNjI1ZTdlNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MjE1N2YwMTRmNmI0OWZiZjUzODgxNjkxM2Y1ZmM5ZWM5MWJiMDNmYzM1Y2YzYTZmOWI3NDdjM2Q0NTMwOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0YTM0YWNiNDZiOGU2YTIzMDQxY2RlMGE0N2E1NWIwY2Y5NjQ5MGFiYzllYjU2NDE0NTNhYjFjNTM4ZmFiMzAifQ"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/BotFarm.Core.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:2a07e1165168ca7ff8abba9d4ff1ba0864e11f9af658fe2608c2202f04bb9f01"
+          "version": "repo-file-v1:sha256:bb53e195f72aac0d6fff10e170c9cdbef9e31585007c5f97031463c622ad5bcc"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/BotFarm.Shared.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:a1198bcefc5a3118d5f161412a47f6715b199f543966bfda4db0306b7184d099"
+          "version": "repo-file-v1:sha256:fa866b7d867496d8bf609dafa40df225bc03331a11eb544cba10c9e54fed940b"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/BotFarm.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:418926598ea4ab0d888d2d0c47afe655932baeb6dd2e01bcdedbef31f3f2aa4c"
+          "version": "repo-file-v1:sha256:b3fa25c71767358aec5de302f1d6af971193f270b5368ae4806a284eec10f364"
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/TestBot.UnitTests.csproj",
-          "version": "repo-file-v1:sha256:53c2f58ea4153b830a02b0ebdf404e31f2bc98edbcad1f781636fa837eb57d8e"
+          "version": "repo-file-v1:sha256:9082966e08848762e3a5ab2f5c52b405c276a9295eafc6583114b45780d55b4c"
         }
       ]
     },
@@ -72,7 +72,7 @@
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoChatSettingsRepositoryTests.cs",
-          "version": "repo-file-v1:sha256:4b4d8492357a80eb079a74bfda5186e1f7280f441fa9f1cdca5bf5dc49d0927f"
+          "version": "repo-file-v1:sha256:1ffba4df816efcdae6c519f8d2cc07c6a516050f92aae740af0a5e9d4ce160e5"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoConnectionManagerTests.cs",
@@ -389,7 +389,7 @@
       "statement": "DashboardChatsTests cover single-chat deletion, unreachable-chat clean-up after confirmation, send-to-all broadcasts including partial failures and completion after the page is closed, and not configured bots or Telegram failures shown without exception text.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs#L345-L740",
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs#L437-L832",
           "version": "repo-lines-v1:sha256:57ba11add1091af1e33291727476572900ed96deab8f34466bb4a5271558e13a:eyJzZWxlY3RlZExpbmVDb3VudCI6Mzk2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NzZkNGM5ZWRjZjE3ZWY1NmZjMzMxMWE4Y2UxODJiNGUzNDM2MmRjNGNkYTZjNTBmODM1ZDRlNWJlNWIwMGIyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1NDM0ZWFjZGZlZWMwZGUwZjNjYmZiNTFkNGVjYWMzNzViZTBlMTQ0MGNlM2Y4N2RjNjZkNzBmMDg3OGEzZTk1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlOTVhYmQxYTAzY2I1ZjI1MDM3NDQxMDExNWEwOGMxMzI3Y2ZlZjNhODBhNDFmOWVlZDIwZjgxODFmNzFlODMwIn0"
         }
       ]
@@ -400,7 +400,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.UnitTests/Components/LogViewerDialogRenderTests.cs",
-          "version": "repo-file-v1:sha256:aa899bb488669a0ec1ebacb282ce85e57ee77f5054d7bc22afd1bda9ea13b289"
+          "version": "repo-file-v1:sha256:e13e7ff2c3c24ddef932a5b0fa7159f6e796280e60c87a655db1266484cd2c51"
         }
       ]
     },
@@ -473,7 +473,7 @@
       "statement": "BotFarmAppFactory runs the whole app in memory in the IntegrationTest environment against the test MongoDB and a fake Telegram API, by default stores a fake token and admin chat as every referenced bot's settings and enables it before bot states are applied, and drops every database on the test server before starting, so only one app may run at a time.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.IntegrationTests/Support/BotFarmAppFactory.cs#L24-L40",
+          "resource": "repo://tests/BotFarm.IntegrationTests/Support/BotFarmAppFactory.cs#L25-L41",
           "version": "repo-lines-v1:sha256:480e75b8b9010dbd634baeaa6690bd82e5504325a161af6838d132f33422df53:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMTk3YjE5MDQ4M2YxYjcwZDQxNDEwNmFlNjEyYzk5ODdlMjczMjY3MDE1MGJjYTBjMmM5NzRmNzkzYzBhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiMWU3ZThjMmVlYzBkYTU2Y2JmMTE5YjFmYWM5NmRiMDcwNDdlOTY0YmUzZDA2YTBkMDQ2ZjgxMzZmMDA1MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzZjVlMTdiOWVjOWY5NzhmZWFhZDViZWNmNDIzM2VjZWMyZTExYTlhOGU2ZDU4ZGE0Mjk0OGRiYTYwYjJiOTIifQ"
         }
       ]
@@ -569,10 +569,56 @@
           "version": "repo-file-v1:sha256:536b6bbbf27bb8ab613d3dcc3c9731534384069e28263df5da0946639b61a3f9"
         }
       ]
+    },
+    {
+      "id": "claim_dae2a452b9264a9a8184af9b5d628944",
+      "statement": "Disposing BotFarmAppFactory stops the app and then waits up to 30 seconds for a signal that the app's service container has disposed its services; the signal is a silent log provider the factory registers, which is disposed after the services the host started.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Support/BotFarmAppFactory.cs#L258-L286",
+          "version": "repo-lines-v1:sha256:bfe4a2c8915eee1bede2c08f7c3b7edf40185d1e5b832b57b004367179c163c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzNGVhZDgyMDNkZTRjNzNiNDk0YzNjNGEwYTBmY2JkMjEzZWY1MmE5ZWI2MjZjMjM2OWU3ODQ3NTMxZTgyY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3OWJmMzk2N2EyODUwMjBmN2U5OGU4NjNkYmQ2MWRlYTIxMzE5N2YzN2Y1NGIzNDE1MWYyNjc0NDQ0NjRiZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxYmM0ZGVmOGRkZmRkZjE0MmVjYTg0OTY3MWY2OTU0NmFjNzcyNGQ5N2U5NzhlNDY4YmVlZWQyYjJkODBiNGYifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Support/BotFarmAppFactory.cs#L349-L363",
+          "version": "repo-lines-v1:sha256:220b7118b5362c9ac4cb375a9a52f9f736fc897344d11b8cd0b275c8686141c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyY2ZmNzg3NTcwNGYzNTQ5YmFjYzE5ZDQ1ZGIyNGEzNDNjYzI5MjgxNjEzZDFiZTc2ZjVlYzBhZWNiN2YyMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhNTRjYmE2NTgzYjQwZDZlOTlkMmEyMDc5MTQzNmViODRhNDFkOThiNzY1NmYzMDE3YWQzODYzZjA3NmRiMjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8eb74f0bef5a45eeb8f8af5bc6bf85d1",
+      "statement": "ChatInfoDialogTests render the chat info dialog with bUnit and cover its header, chat details, bot status and permissions, administrator ordering, stored settings, private chats, failed and partial loads, the loading placeholder, the send, delete and close results, ID copy, and Russian texts.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/ChatInfoDialogTests.cs",
+          "version": "repo-file-v1:sha256:4e34728544a6b0062952788c0df3ffcd6285fe22cfacfa9be3aed9fd9cfc4029"
+        }
+      ]
+    },
+    {
+      "id": "claim_585176ed9ded4651a08b218631005a03",
+      "statement": "Every test project references the GitHubActionsTestLogger package, and both CI test steps select it with --logger GitHubActions.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L34-L39",
+          "version": "repo-lines-v1:sha256:a4d8e1ad052cebe28efc26d34c8e95919717dcc9a550aea9eb9196c52d475e7f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg1ZjBjNTA3NjgwMWM3ZDA3Nzg2NTc1NGE0YTZkNGQyYjI0YjEzZGMyNTk3NzIwZjRmMjNmZGQ1YTdlZDY0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY2YjU3YTVlMTQ1MzIzNDNmM2MzMTliYjRiODUwYjNmMDgxNzU4YjA5MjA2OTk0MjdmOTI1MDY1NjMzNTMwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjA5ZDY2NmY1N2JkZGI2ZWE3NmY2MjhmMjMwNzMxNjY5ZTk0YTEyMGNjMjk3MzNkNjZjYzM0Nzc3ODFhZDM4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://templates/BotFarm.Bot/tests/BotTemplate.UnitTests/BotTemplate.UnitTests.csproj",
+          "version": "repo-file-v1:sha256:7bfd9596d942d101a7d1f2af685a29ff14e4ced31280479a819205b607022421"
+        },
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/BotFarm.Core.UnitTests.csproj",
+          "version": "repo-file-v1:sha256:bb53e195f72aac0d6fff10e170c9cdbef9e31585007c5f97031463c622ad5bcc"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj",
+          "version": "repo-file-v1:sha256:762a01e88b8b944a49b7079abf9a7624560b3d425670d0f0078a6baa24acada9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-03T08:46:31.897Z"
+    "at": "2026-12-06T20:23:47.826Z"
   }
 }
