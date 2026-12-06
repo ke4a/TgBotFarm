@@ -312,7 +312,7 @@ public class BotControlCoordinatorInitializationTests
     }
 
     [Test]
-    public void GetStatuses_ReturnsUnknownStatusForEveryBotOrderedByName()
+    public void GetStatuses_BeforeInitialization_ReturnsPendingStatusForEveryBotOrderedByName()
     {
         var coordinator = CreateCoordinator(
             new TestSettingsProvider(),
@@ -324,7 +324,7 @@ public class BotControlCoordinatorInitializationTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(statuses.Select(status => status.BotName), Is.EqualTo(new[] { "Alpha", "Mid", "Zeta" }));
-            Assert.That(statuses.All(status => status.Status == BotRuntimeState.Unknown), Is.True);
+            Assert.That(statuses.All(status => status.Status == BotRuntimeState.Pending), Is.True);
             Assert.That(coordinator.CanProcessUpdates("Alpha"), Is.False);
             Assert.That(coordinator.CanProcessUpdates("NotRegistered"), Is.False);
         }

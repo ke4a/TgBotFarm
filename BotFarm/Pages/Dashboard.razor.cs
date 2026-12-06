@@ -23,6 +23,8 @@ public partial class Dashboard : IAsyncDisposable
     [CascadingParameter] private DisplayTimeZone DisplayTimeZone { get; set; } = DisplayTimeZone.ServerLocal;
 
     private readonly List<BotRuntimeStatus> _botStatuses = [];
+    private readonly CancellationTokenSource _disposal = new();
+    private bool _pollingBotStatuses;
     private ElementReference _uptimeElement;
     private IJSObjectReference? _uptimeModule;
     private IJSObjectReference? _uptimeTicker;
@@ -86,6 +88,8 @@ public partial class Dashboard : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        await _disposal.CancelAsync();
+        _disposal.Dispose();
         var ticker = _uptimeTicker;
         var module = _uptimeModule;
         _uptimeTicker = null;
@@ -117,6 +121,15 @@ public partial class Dashboard : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// How often the bot statuses are read again while a bot's state is still being applied.
+    /// </summary>
+    protected virtual TimeSpan PendingBotStatusPollInterval => TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Reads the bot statuses. While any bot is <see cref="BotRuntimeState.Pending"/>, they are read again every
+    /// <see cref="PendingBotStatusPollInterval"/> until none is, so the card settles without a manual refresh.
+    /// </summary>
     protected void LoadBotStatuses()
     {
         _loadingBotStatuses = true;
@@ -128,6 +141,36 @@ public partial class Dashboard : IAsyncDisposable
         finally
         {
             _loadingBotStatuses = false;
+        }
+
+        _ = PollPendingBotStatusesAsync();
+    }
+
+    private async Task PollPendingBotStatusesAsync()
+    {
+        if (_pollingBotStatuses || _disposed)
+        {
+            return;
+        }
+
+        _pollingBotStatuses = true;
+        try
+        {
+            while (_botStatuses.Any(status => status.Status == BotRuntimeState.Pending))
+            {
+                await Task.Delay(PendingBotStatusPollInterval, _disposal.Token);
+                _botStatuses.Clear();
+                _botStatuses.AddRange(BotControlService.GetStatuses());
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // The page was left, so there is nothing to keep up to date.
+        }
+        finally
+        {
+            _pollingBotStatuses = false;
         }
     }
 

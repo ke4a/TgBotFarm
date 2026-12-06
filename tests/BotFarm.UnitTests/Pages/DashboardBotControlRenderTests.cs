@@ -93,6 +93,29 @@ public class DashboardBotControlRenderTests : AdminUiTestFixture
     }
 
     [Test]
+    public void PendingBot_SettlesWithoutManualRefreshOnceApplied()
+    {
+        var statuses = new List<BotRuntimeStatus>
+        {
+            new("TestBot", null, null, BotRuntimeState.Pending, null, null)
+        };
+        _controlService.GetStatuses().Returns(_ => statuses.ToList());
+
+        var cut = _context.Render<FastPollingDashboard>();
+        Assert.That(cut.Markup, Does.Contain("Applying..."));
+
+        statuses[0] = new BotRuntimeStatus("TestBot", true, true, BotRuntimeState.Applied, DateTime.UtcNow, null);
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            var toggle = cut.Find("input[role=switch]");
+            Assert.That(cut.Markup, Does.Not.Contain("Applying..."));
+            Assert.That(toggle.HasAttribute("checked"), Is.True);
+            Assert.That(toggle.HasAttribute("disabled"), Is.False);
+        });
+    }
+
+    [Test]
     public void ErrorBot_ShowsRetryWhichSubmitsRetry()
     {
         var error = new BotRuntimeStatus("TestBot", true, false, BotRuntimeState.Error, DateTime.UtcNow, null);
@@ -217,4 +240,9 @@ public class DashboardBotControlRenderTests : AdminUiTestFixture
 
     private static IElement RetryButton(IElement bot) =>
         bot.QuerySelectorAll(".mud-alert button").Single(button => button.TextContent.Trim() == "Retry");
+
+    private sealed class FastPollingDashboard : Dashboard
+    {
+        protected override TimeSpan PendingBotStatusPollInterval => TimeSpan.FromMilliseconds(20);
+    }
 }

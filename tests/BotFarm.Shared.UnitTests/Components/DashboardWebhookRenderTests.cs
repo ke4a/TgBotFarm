@@ -238,6 +238,29 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
         Assert.That(DropButton(cut).HasAttribute("disabled"), Is.True);
     }
 
+    [Test]
+    public void PendingBot_ReloadsStatusAndWebhookInfoOnceApplied()
+    {
+        var statuses = new List<BotRuntimeStatus>
+        {
+            new(TestBotName, null, null, BotRuntimeState.Pending, null, null)
+        };
+        _controlService.GetStatuses().Returns(_ => statuses.ToList());
+        GivenWebhook(new WebhookInfo { Url = string.Empty, PendingUpdateCount = 0 });
+
+        var cut = _context.Render<FastPollingWebhook>(parameters => parameters.Add(p => p.BotName, TestBotName));
+        Assert.That(cut.Markup, Does.Contain("Applying..."));
+
+        GivenWebhook(new WebhookInfo { Url = "https://example.com/hook", PendingUpdateCount = 0 });
+        statuses[0] = new BotRuntimeStatus(TestBotName, true, true, BotRuntimeState.Applied, DateTime.UtcNow, null);
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(cut.Markup, Does.Not.Contain("Applying..."));
+            Assert.That(cut.Markup, Does.Contain("https://example.com/hook"));
+        });
+    }
+
     private IRenderedComponent<DashboardWebhook> Render() =>
         _context.Render<DashboardWebhook>(parameters => parameters.Add(p => p.BotName, TestBotName));
 
@@ -249,4 +272,9 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
 
     private static IElement DialogButton(IRenderedComponent<MudDialogProvider> provider, string text) =>
         provider.FindAll("button").Single(button => button.TextContent.Trim() == text);
+
+    private sealed class FastPollingWebhook : DashboardWebhook
+    {
+        protected override TimeSpan PendingStatusPollInterval => TimeSpan.FromMilliseconds(20);
+    }
 }

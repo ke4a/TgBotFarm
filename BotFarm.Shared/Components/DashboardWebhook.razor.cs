@@ -13,8 +13,10 @@ namespace BotFarm.Shared.Components;
 /// Shows the selected bot's Telegram webhook registration and delivery health, and lets the operator
 /// discard the updates Telegram has queued for it.
 /// </summary>
-public partial class DashboardWebhook : DashboardComponentBase
+public partial class DashboardWebhook : DashboardComponentBase, IDisposable
 {
+    private readonly CancellationTokenSource _disposal = new();
+    private bool _pollingStatus;
     private WebhookInfo? _info;
     private BotRuntimeStatus? _status;
     private bool _loading;
@@ -48,9 +50,70 @@ public partial class DashboardWebhook : DashboardComponentBase
         return LoadWebhookInfo();
     }
 
+    /// <summary>
+    /// How often the bot's status is read again while its state is still being applied.
+    /// </summary>
+    protected virtual TimeSpan PendingStatusPollInterval => TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Reads the bot's on/off status. While it is <see cref="BotRuntimeState.Pending"/>, it is read again every
+    /// <see cref="PendingStatusPollInterval"/> until it is not, so the card settles without a manual refresh.
+    /// </summary>
     private void LoadStatus()
     {
+        ReadStatus();
+        _ = PollPendingStatusAsync();
+    }
+
+    private void ReadStatus()
+    {
         _status = BotControlService.GetStatuses().FirstOrDefault(status => status.BotName == BotName);
+    }
+
+    private async Task PollPendingStatusAsync()
+    {
+        if (_pollingStatus || _disposal.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _pollingStatus = true;
+        try
+        {
+            while (_status?.Status == BotRuntimeState.Pending)
+            {
+                await Task.Delay(PendingStatusPollInterval, _disposal.Token);
+                if (_status?.Status != BotRuntimeState.Pending)
+                {
+                    // A finished command already reloaded the status and the webhook info.
+                    return;
+                }
+
+                ReadStatus();
+                if (_status?.Status != BotRuntimeState.Pending)
+                {
+                    // Applying the state registers or removes the webhook.
+                    await LoadWebhookInfo();
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // The card was removed, so there is nothing to keep up to date.
+        }
+        finally
+        {
+            _pollingStatus = false;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _disposal.Cancel();
+        _disposal.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>

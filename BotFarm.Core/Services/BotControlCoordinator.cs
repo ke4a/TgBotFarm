@@ -16,7 +16,8 @@ namespace BotFarm.Core.Services;
 /// <remarks>
 /// A bot whose settings are incomplete or unreadable is reported as <see cref="BotRuntimeState.NotConfigured"/>
 /// with its saved desired state and stays gated; a bot whose settings cannot be read stays
-/// <see cref="BotRuntimeState.Unknown"/>. Settings are saved under the same per-bot operation lock as commands, so a
+/// <see cref="BotRuntimeState.Unknown"/>. Until <see cref="InitializeAsync"/> reaches a bot it is
+/// <see cref="BotRuntimeState.Pending"/>. Settings are saved under the same per-bot operation lock as commands, so a
 /// save never interleaves with an enable, disable, retry or maintenance pause.
 /// </remarks>
 public sealed class BotControlCoordinator : IBotControlService, IBotSettingsService
@@ -59,7 +60,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
 
         foreach (var botName in _botServices.Keys)
         {
-            _statuses[botName] = UnknownStatus(botName);
+            _statuses[botName] = InitialStatus(botName);
             _botOperationLocks[botName] = new SemaphoreSlim(1, 1);
         }
     }
@@ -1109,6 +1110,13 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
 
     private static BotRuntimeStatus UnknownStatus(string botName) =>
         new(botName, null, null, BotRuntimeState.Unknown, null, null);
+
+    /// <summary>
+    /// The status of a bot that <see cref="InitializeAsync"/> has not reached yet: its saved state is still to be
+    /// loaded and applied, so it is gated without being reported as a failure.
+    /// </summary>
+    private static BotRuntimeStatus InitialStatus(string botName) =>
+        new(botName, null, null, BotRuntimeState.Pending, null, null);
 
     private static bool IsTransitionFailure(Exception exception) =>
         exception is PersistenceException
