@@ -66,9 +66,11 @@ public class LogViewerDialogRenderTests : AdminUiTestFixture
     {
         await OpenAsync("log.1.txt", $"{InfoLine}\n{WarnLine}\n{ErrorLine}\n");
 
-        _provider.FindAll(".mud-toggle-item").Single(item => item.TextContent.Contains("Error")).Click();
+        // Awaited: the dialog may still be rendering on another thread, so the click may be handled only later.
+        await _provider.FindAll(".mud-toggle-item").Single(item => item.TextContent.Contains("Error"))
+            .ClickAsync(new MouseEventArgs());
 
-        Assert.That(EntryClasses(), Is.EqualTo(new[] { "log-entry--error" }));
+        _provider.WaitForNUnitAssertion(() => Assert.That(EntryClasses(), Is.EqualTo(new[] { "log-entry--error" })));
         Assert.That(_provider.Find(".log-viewer-count").TextContent, Is.EqualTo("1 of 3 entries"));
     }
 

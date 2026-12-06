@@ -56,14 +56,14 @@ public class BotEnabledControlTests : AdminUiTestFixture
 
     [TestCase(true)]
     [TestCase(false)]
-    public void Toggle_SubmitsExplicitTarget(bool enabled)
+    public async Task Toggle_SubmitsExplicitTarget(bool enabled)
     {
         _statuses.Add(Status(!enabled, BotRuntimeState.Applied));
         var cut = _context.Render<StatusHost>();
 
-        Switch(cut).Change(enabled);
+        await Switch(cut).ChangeAsync(new ChangeEventArgs { Value = enabled });
 
-        _controlService.Received(1).SetEnabledAsync(BotName, enabled, Arg.Any<CancellationToken>());
+        await _controlService.Received(1).SetEnabledAsync(BotName, enabled, Arg.Any<CancellationToken>());
     }
 
     [Test]

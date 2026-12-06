@@ -3,6 +3,7 @@ using BotFarm.TestKit;
 using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -74,7 +75,7 @@ public class LanguagePickerTests : AdminUiTestFixture
     }
 
     [Test]
-    public void Choose_NavigatesToCultureEndpointWithCurrentPageAsReturnUrl()
+    public async Task Choose_NavigatesToCultureEndpointWithCurrentPageAsReturnUrl()
     {
         // Arrange
         var navigation = _context.Services.GetRequiredService<BunitNavigationManager>();
@@ -85,7 +86,8 @@ public class LanguagePickerTests : AdminUiTestFixture
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".mud-menu-item"), Is.Not.Empty));
 
         // Act
-        provider.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == "Русский").Click();
+        await provider.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == "Русский")
+            .ClickAsync(new MouseEventArgs());
 
         // Assert
         var last = navigation.History.First();

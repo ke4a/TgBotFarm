@@ -3,6 +3,7 @@ using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
 using BotFarm.TestKit;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -166,7 +167,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
     }
 
     [Test]
-    public void CopyNow_QueuesTheRowsArchive()
+    public async Task CopyNow_QueuesTheRowsArchive()
     {
         _list = _list with
         {
@@ -183,7 +184,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         var cut = RenderCard();
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("button[aria-label='Copy now']"), Has.Count.EqualTo(1)));
 
-        cut.Find("button[aria-label='Copy now']").Click();
+        await cut.Find("button[aria-label='Copy now']").ClickAsync(new MouseEventArgs());
 
         _copyQueue.Received(1).QueueArchive(TestBotName, "2.zip");
     }
