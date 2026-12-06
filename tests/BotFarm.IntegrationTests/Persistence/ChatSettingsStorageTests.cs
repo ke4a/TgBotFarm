@@ -142,6 +142,33 @@ public class ChatSettingsStorageTests
     }
 
     [Test]
+    public async Task GetChatSettingValues_ReturnsTheStoredFields_IncludingOnesTheBaseSettingsDoNotKnow()
+    {
+        await _bot.Database.GetCollection<BsonDocument>(nameof(ChatSettings)).InsertOneAsync(
+            new BsonDocument { { "_id", -100L }, { nameof(ChatSettings.Language), "uk-UA" }, { "Muted", true } });
+
+        var values = await Service.GetChatSettingValues(-100);
+
+        Assert.That(values, Is.EqualTo(new[]
+        {
+            new ChatSettingValue(nameof(ChatSettings.Language), "uk-UA"),
+            new ChatSettingValue("Muted", "true"),
+        }));
+    }
+
+    [Test]
+    public async Task GetChatSettingValues_ForAnUnknownChat_ReturnsNullAndDoesNotCreateTheChat()
+    {
+        var values = await Service.GetChatSettingValues(-100);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(values, Is.Null);
+            Assert.That(await Service.GetAllChatIds(), Is.Empty);
+        }
+    }
+
+    [Test]
     public async Task DeleteChat_RemovesOnlyThatChatsSettings()
     {
         await Service.SetChatLanguage<ChatSettings>(-100, "ru-RU");

@@ -219,6 +219,169 @@ body:has(.dark-theme) .mud-dialog {
     font-weight: 600;
 }
 
+/* Chat table: the chat name opens the chat info dialog, so it is a button styled as a link. */
+.chat-name-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mud-palette-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.chat-name-link:hover,
+.chat-name-link:focus-visible {
+    text-decoration: underline;
+}
+
+/* ---- Chat info dialog ---- */
+
+.chat-info-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+}
+
+.chat-info-avatar {
+    flex: none;
+}
+
+.chat-info-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The footer lines its icon buttons up with the dialog content's left edge. */
+.mud-dialog .chat-info-actions {
+    padding-left: 24px;
+}
+
+/* The chat name with its type chips after it; the chips move to a second line when the name leaves no room. */
+.chat-info-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+}
+
+.chat-info-title-row .mud-chip {
+    margin: 0;
+}
+
+.chat-info-name {
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+}
+
+.chat-info-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    color: var(--mud-palette-text-secondary);
+}
+
+.chat-info-section + .chat-info-section,
+.chat-info-error + .chat-info-section {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.chat-info-section-title {
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+/* Label and value pairs: labels in a fixed column, values wrapping beside them. */
+.chat-info-list {
+    display: grid;
+    grid-template-columns: minmax(110px, 30%) 1fr;
+    gap: 6px 12px;
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.chat-info-list dt {
+    color: var(--mud-palette-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.chat-info-list dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.chat-info-list .mud-chip {
+    margin: 0;
+}
+
+.chat-info-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.chat-info-flags,
+.chat-info-admin-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chat-info-flags {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 2px 12px;
+}
+
+.chat-info-flag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chat-info-flag-on .mud-icon-root {
+    color: var(--mud-palette-success);
+}
+
+.chat-info-flag-off {
+    color: var(--mud-palette-text-secondary);
+}
+
+.chat-info-flag-off .mud-icon-root {
+    color: var(--mud-palette-error);
+}
+
+.chat-info-admin-list {
+    font-size: 0.875rem;
+}
+
+.chat-info-admin-list li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 3px 0;
+}
+
+.chat-info-admin-list .mud-chip {
+    margin: 0;
+}
+
+@media (max-width: 480px) {
+    .chat-info-list {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .chat-info-list dd {
+        margin-bottom: 8px;
+    }
+}
+
 /* The log text sits in a recessed panel, darker than the dialog frame. */
 .mud-dialog .log-viewer-panel.mud-paper {
     background-color: var(--mud-palette-background);

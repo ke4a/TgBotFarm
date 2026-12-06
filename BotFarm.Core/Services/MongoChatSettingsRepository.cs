@@ -2,7 +2,9 @@ using BotFarm.Core.Extensions;
 using BotFarm.Core.Models;
 using Microsoft.Extensions.Caching.Hybrid;
 using MongoDB.Bson;
+using MongoDB.Bson.IO;
 using MongoDB.Driver;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 
 using BotFarm.Core.Abstractions;
@@ -174,6 +176,43 @@ internal sealed class MongoChatSettingsRepository
         );
 
         return settings;
+    }
+
+    /// <summary>
+    /// Reads the settings document of <paramref name="chatId"/> as raw BSON, so fields of derived settings types
+    /// are included, and returns its fields as text in stored order. Fields whose name starts with an underscore,
+    /// such as the document ID, are left out. Returns <see langword="null"/> when the chat has no settings
+    /// document. The cache is neither read nor written.
+    /// </summary>
+    public async Task<IReadOnlyList<ChatSettingValue>?> GetChatSettingValues(long chatId)
+    {
+        var collection = _getInstance().GetCollection<BsonDocument>(nameof(ChatSettings));
+        var document = await collection.Find(Builders<BsonDocument>.Filter.Eq("_id", chatId)).FirstOrDefaultAsync();
+        if (document == null)
+        {
+            return null;
+        }
+
+        return document.Elements
+            .Where(element => !element.Name.StartsWith('_'))
+            .Select(element => new ChatSettingValue(element.Name, FormatSettingValue(element.Value)))
+            .ToList();
+    }
+
+    private static string? FormatSettingValue(BsonValue value)
+    {
+        return value switch
+        {
+            BsonNull or BsonUndefined => null,
+            BsonString text => text.Value,
+            BsonBoolean flag => flag.Value ? "true" : "false",
+            BsonInt32 number => number.Value.ToString(CultureInfo.InvariantCulture),
+            BsonInt64 number => number.Value.ToString(CultureInfo.InvariantCulture),
+            BsonDouble number => number.Value.ToString(CultureInfo.InvariantCulture),
+            BsonDecimal128 number => number.Value.ToString(),
+            BsonDateTime date => date.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+            _ => value.ToJson(new JsonWriterSettings { OutputMode = JsonOutputMode.RelaxedExtendedJson }),
+        };
     }
 
     /// <summary>

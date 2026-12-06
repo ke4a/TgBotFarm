@@ -28,9 +28,9 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     private const int MaxConcurrentChatFetches = 5;
 
     /// <summary>
-    /// Longest chat name shown in the table; longer names are cut with an ellipsis and shown in full in a tooltip.
+    /// Longest chat name shown; longer names are cut with an ellipsis and shown in full in a tooltip.
     /// </summary>
-    protected const int MaxNameLength = 45;
+    public const int MaxNameLength = 45;
     private readonly int[] _pageSizeOptions = [10, 25, 50, 100];
     private readonly Dictionary<long, string> _chatNames = new();
     private Task<List<long>> _chatIdsTask = Task.FromResult(new List<long>());
@@ -51,6 +51,14 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         CloseButton = true,
         CloseOnEscapeKey = true,
         BackdropClick = false,
+    };
+
+    private static readonly DialogOptions ChatInfoDialogOptions = new()
+    {
+        MaxWidth = MaxWidth.Small,
+        FullWidth = true,
+        CloseButton = true,
+        CloseOnEscapeKey = true,
     };
 
     [Inject] protected IBotRegistry BotRegistry { get; set; } = default!;
@@ -224,6 +232,36 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         };
 
         return DialogService.ShowAsync<SendMessageDialog>(null, parameters, SendMessageDialogOptions);
+    }
+
+    /// <summary>
+    /// Opens the chat info dialog and, when the operator picks one of its actions, opens the message dialog for the
+    /// chat or starts deleting it.
+    /// </summary>
+    protected async Task ShowInfo(ChatRow chat)
+    {
+        var parameters = new DialogParameters<ChatInfoDialog>
+        {
+            { x => x.BotName, BotName },
+            { x => x.ChatId, chat.Id },
+            { x => x.ChatName, chat.Available ? chat.Name : null },
+        };
+
+        var dialog = await DialogService.ShowAsync<ChatInfoDialog>(null, parameters, ChatInfoDialogOptions);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: ChatInfoResult choice })
+        {
+            return;
+        }
+
+        if (choice.Action == ChatInfoAction.Delete)
+        {
+            await DeleteChat(chat);
+        }
+        else if (choice.ChatName is { } name)
+        {
+            await SendMessage(chat with { Name = name, Available = true });
+        }
     }
 
     /// <summary>

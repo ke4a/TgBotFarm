@@ -177,6 +177,15 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
         return _chatSettings.SetChatLanguage<TSettings>(chatId, language);
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// Reads the chat's settings document from the database on every call, without the settings cache.
+    /// </remarks>
+    public Task<IReadOnlyList<ChatSettingValue>?> GetChatSettingValues(long chatId)
+    {
+        return _chatSettings.GetChatSettingValues(chatId);
+    }
+
     /// <summary>
     /// Upserts a full <see cref="ChatSettings"/> document and refreshes the related cache entry.
     /// </summary>

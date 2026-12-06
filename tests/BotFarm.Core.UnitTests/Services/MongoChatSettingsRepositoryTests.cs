@@ -452,6 +452,59 @@ public class MongoChatSettingsRepositoryTests
         Assert.That(deleted, Is.False);
     }
 
+    [Test]
+    public async Task GetChatSettingValues_ReturnsStoredFieldsAsTextInStoredOrderWithoutInternalFields()
+    {
+        SetupDocumentCollection(
+        [
+            new BsonDocument
+            {
+                { "_id", -100L },
+                { "_t", "TestChatSettings" },
+                { "Language", "uk-UA" },
+                { "Enabled", true },
+                { "Limit", 5 },
+                { "Owner", 9007199254740993L },
+                { "Ratio", 0.5 },
+                { "Since", new BsonDateTime(new DateTime(2026, 12, 6, 10, 30, 0, DateTimeKind.Utc)) },
+                { "Note", BsonNull.Value },
+                { "Tags", new BsonArray { "a", "b" } },
+                { "Nested", new BsonDocument("Depth", 2) },
+            },
+        ]);
+
+        var values = await _repository.GetChatSettingValues(-100);
+
+        Assert.That(values, Is.EqualTo(new[]
+        {
+            new ChatSettingValue("Language", "uk-UA"),
+            new ChatSettingValue("Enabled", "true"),
+            new ChatSettingValue("Limit", "5"),
+            new ChatSettingValue("Owner", "9007199254740993"),
+            new ChatSettingValue("Ratio", "0.5"),
+            new ChatSettingValue("Since", "2026-12-06 10:30:00Z"),
+            new ChatSettingValue("Note", null),
+            new ChatSettingValue("Tags", "[\"a\", \"b\"]"),
+            new ChatSettingValue("Nested", "{ \"Depth\" : 2 }"),
+        }));
+        await _documentCollection.Received(1).FindAsync<BsonDocument>(
+            Arg.Is<FilterDefinition<BsonDocument>>(filter => RendersAsIdFilter(filter, -100)),
+            Arg.Any<FindOptions<BsonDocument, BsonDocument>>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task GetChatSettingValues_WhenChatHasNoSettings_ReturnsNullWithoutWrites()
+    {
+        SetupDocumentCollection([]);
+
+        var values = await _repository.GetChatSettingValues(-100);
+
+        Assert.That(values, Is.Null);
+        await _documentCollection.DidNotReceiveWithAnyArgs().InsertOneAsync(default!, default, default);
+        Assert.That(_documentCollection.ReceivedCalls().Select(call => call.GetMethodInfo().Name), Is.All.EqualTo("FindAsync"));
+    }
+
     private void SetupDocumentCollection(IEnumerable<BsonDocument> documents)
     {
         _database.GetCollection<BsonDocument>(nameof(ChatSettings), null).Returns(_documentCollection);

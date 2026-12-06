@@ -342,6 +342,98 @@ public class DashboardChatsTests : AdminUiTestFixture
     }
 
     [Test]
+    public async Task ChatName_WhenClicked_OpensChatInfoDialogForChat()
+    {
+        _databaseService.GetAllChatIds().Returns([123L]);
+        var cut = RenderWithRows(1);
+
+        await ChatName(cut, 0).ClickAsync(new MouseEventArgs());
+
+        await _dialogService.Received(1).ShowAsync<ChatInfoDialog>(
+            Arg.Any<string?>(),
+            Arg.Is<DialogParameters>(p =>
+                (string)p[nameof(ChatInfoDialog.BotName)]! == TestBotName &&
+                (long)p[nameof(ChatInfoDialog.ChatId)]! == 123 &&
+                (string)p[nameof(ChatInfoDialog.ChatName)]! == "Chat 123"),
+            Arg.Any<DialogOptions?>());
+    }
+
+    [Test]
+    public void Render_OffersOnlySendAndDeleteAsRowActions()
+    {
+        _databaseService.GetAllChatIds().Returns([123L]);
+        var cut = RenderWithRows(1);
+
+        var actions = cut.FindAll("tbody tr")[0].QuerySelectorAll("td[data-label='Actions'] button");
+        Assert.That(
+            actions.Select(button => button.GetAttribute("aria-label")),
+            Is.EqualTo(new[] { "Send message", "Delete chat data" }));
+    }
+
+    [Test]
+    public async Task ChatName_ForAnUnavailableChat_OpensTheDialogWithoutAName()
+    {
+        _databaseService.GetAllChatIds().Returns([123L]);
+        SetupGetChat(new Dictionary<long, Exception> { [123] = new ApiRequestException("Forbidden: bot was kicked", 403) });
+        var cut = RenderWithRows(1);
+
+        await ChatName(cut, 0).ClickAsync(new MouseEventArgs());
+
+        await _dialogService.Received(1).ShowAsync<ChatInfoDialog>(
+            Arg.Any<string?>(),
+            Arg.Is<DialogParameters>(p =>
+                (long)p[nameof(ChatInfoDialog.ChatId)]! == 123 &&
+                p[nameof(ChatInfoDialog.ChatName)] == null),
+            Arg.Any<DialogOptions?>());
+    }
+
+    [Test]
+    public async Task ChatName_WhenSendMessageIsChosen_OpensSendMessageDialogWithTheNameFromTheDialog()
+    {
+        _databaseService.GetAllChatIds().Returns([123L]);
+        var cut = RenderWithRows(1);
+        SetupInfoDialog(DialogResult.Ok(new ChatInfoResult(ChatInfoAction.SendMessage, "Fresh Name")));
+
+        await ChatName(cut, 0).ClickAsync(new MouseEventArgs());
+
+        await _dialogService.Received(1).ShowAsync<SendMessageDialog>(
+            Arg.Any<string?>(),
+            Arg.Is<DialogParameters>(p =>
+                (long)p[nameof(SendMessageDialog.ChatId)]! == 123 &&
+                (string)p[nameof(SendMessageDialog.ChatName)]! == "Fresh Name"),
+            Arg.Any<DialogOptions?>());
+    }
+
+    [Test]
+    public async Task ChatName_WhenDeleteIsChosen_AsksForConfirmationAndDeletesTheChat()
+    {
+        _databaseService.GetAllChatIds().Returns([123L], Array.Empty<long>());
+        var cut = RenderWithRows(1);
+        SetupInfoDialog(DialogResult.Ok(new ChatInfoResult(ChatInfoAction.Delete, "Chat 123")));
+        SetupConfirmation(true);
+
+        await ChatName(cut, 0).ClickAsync(new MouseEventArgs());
+
+        await _dialogService.Received(1).ShowMessageBoxAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>());
+        await _databaseService.Received(1).DeleteChat(123);
+    }
+
+    [Test]
+    public async Task ChatName_WhenClosedWithoutAnAction_DoesNothingElse()
+    {
+        _databaseService.GetAllChatIds().Returns([123L]);
+        var cut = RenderWithRows(1);
+        SetupInfoDialog(DialogResult.Cancel());
+
+        await ChatName(cut, 0).ClickAsync(new MouseEventArgs());
+
+        await _dialogService.DidNotReceive().ShowAsync<SendMessageDialog>(
+            Arg.Any<string?>(), Arg.Any<DialogParameters>(), Arg.Any<DialogOptions?>());
+        await _databaseService.DidNotReceive().DeleteChat(Arg.Any<long>());
+    }
+
+    [Test]
     public async Task DeleteChat_WhenConfirmed_DeletesChatAndReloadsIds()
     {
         _databaseService.GetAllChatIds().Returns([123L], Array.Empty<long>());
@@ -772,6 +864,11 @@ public class DashboardChatsTests : AdminUiTestFixture
         return cut.FindAll("tbody tr")[row].QuerySelector($"button[aria-label='{label}']")!;
     }
 
+    private static AngleSharp.Dom.IElement ChatName(IRenderedComponent<DashboardChats> cut, int row)
+    {
+        return cut.FindAll("tbody tr")[row].QuerySelector("button.chat-name")!;
+    }
+
     private static AngleSharp.Dom.IElement HeaderButton(IRenderedComponent<DashboardChats> cut, string label)
     {
         return cut.Find($".card-header button[aria-label='{label}']");
@@ -836,6 +933,14 @@ public class DashboardChatsTests : AdminUiTestFixture
         var reference = Substitute.For<IDialogReference>();
         reference.Result.Returns(result);
         _dialogService.ShowAsync<SendMessageDialog>(Arg.Any<string?>(), Arg.Any<DialogParameters>(), Arg.Any<DialogOptions?>())
+            .Returns(reference);
+    }
+
+    private void SetupInfoDialog(DialogResult result)
+    {
+        var reference = Substitute.For<IDialogReference>();
+        reference.Result.Returns(result);
+        _dialogService.ShowAsync<ChatInfoDialog>(Arg.Any<string?>(), Arg.Any<DialogParameters>(), Arg.Any<DialogOptions?>())
             .Returns(reference);
     }
 

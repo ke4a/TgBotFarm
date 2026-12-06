@@ -39,12 +39,12 @@
                 @if (shortName.Length < context.Name.Length)
                 {
                     <MudTooltip Delay="300" Text="@context.Name">
-                        <span class="chat-name">@shortName</span>
+                        <button type="button" class="chat-name chat-name-link" @onclick="() => ShowInfo(context)">@shortName</button>
                     </MudTooltip>
                 }
                 else
                 {
-                    <span class="chat-name">@context.Name</span>
+                    <button type="button" class="chat-name chat-name-link" @onclick="() => ShowInfo(context)">@context.Name</button>
                 }
                 @if (context.Available)
                 {

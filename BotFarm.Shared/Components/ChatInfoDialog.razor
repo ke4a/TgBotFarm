@@ -1,0 +1,274 @@
+@using BotFarm.Shared.Utilities
+@using MudBlazor
+@using Telegram.Bot.Types
+@using Telegram.Bot.Types.Enums
+@using Color = MudBlazor.Color
+
+@inherits DashboardComponentBase
+<MudDialog ContentClass="chat-info" ActionsClass="chat-info-actions">
+    <TitleContent>
+        <div class="chat-info-header">
+            <MudAvatar Color="Color.Primary" Class="chat-info-avatar">
+                @if (_photoUrl != null)
+                {
+                    <MudImage Src="@_photoUrl" Alt="" />
+                }
+                else
+                {
+                    @Initial
+                }
+            </MudAvatar>
+            <div class="chat-info-heading">
+                <div class="chat-info-title-row">
+                    @{ var shortName = FormatUtils.Truncate(DisplayName, DashboardChats.MaxNameLength); }
+                    @if (shortName.Length < DisplayName.Length)
+                    {
+                        <MudTooltip Delay="300" Text="@DisplayName">
+                            <MudText Typo="Typo.h6" Class="chat-info-name">@shortName</MudText>
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.h6" Class="chat-info-name">@DisplayName</MudText>
+                    }
+                    @if (_chat.Value is { } loaded)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text" Class="chat-info-type">@TypeLabel(loaded.Type)</MudChip>
+                        @if (loaded.IsForum)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="chat-info-forum">@L["ChatInfo.Forum"]</MudChip>
+                        }
+                    }
+                </div>
+                <div class="chat-info-sub copy-cell">
+                    <span class="cell-mono chat-info-id">@ChatId</span>
+                    <MudIconButton Class="copy-button" Color="Color.Primary" Size="Size.Small" Icon="@Icons.Material.Outlined.ContentCopy" title="@L["Chats.CopyId"]" aria-label="@L["Chats.CopyId"]" OnClick='() => CopyToClipboard(ChatId.ToString(), L["Common.Id"], Logger)' />
+                </div>
+            </div>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        @if (_chat.Error != null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense Class="chat-info-error">@_chat.Error</MudAlert>
+        }
+
+        @if (_chat.Loading)
+        {
+            <section class="chat-info-section chat-info-loading" aria-busy="true" aria-label="@L["Common.Loading"]">
+                <MudSkeleton Width="40%" />
+                <MudSkeleton />
+                <MudSkeleton Width="70%" />
+            </section>
+        }
+
+        @if (_chat.Value is { } chat)
+        {
+            @if (IsMultiUserChat)
+            {
+                <section class="chat-info-section chat-info-bot">
+                    <MudText Typo="Typo.subtitle2" Class="chat-info-section-title">@L["ChatInfo.Section.Bot"]</MudText>
+                    @if (_botMember.Loading)
+                    {
+                        <MudSkeleton Width="50%" />
+                    }
+                    else if (_botMember.Value is { } bot)
+                    {
+                        <dl class="chat-info-list">
+                            <dt>@L["ChatInfo.Field.Status"]</dt>
+                            <dd>
+                                <MudChip T="string" Size="Size.Small" Color="@StatusColor(bot.Status)" Variant="Variant.Text" Class="chat-info-status">@StatusLabel(bot.Status)</MudChip>
+                            </dd>
+                            @if (bot is ChatMemberAdministrator admin)
+                            {
+                                <dt>@L["ChatInfo.Field.Rights"]</dt>
+                                <dd>@Flags(AdminRights(admin, chat))</dd>
+                            }
+                            else if (bot is ChatMemberRestricted restricted)
+                            {
+                                <dt>@L["ChatInfo.Field.Rights"]</dt>
+                                <dd>@Flags([new Flag(L["ChatInfo.Perm.SendMessages"], restricted.CanSendMessages)])</dd>
+                            }
+                        </dl>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Class="cell-muted chat-info-part-error">@_botMember.Error</MudText>
+                    }
+                </section>
+            }
+
+            <section class="chat-info-section chat-info-details">
+                <MudText Typo="Typo.subtitle2" Class="chat-info-section-title">@L["ChatInfo.Section.Details"]</MudText>
+                <dl class="chat-info-list">
+                    @if (!string.IsNullOrEmpty(chat.Username))
+                    {
+                        <dt>@L["ChatInfo.Field.Username"]</dt>
+                        <dd>
+                            <MudLink Href="@($"https://t.me/{chat.Username}")" Target="_blank" rel="noopener noreferrer" Class="chat-info-username">@@@chat.Username</MudLink>
+                        </dd>
+                    }
+                    @{ var otherUsernames = (chat.ActiveUsernames ?? []).Where(name => name != chat.Username).ToList(); }
+                    @if (otherUsernames.Count > 0)
+                    {
+                        <dt>@L["ChatInfo.Field.OtherUsernames"]</dt>
+                        <dd>@string.Join(", ", otherUsernames.Select(name => "@" + name))</dd>
+                    }
+                    @if (IsMultiUserChat)
+                    {
+                        <dt>@L["ChatInfo.Field.Members"]</dt>
+                        <dd class="chat-info-members">
+                            @if (_memberCount.Loading)
+                            {
+                                <MudSkeleton Width="60px" />
+                            }
+                            else if (_memberCount.Loaded)
+                            {
+                                @_memberCount.Value.ToString("N0")
+                            }
+                            else
+                            {
+                                <span class="cell-muted">@_memberCount.Error</span>
+                            }
+                        </dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(chat.Description))
+                    {
+                        <dt>@L["ChatInfo.Field.Description"]</dt>
+                        <dd class="chat-info-text">@chat.Description</dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(chat.Bio))
+                    {
+                        <dt>@L["ChatInfo.Field.Bio"]</dt>
+                        <dd class="chat-info-text">@chat.Bio</dd>
+                    }
+                    @if (chat.LinkedChatId is { } linkedChatId)
+                    {
+                        <dt>@L["ChatInfo.Field.LinkedChat"]</dt>
+                        <dd class="cell-mono">@linkedChatId</dd>
+                    }
+                    @if (chat.SlowModeDelay is > 0)
+                    {
+                        <dt>@L["ChatInfo.Field.SlowMode"]</dt>
+                        <dd>@L["ChatInfo.SlowMode.Value", chat.SlowModeDelay]</dd>
+                    }
+                    @if (chat.HasProtectedContent)
+                    {
+                        <dt>@L["ChatInfo.Field.ProtectedContent"]</dt>
+                        <dd>@L["ChatInfo.Yes"]</dd>
+                    }
+                    @if (chat.PinnedMessage is { } pinned)
+                    {
+                        <dt>@L["ChatInfo.Field.Pinned"]</dt>
+                        <dd class="chat-info-text">@PinnedText(pinned)</dd>
+                    }
+                    @if (IsMultiUserChat && chat.Type != ChatType.Channel && chat.Permissions is { } permissions)
+                    {
+                        <dt>@L["ChatInfo.Field.Permissions"]</dt>
+                        <dd>@Flags(MemberPermissions(permissions, chat))</dd>
+                    }
+                </dl>
+            </section>
+        }
+
+        <section class="chat-info-section chat-info-settings">
+            <MudText Typo="Typo.subtitle2" Class="chat-info-section-title">@L["ChatInfo.Section.Settings"]</MudText>
+            @if (_settings.Error != null)
+            {
+                <MudText Typo="Typo.body2" Class="cell-muted chat-info-part-error">@_settings.Error</MudText>
+            }
+            else if (!_settings.Loaded)
+            {
+                <MudSkeleton Width="50%" />
+            }
+            else if (_settings.Value is { Count: > 0 } settings)
+            {
+                <dl class="chat-info-list">
+                    @foreach (var setting in settings)
+                    {
+                        <dt class="cell-mono">@setting.Name</dt>
+                        <dd class="cell-mono chat-info-text">@(setting.Value ?? "—")</dd>
+                    }
+                </dl>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Class="cell-muted chat-info-no-settings">@L["ChatInfo.Settings.None"]</MudText>
+            }
+        </section>
+
+        @if (IsMultiUserChat)
+        {
+            <section class="chat-info-section chat-info-admins">
+                <MudText Typo="Typo.subtitle2" Class="chat-info-section-title">
+                    @L["ChatInfo.Section.Admins"]
+                    @if (_administrators.Value is { } loadedAdmins)
+                    {
+                        <span class="cell-muted"> · @loadedAdmins.Length</span>
+                    }
+                </MudText>
+                @if (_administrators.Loading)
+                {
+                    <MudSkeleton Width="60%" />
+                    <MudSkeleton Width="45%" />
+                }
+                else if (_administrators.Value is { } administrators)
+                {
+                    <ul class="chat-info-admin-list">
+                        @foreach (var member in SortAdministrators(administrators))
+                        {
+                            <li>
+                                <span class="chat-info-admin-name">@GetUserName(member.User)</span>
+                                @if (!string.IsNullOrEmpty(member.User.Username))
+                                {
+                                    <span class="cell-muted">@@@member.User.Username</span>
+                                }
+                                @if (member.Status == ChatMemberStatus.Creator)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">@L["ChatInfo.Status.Creator"]</MudChip>
+                                }
+                                @if (member.User.IsBot)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text">@L["ChatInfo.Admins.Bot"]</MudChip>
+                                }
+                                @if (CustomTitle(member) is { Length: > 0 } title)
+                                {
+                                    <span class="cell-muted">@title</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="cell-muted chat-info-part-error">@_administrators.Error</MudText>
+                }
+            </section>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudTooltip Delay="500" Text="@L["Chats.SendMessage"]">
+            <MudIconButton Class="action-btn chat-info-send" Color="Color.Primary" Icon="@Icons.Material.Outlined.Send" Disabled="@(_chat.Value == null)" OnClick="() => Choose(ChatInfoAction.SendMessage)" aria-label="@L["Chats.SendMessage"]" />
+        </MudTooltip>
+        <MudTooltip Delay="500" Text="@L["Chats.Delete.Action"]">
+            <MudIconButton Class="action-btn chat-info-delete" Color="Color.Error" Icon="@Icons.Material.Outlined.Delete" OnClick="() => Choose(ChatInfoAction.Delete)" aria-label="@L["Chats.Delete.Action"]" />
+        </MudTooltip>
+        <MudSpacer />
+        <MudButton OnClick="Close" Color="Color.Default">@L["Common.Close"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private RenderFragment Flags(IReadOnlyList<Flag> flags) =>
+        @<ul class="chat-info-flags">
+            @foreach (var flag in flags)
+            {
+                <li class="@(flag.On ? "chat-info-flag chat-info-flag-on" : "chat-info-flag chat-info-flag-off")">
+                    <MudIcon Size="Size.Small"
+                             Icon="@(flag.On ? Icons.Material.Filled.Check : Icons.Material.Filled.Block)"
+                             Title="@(flag.On ? L["ChatInfo.Yes"] : L["ChatInfo.No"])" />
+                    <span>@flag.Label</span>
+                </li>
+            }
+        </ul>;
+}
