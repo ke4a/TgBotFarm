@@ -359,6 +359,10 @@ body:has(.dark-theme) .mud-dialog {
     font-size: 0.875rem;
 }
 
+.chat-info-admin-list .mud-link {
+    font-size: inherit;
+}
+
 .chat-info-admin-list li {
     display: flex;
     align-items: center;

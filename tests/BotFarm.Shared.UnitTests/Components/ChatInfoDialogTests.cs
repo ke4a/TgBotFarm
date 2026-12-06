@@ -133,22 +133,82 @@ public class ChatInfoDialogTests : AdminUiTestFixture
             Assert.That(details["Linked chat ID"], Is.EqualTo("-1009876543210"));
             Assert.That(details["Slow mode"], Is.EqualTo("30 s between messages"));
             Assert.That(details["Protected content"], Is.EqualTo("Yes"));
-            Assert.That(details["Pinned message"], Is.EqualTo("Rules: be kind"));
+            Assert.That(details, Does.Not.ContainKey("Pinned message"));
+            Assert.That(provider.Markup, Does.Not.Contain("Rules: be kind"), "message content is not shown");
         }
     }
 
     [Test]
-    public async Task ForAGroup_ShowsWhatMembersCanDo()
+    public async Task WhenTheBotIsAnOrdinaryMember_ShowsTheChatsMemberPermissionsAsTheBots()
     {
+        _client.SendRequest(Arg.Any<GetChatMemberRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ChatMemberMember { User = BotUser() });
+
         var (provider, _) = await OpenAsync();
 
-        var flags = FlagStates(provider, ".chat-info-details");
+        var flags = FlagStates(provider, ".chat-info-bot");
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(Text(provider, ".chat-info-status"), Is.EqualTo("Member"));
             Assert.That(flags["Send messages"], Is.True);
             Assert.That(flags["Send media"], Is.False, "one kind of media is not allowed");
             Assert.That(flags["Pin messages"], Is.False);
             Assert.That(flags, Does.ContainKey("Manage topics"));
+            Assert.That(flags, Does.Not.ContainKey("Delete messages"), "an administrator permission");
+        }
+    }
+
+    [Test]
+    public async Task WhenTheBotIsRestricted_ShowsItsOwnRestrictions()
+    {
+        _client.SendRequest(Arg.Any<GetChatMemberRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ChatMemberRestricted { User = BotUser(), IsMember = true, CanSendPolls = true });
+
+        var (provider, _) = await OpenAsync();
+
+        var flags = FlagStates(provider, ".chat-info-bot");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Text(provider, ".chat-info-status"), Is.EqualTo("Restricted"));
+            Assert.That(flags["Send messages"], Is.False, "allowed for members, but not for the bot");
+            Assert.That(flags["Send polls"], Is.True);
+        }
+    }
+
+    [Test]
+    public async Task WhenTheBotIsNotInTheChat_ShowsOnlyItsStatus()
+    {
+        _client.SendRequest(Arg.Any<GetChatMemberRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ChatMemberLeft { User = BotUser() });
+
+        var (provider, _) = await OpenAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Text(provider, ".chat-info-status"), Is.EqualTo("Not in the chat"));
+            Assert.That(provider.FindAll(".chat-info-bot .chat-info-flag"), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task MemberPermissionsAreNotListedAmongTheChatDetails()
+    {
+        var (provider, _) = await OpenAsync();
+
+        Assert.That(provider.FindAll(".chat-info-details .chat-info-flag"), Is.Empty);
+    }
+
+    [Test]
+    public async Task AdministratorsWithAUsernameAreLinked()
+    {
+        var (provider, _) = await OpenAsync();
+
+        var links = provider.FindAll(".chat-info-admin-list a.chat-info-admin-username");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(links.Select(link => link.GetAttribute("href")), Is.EqualTo(new[] { "https://t.me/olena", "https://t.me/helper_bot" }));
+            Assert.That(links.Select(link => link.GetAttribute("target")), Is.All.EqualTo("_blank"));
+            Assert.That(provider.FindAll(".chat-info-admin-list li")[1].QuerySelectorAll("a"), Is.Empty, "no username, no link");
         }
     }
 
@@ -171,7 +231,7 @@ public class ChatInfoDialogTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task ForAChannel_ShowsChannelRightsAndNoMemberPermissions()
+    public async Task ForAChannel_ShowsChannelPermissions()
     {
         _client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
             .Returns(new ChatFullInfo { Id = ChatId, Type = ChatType.Channel, Title = "News", Permissions = new ChatPermissions() });
@@ -183,7 +243,6 @@ public class ChatInfoDialogTests : AdminUiTestFixture
         {
             Assert.That(botFlags, Does.ContainKey("Post messages").And.ContainKey("Edit messages"));
             Assert.That(botFlags, Does.Not.ContainKey("Ban users"));
-            Assert.That(Fields(provider, ".chat-info-details"), Does.Not.ContainKey("Members can"));
         }
     }
 
@@ -362,18 +421,6 @@ public class ChatInfoDialogTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task LongPinnedMessage_IsCut()
-    {
-        var chat = Group();
-        chat.PinnedMessage = new Message { Text = new string('a', 300) };
-        _client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>()).Returns(chat);
-
-        var (provider, _) = await OpenAsync();
-
-        Assert.That(Fields(provider, ".chat-info-details")["Pinned message"], Is.EqualTo(new string('a', 200) + "…"));
-    }
-
-    [Test]
     public async Task SendMessage_ClosesWithTheSendActionAndTheLoadedName()
     {
         var (provider, dialog) = await OpenAsync(chatName: "Old Name");
@@ -505,6 +552,8 @@ public class ChatInfoDialogTests : AdminUiTestFixture
                 new ChatMemberOwner { User = new User { Id = 1, FirstName = "Olena", LastName = "Kovalenko", Username = "olena" }, CustomTitle = "Founder" },
             ]);
     }
+
+    private static User BotUser() => new() { Id = BotId, IsBot = true, FirstName = "Test Bot" };
 
     private static ChatFullInfo Group() => new()
     {

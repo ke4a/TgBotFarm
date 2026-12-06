@@ -40,17 +40,12 @@ public sealed record ChatInfoResult(ChatInfoAction Action, string? ChatName);
 
 /// <summary>
 /// Dialog showing what is known about one chat of a bot: the chat's Telegram details, the bot's own membership and
-/// rights in it, its administrators, and the settings the bot stores for it. Each part loads on its own, so a slow
+/// permissions in it, its administrators, and the settings the bot stores for it. Each part loads on its own, so a slow
 /// or failed request leaves the other parts usable. For a chat the bot cannot reach, the reason is shown together
 /// with the stored settings. Closes with a <see cref="ChatInfoResult"/> when the operator picks an action.
 /// </summary>
 public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
 {
-    /// <summary>
-    /// Longest pinned message text shown; longer texts are cut with an ellipsis.
-    /// </summary>
-    protected const int MaxPinnedLength = 200;
-
     private readonly CancellationTokenSource _disposal = new();
     private readonly CancellationToken _cancellation;
     private readonly Part<ChatFullInfo> _chat = new();
@@ -274,6 +269,39 @@ public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
     };
 
     /// <summary>
+    /// What the bot may do in the chat: its administrator permissions when it is an administrator, its own
+    /// restrictions when it is restricted, and the chat's default member permissions when it is an ordinary member
+    /// of a group. <see langword="null"/> when no permissions apply or are known, such as for the owner or a bot
+    /// that is not in the chat.
+    /// </summary>
+    protected IReadOnlyList<Flag>? BotPermissions(ChatMember bot, ChatFullInfo chat) => bot switch
+    {
+        ChatMemberAdministrator admin => AdminRights(admin, chat),
+        ChatMemberRestricted restricted => MemberPermissions(ToPermissions(restricted), chat),
+        ChatMemberMember when chat.Type != ChatType.Channel && chat.Permissions is { } permissions
+            => MemberPermissions(permissions, chat),
+        _ => null,
+    };
+
+    private static ChatPermissions ToPermissions(ChatMemberRestricted restricted) => new()
+    {
+        CanSendMessages = restricted.CanSendMessages,
+        CanSendAudios = restricted.CanSendAudios,
+        CanSendDocuments = restricted.CanSendDocuments,
+        CanSendPhotos = restricted.CanSendPhotos,
+        CanSendVideos = restricted.CanSendVideos,
+        CanSendVideoNotes = restricted.CanSendVideoNotes,
+        CanSendVoiceNotes = restricted.CanSendVoiceNotes,
+        CanSendPolls = restricted.CanSendPolls,
+        CanSendOtherMessages = restricted.CanSendOtherMessages,
+        CanAddWebPagePreviews = restricted.CanAddWebPagePreviews,
+        CanChangeInfo = restricted.CanChangeInfo,
+        CanInviteUsers = restricted.CanInviteUsers,
+        CanPinMessages = restricted.CanPinMessages,
+        CanManageTopics = restricted.CanManageTopics,
+    };
+
+    /// <summary>
     /// The administrator rights that matter for the chat's type, each with whether the bot holds it.
     /// </summary>
     protected IReadOnlyList<Flag> AdminRights(ChatMemberAdministrator admin, ChatFullInfo chat)
@@ -305,8 +333,8 @@ public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// What ordinary members may do in the chat by default. Sending media counts as allowed only when every kind
-    /// of media is allowed.
+    /// What a member holding <paramref name="permissions"/> may do in the chat. Sending media counts as allowed
+    /// only when every kind of media is allowed.
     /// </summary>
     protected IReadOnlyList<Flag> MemberPermissions(ChatPermissions permissions, ChatFullInfo chat)
     {
@@ -334,17 +362,6 @@ public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
         }
 
         return flags;
-    }
-
-    /// <summary>
-    /// The text of the chat's pinned message: its text, else its caption, else a note that it has no text.
-    /// </summary>
-    protected string PinnedText(Message message)
-    {
-        var text = message.Text ?? message.Caption;
-        return string.IsNullOrWhiteSpace(text)
-            ? L["ChatInfo.Pinned.NoText"]
-            : Utilities.FormatUtils.Truncate(text, MaxPinnedLength);
     }
 
     /// <summary>

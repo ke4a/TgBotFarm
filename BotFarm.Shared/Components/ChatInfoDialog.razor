@@ -79,15 +79,10 @@
                             <dd>
                                 <MudChip T="string" Size="Size.Small" Color="@StatusColor(bot.Status)" Variant="Variant.Text" Class="chat-info-status">@StatusLabel(bot.Status)</MudChip>
                             </dd>
-                            @if (bot is ChatMemberAdministrator admin)
+                            @if (BotPermissions(bot, chat) is { } botPermissions)
                             {
                                 <dt>@L["ChatInfo.Field.Rights"]</dt>
-                                <dd>@Flags(AdminRights(admin, chat))</dd>
-                            }
-                            else if (bot is ChatMemberRestricted restricted)
-                            {
-                                <dt>@L["ChatInfo.Field.Rights"]</dt>
-                                <dd>@Flags([new Flag(L["ChatInfo.Perm.SendMessages"], restricted.CanSendMessages)])</dd>
+                                <dd>@Flags(botPermissions)</dd>
                             }
                         </dl>
                     }
@@ -157,16 +152,6 @@
                         <dt>@L["ChatInfo.Field.ProtectedContent"]</dt>
                         <dd>@L["ChatInfo.Yes"]</dd>
                     }
-                    @if (chat.PinnedMessage is { } pinned)
-                    {
-                        <dt>@L["ChatInfo.Field.Pinned"]</dt>
-                        <dd class="chat-info-text">@PinnedText(pinned)</dd>
-                    }
-                    @if (IsMultiUserChat && chat.Type != ChatType.Channel && chat.Permissions is { } permissions)
-                    {
-                        <dt>@L["ChatInfo.Field.Permissions"]</dt>
-                        <dd>@Flags(MemberPermissions(permissions, chat))</dd>
-                    }
                 </dl>
             </section>
         }
@@ -221,7 +206,7 @@
                                 <span class="chat-info-admin-name">@GetUserName(member.User)</span>
                                 @if (!string.IsNullOrEmpty(member.User.Username))
                                 {
-                                    <span class="cell-muted">@@@member.User.Username</span>
+                                    <MudLink Href="@($"https://t.me/{member.User.Username}")" Target="_blank" rel="noopener noreferrer" Class="chat-info-admin-username">@@@member.User.Username</MudLink>
                                 }
                                 @if (member.Status == ChatMemberStatus.Creator)
                                 {
