@@ -11,8 +11,8 @@ using MudBlazor;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Lists the selected bot's backups on the server and on the SFTP server, shows where each one is stored, and manages
-/// backup creation, copying to the SFTP server, restore, deletion and download.
+/// Lists the selected bot's backups on the server and on the SFTP server a page at a time, shows where each one is
+/// stored, and manages backup creation, copying to the SFTP server, restore, deletion and download.
 /// </summary>
 /// <remarks>
 /// The list is reloaded, in the page's culture, whenever a copy of one of the bot's backups finishes.
@@ -25,6 +25,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     [Parameter] public string? Title { get; set; }
 
     private readonly List<BackupRow> _backups = [];
+    private readonly int[] _pageSizeOptions = [10, 25, 50];
     private bool _loadingBackups;
     private bool _workingBackup;
     private bool _creatingBackup;

@@ -649,6 +649,84 @@ public class DashboardBackupsTests : AdminUiTestFixture
         cut.WaitForNUnitAssertion(() => AssertActionsEnabled(cut));
     }
 
+    [Test]
+    public void Render_WithMoreBackupsThanFitOnAPage_ShowsTheFirstPage()
+    {
+        _list = List(Entries(25));
+
+        var cut = RenderWithRows(10);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(BackupNames(cut), Is.EqualTo(Names(1, 10)));
+            Assert.That(RowNumbers(cut), Is.EqualTo(Enumerable.Range(1, 10)));
+            Assert.That(PagerInfo(cut), Is.EqualTo("1-10 of 25"));
+        }
+    }
+
+    [Test]
+    public void NextPage_ShowsTheBackupsOnThatPageWithTheirListNumbers()
+    {
+        _list = List(Entries(25));
+        var cut = RenderWithRows(10);
+
+        PagerButton(cut, "Next page").Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(Names(11, 10))));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(RowNumbers(cut), Is.EqualTo(Enumerable.Range(11, 10)));
+            Assert.That(PagerInfo(cut), Is.EqualTo("11-20 of 25"));
+        }
+    }
+
+    [Test]
+    public void LastPage_ShowsTheRemainingBackups()
+    {
+        _list = List(Entries(25));
+        var cut = RenderWithRows(10);
+
+        PagerButton(cut, "Last page").Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(Names(21, 5))));
+        Assert.That(PagerInfo(cut), Is.EqualTo("21-25 of 25"));
+    }
+
+    [Test]
+    public void Refresh_OnALaterPage_StaysOnThatPage()
+    {
+        _list = List(Entries(25));
+        var cut = RenderWithRows(10);
+        PagerButton(cut, "Next page").Click();
+        cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(Names(11, 10))));
+        _list = List(Entries(26));
+
+        RefreshButton(cut).Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(PagerInfo(cut), Is.EqualTo("11-20 of 26")));
+        Assert.That(BackupNames(cut), Is.EqualTo(Names(11, 10)));
+    }
+
+    [Test]
+    public async Task Delete_OfTheOnlyBackupOnTheLastPage_ShowsThePageBeforeIt()
+    {
+        _list = List(Entries(11));
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server));
+        _catalog.Delete(TestBotName, Name(11), BackupLocations.Server, UserName).Returns(new BackupDeleteResult
+        {
+            Server = BackupDeleteOutcome.Deleted
+        });
+        var cut = RenderWithRows(10);
+        PagerButton(cut, "Next page").Click();
+        cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(Names(11, 1))));
+        _list = List(Entries(10));
+
+        await RowButton(cut, Name(11), Text("Common.Delete")).ClickAsync(new MouseEventArgs());
+
+        cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(Names(1, 10))));
+        Assert.That(PagerInfo(cut), Is.EqualTo("1-10 of 10"));
+    }
+
     private static IEnumerable<BackupOperationFailure> AllFailures() => Enum.GetValues<BackupOperationFailure>();
 
     private static string ExpectedReasonText(BackupOperationFailure reason) => Text($"BackupFailure.{reason}");
@@ -678,6 +756,29 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
     private static List<string> BackupNames(IRenderedComponent<DashboardBackups> cut) =>
         cut.FindAll("td.cell-mono").Select(cell => cell.TextContent.Trim()).ToList();
+
+    private static List<int> RowNumbers(IRenderedComponent<DashboardBackups> cut) =>
+        cut.FindAll("td[data-label='#']").Select(cell => int.Parse(cell.TextContent.Trim())).ToList();
+
+    private static AngleSharp.Dom.IElement PagerButton(IRenderedComponent<DashboardBackups> cut, string label) =>
+        cut.Find($".mud-table-pagination button[aria-label='{label}']");
+
+    private static string PagerInfo(IRenderedComponent<DashboardBackups> cut) =>
+        cut.Find(".mud-table-page-number-information").TextContent.Trim();
+
+    /// <summary>
+    /// The name of the backup at the 1-based position <paramref name="number"/> of a list built by
+    /// <see cref="Entries"/>.
+    /// </summary>
+    private static string Name(int number) => $"backup{number:00}.zip";
+
+    private static List<string> Names(int first, int count) => Enumerable.Range(first, count).Select(Name).ToList();
+
+    /// <summary>
+    /// <paramref name="count"/> backups on the server, named by their position in the list.
+    /// </summary>
+    private static BackupEntry[] Entries(int count) =>
+        Enumerable.Range(1, count).Select(number => Entry(Name(number))).ToArray();
 
     private static List<string> StoredIn(IRenderedComponent<DashboardBackups> cut) =>
         cut.FindAll("td[data-label='Stored in']").Select(cell => cell.TextContent.Trim()).ToList();

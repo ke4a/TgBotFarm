@@ -83,6 +83,8 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
             Assert.That(cut.Find("td[data-label='Размер']").TextContent.Trim(), Is.EqualTo("1,5 КиБ"));
             Assert.That(cut.Find("td[data-label='Где хранится']").TextContent.Trim(), Is.EqualTo("Сервер"));
             Assert.That(cut.FindAll("button[aria-label='Восстановить']"), Has.Count.EqualTo(1));
+            Assert.That(cut.Markup, Does.Contain("Строк на странице:"));
+            Assert.That(cut.Markup, Does.Contain("1-1 из 1"));
         }
     }
 

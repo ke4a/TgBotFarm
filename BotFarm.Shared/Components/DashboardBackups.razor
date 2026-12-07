@@ -23,7 +23,7 @@
         <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["Backups.RemoteUnavailable"]</MudAlert>
     }
 
-    <MudTable Items="@_backups" Dense Hover="true" Loading="@_loadingBackups">
+    <MudTable Items="@_backups" Dense Hover="true" Loading="@_loadingBackups" RowsPerPage="10">
         <HeaderContent>
             <MudTh>#</MudTh>
             <MudTh>@L["Common.Name"]</MudTh>
@@ -62,5 +62,8 @@
         <NoRecordsContent>
             <MudText>@L["Backups.Empty"]</MudText>
         </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="@_pageSizeOptions" RowsPerPageString="@L["Common.Pager.RowsPerPage"]" InfoFormat="@L["Common.Pager.Info"]" />
+        </PagerContent>
     </MudTable>
 </MudPaper>
