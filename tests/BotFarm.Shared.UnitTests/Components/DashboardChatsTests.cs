@@ -225,6 +225,65 @@ public class DashboardChatsTests : AdminUiTestFixture
     }
 
     [Test]
+    public void Render_WhileNamesAreRead_ShowsEveryRowWithItsIdAndCompletesEachNameAsItArrives()
+    {
+        _databaseService.GetAllChatIds().Returns([1L, 2L]);
+        var pending = new[] { 1L, 2L }.ToDictionary(
+            id => id,
+            _ => new TaskCompletionSource<ChatFullInfo>(TaskCreationOptions.RunContinuationsAsynchronously));
+        _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call => pending[call.Arg<GetChatRequest>().ChatId.Identifier!.Value].Task);
+
+        var cut = Render();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(ShownIds(cut), Is.EqualTo(new[] { 1L, 2L })));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(NamesLoading(cut), Is.EqualTo(new[] { true, true }));
+            Assert.That(cut.FindAll(".chat-name"), Is.Empty);
+            Assert.That(cut.FindAll("button[aria-label='Copy name']"), Is.Empty);
+            Assert.That(RowButton(cut, 0, "Send message").HasAttribute("disabled"), Is.True);
+            Assert.That(RowButton(cut, 0, "Delete chat data").HasAttribute("disabled"), Is.False);
+            Assert.That(PagerInfo(cut), Is.EqualTo("1-2 of 2"));
+        }
+
+        pending[2].SetResult(new ChatFullInfo { Id = 2, Title = "Second" });
+
+        cut.WaitForNUnitAssertion(() => Assert.That(NamesLoading(cut), Is.EqualTo(new[] { true, false })));
+        Assert.That(ChatName(cut, 1).TextContent, Is.EqualTo("Second"));
+
+        pending[1].SetException(new Exception("Chat not found"));
+
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Is.EqualTo(new[]
+        {
+            new Row(1, 1, Unavailable, false),
+            new Row(2, 2, "Second", true),
+        })));
+    }
+
+    [Test]
+    public void ReturningToAPage_ShowsTheNamesReadBeforeWithoutPlaceholders()
+    {
+        _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 11).Select(i => (long)i));
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(10)));
+        PagerButton(cut, "Next page").Click();
+        cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut)[0].Id, Is.EqualTo(11)));
+        var held = new TaskCompletionSource<ChatFullInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _botService.Client.SendRequest(Arg.Any<GetChatRequest>(), Arg.Any<CancellationToken>()).Returns(held.Task);
+
+        PagerButton(cut, "Previous page").Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(ShownIds(cut), Has.Count.EqualTo(10)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(NamesLoading(cut), Is.All.False);
+            Assert.That(Rows(cut).Select(row => row.Name), Is.EqualTo(Enumerable.Range(1, 10).Select(i => $"Chat {i}")));
+            Assert.That(RequestedChatIds(), Has.Count.EqualTo(11));
+        }
+    }
+
+    [Test]
     public void ReturningToAPage_RetriesAChatWhoseFetchFailed()
     {
         _databaseService.GetAllChatIds().Returns(Enumerable.Range(1, 11).Select(i => (long)i));
@@ -878,6 +937,24 @@ public class DashboardChatsTests : AdminUiTestFixture
                 long.Parse(row.QuerySelector("td[data-label='ID']")!.TextContent.Trim()),
                 row.QuerySelector(".chat-name")!.TextContent,
                 row.QuerySelector("button[aria-label='Copy name']") != null))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The chat IDs the table rows show, top to bottom.
+    /// </summary>
+    private static List<long> ShownIds(IRenderedComponent<DashboardChats> cut)
+    {
+        return cut.FindAll("td[data-label='ID']").Select(cell => long.Parse(cell.TextContent.Trim())).ToList();
+    }
+
+    /// <summary>
+    /// Whether each table row shows a placeholder in place of the chat's name, top to bottom.
+    /// </summary>
+    private static List<bool> NamesLoading(IRenderedComponent<DashboardChats> cut)
+    {
+        return cut.FindAll("td[data-label='Name']")
+            .Select(cell => cell.QuerySelector(".chat-name-loading") != null)
             .ToList();
     }
 

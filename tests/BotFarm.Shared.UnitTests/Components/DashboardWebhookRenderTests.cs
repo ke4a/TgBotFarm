@@ -101,6 +101,37 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
     }
 
     [Test]
+    public void WhileInfoIsRead_ShowsPlaceholdersForTheUrlThePendingCountAndTheLastError()
+    {
+        var pending = new TaskCompletionSource<WebhookInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _controlService.GetWebhookInfoAsync(TestBotName, Arg.Any<CancellationToken>()).Returns(pending.Task);
+
+        var cut = Render();
+
+        var loading = cut.Find(".webhook-loading");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(loading.GetAttribute("aria-label"), Is.EqualTo("Loading..."));
+            Assert.That(
+                loading.QuerySelectorAll(".stat-row .stat-label").Select(label => label.TextContent.Trim()),
+                Is.EqualTo(new[] { "URL", "Pending updates", "Last error" }));
+            Assert.That(
+                loading.QuerySelectorAll(".stat-row").Select(row => row.QuerySelectorAll(".mud-skeleton").Length),
+                Is.EqualTo(new[] { 2, 1, 1 }));
+            Assert.That(cut.FindAll(".stat-value"), Is.Empty);
+            Assert.That(DropButton(cut).HasAttribute("disabled"), Is.True);
+        }
+
+        pending.SetResult(new WebhookInfo { Url = "https://example.com/hook", PendingUpdateCount = 3 });
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(cut.FindAll(".webhook-loading"), Is.Empty);
+            Assert.That(StatValue(cut, "Pending updates"), Is.EqualTo("3"));
+        });
+    }
+
+    [Test]
     public void WhenInfoCannotBeLoaded_ShowsUnavailableAndDisablesDrop()
     {
         _controlService.GetWebhookInfoAsync(TestBotName, Arg.Any<CancellationToken>())
@@ -109,6 +140,7 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
         var cut = Render();
 
         Assert.That(cut.Markup, Does.Contain("Webhook info is unavailable."));
+        Assert.That(cut.FindAll(".webhook-loading"), Is.Empty);
         Assert.That(DropButton(cut).HasAttribute("disabled"), Is.True);
     }
 

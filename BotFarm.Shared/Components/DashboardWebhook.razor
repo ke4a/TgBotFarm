@@ -32,9 +32,31 @@
         </BotEnabledControl>
     }
 
-    @if (_info is null)
+    @if (_info is null && _loading)
     {
-        <MudText Typo="Typo.body2" Class="stat-label">@(_loading ? L["Common.Loading"] : _notConfigured ? L["Common.NotConfigured"] : L["Webhook.Unavailable"])</MudText>
+        <div class="webhook-loading" role="status" aria-label="@L["Common.Loading"]">
+            <div class="stat-row webhook-url-row">
+                <div class="webhook-url-header">
+                    <MudText Typo="Typo.body2" Class="stat-label">@L["Webhook.Url"]</MudText>
+                </div>
+                <span class="cell-mono webhook-url">
+                    <MudSkeleton />
+                    <MudSkeleton Width="55%" />
+                </span>
+            </div>
+            <div class="stat-row">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["Webhook.PendingUpdates"]</MudText>
+                <MudSkeleton Width="24px" Height="20px" />
+            </div>
+            <div class="stat-row">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["Webhook.LastError"]</MudText>
+                <MudSkeleton Width="56px" Height="20px" />
+            </div>
+        </div>
+    }
+    else if (_info is null)
+    {
+        <MudText Typo="Typo.body2" Class="stat-label">@(_notConfigured ? L["Common.NotConfigured"] : L["Webhook.Unavailable"])</MudText>
     }
     else
     {

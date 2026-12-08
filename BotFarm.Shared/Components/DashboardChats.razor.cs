@@ -132,31 +132,42 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Builds the requested table page, fetching Telegram details in parallel only for chats whose names are not cached yet.
-    /// Chats that could not be fetched are shown as unavailable and retried on the next load. For a bot that is not
-    /// configured, every chat is shown as unavailable together with a "not configured" message.
+    /// Builds the requested table page at once from the chat IDs and the names read before, with a placeholder for
+    /// every name still to be read. Those names are then read from Telegram in parallel, and each row is completed as
+    /// its answer arrives. Chats that could not be fetched are shown as unavailable and retried on the next load. For
+    /// a bot that is not configured, every chat is shown as unavailable together with a "not configured" message.
     /// </summary>
     protected async Task<TableData<ChatRow>> LoadPage(TableState state, CancellationToken cancellationToken)
     {
         var chatIds = await _chatIdsTask;
         var offset = state.Page * state.PageSize;
-        var pageIds = chatIds.Skip(offset).Take(state.PageSize).ToList();
-        var names = new string?[pageIds.Count];
-        var missing = new List<int>();
-        var notConfigured = 0;
+        var rows = chatIds
+            .Skip(offset)
+            .Take(state.PageSize)
+            .Select((id, i) => _chatNames.TryGetValue(id, out var name)
+                ? new ChatRow(offset + i + 1, id, name, true)
+                : new ChatRow(offset + i + 1, id, string.Empty, false) { NameLoading = true })
+            .ToList();
 
-        for (var i = 0; i < pageIds.Count; i++)
+        if (rows.Exists(row => row.NameLoading))
         {
-            if (_chatNames.TryGetValue(pageIds[i], out var name))
-            {
-                names[i] = name;
-            }
-            else
-            {
-                missing.Add(i);
-            }
+            _ = LoadNames(rows, cancellationToken);
         }
 
+        return new TableData<ChatRow> { Items = rows, TotalItems = chatIds.Count };
+    }
+
+    /// <summary>
+    /// Reads the names the rows are still waiting for and completes each row as its name arrives. Stops when the
+    /// table asks for another page.
+    /// </summary>
+    private async Task LoadNames(List<ChatRow> rows, CancellationToken cancellationToken)
+    {
+        var missing = rows
+            .Select((row, index) => (row.Id, Index: index, row.NameLoading))
+            .Where(row => row.NameLoading)
+            .ToList();
+        var notConfigured = 0;
         var options = new ParallelOptions
         {
             MaxDegreeOfParallelism = MaxConcurrentChatFetches,
@@ -165,13 +176,13 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
 
         try
         {
-            await Parallel.ForEachAsync(missing, options, async (i, ct) =>
+            await Parallel.ForEachAsync(missing, options, async (row, ct) =>
             {
-                var id = pageIds[i];
+                string? name = null;
                 try
                 {
-                    var chat = await _botService.Client.GetChat(id, ct);
-                    names[i] = GetChatName(chat);
+                    var chat = await _botService.Client.GetChat(row.Id, ct);
+                    name = GetChatName(chat);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
@@ -183,40 +194,59 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
                 }
                 catch (RequestException ex)
                 {
-                    LogTelegramFailure(Logger, ex, "loading a chat", id);
+                    LogTelegramFailure(Logger, ex, "loading a chat", row.Id);
                 }
                 catch (Exception ex)
                 {
-                    Logger.LogError(ex, "Error while getting chat '{ChatId}'", id);
+                    Logger.LogError(ex, "Error while getting chat '{ChatId}'", row.Id);
                 }
+
+                await InvokeAsync(() => ShowName(rows, row.Index, name));
             });
+
+            if (notConfigured != 0)
+            {
+                await InvokeAsync(() =>
+                {
+                    if (!_isDisposed)
+                    {
+                        ShowNotConfigured();
+                    }
+                });
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return new TableData<ChatRow> { Items = [], TotalItems = chatIds.Count };
+            // The table asked for another page, which reads its own names.
         }
-
-        if (notConfigured != 0)
+        catch (Exception ex)
         {
-            ShowNotConfigured();
+            Logger.LogError(ex, "Failed to load chat names");
         }
+    }
 
-        var rows = new List<ChatRow>(pageIds.Count);
-        for (var i = 0; i < pageIds.Count; i++)
+    /// <summary>
+    /// Puts the name into its row, or marks the chat as unavailable when <paramref name="name"/> is null.
+    /// </summary>
+    private void ShowName(List<ChatRow> rows, int index, string? name)
+    {
+        if (_isDisposed)
         {
-            var number = offset + i + 1;
-            if (names[i] is { } name)
-            {
-                _chatNames[pageIds[i]] = name;
-                rows.Add(new ChatRow(number, pageIds[i], name, true));
-            }
-            else
-            {
-                rows.Add(new ChatRow(number, pageIds[i], L["Chats.Unavailable"], false));
-            }
+            return;
         }
 
-        return new TableData<ChatRow> { Items = rows, TotalItems = chatIds.Count };
+        var row = rows[index];
+        if (name is null)
+        {
+            rows[index] = row with { Name = L["Chats.Unavailable"], NameLoading = false };
+        }
+        else
+        {
+            _chatNames[row.Id] = name;
+            rows[index] = row with { Name = name, Available = true, NameLoading = false };
+        }
+
+        StateHasChanged();
     }
 
     /// <summary>
@@ -609,7 +639,14 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// A table row for one chat. <paramref name="Available"/> is false when Telegram could not return the chat.
+    /// A table row for one chat. <paramref name="Available"/> is false when Telegram could not return the chat, and
+    /// while its name is still being read.
     /// </summary>
-    protected sealed record ChatRow(int Number, long Id, string Name, bool Available);
+    protected sealed record ChatRow(int Number, long Id, string Name, bool Available)
+    {
+        /// <summary>
+        /// Whether the chat's name is still being read from Telegram.
+        /// </summary>
+        public bool NameLoading { get; init; }
+    }
 }

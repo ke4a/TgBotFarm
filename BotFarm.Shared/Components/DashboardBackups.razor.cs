@@ -1,6 +1,7 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
+using BotFarm.Core.Services;
 using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -15,7 +16,9 @@ namespace BotFarm.Shared.Components;
 /// stored, and manages backup creation, copying to the SFTP server, restore, deletion and download.
 /// </summary>
 /// <remarks>
-/// The list is reloaded, in the page's culture, whenever a copy of one of the bot's backups finishes.
+/// The list is reloaded, in the page's culture, whenever a copy of one of the bot's backups finishes. Until the list
+/// has been read for the first time, the table shows as many placeholder rows as the server keeps backups, up to one
+/// page.
 /// </remarks>
 public partial class DashboardBackups : DashboardComponentBase, IDisposable
 {
@@ -27,6 +30,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     private readonly List<BackupRow> _backups = [];
     private readonly int[] _pageSizeOptions = [10, 25, 50];
     private bool _loadingBackups;
+    private bool _listed;
     private bool _workingBackup;
     private bool _creatingBackup;
     private RemoteListStatus _remoteStatus;
@@ -36,12 +40,15 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     [Inject] protected ILocalBackupHelperService LocalBackupService { get; set; } = default!;
     [Inject] protected IBackupCatalog Catalog { get; set; } = default!;
     [Inject] protected IBackupCopyQueue CopyQueue { get; set; } = default!;
+    [Inject] protected BackupRetention Retention { get; set; } = default!;
     [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected ILogger<DashboardBackups> Logger { get; set; } = default!;
     [Inject] protected IStringLocalizer<DashboardBackups> L { get; set; } = default!;
 
     /// <inheritdoc />
     protected override IStringLocalizer Localizer => L;
+
+    private int PlaceholderRows => Math.Clamp(Retention.KeepOnServer, 1, _pageSizeOptions[0]);
 
     private string CreateBackupLabel => _creatingBackup ? L["Backups.Create.InProgress"] : L["Backups.Create.Action"];
 
@@ -139,6 +146,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         finally
         {
             _loadingBackups = false;
+            _listed = true;
         }
     }
 

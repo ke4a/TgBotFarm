@@ -23,7 +23,7 @@
         <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["Backups.RemoteUnavailable"]</MudAlert>
     }
 
-    <MudTable Items="@_backups" Dense Hover="true" Loading="@_loadingBackups" RowsPerPage="10">
+    <MudTable Items="@_backups" Dense Hover="true" Loading="@_loadingBackups" LoadingContent="@(_listed ? null : PlaceholderRowsContent)" RowsPerPage="10">
         <HeaderContent>
             <MudTh>#</MudTh>
             <MudTh>@L["Common.Name"]</MudTh>
@@ -67,3 +67,16 @@
         </PagerContent>
     </MudTable>
 </MudPaper>
+
+@code {
+    /// <summary>
+    /// The rows shown in place of the backups until the list has been read for the first time.
+    /// </summary>
+    private RenderFragment PlaceholderRowsContent =>
+        @<div class="table-loading" role="status" aria-label="@L["Common.Loading"]">
+            @for (var i = 0; i < PlaceholderRows; i++)
+            {
+                <div class="table-loading-row"><MudSkeleton Height="20px" /></div>
+            }
+        </div>;
+}

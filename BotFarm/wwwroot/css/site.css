@@ -128,12 +128,41 @@
     margin: 0 -20px -20px;
 }
 
+/* Placeholder rows of a table whose first page is still being read: each is as tall as a row with action buttons. */
+.card .mud-table-empty-row:has(.table-loading) {
+    padding: 0;
+    background-color: transparent;
+}
+
+.table-loading {
+    margin: -12px 0;
+}
+
+.table-loading-row {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 61px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--mud-palette-table-lines);
+}
+
+.table-loading-row:last-child {
+    height: 60px;
+    border-bottom: none;
+}
+
+.table-loading-row .mud-skeleton {
+    flex: 1;
+}
+
 .card .mud-table-root .mud-table-head .mud-table-cell {
     color: var(--mud-palette-text-secondary);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
     background-color: var(--mud-palette-background);
 }
 

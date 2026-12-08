@@ -1,6 +1,7 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
+using BotFarm.Core.Services;
 using BotFarm.Shared.Components;
 using BotFarm.Shared.Utilities;
 using BotFarm.TestKit;
@@ -8,6 +9,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Services;
@@ -36,6 +38,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     private IDialogService _dialogService = default!;
     private BunitJSModuleInterop _downloadModule = default!;
     private BackupList _list = default!;
+    private BackupRetentionOptions _retention = default!;
 
     [SetUp]
     public void SetUp()
@@ -60,6 +63,8 @@ public class DashboardBackupsTests : AdminUiTestFixture
         _context.Services.AddSingleton(_localBackupService);
         _context.Services.AddSingleton(_catalog);
         _context.Services.AddSingleton(_copyQueue);
+        _retention = new BackupRetentionOptions();
+        _context.Services.AddSingleton(_ => new BackupRetention(Options.Create(_retention)));
         _context.Services.AddSingleton(_dialogService);
         _context.Render<MudPopoverProvider>();
     }
@@ -213,6 +218,51 @@ public class DashboardBackupsTests : AdminUiTestFixture
         Assert.That(Snackbars(), Is.Empty);
     }
 
+    [TestCase(1, 1)]
+    [TestCase(7, 7)]
+    [TestCase(30, 10)]
+    public void Render_WhileTheListIsReadForTheFirstTime_ShowsAPlaceholderRowPerBackupKeptUpToAPage(
+        int keptOnServer,
+        int expectedRows)
+    {
+        _retention.KeepOnServer = keptOnServer;
+        var pending = new TaskCompletionSource<BackupList>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(pending.Task);
+
+        var cut = RenderCard();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".table-loading").GetAttribute("aria-label"), Is.EqualTo("Loading..."));
+            Assert.That(cut.FindAll(".table-loading-row .mud-skeleton"), Has.Count.EqualTo(expectedRows));
+            Assert.That(cut.Markup, Does.Not.Contain(Text("Backups.Empty")));
+        }
+
+        pending.SetResult(List(Entry("new.zip")));
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(cut.FindAll(".table-loading"), Is.Empty);
+            Assert.That(BackupNames(cut), Is.EqualTo(new[] { "new.zip" }));
+        });
+    }
+
+    [Test]
+    public void Refresh_OfAnEmptyList_ShowsNoPlaceholderRows()
+    {
+        _list = List();
+        var cut = RenderCard();
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.Markup, Does.Contain(Text("Backups.Empty"))));
+        var pending = new TaskCompletionSource<BackupList>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(pending.Task);
+
+        RefreshButton(cut).Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.True));
+        Assert.That(cut.FindAll(".table-loading-row"), Is.Empty);
+        pending.SetResult(List());
+    }
+
     [Test]
     public void Refresh_WhileLoading_ShowsTheTableLoadingAndDisablesRefresh()
     {
@@ -226,6 +276,8 @@ public class DashboardBackupsTests : AdminUiTestFixture
         {
             Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.True);
             Assert.That(cut.FindAll(".mud-table-loading"), Is.Not.Empty);
+            Assert.That(BackupNames(cut), Is.EqualTo(new[] { BackupName }));
+            Assert.That(cut.FindAll(".table-loading-row"), Is.Empty);
         });
 
         pending.SetResult(List(Entry("new.zip")));
