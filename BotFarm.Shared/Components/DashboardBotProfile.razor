@@ -110,7 +110,26 @@
     }
     else if (Loading)
     {
-        <MudText Typo="Typo.body2" Class="stat-label profile-loading">@L["Common.Loading"]</MudText>
+        <div class="profile-loading" role="status" aria-label="@L["Common.Loading"]">
+            <div class="profile-header">
+                <MudSkeleton SkeletonType="SkeletonType.Circle" Width="40px" Height="40px" Class="profile-loading-avatar" />
+                <div class="profile-heading">
+                    <MudSkeleton Width="55%" Height="21px" />
+                    <MudSkeleton Width="40%" Height="24px" />
+                    <MudSkeleton Width="30%" Height="24px" />
+                </div>
+            </div>
+            <div class="profile-loading-text">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["BotProfile.ShortDescription"]</MudText>
+                <MudSkeleton Width="70%" Height="20px" Class="profile-loading-value" />
+            </div>
+            <div class="profile-loading-text">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["BotProfile.Description"]</MudText>
+                <MudSkeleton Height="20px" Class="profile-loading-value" />
+                <MudSkeleton Height="20px" />
+                <MudSkeleton Width="60%" Height="20px" />
+            </div>
+        </div>
     }
     else
     {

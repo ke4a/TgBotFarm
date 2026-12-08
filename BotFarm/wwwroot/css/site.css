@@ -825,7 +825,8 @@ html[lang="uk-UA"] .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
     min-width: 0;
 }
 
-.profile-avatar {
+.profile-avatar,
+.profile-loading-avatar {
     flex: none;
 }
 
@@ -875,13 +876,16 @@ html[lang="uk-UA"] .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
     color: var(--mud-palette-text-secondary);
 }
 
-.profile-text {
+/* A text of the profile, and the place a text takes while the profile is being read. */
+.profile-text,
+.profile-loading-text {
     margin-top: 12px;
     padding-top: 12px;
     border-top: 1px solid var(--mud-palette-table-lines);
 }
 
-.profile-value {
+.profile-value,
+.profile-loading-value {
     margin-top: 2px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

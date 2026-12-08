@@ -18,7 +18,8 @@ namespace BotFarm.Shared.Components;
 /// <remarks>
 /// <para>
 /// The texts are read from Telegram when the card is created, when another entry is chosen, on refresh, on retry
-/// and after the edit dialog closes. While they are being read the card shows no texts. Starting a load cancels the
+/// and after the edit dialog closes. While they are being read the card shows no texts but placeholders of the
+/// size the loaded profile usually takes, so the cards below it stay where they are. Starting a load cancels the
 /// one in progress, and disposing the card cancels its requests. The language menu is shown only for a configured
 /// bot that has at least one language besides the default entry.
 /// </para>

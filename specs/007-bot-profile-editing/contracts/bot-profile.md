@@ -47,6 +47,10 @@ Behavior the callers can rely on:
 
 - Each bot's dashboard page shows the Profile card at the top of the narrow column, above the
   Settings card, to the existing authenticated dashboard users.
+- While the texts are being read, the card shows placeholders in the shape of a loaded profile: a
+  round one for the photo, three lines for the name, @username and bot ID, and the "Short
+  description" and "Description" labels with one and three lines under them. The card then keeps
+  about the height of a loaded profile, so the cards below it do not move when the texts arrive.
 - While the photo is being read, the card and the edit dialog show the photo `GetKnownPhoto`
   gives, and then the one Telegram reports, so a known photo is not replaced by the placeholder on
   each load.

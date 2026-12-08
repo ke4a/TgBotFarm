@@ -338,6 +338,25 @@ public class DashboardBotProfileTests : AdminUiTestFixture
     }
 
     [Test]
+    public void WhileLoading_ShowsPlaceholdersForThePhotoTheHeadingAndBothDescriptions()
+    {
+        _profileService.LoadAsync(TestBotName, string.Empty, Arg.Any<CancellationToken>())
+            .Returns(_ => new TaskCompletionSource<BotProfileLoadResult>().Task);
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.FindAll(".profile-loading .profile-header .mud-skeleton-circle"), Has.Count.EqualTo(1));
+            Assert.That(cut.FindAll(".profile-loading .profile-heading .mud-skeleton"), Has.Count.EqualTo(3));
+            Assert.That(
+                cut.FindAll(".profile-loading-text .stat-label").Select(label => label.TextContent.Trim()),
+                Is.EqualTo(new[] { "Short description", "Description" }));
+            Assert.That(cut.FindAll(".profile-loading-text .mud-skeleton"), Has.Count.EqualTo(4));
+        }
+    }
+
+    [Test]
     public async Task WhileLoading_ShowsNoTextsAndRefreshIsDisabled()
     {
         var second = new TaskCompletionSource<BotProfileLoadResult>();
@@ -349,7 +368,7 @@ public class DashboardBotProfileTests : AdminUiTestFixture
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(cut.Find(".profile-loading").TextContent.Trim(), Is.EqualTo("Loading..."));
+            Assert.That(cut.Find(".profile-loading").GetAttribute("aria-label"), Is.EqualTo("Loading..."));
             Assert.That(cut.FindAll(".profile-name, .profile-text"), Is.Empty);
             Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.True);
         }
