@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using Microsoft.AspNetCore.Http;
 using System.Net.Sockets;
 using Telegram.Bot.Exceptions;
 
@@ -64,5 +65,5 @@ public sealed class TransientErrors
             or HttpRequestException
             or SocketException
             or IOException
-        || exception is ApiRequestException { ErrorCode: 429 or >= 500 };
+        || exception is ApiRequestException { ErrorCode: StatusCodes.Status429TooManyRequests or >= 500 };
 }

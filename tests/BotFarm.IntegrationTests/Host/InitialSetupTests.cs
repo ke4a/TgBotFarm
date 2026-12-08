@@ -44,6 +44,20 @@ public class InitialSetupTests
     }
 
     [Test]
+    public async Task SetupPage_ShowsTheBotFarmNameAndNoImage()
+    {
+        using var browser = _app.CreateBrowser();
+
+        var html = await browser.GetStringAsync("/Account/Setup");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(html, Does.Match("class=\"account-brand\">\\s*<span>BotFarm</span>"));
+            Assert.That(html, Does.Not.Contain("<img").IgnoreCase);
+        }
+    }
+
+    [Test]
     public async Task Setup_WithAWrongCode_ShowsAnErrorAndCreatesNoAdmin()
     {
         using var browser = _app.CreateBrowser();

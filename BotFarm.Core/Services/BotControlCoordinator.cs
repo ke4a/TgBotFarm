@@ -288,19 +288,10 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// <see cref="BotSettingsView.TelegramUsername"/> comes from the account the bot reported when it was last
-    /// enabled, and only while that account has the stored Telegram bot ID.
-    /// </remarks>
     public BotSettingsView GetView(string botName)
     {
-        var bot = GetBot(botName);
-        var view = _settingsProvider.GetView(botName);
-        var me = bot.Me;
-
-        return me is not null && view.TelegramBotId == me.Id && !string.IsNullOrEmpty(me.Username)
-            ? view with { TelegramUsername = me.Username }
-            : view;
+        _ = GetBot(botName);
+        return _settingsProvider.GetView(botName);
     }
 
     /// <inheritdoc />

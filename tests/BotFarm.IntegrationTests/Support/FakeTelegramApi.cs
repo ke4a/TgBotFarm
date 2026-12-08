@@ -3,13 +3,17 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using BotFarm.Core.Abstractions;
+using Microsoft.AspNetCore.WebUtilities;
 using Telegram.Bot;
+using ContentDispositionHeaderValue = System.Net.Http.Headers.ContentDispositionHeaderValue;
 
 namespace BotFarm.IntegrationTests.Support;
 
 /// <summary>
 /// Stands in for the Telegram Bot API: creates bot clients whose requests are recorded and answered here instead of
-/// being sent to Telegram.
+/// being sent to Telegram. It keeps a profile per bot: a name, a short description and a description for the default
+/// entry and for each language code, a profile photo, and the behaviour settings <c>getMe</c> reports and
+/// <c>setMySettings</c> changes.
 /// </summary>
 public sealed class FakeTelegramApi : ITelegramBotClientFactory
 {
@@ -24,7 +28,8 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
 
     /// <summary>
     /// Adds the bot that signs its requests with <paramref name="token"/>. Its Telegram user ID is the number before
-    /// the token's colon.
+    /// the token's colon. Its profile has the bot's name as the default name, no other text and no photo. It can be
+    /// added to groups, group privacy mode is on and inline mode is off.
     /// </summary>
     public void AddBot(string botName, string token)
     {
@@ -71,6 +76,70 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
 
     private string Answer(FakeBot bot, string method, JsonObject parameters)
     {
+        if (ProfileTextFields.TryGetValue(method, out var textField))
+        {
+            var languageCode = parameters["language_code"]?.GetValue<string>() ?? string.Empty;
+            if (method.StartsWith("get", StringComparison.Ordinal))
+            {
+                // A language without a text of its own has an empty one.
+                var text = bot.ProfileTexts.GetValueOrDefault((textField, languageCode), string.Empty);
+                return Ok(new JsonObject { [textField] = text });
+            }
+
+            var value = parameters[textField]?.GetValue<string>() ?? string.Empty;
+            if (value.Length == 0)
+            {
+                // An empty text removes the one the language has of its own.
+                bot.ProfileTexts.TryRemove((textField, languageCode), out _);
+            }
+            else
+            {
+                bot.ProfileTexts[(textField, languageCode)] = value;
+            }
+
+            return Ok(true);
+        }
+
+        if (method == "getUserProfilePhotos")
+        {
+            var photos = new JsonArray();
+            if (parameters["user_id"]?.GetValue<long>() == bot.UserId
+                && bot.PhotoFileId is { } photoFileId
+                && _files.TryGetValue(photoFileId, out var photo))
+            {
+                photos.Add(new JsonArray(new JsonObject
+                {
+                    ["file_id"] = photoFileId,
+                    ["file_unique_id"] = $"unique-{photoFileId}",
+                    ["width"] = ProfilePhotoWidth,
+                    ["height"] = ProfilePhotoWidth,
+                    ["file_size"] = photo.Length
+                }));
+            }
+
+            return Ok(new JsonObject { ["total_count"] = photos.Count, ["photos"] = photos });
+        }
+
+        if (method == "setMySettings")
+        {
+            // A setting the request does not carry stays as it is.
+            foreach (var setting in bot.Settings.Keys)
+            {
+                if (parameters[setting] is JsonValue value)
+                {
+                    bot.Settings[setting] = value.GetValue<bool>();
+                }
+            }
+
+            return Ok(true);
+        }
+
+        if (method == "removeMyProfilePhoto")
+        {
+            RemoveProfilePhoto(bot);
+            return Ok(true);
+        }
+
         if (method == "getFile")
         {
             var fileId = parameters["file_id"]!.GetValue<string>();
@@ -104,7 +173,10 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
                 ["id"] = bot.UserId,
                 ["is_bot"] = true,
                 ["first_name"] = bot.Name,
-                ["username"] = bot.Username
+                ["username"] = bot.Username,
+                ["can_join_groups"] = bot.Settings["can_join_groups"],
+                ["can_read_all_group_messages"] = bot.Settings["can_read_all_group_messages"],
+                ["supports_inline_queries"] = bot.Settings["supports_inline_queries"]
             },
             "getWebhookInfo" => new JsonObject
             {
@@ -139,15 +211,97 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
             _ => true
         };
 
+        return Ok(result);
+    }
+
+    private static string Ok(JsonNode result)
+    {
         return new JsonObject { ["ok"] = true, ["result"] = result }.ToJsonString();
     }
+
+    /// <summary>
+    /// Makes <paramref name="content"/> the bot's profile photo, a file the bot can fetch with <c>getFile</c> and then
+    /// download. The photo it replaces can no longer be fetched.
+    /// </summary>
+    private void SetProfilePhoto(FakeBot bot, byte[] content)
+    {
+        RemoveProfilePhoto(bot);
+        var fileId = $"profile-photo-{bot.UserId}-{Interlocked.Increment(ref _profilePhotoCount)}";
+        _files[fileId] = content;
+        bot.PhotoFileId = fileId;
+    }
+
+    private void RemoveProfilePhoto(FakeBot bot)
+    {
+        if (Interlocked.Exchange(ref bot.PhotoFileId, null) is { } fileId)
+        {
+            _files.TryRemove(fileId, out _);
+        }
+    }
+
+    /// <summary>
+    /// The Bot API methods that read or set a profile text, each with the name the text has in the method's
+    /// parameters and result.
+    /// </summary>
+    private static readonly Dictionary<string, string> ProfileTextFields = new(StringComparer.Ordinal)
+    {
+        ["getMyName"] = "name",
+        ["setMyName"] = "name",
+        ["getMyShortDescription"] = "short_description",
+        ["setMyShortDescription"] = "short_description",
+        ["getMyDescription"] = "description",
+        ["setMyDescription"] = "description"
+    };
+
+    /// <summary>
+    /// The width and height, in pixels, <c>getUserProfilePhotos</c> reports for a profile photo, which comes in one
+    /// size.
+    /// </summary>
+    private const int ProfilePhotoWidth = 160;
+
+    private int _profilePhotoCount;
 
     /// <summary>
     /// Starts the file path <c>getFile</c> returns; the rest is the file ID.
     /// </summary>
     private const string FilePathPrefix = "file-";
 
-    private sealed record FakeBot(string Name, long UserId, string Username);
+    private sealed class FakeBot
+    {
+        /// <summary>
+        /// The file ID of the bot's profile photo; <see langword="null"/> when it has none.
+        /// </summary>
+        public string? PhotoFileId;
+
+        public FakeBot(string name, long userId, string username)
+        {
+            Name = name;
+            UserId = userId;
+            Username = username;
+            ProfileTexts[("name", string.Empty)] = name;
+        }
+
+        public string Name { get; }
+
+        public long UserId { get; }
+
+        public string Username { get; }
+
+        /// <summary>
+        /// The profile texts by their Bot API name and language code. The code is empty for the default entry.
+        /// </summary>
+        public ConcurrentDictionary<(string Field, string LanguageCode), string> ProfileTexts { get; } = new();
+
+        /// <summary>
+        /// The behaviour settings by their Bot API name.
+        /// </summary>
+        public ConcurrentDictionary<string, bool> Settings { get; } = new(StringComparer.Ordinal)
+        {
+            ["can_join_groups"] = true,
+            ["can_read_all_group_messages"] = false,
+            ["supports_inline_queries"] = false
+        };
+    }
 
     private sealed class Handler(FakeTelegramApi api, string token) : HttpMessageHandler
     {
@@ -168,10 +322,22 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
 
             // Bot API requests go to /bot<token>/<method>.
             var method = request.RequestUri!.Segments[^1];
-            var content = request.Content == null
-                ? string.Empty
-                : await request.Content.ReadAsStringAsync(cancellationToken);
-            var parameters = string.IsNullOrEmpty(content) ? new JsonObject() : JsonNode.Parse(content)!.AsObject();
+            JsonObject parameters;
+            if (request.Content?.Headers.ContentType?.MediaType == "multipart/form-data")
+            {
+                (parameters, var file) = await ReadFormAsync(request.Content, cancellationToken);
+                if (method == "setMyProfilePhoto" && file is not null)
+                {
+                    api.SetProfilePhoto(bot, file);
+                }
+            }
+            else
+            {
+                var content = request.Content == null
+                    ? string.Empty
+                    : await request.Content.ReadAsStringAsync(cancellationToken);
+                parameters = string.IsNullOrEmpty(content) ? new JsonObject() : JsonNode.Parse(content)!.AsObject();
+            }
 
             api._calls.Enqueue(new TelegramApiCall(bot.Name, method, parameters));
 
@@ -179,6 +345,37 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
             {
                 Content = new StringContent(api.Answer(bot, method, parameters), Encoding.UTF8, "application/json")
             };
+        }
+
+        /// <summary>
+        /// Reads a request that uploads a file: its other parameters, each as text, and the bytes of the first file
+        /// it carries.
+        /// </summary>
+        private static async Task<(JsonObject Parameters, byte[]? File)> ReadFormAsync(
+            HttpContent content,
+            CancellationToken cancellationToken)
+        {
+            var boundary = content.Headers.ContentType!.Parameters
+                .Single(parameter => parameter.Name == "boundary").Value!.Trim('"');
+            var reader = new MultipartReader(boundary, await content.ReadAsStreamAsync(cancellationToken));
+            var parameters = new JsonObject();
+            byte[]? file = null;
+            while (await reader.ReadNextSectionAsync(cancellationToken) is { } section)
+            {
+                var disposition = ContentDispositionHeaderValue.Parse(section.ContentDisposition!);
+                using var body = new MemoryStream();
+                await section.Body.CopyToAsync(body, cancellationToken);
+                if (disposition.FileName is not null || disposition.FileNameStar is not null)
+                {
+                    file ??= body.ToArray();
+                }
+                else
+                {
+                    parameters[disposition.Name!.Trim('"')] = Encoding.UTF8.GetString(body.ToArray());
+                }
+            }
+
+            return (parameters, file);
         }
     }
 }

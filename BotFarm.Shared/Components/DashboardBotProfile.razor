@@ -1,0 +1,136 @@
+@using BotFarm.Core.Models
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+
+@inherits DashboardComponentBase
+<MudPaper Elevation="0" Class="card profile-card">
+    <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header">
+        <MudText Typo="Typo.h6">@L["BotProfile.Title"]</MudText>
+        @if (HasActions)
+        {
+            <MudStack Row Spacing="1" AlignItems="AlignItems.Center">
+                <BotProfileLanguagePicker Languages="@Languages" Code="@LanguageCode" CodeChanged="SelectLanguage" />
+                @if (View is not null)
+                {
+                    <MudTooltip Delay="500" Text="@L["BotProfile.Edit"]">
+                        <MudIconButton Color="Color.Primary"
+                                       Icon="@Icons.Material.Outlined.Edit"
+                                       OnClick="OpenDialog"
+                                       aria-label="@L["BotProfile.Edit"]" />
+                    </MudTooltip>
+                }
+                <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
+                    <MudIconButton Color="Color.Info"
+                                   Icon="@Icons.Material.Filled.Refresh"
+                                   Disabled="@Loading"
+                                   OnClick="RefreshAsync"
+                                   aria-label="@L["BotProfile.Refresh"]" />
+                </MudTooltip>
+            </MudStack>
+        }
+    </MudStack>
+
+    @if (View is { } view)
+    {
+        <div class="profile-header">
+            <MudAvatar Color="Color.Primary" Class="profile-avatar">
+                @if (PhotoUrl is { } photoUrl)
+                {
+                    <MudImage Src="@photoUrl" Alt="@L["BotProfile.Photo"]" />
+                }
+                else
+                {
+                    @Initial
+                }
+            </MudAvatar>
+            <div class="profile-heading">
+                <MudText Typo="Typo.subtitle1" Class="profile-name">@view.Name.Value</MudText>
+                @if (!string.IsNullOrEmpty(view.Username))
+                {
+                    <div class="profile-sub copy-cell">
+                        <span class="profile-username">@@@view.Username</span>
+                        <MudIconButton Class="copy-button" Color="Color.Primary" Size="Size.Small" Icon="@Icons.Material.Outlined.ContentCopy" title="@L["BotProfile.CopyUsername"]" aria-label="@L["BotProfile.CopyUsername"]" OnClick='() => CopyUsername(view.Username)' />
+                    </div>
+                }
+                <div class="profile-sub copy-cell">
+                    <span class="cell-mono profile-id">@view.TelegramBotId</span>
+                    <MudIconButton Class="copy-button" Color="Color.Primary" Size="Size.Small" Icon="@Icons.Material.Outlined.ContentCopy" title="@L["BotProfile.CopyId"]" aria-label="@L["BotProfile.CopyId"]" OnClick='() => CopyId(view.TelegramBotId)' />
+                </div>
+            </div>
+        </div>
+        @if (view.Name.IsFallback)
+        {
+            <MudText Typo="Typo.caption" Class="profile-fallback profile-name-fallback">@L["BotProfile.UsesDefault"]</MudText>
+        }
+
+        <div class="profile-text">
+            <MudText Typo="Typo.body2" Class="stat-label">@L["BotProfile.ShortDescription"]</MudText>
+            @if (string.IsNullOrEmpty(view.ShortDescription.Value))
+            {
+                <MudText Typo="Typo.body2" Class="profile-value profile-short-description cell-muted">@L["BotProfile.NotSet"]</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Class="profile-value profile-short-description">@view.ShortDescription.Value</MudText>
+            }
+            @if (view.ShortDescription.IsFallback)
+            {
+                <MudText Typo="Typo.caption" Class="profile-fallback profile-short-description-fallback">@L["BotProfile.UsesDefault"]</MudText>
+            }
+        </div>
+
+        <div class="profile-text">
+            <MudText Typo="Typo.body2" Class="stat-label">@L["BotProfile.Description"]</MudText>
+            @if (string.IsNullOrEmpty(view.Description.Value))
+            {
+                <MudText Typo="Typo.body2" Class="profile-value profile-description cell-muted">@L["BotProfile.NotSet"]</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Class="@DescriptionClass">@view.Description.Value</MudText>
+                @if (IsDescriptionLong)
+                {
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Primary"
+                               Size="Size.Small"
+                               OnClick="ToggleDescription"
+                               aria-expanded="@(DescriptionExpanded ? "true" : "false")"
+                               Class="profile-toggle">@(DescriptionExpanded ? L["BotProfile.ShowLess"] : L["BotProfile.ShowMore"])</MudButton>
+                }
+            }
+            @if (view.Description.IsFallback)
+            {
+                <MudText Typo="Typo.caption" Class="profile-fallback profile-description-fallback">@L["BotProfile.UsesDefault"]</MudText>
+            }
+        </div>
+    }
+    else if (NotConfigured)
+    {
+        <MudText Typo="Typo.body2" Class="stat-label profile-not-configured">@L["BotProfile.NotConfigured"]</MudText>
+    }
+    else if (Loading)
+    {
+        <MudText Typo="Typo.body2" Class="stat-label profile-loading">@L["Common.Loading"]</MudText>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="profile-unavailable mb-2">
+            @UnavailableMessage
+        </MudAlert>
+        @if (UnavailableBotId is { } botId)
+        {
+            <div class="stat-row copy-cell">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["BotProfile.BotId"]</MudText>
+                <span>
+                    <span class="cell-mono profile-id">@botId</span>
+                    <MudIconButton Class="copy-button" Color="Color.Primary" Size="Size.Small" Icon="@Icons.Material.Outlined.ContentCopy" title="@L["BotProfile.CopyId"]" aria-label="@L["BotProfile.CopyId"]" OnClick='() => CopyId(botId)' />
+                </span>
+            </div>
+        }
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   OnClick="RefreshAsync"
+                   Class="profile-retry mt-2">@L["BotProfile.Retry"]</MudButton>
+    }
+</MudPaper>

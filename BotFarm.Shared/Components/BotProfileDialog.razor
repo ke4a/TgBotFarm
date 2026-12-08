@@ -1,0 +1,164 @@
+@using BotFarm.Shared.Utilities
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+
+@inherits DashboardComponentBase
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@MudDialog.Title</MudText>
+        <MudIconButton Class="mud-button-close"
+                       Icon="@Icons.Material.Filled.Close"
+                       OnClick="RequestClose"
+                       Disabled="@Busy"
+                       aria-label="@L["Common.Close"]" />
+    </TitleContent>
+    <DialogContent>
+        <div class="profile-photo">
+            <MudAvatar Color="Color.Primary" Size="Size.Large" Class="profile-photo-avatar">
+                @if (PhotoUrl is { } photoUrl)
+                {
+                    <MudImage Src="@photoUrl" Alt="@L["BotProfile.Photo"]" />
+                }
+                else
+                {
+                    @Initial
+                }
+            </MudAvatar>
+            <div class="profile-photo-body">
+                <div class="profile-photo-actions">
+                    <label class="@ChooseClass">
+                        <span class="mud-button-label">@L["BotProfileDialog.Photo.Choose"]</span>
+                        <InputFile @key="PhotoInputKey"
+                                   OnChange="ChoosePhoto"
+                                   accept="image/jpeg,image/png"
+                                   disabled="@Busy"
+                                   class="profile-photo-input" />
+                    </label>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Size="Size.Small"
+                               OnClick="UploadPhoto"
+                               Disabled="@(!CanUploadPhoto)"
+                               Class="profile-photo-upload">@L["BotProfileDialog.Photo.Upload"]</MudButton>
+                    @if (HasPhoto)
+                    {
+                        <MudButton Variant="Variant.Text"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="RemovePhoto"
+                                   Disabled="@Busy"
+                                   Class="profile-photo-remove">@L["BotProfileDialog.Photo.Remove"]</MudButton>
+                    }
+                </div>
+                @if (ChosenPhoto is { } chosen)
+                {
+                    <div class="profile-photo-file">@L["BotProfileDialog.Photo.File", chosen.Name, FormatUtils.FormatBytes(chosen.Size, 1, L)]</div>
+                }
+                <MudText Typo="Typo.caption" Class="profile-note profile-photo-formats">@L["BotProfileDialog.Photo.Formats"]</MudText>
+                @if (PhotoError is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2 profile-photo-error">@PhotoError</MudAlert>
+                }
+            </div>
+        </div>
+        @if (Languages.Count > 1)
+        {
+            <div class="profile-dialog-language">
+                <BotProfileLanguagePicker Languages="@Languages"
+                                          Code="@Profile.Language.Code"
+                                          CodeChanged="SelectLanguage"
+                                          Disabled="@Busy" />
+            </div>
+        }
+        <MudStack Spacing="2">
+            @foreach (var field in Fields)
+            {
+                var error = ErrorText(field);
+                <div class="profile-field @field.CssClass">
+                    <MudTextField T="string"
+                                  Value="@field.Input"
+                                  ValueChanged="@(value => SetInput(field, value))"
+                                  Immediate="true"
+                                  Label="@Label(field.Field)"
+                                  Placeholder="@field.DefaultText"
+                                  ShrinkLabel="@(field.DefaultText is not null)"
+                                  HelperText="@Note(field.Field)"
+                                  Lines="@field.Lines"
+                                  Error="@(error is not null)"
+                                  ErrorText="@error"
+                                  Disabled="@Busy"
+                                  Class="profile-input" />
+                    <div class="profile-field-footer">
+                        @if (field.Saved)
+                        {
+                            <span class="profile-field-saved">@L["BotProfileDialog.Field.Saved"]</span>
+                        }
+                        else if (UsesDefault(field))
+                        {
+                            <span class="profile-field-fallback">@L["BotProfile.UsesDefault"]</span>
+                        }
+                        <span class="@(IsTooLong(field) ? "profile-counter profile-counter--over" : "profile-counter")">@L["BotProfileDialog.Counter", Length(field), field.MaxLength]</span>
+                    </div>
+                </div>
+            }
+        </MudStack>
+
+        <div class="profile-settings">
+            <MudText Typo="Typo.subtitle2" Class="profile-settings-title">@L["BotProfileDialog.Settings"]</MudText>
+            @foreach (var toggle in Toggles)
+            {
+                <div class="profile-setting @toggle.CssClass">
+                    <MudCheckBox T="bool"
+                                 Value="@toggle.Checked"
+                                 ValueChanged="@(value => SetChecked(toggle, value))"
+                                 Label="@L[toggle.LabelKey]"
+                                 Dense="true"
+                                 Disabled="@Busy"
+                                 Class="profile-setting-box" />
+                    <MudText Typo="Typo.caption" Class="profile-note profile-setting-note">@L[toggle.NoteKey]</MudText>
+                </div>
+            }
+            <div class="profile-settings-note">
+                <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" Class="profile-settings-note-icon" />
+                <MudText Typo="Typo.caption">@L["BotProfileDialog.Settings.Note"]</MudText>
+            </div>
+            @if (SettingsSaved)
+            {
+                <div class="profile-settings-saved">@L["BotProfileDialog.Field.Saved"]</div>
+            }
+            else if (SettingsErrorText is { } settingsError)
+            {
+                <div class="profile-settings-error">@settingsError</div>
+            }
+        </div>
+
+        @if (SavedTexts is not null || NotSavedTexts is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3 profile-result">
+                @if (SavedTexts is not null)
+                {
+                    <div class="profile-result-saved">@L["BotProfileDialog.Result.Saved", SavedTexts]</div>
+                }
+                @if (NotSavedTexts is not null)
+                {
+                    <div class="profile-result-not-saved">@L["BotProfileDialog.Result.NotSaved", NotSavedTexts]</div>
+                }
+            </MudAlert>
+        }
+
+        @if (Problems.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3 profile-problems">
+                @foreach (var problem in Problems)
+                {
+                    <div class="profile-problem">@problem</div>
+                }
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="RequestClose" Color="Color.Default" Disabled="@Busy">@L["Common.Cancel"]</MudButton>
+        <MudButton OnClick="Save" Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanSave)">@L["BotProfileDialog.Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -67,7 +67,7 @@ dotnet test
 
 - `Host/`, `Persistence/` and `Backups/` test the platform: health endpoints, admin setup and sign-in, chat settings storage, backup and restore. The webhook tests in `Host/` run once for every bot, so a new bot is covered without changes.
 - `Bots/<BotName>/` holds each bot's own tests, such as its commands and database queries. The bot scripts create a starting fixture there.
-- `Support/` has the helpers: `BotFarmAppFactory` starts the app and sends updates to a bot's webhook, `TelegramUpdates` builds updates, `FakeTelegramApi` records what the bots sent to Telegram, and `BotDatabaseScope` runs a bot's database service on a database of its own.
+- `Support/` has the helpers: `BotFarmAppFactory` starts the app and sends updates to a bot's webhook, `TelegramUpdates` builds updates, `FakeTelegramApi` records what the bots sent to Telegram and keeps each bot's profile texts and photo, and `BotDatabaseScope` runs a bot's database service on a database of its own.
 
 The app runs in the `IntegrationTest` environment, so a bot that needs configuration values of its own can get them from `BotFarm/appsettings.IntegrationTest.json`.
 
@@ -90,7 +90,7 @@ Requirements: .NET 10 SDK and Docker (or your own MongoDB instance).
 1. Copy `.env.example` to `.env` and adjust it if needed.
 2. Run `docker compose up`. This starts MongoDB, the tunnel container, the local monitoring stack (see [Metrics](#-metrics)) and the app in the `Development` environment; the dashboard is available at `http://localhost:9090`.
 3. Sign in to the dashboard (see [Authentication](#-authentication)) and open a bot's page. Every bot starts "Not configured" and disabled.
-4. In the bot's settings card, enter the token from @BotFather and the admin chat ID, and save. The app checks the token with Telegram and shows the bot's Telegram username.
+4. In the bot's settings card, enter the token from @BotFather and the admin chat ID, and save. The app checks the token with Telegram before storing it. The settings card then shows that a token is set, and the Profile card shows the bot's ID and @username.
 5. Turn the bot on with its switch. It starts receiving updates without a restart.
 
 Logs and backups are mounted to the `./logs` and `./backups` folders.
@@ -146,7 +146,7 @@ For production, `docker-compose.yml` alone runs only the app container; provide 
 
 #### Bot settings
 
-Each bot's token, admin chat, webhook secret and emoji are stored in the `BotSettings` collection of the `BotFarmControl` MongoDB database and edited in the bot's settings card on the dashboard. The token and webhook secret are encrypted with the app's data protection keys (see [Data folder](#data-folder)) and are never shown, logged or included in backups. Changes take effect without a restart: a new admin chat or emoji on its next use, and a new token or webhook secret by re-applying the bot when it is on, or the next time it is turned on. Each bot's on/off state is stored in the same database and changed with the bot's switch. A bot without a usable token and admin chat is shown as "Not configured", cannot be turned on, and answers its webhook with HTTP 503.
+Each bot's token, admin chat, webhook secret and emoji are stored in the `BotSettings` collection of the `BotFarmControl` MongoDB database and edited in the bot's settings card on the dashboard. The card shows what is stored: whether a token is set, the admin chat, the emoji, the kind of webhook secret and the last change. The bot's Telegram ID and @username are on the Profile card (see [Bot profile](#bot-profile)). The token and webhook secret are encrypted with the app's data protection keys (see [Data folder](#data-folder)) and are never shown, logged or included in backups. Changes take effect without a restart: a new admin chat or emoji on its next use, and a new token or webhook secret by re-applying the bot when it is on, or the next time it is turned on. Each bot's on/off state is stored in the same database and changed with the bot's switch. A bot without a usable token and admin chat is shown as "Not configured", cannot be turned on, and answers its webhook with HTTP 503.
 
 The settings card accepts:
 
@@ -156,6 +156,37 @@ The settings card accepts:
 - `Emoji` - optional single emoji shown next to the bot's name, chosen with the emoji picker.
 
 Bot settings are never read from configuration, so a `Bots` section left from an earlier version has no effect. After upgrading from such a version, every bot is "Not configured" until you enter its token and admin chat on its settings card; a bot without a stored on/off state starts off, so turn it on afterwards.
+
+#### Bot profile
+
+The Profile card on each bot's page shows the bot's Telegram profile: its ID and @username, its photo, and its name, short description and description. The ID and @username are read-only. The card reads the profile from Telegram every time it loads, and its **Refresh** button reads it again. The app stores no copy of the profile, so a change made in @BotFather appears the next time the card loads, and the profile is not part of the bot's backups. Only the last photo read for each bot is kept in memory until the app stops, so the card shows it at once while it asks Telegram for the current one. The profile can be read and changed whether the bot is on or off, and changing it affects neither the bot's on/off state nor its webhook. For a "Not configured" bot the card says the profile is unavailable.
+
+**Edit profile** opens the editor, which changes:
+
+- **Name** - shown in the chat list and at the top of the chat. Up to 64 characters.
+- **Short description** - shown on the bot's profile page and in shared links. Up to 120 characters.
+- **Description** - shown in an empty chat, before the user starts the bot. Up to 512 characters.
+- **Profile photo** - a JPEG or PNG image of up to 10 MB, sent to Telegram as it is. **Remove photo** asks for confirmation, because the dashboard cannot bring a removed photo back; upload the image again to restore it.
+- **Behaviour settings** - three checkboxes, shown as Telegram reports them when the editor opens:
+  - **Can be added to groups** - whether users can add the bot to groups.
+  - **Group privacy mode** - when on, the bot sees only commands, replies to it and mentions in groups; when off, it sees every message. For a group the bot is already in, a change applies after the bot is removed from the group and added again.
+  - **Inline mode** - whether users can call the bot from any chat by typing its username.
+
+The three texts are set per language; the photo and the behaviour settings are the same for every language, so switching the language in the editor keeps the checkboxes as they are. The language menu on the card and in the editor lists the **Default** entry, followed by every language the bot has a `Languages/<BotName>/<locale>.json` file for, under its two-letter code. Telegram shows the default texts to users whose language has no text of its own. A language's text that is empty or equal to the default text is marked "Uses the default text" and shows the default text. Clearing a language's text and saving makes that language use the default text. The default name cannot be empty. Spaces at the start and end of a text are removed before it is saved.
+
+**Save** sends the texts that were changed and then the behaviour settings that were changed; settings that were not changed are not sent, so Telegram keeps them as they are. After a save, the editor reports each text, and the behaviour settings as one item, as saved or not saved, with the reason when Telegram refused it, for example because the name was changed too often, and the card shows the values Telegram has. The card itself does not show the behaviour settings. After a change made here, @BotFather can keep showing the earlier values of the behaviour settings until a setting is changed in @BotFather itself; the editor shows what Telegram reports.
+
+These parts of a bot are changed in @BotFather only:
+
+- the username;
+- revoking the token (enter the new token on the settings card afterwards);
+- the picture shown above the description;
+- the menu button;
+- the default administrator rights for groups and channels;
+- the other behaviour settings, such as business connection, topics in private chats, and the inline placeholder, location and feedback;
+- an animated profile photo.
+
+The command menu is generated from the bot's commands and language files each time the bot is enabled (see [Command menu](#command-menu)), so it is not edited on the card or in @BotFather.
 
 #### Rolling back
 
@@ -473,15 +504,16 @@ The only parameter, `<BotName>` (required), is the PascalCase C# identifier of t
 
 Both scripts use the `dotnet new` template in [templates/BotFarm.Bot](templates/BotFarm.Bot) to:
 
-- create the `WeatherBot` project (module, services, update controller, dashboard page at `/weatherbot/dashboard`,
-  placeholder logo and `en-US`/`ru-RU`/`uk-UA` translations), the `tests/WeatherBot.UnitTests` project and the
-  bot's integration tests in `tests/BotFarm.IntegrationTests/Bots/WeatherBot`;
+- create the `WeatherBot` project (module, services, update controller, dashboard page at `/weatherbot/dashboard`
+  and `en-US`/`ru-RU`/`uk-UA` translations), the `tests/WeatherBot.UnitTests` project and the bot's integration
+  tests in `tests/BotFarm.IntegrationTests/Bots/WeatherBot`;
 - add both projects to `BotFarm.sln` and reference the bot from `BotFarm.csproj`;
 - build the solution.
 
 Then start the app, open the bot's settings card on the dashboard, enter its token, admin chat and emoji, save, and
-turn the bot on with its switch (see [Bot settings](#bot-settings)). Replace the logo and add command and callback
-handlers. [TestBot](TestBot) shows complete examples of each piece.
+turn the bot on with its switch (see [Bot settings](#bot-settings)). Then add command and callback handlers.
+[TestBot](TestBot) shows complete examples of each piece. The bot's name, descriptions and photo are set on its
+Profile card (see [Bot profile](#bot-profile)).
 
 ### Manual setup
 
@@ -776,17 +808,16 @@ project (see [TestBot/Pages/TestBotDashboard.razor](TestBot/Pages/TestBotDashboa
 <PageTitle>@L["Page.Title"]</PageTitle>
 <h1 class="mud-sr-only">@L["Page.Heading"]</h1>
 
-<BotDashboard BotName="@Constants.Name" LogoSrc="img/mybot_logo.png">
+<BotDashboard BotName="@Constants.Name">
     <SideExtra><MyCustomCard /></SideExtra>
     <Footer>@L["Page.Footer"]</Footer>
 </BotDashboard>
 ```
 
-`BotDashboard` lays out the standard cards (backups, chats, webhook and stats), shows the bot name as the app bar
-title and the logo with the bot name as its alt text. Cards added to `BotFarm.Shared` later appear on every bot's
-dashboard without changes to the bot. All parameters except `BotName` are optional:
+`BotDashboard` lays out the standard cards (backups, chats, profile, settings, webhook and stats) and shows the bot
+name as the app bar title. Cards added to `BotFarm.Shared` later appear on every bot's dashboard without changes to
+the bot. All parameters except `BotName` are optional:
 
-- `LogoSrc` - the logo URL. No logo is shown when it is empty.
 - `Footer` - the page footer content.
 - `Stats` - a replacement for the standard stats card, e.g. a `DashboardStats` subclass that overrides
   `LoadAdditionalStats` to show bot-specific values. Pass it the bot name:
@@ -852,6 +883,7 @@ dotnet test tests/BotFarm.UnitTests
 ## 🖼️ Admin page screenshots
 ![Dashboard](./screenshots/dashboard.png)
 ![Bot](./screenshots/bot.png)
+![Bot profile editor](./screenshots/profile.png)
 
 ## ❤️ Thanks
 

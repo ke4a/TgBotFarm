@@ -33,11 +33,6 @@ public sealed record BotSettingsView
     /// <summary>Numeric Telegram bot ID of the stored token.</summary>
     public long? TelegramBotId { get; init; }
 
-    /// <summary>
-    /// Username of the running bot when it reports the stored bot ID; otherwise <see langword="null"/>.
-    /// </summary>
-    public string? TelegramUsername { get; init; }
-
     public long? AdminChatId { get; init; }
 
     public string? Emoji { get; init; }

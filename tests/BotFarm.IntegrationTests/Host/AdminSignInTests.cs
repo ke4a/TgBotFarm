@@ -28,6 +28,20 @@ public class AdminSignInTests
     }
 
     [Test]
+    public async Task SignInPage_ShowsTheBotFarmNameAndNoImage()
+    {
+        using var browser = _app.CreateBrowser();
+
+        var html = await browser.GetStringAsync("/Account/Login");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(html, Does.Match("class=\"account-brand\">\\s*<span>BotFarm</span>"));
+            Assert.That(html, Does.Not.Contain("<img").IgnoreCase);
+        }
+    }
+
+    [Test]
     public async Task SignIn_WithAWrongPassword_ShowsAnErrorAndKeepsTheAdminSignedOut()
     {
         using var browser = _app.CreateBrowser();

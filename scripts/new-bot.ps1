@@ -68,13 +68,11 @@ finally {
     Pop-Location
 }
 
-$lowerName = $Name.ToLowerInvariant()
 Write-Host @"
 
 $Name is ready. Next steps:
   1. Start BotFarm, open ${Name}'s settings in the admin dashboard, enter its token, admin chat and
      emoji, save, and enable the bot with its switch.
-  2. Replace $Name/wwwroot/img/${lowerName}_logo.svg with the bot's logo.
-  3. Add commands to Constants.Commands, implement ICommandHandler/ICallbackHandler classes and
+  2. Add commands to Constants.Commands, implement ICommandHandler/ICallbackHandler classes and
      register them in Extensions/ServiceCollectionExtensions.cs. See TestBot for examples.
 "@

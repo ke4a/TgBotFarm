@@ -51,7 +51,6 @@ public class DashboardBotSettingsTests : AdminUiTestFixture
             State = BotSettingsState.Configured,
             HasToken = true,
             TelegramBotId = 123456,
-            TelegramUsername = "test_bot",
             AdminChatId = -10042,
             Emoji = "🤖",
             HasCustomWebhookSecret = true,
@@ -65,8 +64,7 @@ public class DashboardBotSettingsTests : AdminUiTestFixture
         {
             Assert.That(cut.FindAll(".settings-warning"), Is.Empty);
             Assert.That(cut.FindAll(".settings-state"), Is.Empty);
-            Assert.That(cut.Find(".settings-bot-id").TextContent, Does.Contain("123456"));
-            Assert.That(cut.Find(".settings-username").TextContent, Does.Contain("@test_bot"));
+            Assert.That(cut.Find(".settings-token").TextContent.Trim(), Is.EqualTo("Set"));
             Assert.That(cut.Find(".settings-admin-chat").TextContent, Does.Contain("-10042"));
             Assert.That(cut.Find(".settings-emoji").TextContent, Does.Contain("🤖"));
             Assert.That(cut.Find(".settings-webhook-secret").TextContent, Does.Contain("Custom"));
@@ -77,7 +75,7 @@ public class DashboardBotSettingsTests : AdminUiTestFixture
     }
 
     [Test]
-    public void WithoutUsernameOrCustomSecret_HidesTheUsernameAndShowsTheDerivedSecret()
+    public void WithoutCustomSecretOrEmoji_ShowsTheDerivedSecretAndNoEmoji()
     {
         GivenView(new BotSettingsView
         {
@@ -92,10 +90,35 @@ public class DashboardBotSettingsTests : AdminUiTestFixture
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(cut.FindAll(".settings-username"), Is.Empty);
             Assert.That(cut.Find(".settings-webhook-secret").TextContent, Does.Contain("Derived from the token"));
             Assert.That(cut.Find(".settings-emoji").TextContent, Does.Contain("Not set"));
             Assert.That(cut.FindAll(".settings-last-change"), Is.Empty);
+        }
+    }
+
+    [Test]
+    public void ShowsNeitherTheBotIdNorATelegramUsername()
+    {
+        GivenView(new BotSettingsView
+        {
+            BotName = TestBotName,
+            State = BotSettingsState.Configured,
+            HasToken = true,
+            TelegramBotId = 123456,
+            AdminChatId = 42
+        });
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Markup, Does.Not.Contain("123456"));
+            Assert.That(cut.Markup, Does.Not.Contain("Bot ID"));
+            Assert.That(cut.Markup, Does.Not.Contain("Telegram account"));
+            Assert.That(cut.FindAll(".stat-row .stat-label").Select(label => label.TextContent.Trim()), Is.EqualTo(new[]
+            {
+                "Token", "Admin chat", "Emoji", "Webhook secret"
+            }));
         }
     }
 
@@ -113,7 +136,7 @@ public class DashboardBotSettingsTests : AdminUiTestFixture
             var warning = cut.Find(".card-header .settings-warning");
             Assert.That(warning.TextContent, Does.Contain(expected));
             Assert.That(warning.ClassList, Does.Contain(color));
-            Assert.That(cut.Find(".settings-bot-id").TextContent, Does.Contain("Not set"));
+            Assert.That(cut.Find(".settings-token").TextContent.Trim(), Is.EqualTo("Not set"));
             Assert.That(cut.Find(".settings-admin-chat").TextContent, Does.Contain("Not set"));
         }
     }
@@ -140,7 +163,7 @@ public class DashboardBotSettingsTests : AdminUiTestFixture
         var views = new Queue<BotSettingsView>(
         [
             new BotSettingsView { BotName = TestBotName, State = BotSettingsState.Incomplete },
-            new BotSettingsView { BotName = TestBotName, State = BotSettingsState.Configured, TelegramBotId = 123456 }
+            new BotSettingsView { BotName = TestBotName, State = BotSettingsState.Configured, HasToken = true, TelegramBotId = 123456 }
         ]);
         _settingsService.GetView(TestBotName).Returns(_ => views.Count > 1 ? views.Dequeue() : views.Peek());
         _settingsService.SaveAsync(TestBotName, Arg.Any<BotSettingsChange>(), Arg.Any<CancellationToken>())
@@ -156,7 +179,7 @@ public class DashboardBotSettingsTests : AdminUiTestFixture
         provider.FindAll("button").Single(button => button.TextContent.Trim() == "Save").Click();
 
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll(".settings-warning"), Is.Empty));
-        Assert.That(cut.Find(".settings-bot-id").TextContent, Does.Contain("123456"));
+        Assert.That(cut.Find(".settings-token").TextContent.Trim(), Is.EqualTo("Set"));
     }
 
     [TestCase(new[] { "Token" }, "Token")]
@@ -184,7 +207,7 @@ public class DashboardBotSettingsTests : AdminUiTestFixture
             Assert.That(
                 cut.Find(".settings-unreadable").TextContent,
                 Does.Contain("Token must be re-entered").And.Contain(names));
-            Assert.That(cut.Find(".settings-bot-id").TextContent, Does.Contain("123456"));
+            Assert.That(cut.Find(".settings-token").TextContent.Trim(), Is.EqualTo("Set"));
             Assert.That(cut.Find(".settings-admin-chat").TextContent, Does.Contain("42"));
             Assert.That(cut.Find(".settings-emoji").TextContent, Does.Contain("🤖"));
         }

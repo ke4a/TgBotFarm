@@ -79,6 +79,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IBotRegistry, BotRegistry>()
             .AddTransient<INotificationService, TelegramNotificationService>()
             .AddSingleton<IBroadcastService, TelegramBroadcastService>()
+            .AddSingleton<IBotProfileService, BotProfileService>()
             .AddTransient<IBackupService, MongoDbBackupService>()
             .AddTransient<ILocalBackupHelperService, LocalBackupHelperService>();
 

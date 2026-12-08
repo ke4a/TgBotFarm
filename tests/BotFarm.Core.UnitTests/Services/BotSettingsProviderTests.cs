@@ -129,7 +129,6 @@ public class BotSettingsProviderTests
             Assert.That(view.State, Is.EqualTo(BotSettingsState.Configured));
             Assert.That(view.HasToken, Is.True);
             Assert.That(view.TelegramBotId, Is.EqualTo(123456));
-            Assert.That(view.TelegramUsername, Is.Null);
             Assert.That(view.AdminChatId, Is.EqualTo(42));
             Assert.That(view.Emoji, Is.EqualTo("🤖"));
             Assert.That(view.HasCustomWebhookSecret, Is.True);

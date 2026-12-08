@@ -13,7 +13,7 @@ namespace BotFarm.Shared.UnitTests.Components;
 
 /// <summary>
 /// Renders <see cref="BotDashboard"/> inside a host with the layout's outlets and checks where it places the
-/// standard cards, the bot's extra content, the title, the logo and the footer.
+/// standard cards, the bot's extra content, the title and the footer.
 /// </summary>
 [TestFixture]
 public class BotDashboardRenderTests
@@ -33,6 +33,7 @@ public class BotDashboardRenderTests
         // The cards need MongoDB and Telegram services; the dashboard only places them.
         StubCard<DashboardBackups>("backups", p => p.Get(x => x.BotName));
         StubCard<DashboardChats>("chats", p => p.Get(x => x.BotName));
+        StubCard<DashboardBotProfile>("profile", p => p.Get(x => x.BotName));
         StubCard<DashboardBotSettings>("settings", p => p.Get(x => x.BotName));
         StubCard<DashboardWebhook>("webhook", p => p.Get(x => x.BotName));
         StubCard<DashboardStats>("stats", p => p.Get(x => x.BotName));
@@ -59,7 +60,7 @@ public class BotDashboardRenderTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(CardsInColumn(cut, 0), Is.EqualTo(new[] { "backups", "chats" }));
-            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "settings", "webhook", "stats" }));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "stats" }));
             Assert.That(cut.FindAll("[data-card]").Select(c => c.GetAttribute("data-bot")),
                 Is.All.EqualTo(TestBotName));
         }
@@ -78,7 +79,7 @@ public class BotDashboardRenderTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(CardsInColumn(cut, 0), Is.EqualTo(new[] { "backups", "chats", "main-extra" }));
-            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "settings", "webhook", "stats", "side-extra" }));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "stats", "side-extra" }));
             Assert.That(cut.Find("#body > [data-card='full-width']"), Is.Not.Null);
         }
     }
@@ -124,29 +125,47 @@ public class BotDashboardRenderTests
         var cut = RenderInHost((nameof(BotDashboard.Stats), Card("custom-stats")));
 
         // Assert
-        Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "settings", "webhook", "custom-stats" }));
+        Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "custom-stats" }));
     }
 
     [Test]
-    public void Render_ShowsBotNameAsTitleAndLogoAltWithFooter()
+    public void Render_ShowsBotNameAsTitleWithFooter()
     {
         // Act
         var cut = RenderInHost(
-            (nameof(BotDashboard.LogoSrc), "img/testbot_logo.png"),
             (nameof(BotDashboard.Footer), (RenderFragment)(b => b.AddContent(0, "A test footer"))));
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
             Assert.That(cut.Find("#title").TextContent.Trim(), Is.EqualTo(TestBotName));
-            Assert.That(cut.Find("#logo img").GetAttribute("src"), Is.EqualTo("img/testbot_logo.png"));
-            Assert.That(cut.Find("#logo img").GetAttribute("alt"), Is.EqualTo(TestBotName));
             Assert.That(cut.Find("#footer").TextContent.Trim(), Is.EqualTo("A test footer"));
         }
     }
 
     [Test]
-    public void Render_WithoutLogoOrFooter_LeavesTheirOutletsEmpty()
+    public void Render_WithoutFooter_LeavesTheFooterOutletEmpty()
+    {
+        // Act
+        var cut = RenderInHost();
+
+        // Assert
+        Assert.That(cut.Find("#footer").TextContent.Trim(), Is.Empty);
+    }
+
+    [Test]
+    public void Render_ShowsNoImageOfItsOwn()
+    {
+        // Act
+        var cut = RenderInHost(
+            (nameof(BotDashboard.Footer), (RenderFragment)(b => b.AddContent(0, "A test footer"))));
+
+        // Assert
+        Assert.That(cut.FindAll("img"), Is.Empty);
+    }
+
+    [Test]
+    public void Render_PlacesTheProfileCardFirstInTheNarrowColumn()
     {
         // Act
         var cut = RenderInHost();
@@ -154,8 +173,32 @@ public class BotDashboardRenderTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(cut.FindAll("#logo img"), Is.Empty);
-            Assert.That(cut.Find("#footer").TextContent.Trim(), Is.Empty);
+            Assert.That(CardsInColumn(cut, 1).First(), Is.EqualTo("profile"));
+            Assert.That(CardsInColumn(cut, 0), Does.Not.Contain("profile"));
+            Assert.That(cut.FindAll("[data-card='profile']"), Has.Count.EqualTo(1));
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SettingsSaved_FromEitherCard_RecreatesTheProfileCard(bool fromSettingsCard)
+    {
+        // Arrange
+        var cut = RenderInHost();
+        var profile = cut.FindComponent<Stub<DashboardBotProfile>>().Instance;
+        var saved = fromSettingsCard
+            ? cut.FindComponent<Stub<DashboardBotSettings>>().Instance.Parameters.Get(x => x.OnSaved)
+            : cut.FindComponent<Stub<DashboardWebhook>>().Instance.Parameters.Get(x => x.OnSettingsSaved);
+
+        // Act
+        await cut.InvokeAsync(() => saved.InvokeAsync());
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.FindComponent<Stub<DashboardBotProfile>>().Instance, Is.Not.SameAs(profile));
+            Assert.That(cut.FindAll("[data-card='profile']"), Has.Count.EqualTo(1));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "stats" }));
         }
     }
 
@@ -176,7 +219,7 @@ public class BotDashboardRenderTests
         {
             Assert.That(cut.FindComponent<Stub<DashboardBotSettings>>().Instance, Is.Not.SameAs(settings));
             Assert.That(cut.FindComponent<Stub<DashboardWebhook>>().Instance, Is.Not.SameAs(webhook));
-            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "settings", "webhook", "stats" }));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "stats" }));
         }
     }
 
@@ -194,12 +237,11 @@ public class BotDashboardRenderTests
             .Select(c => c.GetAttribute("data-card"))
             .ToArray();
 
-    // The dashboard writes its title, logo, app bar actions and footer through <SectionContent>, which renders only where
+    // The dashboard writes its title, app bar actions and footer through <SectionContent>, which renders only where
     // SectionOutlets exist, as they do in MainLayout.
     private IRenderedComponent<ContainerFragment> RenderInHost(params (string Name, object Value)[] parameters) =>
         _context.Render(builder =>
         {
-            builder.AddContent(0, Outlet("logo", "LogoSection"));
             builder.AddContent(1, Outlet("title", "TitleSection"));
             builder.AddContent(8, Outlet("actions", "ActionsSection"));
             builder.OpenElement(2, "div");

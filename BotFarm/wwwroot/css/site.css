@@ -28,10 +28,6 @@
     letter-spacing: -0.02em;
 }
 
-.app-logo {
-    box-shadow: 0 0 0 1px var(--mud-palette-lines-default);
-}
-
 .app-drawer.mud-drawer {
     border-right: 1px solid var(--mud-palette-lines-default);
 }
@@ -817,4 +813,239 @@ html[lang="uk-UA"] .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
 
 .reconnect-modal-button:hover {
     filter: brightness(1.08);
+}
+
+/* ---- Profile card ---- */
+
+/* The avatar with the bot's name, username and ID beside it. */
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.profile-avatar {
+    flex: none;
+}
+
+.profile-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-name {
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.profile-sub {
+    display: flex;
+    align-items: center;
+    min-height: 24px;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.875rem;
+}
+
+.profile-username {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The language menu in the card header and in the edit dialog shows the entry's name as it is written. */
+.profile-language .mud-button-root {
+    text-transform: none;
+    white-space: nowrap;
+}
+
+/* Marks a text the selected language takes from the default entry. */
+.profile-fallback {
+    display: block;
+    margin-top: 4px;
+    color: var(--mud-palette-text-secondary);
+    font-style: italic;
+}
+
+/* A short note under the control it explains. */
+.profile-note {
+    display: block;
+    margin-top: 4px;
+    color: var(--mud-palette-text-secondary);
+}
+
+.profile-text {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--mud-palette-table-lines);
+}
+
+.profile-value {
+    margin-top: 2px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The description shows its first three lines until it is expanded. */
+.profile-description--clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+
+.profile-toggle.mud-button-root {
+    margin: 2px 0 0 -5px;
+    padding: 0 5px;
+    min-width: 0;
+    text-transform: none;
+}
+
+/* ---- Profile dialog ---- */
+
+/* The current photo with the actions that change it, above the texts. */
+.profile-photo {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--mud-palette-table-lines);
+}
+
+.profile-photo-avatar {
+    flex: none;
+}
+
+.profile-photo-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* The label of the file input, drawn as a button. The input inside it is not shown but still takes the focus. */
+.profile-photo-choose {
+    position: relative;
+}
+
+.profile-photo-choose:focus-within {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+.profile-photo-choose--disabled {
+    color: var(--mud-palette-action-disabled);
+    border-color: var(--mud-palette-action-disabled-background);
+    cursor: default;
+    pointer-events: none;
+}
+
+.profile-photo-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* The name and size of the chosen file. */
+.profile-photo-file {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+/* Under each input: the result of the last save on the left and the character count on the right. */
+.profile-field-footer {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 20px;
+    font-size: 0.75rem;
+}
+
+.profile-field-saved {
+    color: var(--mud-palette-success);
+}
+
+/* Says that an empty input of a language leaves the default text in use. */
+.profile-field-fallback {
+    color: var(--mud-palette-text-secondary);
+    font-style: italic;
+}
+
+/* The language menu above the inputs. */
+.profile-dialog-language {
+    display: flex;
+    justify-content: flex-end;
+    min-height: 31px;
+}
+
+.profile-counter {
+    margin-left: auto;
+    color: var(--mud-palette-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-counter--over {
+    color: var(--mud-palette-error);
+    font-weight: 600;
+}
+
+/* The behaviour settings under the texts: one checkbox each, with a note on what it does. */
+.profile-settings {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--mud-palette-table-lines);
+}
+
+.profile-settings-title {
+    margin-bottom: 4px;
+}
+
+.profile-setting + .profile-setting {
+    margin-top: 8px;
+}
+
+/* The note starts under the checkbox's label, not under its box. */
+.profile-setting-note.profile-note {
+    margin: 0 0 0 32px;
+}
+
+/* What applies to all three settings, below the last of them: an info icon with the text beside it. */
+.profile-settings-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    color: var(--mud-palette-text-secondary);
+}
+
+.profile-settings-note-icon {
+    flex: none;
+}
+
+/* The result of the last save of the settings. */
+.profile-settings-saved,
+.profile-settings-error {
+    margin-top: 8px;
+    font-size: 0.75rem;
+}
+
+.profile-settings-saved {
+    color: var(--mud-palette-success);
+}
+
+.profile-settings-error {
+    color: var(--mud-palette-error);
 }

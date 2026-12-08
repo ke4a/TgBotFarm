@@ -97,7 +97,10 @@ public static partial class BotCommandMenu
         return lists;
     }
 
-    private static string ToLanguageCode(string locale)
+    /// <summary>
+    /// The two-letter lowercase language code Telegram addresses <paramref name="locale"/> by.
+    /// </summary>
+    internal static string ToLanguageCode(string locale)
     {
         return locale.Split('-')[0].ToLowerInvariant();
     }

@@ -77,7 +77,6 @@ public class BotSettingsStartupTests
             Assert.That(enabled.AppliedEnabled, Is.True);
             Assert.That(processed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(_app.Telegram.CallsTo(BotName, "sendMessage", chatId), Has.Count.EqualTo(1));
-            Assert.That(settings.GetView(BotName).TelegramUsername, Is.EqualTo(FakeTelegramApi.UsernameOf(BotName)));
         }
     }
 

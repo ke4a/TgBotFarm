@@ -33,7 +33,7 @@ public class TestBotDashboardTests : AdminUiTestFixture
         // The cards need MongoDB and Telegram services; this page only places them.
         _context.ComponentFactories.AddStub<DashboardBackups>();
         _context.ComponentFactories.AddStub<DashboardChats>();
-        _context.ComponentFactories.AddStub<DashboardBotSettings>();
+        _context.ComponentFactories.AddStub<DashboardBotProfile>(); _context.ComponentFactories.AddStub<DashboardBotSettings>();
         _context.ComponentFactories.AddStub<DashboardWebhook>();
         _context.ComponentFactories.AddStub<DashboardStats>();
         _context.Services.AddSingleton(Substitute.For<IMetricsLinks>());
@@ -47,7 +47,7 @@ public class TestBotDashboardTests : AdminUiTestFixture
 
     [TestCase("en-US", "TestBot - BotFarm", "TestBot dashboard", "This is a test bot")]
     [TestCase("ru-RU", "TestBot - BotFarm", "Панель управления TestBot", "Это тестовый бот")]
-    public void Render_ShowsTitleHeadingLogoAndFooterFromTestBotSet(
+    public void Render_ShowsTitleHeadingAndFooterFromTestBotSet(
         string culture,
         string title,
         string heading,
@@ -64,7 +64,6 @@ public class TestBotDashboardTests : AdminUiTestFixture
         {
             Assert.That(cut.Find("title").TextContent, Is.EqualTo(title));
             Assert.That(cut.Find("h1.mud-sr-only").TextContent, Is.EqualTo(heading));
-            Assert.That(cut.Find("#logo img").GetAttribute("alt"), Is.EqualTo(Constants.Name));
             Assert.That(cut.Find("#footer").TextContent.Trim(), Is.EqualTo(footer));
             Assert.That(cut.Find("#title").TextContent.Trim(), Is.EqualTo(Constants.Name));
         }
@@ -83,14 +82,13 @@ public class TestBotDashboardTests : AdminUiTestFixture
         Assert.That(exists, Is.True, $"'{path}' does not exist.");
     }
 
-    // The page writes its title through <PageTitle> and its logo, name and footer through <SectionContent>, which
+    // The page writes its title through <PageTitle> and its name and footer through <SectionContent>, which
     // render only where a HeadOutlet and SectionOutlets exist, as they do in MainLayout and App.
     private IRenderedComponent<ContainerFragment> RenderInHost() => _context.Render(builder =>
     {
         builder.OpenComponent<HeadOutlet>(0);
         builder.CloseComponent();
-        builder.AddContent(1, Outlet("logo", "LogoSection"));
-        builder.AddContent(2, Outlet("title", "TitleSection"));
+            builder.AddContent(2, Outlet("title", "TitleSection"));
         builder.OpenComponent<TestBotDashboard>(3);
         builder.CloseComponent();
         builder.AddContent(4, Outlet("footer", "FooterSection"));

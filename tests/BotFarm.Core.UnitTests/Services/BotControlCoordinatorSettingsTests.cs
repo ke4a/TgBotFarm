@@ -767,23 +767,27 @@ public class BotControlCoordinatorSettingsTests
     }
 
     [Test]
-    public async Task GetView_NamesTheRunningAccountOnlyWhenItHasTheStoredBotId()
+    public async Task GetView_DescribesTheStoredSettingsWhateverAccountIsRunning()
     {
         await InitializeAsync(desiredEnabled: false, configured: true);
 
         _bot.Me.Returns((User?)null);
         var beforeEnable = _sut.GetView(BotName);
-        _bot.Me.Returns(new User { Id = TelegramBotId, Username = Username });
-        var matching = _sut.GetView(BotName);
         _bot.Me.Returns(new User { Id = OtherTelegramBotId, Username = "other_bot" });
         var otherAccount = _sut.GetView(BotName);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(beforeEnable.TelegramUsername, Is.Null.Or.Empty);
-            Assert.That(matching.TelegramUsername, Is.EqualTo(Username));
-            Assert.That(otherAccount.TelegramUsername, Is.Null.Or.Empty);
+            Assert.That(beforeEnable.HasToken, Is.True);
+            Assert.That(beforeEnable.TelegramBotId, Is.EqualTo(TelegramBotId));
+            Assert.That(otherAccount, Is.EqualTo(beforeEnable));
         }
+    }
+
+    [Test]
+    public void GetView_ForABotThatIsNotRegistered_Throws()
+    {
+        Assert.That(() => _sut.GetView("NoSuchBot"), Throws.ArgumentException);
     }
 
     [Test]

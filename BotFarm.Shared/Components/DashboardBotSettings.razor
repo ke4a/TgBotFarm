@@ -35,16 +35,11 @@
     }
 
     <div class="stat-row">
-        <MudText Typo="Typo.body2" Class="stat-label">@L["BotSettings.BotId"]</MudText>
-        <MudText Typo="Typo.body2" Class="stat-value settings-bot-id">@(View.TelegramBotId?.ToString() ?? NotSet)</MudText>
+        <MudText Typo="Typo.body2" Class="stat-label">@L["BotSettings.Token"]</MudText>
+        <MudText Typo="Typo.body2" Class="stat-value settings-token">
+            @(View.HasToken ? L["BotSettings.Token.Set"] : L["BotSettings.Token.NotSet"])
+        </MudText>
     </div>
-    @if (!string.IsNullOrEmpty(View.TelegramUsername))
-    {
-        <div class="stat-row">
-            <MudText Typo="Typo.body2" Class="stat-label">@L["BotSettings.Username"]</MudText>
-            <MudText Typo="Typo.body2" Class="stat-value settings-username">@($"@{View.TelegramUsername}")</MudText>
-        </div>
-    }
     <div class="stat-row">
         <MudText Typo="Typo.body2" Class="stat-label">@L["BotSettings.AdminChat"]</MudText>
         <MudText Typo="Typo.body2" Class="stat-value settings-admin-chat">@(View.AdminChatId?.ToString() ?? NotSet)</MudText>

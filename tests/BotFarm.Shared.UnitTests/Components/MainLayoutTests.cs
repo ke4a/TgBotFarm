@@ -5,6 +5,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Sections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
@@ -15,7 +16,7 @@ namespace BotFarm.Shared.UnitTests.Components;
 
 /// <summary>
 /// Renders <see cref="MainLayout"/> with its cookie values as cascading parameters and checks the theme, dark mode
-/// and time zone it applies.
+/// and time zone it applies and what its app bar shows.
 /// </summary>
 [TestFixture]
 public class MainLayoutTests : AdminUiTestFixture
@@ -208,6 +209,31 @@ public class MainLayoutTests : AdminUiTestFixture
     }
 
     [Test]
+    public void Render_ShowsThePageTitleAndActionsInTheAppBarWithoutAnImage()
+    {
+        // Act
+        var cut = RenderLayout(body: builder =>
+        {
+            builder.AddContent(0, PageSection("TitleSection", "A page title"));
+            builder.AddContent(1, PageSection("ActionsSection", "<a id=\"page-action\" href=\"metrics\"></a>"));
+        });
+
+        // Assert
+        var appBar = cut.Find(".app-bar");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(appBar.QuerySelector(".app-title")?.TextContent.Trim(), Is.EqualTo("A page title"));
+            Assert.That(appBar.QuerySelectorAll("#page-action"), Has.Length.EqualTo(1));
+            Assert.That(appBar.QuerySelectorAll("[aria-label='Toggle navigation menu']"), Is.Not.Empty);
+            Assert.That(appBar.QuerySelectorAll("[aria-label='Interface language']"), Is.Not.Empty);
+            Assert.That(appBar.QuerySelectorAll("[aria-label='Switch to light mode'], [aria-label='Switch to dark mode']"),
+                Is.Not.Empty);
+            Assert.That(appBar.QuerySelectorAll("button[type=submit][aria-label='Sign out']"), Is.Not.Empty);
+            Assert.That(appBar.QuerySelectorAll("img, svg image, .mud-avatar, .mud-image"), Is.Empty);
+        }
+    }
+
+    [Test]
     public void Render_InRussian_ShowsRussianNavigationAndAppBarLabels()
     {
         // Arrange
@@ -232,9 +258,13 @@ public class MainLayoutTests : AdminUiTestFixture
 
     /// <summary>
     /// Renders the layout with the dark-mode and time-zone cookie values it receives as cascading parameters, or
-    /// without them when <see langword="null"/>, and a body that shows the cascaded display time zone.
+    /// without them when <see langword="null"/>, and a body that shows the cascaded display time zone followed by
+    /// <paramref name="body"/>.
     /// </summary>
-    private IRenderedComponent<MainLayout> RenderLayout(bool? darkModePreference = null, string? timeZoneId = null)
+    private IRenderedComponent<MainLayout> RenderLayout(
+        bool? darkModePreference = null,
+        string? timeZoneId = null,
+        RenderFragment? body = null)
     {
         return _context.Render<MainLayout>(parameters =>
         {
@@ -252,9 +282,22 @@ public class MainLayoutTests : AdminUiTestFixture
             {
                 builder.OpenComponent<TimeZoneProbe>(0);
                 builder.CloseComponent();
+                builder.AddContent(1, body);
             }));
         });
     }
+
+    /// <summary>
+    /// What a page writes into the layout's section named <paramref name="sectionName"/>.
+    /// </summary>
+    private static RenderFragment PageSection(string sectionName, string markup) => builder =>
+    {
+        builder.OpenComponent<SectionContent>(0);
+        builder.AddAttribute(1, nameof(SectionContent.SectionName), sectionName);
+        builder.AddAttribute(2, nameof(SectionContent.ChildContent), (RenderFragment)(content =>
+            content.AddMarkupContent(0, markup)));
+        builder.CloseComponent();
+    };
 
     private static DisplayTimeZone ShownTimeZone(IRenderedComponent<MainLayout> cut) =>
         cut.FindComponent<TimeZoneProbe>().Instance.TimeZone!;

@@ -73,13 +73,6 @@ body {
     letter-spacing: -0.02em;
 }
 
-.account-brand img {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    object-fit: cover;
-}
-
 .account-card h1 {
     margin: 0 0 4px;
     font-size: 1.4rem;

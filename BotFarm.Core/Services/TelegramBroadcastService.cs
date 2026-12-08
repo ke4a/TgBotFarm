@@ -2,6 +2,7 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
 using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Telegram.Bot;
 using Telegram.Bot.Exceptions;
@@ -141,7 +142,7 @@ internal sealed class TelegramBroadcastService : IBroadcastService
                     .ConfigureAwait(false);
                 return Outcome.Sent;
             }
-            catch (ApiRequestException ex) when (ex.ErrorCode == 429 && attempt < MaxAttemptsPerChat)
+            catch (ApiRequestException ex) when (ex.ErrorCode == StatusCodes.Status429TooManyRequests && attempt < MaxAttemptsPerChat)
             {
                 var retryAfter = ex.Parameters?.RetryAfter is { } seconds
                     ? TimeSpan.FromSeconds(seconds)
