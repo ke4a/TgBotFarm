@@ -57,7 +57,10 @@
         <div class="app-content">
             <MudGrid Spacing="4">
                 <CascadingValue Value="_displayTimeZone">
-                    @Body
+                    @if (RendererInfo.IsInteractive)
+                    {
+                        @Body
+                    }
                 </CascadingValue>
             </MudGrid>
         </div>

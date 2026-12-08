@@ -60,12 +60,36 @@ public class MainLayoutTests : AdminUiTestFixture
         var botModule = Substitute.For<IBotModule>();
         botModule.Name.Returns("TestBot");
         _context.Services.AddSingleton(botModule);
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
     }
 
     [TearDown]
     public async Task TearDown()
     {
         await _context.DisposeAsync();
+    }
+
+    [Test]
+    public void Render_BeforeThePageIsLive_ShowsTheLayoutWithoutThePageBody()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+
+        var cut = RenderLayout(body: builder => builder.AddMarkupContent(0, "<p class=\"page-body\">Body</p>"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.FindAll(".page-body"), Is.Empty);
+            Assert.That(cut.FindAll(".app-nav a"), Is.Not.Empty);
+            Assert.That(cut.FindAll("form[action='Account/Logout']"), Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void Render_OnALivePage_ShowsThePageBody()
+    {
+        var cut = RenderLayout(body: builder => builder.AddMarkupContent(0, "<p class=\"page-body\">Body</p>"));
+
+        Assert.That(cut.FindAll(".page-body"), Has.Count.EqualTo(1));
     }
 
     [TestCase(true, "dark-theme", "Switch to light mode")]

@@ -11,6 +11,10 @@ namespace BotFarm.Shared;
 /// <summary>
 /// Main dashboard layout, including navigation, the language picker and persisted dark-mode preference handling.
 /// </summary>
+/// <remarks>
+/// The page body is rendered only on a live page. The page the server renders ahead of the live connection carries
+/// the layout alone, so a page and its cards are created once and read their data once.
+/// </remarks>
 public partial class MainLayout : LayoutComponentBase
 {
     [Inject] private IOptionsMonitor<BotConfig> Options { get; set; } = default!;
