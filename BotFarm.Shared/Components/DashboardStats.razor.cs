@@ -11,6 +11,9 @@ namespace BotFarm.Shared.Components;
 /// <summary>
 /// Displays aggregate database and bot statistics for the selected bot.
 /// </summary>
+/// <remarks>
+/// Until the statistics have been read for the first time the card shows a placeholder in place of each value.
+/// </remarks>
 public partial class DashboardStats : DashboardComponentBase
 {
     private bool _loadingStats;
@@ -27,6 +30,11 @@ public partial class DashboardStats : DashboardComponentBase
     internal const int MaxNamedLanguages = 5;
 
     protected IDatabaseService _databaseService = default!;
+
+    /// <summary>
+    /// Whether the statistics are being read and none have been read yet, so the card shows placeholders for them.
+    /// </summary>
+    private bool FirstLoad => _loadingStats && _chatsCount is null && _dbStats is null;
 
     [Inject] protected IBotRegistry BotRegistry { get; set; } = default!;
     [Inject] protected ILogger<DashboardStats> Logger { get; set; } = default!;

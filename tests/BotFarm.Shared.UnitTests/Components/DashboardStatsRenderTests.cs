@@ -150,7 +150,7 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
     }
 
     [Test]
-    public void Render_WhileLoading_DisablesRefreshUntilTheStatsArrive()
+    public void Render_WhileLoading_ShowsAPlaceholderForEachValueAndDisablesRefreshUntilTheStatsArrive()
     {
         var chatCount = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
         _databaseService.GetChatCount().Returns(chatCount.Task);
@@ -160,7 +160,9 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
         using (Assert.EnterMultipleScope())
         {
             Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.True);
-            Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("N/A"));
+            Assert.That(cut.FindAll(".stat-row .stat-loading"), Has.Count.EqualTo(4));
+            Assert.That(cut.FindAll(".stat-row .stat-value"), Is.Empty);
+            Assert.That(cut.Markup, Does.Not.Contain("N/A"));
         }
 
         chatCount.SetResult(4L);
@@ -168,6 +170,7 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
         cut.WaitForNUnitAssertion(() =>
         {
             Assert.That(RefreshButton(cut).HasAttribute("disabled"), Is.False);
+            Assert.That(cut.FindAll(".stat-loading"), Is.Empty);
             Assert.That(StatValue(cut, "Chats count"), Is.EqualTo("4"));
         });
     }

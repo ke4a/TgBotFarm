@@ -16,7 +16,14 @@
     </MudText>
     <div class="stat-row">
         <MudText Typo="Typo.body2" Class="stat-label">@L["Stats.ChatsCount"]</MudText>
-        <MudText Typo="Typo.body2" Class="stat-value">@(_chatsCount?.ToString() ?? L["Units.NotAvailable"])</MudText>
+        @if (FirstLoad)
+        {
+            <MudSkeleton Width="32px" Height="20px" Class="stat-loading" />
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="stat-value">@(_chatsCount?.ToString() ?? L["Units.NotAvailable"])</MudText>
+        }
     </div>
     @if (_languageRows.Count > 0)
     {
@@ -54,14 +61,35 @@
     </MudText>
     <div class="stat-row">
         <MudText Typo="Typo.body2" Class="stat-label">@L["Stats.IndexSize"]</MudText>
-        <MudText Typo="Typo.body2" Class="stat-value">@(FormatUtils.FormatBytes(_dbStats?.IndexSize, 2, L))</MudText>
+        @if (FirstLoad)
+        {
+            <MudSkeleton Width="56px" Height="20px" Class="stat-loading" />
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="stat-value">@(FormatUtils.FormatBytes(_dbStats?.IndexSize, 2, L))</MudText>
+        }
     </div>
     <div class="stat-row">
         <MudText Typo="Typo.body2" Class="stat-label">@L["Stats.StorageSize"]</MudText>
-        <MudText Typo="Typo.body2" Class="stat-value">@(FormatUtils.FormatBytes(_dbStats?.StorageSize, 2, L))</MudText>
+        @if (FirstLoad)
+        {
+            <MudSkeleton Width="56px" Height="20px" Class="stat-loading" />
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="stat-value">@(FormatUtils.FormatBytes(_dbStats?.StorageSize, 2, L))</MudText>
+        }
     </div>
     <div class="stat-row">
         <MudText Typo="Typo.body2" Class="stat-label">@L["Stats.TotalSize"]</MudText>
-        <MudText Typo="Typo.body2" Class="stat-value">@(FormatUtils.FormatBytes(_dbStats?.TotalSize, 2, L))</MudText>
+        @if (FirstLoad)
+        {
+            <MudSkeleton Width="56px" Height="20px" Class="stat-loading" />
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="stat-value">@(FormatUtils.FormatBytes(_dbStats?.TotalSize, 2, L))</MudText>
+        }
     </div>
 </MudPaper>
