@@ -12,7 +12,7 @@
   "BackupCopies.LastSuccess": "Останнє успішне копіювання",
   "BackupCopies.LastSuccess.None": "Поки немає",
   "BackupCopies.LoadFailed": "Не вдалося завантажити стан копій резервних копій.",
-  "BackupCopies.NotConfigured": "Сервер не налаштовано для копіювання резервних копій: не вказано параметр {0}. Резервні копії зберігаються лише на сервері. Див. розділ «SFTP backup copies» у README.",
+  "BackupCopies.NotConfigured": "Сервер не налаштовано для копіювання резервних копій: не вказано параметр {0}. Резервні копії зберігаються лише на сервері. Див. розділ «SFTP backup copies» у docs/backups.md.",
   "BackupCopies.Refresh": "Оновити стан копіювання",
   "BackupCopies.Status": "Стан",
   "BackupCopies.Status.Configured": "Налаштовано",

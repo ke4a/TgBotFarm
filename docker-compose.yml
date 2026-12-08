@@ -40,7 +40,7 @@ services:
       - Telemetry__OtlpHeaders=${OTLP_HEADERS:-}
       # Optional: Grafana dashboard address the admin "Metrics" links open. If empty, no links are shown.
       - Telemetry__DashboardUrl=${GRAFANA_DASHBOARD_URL:-}
-      # Optional: SFTP server that holds the backup copies (see "SFTP backup copies" in README.md).
+      # Optional: SFTP server that holds the backup copies (see "SFTP backup copies" in docs/backups.md).
       # If Host, UserName, a password or private key, or HostKeyFingerprint is empty, copies are off.
       - Sftp__Host=${SFTP_HOST:-}
       - Sftp__Port=${SFTP_PORT:-}

@@ -12,7 +12,7 @@
   "BackupCopies.LastSuccess": "Last successful copy",
   "BackupCopies.LastSuccess.None": "None yet",
   "BackupCopies.LoadFailed": "Backup copy status could not be loaded.",
-  "BackupCopies.NotConfigured": "The server is not set up for backup copies: {0} is missing. Backups stay on the server only. See the \"SFTP backup copies\" section of the README.",
+  "BackupCopies.NotConfigured": "The server is not set up for backup copies: {0} is missing. Backups stay on the server only. See \"SFTP backup copies\" in docs/backups.md.",
   "BackupCopies.Refresh": "Refresh backup copy status",
   "BackupCopies.Status": "Status",
   "BackupCopies.Status.Configured": "Set up",

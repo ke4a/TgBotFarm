@@ -1,0 +1,338 @@
+# Creating a bot by hand
+
+The scripts in [Creating a New Bot](../README.md#-creating-a-new-bot) generate everything described here. Read this
+guide to understand the generated code, to extend it, or to add a bot without the scripts.
+
+A bot is a Razor class library project (`Microsoft.NET.Sdk.Razor`) referencing `BotFarm.Core` and `BotFarm.Shared`.
+Adding a bot needs no changes to the host's code: implement and declare `IBotModule` in the bot project (step 6),
+add a `ProjectReference` to `BotFarm.csproj` (step 7) and enter the bot's settings on the dashboard (step 10).
+
+## 1. Create Bot Service
+
+```csharp
+public class TestBotService : BotService
+{
+    public TestBotService(
+        [FromKeyedServices(Constants.Name)] BotIdentity identity,
+        ITelegramBotClientFactory clientFactory,
+        ILogger<TestBotService> logger,
+        IOptionsMonitor<BotConfig> botConfigs,
+        IWebhookSecretProvider webhookSecretProvider,
+        IAppDataPaths dataPaths)
+        : base(identity, clientFactory, logger, botConfigs, webhookSecretProvider, dataPaths)
+    {
+    }
+
+    public override async Task Initialize(CancellationToken cancellationToken = default)
+    {
+        // Bot-specific initialization
+        await base.Initialize(cancellationToken);
+    }
+}
+```
+
+`ITelegramBotClientFactory` and `IAppDataPaths` are registered by `AddCoreServices` and resolved automatically by DI.
+
+`BotIdentity` carries the bot's name into the base class, so `Name` and the log prefix are derived
+from it automatically. The host registers each bot's `BotIdentity` from its module's `Name` (step 6),
+keyed by the bot name: bot classes take it from DI with `[FromKeyedServices(Constants.Name)] BotIdentity identity`.
+
+## 2. Create update handler service
+
+Derive from `UpdateService<TChatSettings>`, passing your bot's chat settings type. The base class
+already routes bot commands (in private chats, or addressed as `/command@your_bot_username` in groups),
+callback queries, and the bot being added to a chat. All other updates are passed to `OnUpdate`,
+where you implement your bot's own behavior:
+
+```csharp
+public class TestBotUpdateService : UpdateService<TestBotChatSettings>
+{
+    public TestBotUpdateService(
+        [FromKeyedServices(Constants.Name)] BotIdentity identity,
+        [FromKeyedServices(Constants.Name)] IBotService botService,
+        IBotControlService botControlService,
+        ILogger<TestBotUpdateService> logger,
+        IDatabaseService databaseService,
+        ILocalizationService localizationService,
+        IMarkupService markupService,
+        [FromKeyedServices(Constants.Name)] IEnumerable<ICommandHandler> commandHandlers,
+        [FromKeyedServices(Constants.Name)] IEnumerable<ICallbackHandler> callbackHandlers
+        /* Inject other required services */)
+        : base(identity, botService, botControlService, logger, databaseService,
+            localizationService, markupService, commandHandlers, callbackHandlers)
+    {
+    }
+
+    protected override async Task OnUpdate(Update update)
+    {
+        // Handle bot-specific update types, e.g. GIF messages:
+        if (update.Message?.Type == MessageType.Animation)
+        {
+            /* ... */
+        }
+    }
+}
+```
+
+If a bot needs different routing, it can override `ProcessUpdate` entirely and reuse the protected
+helpers (`HandleCommand`, `HandleCallback`, `TryParseCallbackData`, `Welcome`, `ChangeLanguage`,
+`SetLanguage`).
+
+Implement bot-specific commands/callbacks as separate classes. Each command handler implements `ICommandHandler`
+(`string Command { get; }`, `Task Handle(Message message, string language)`);
+each callback handler implements `ICallbackHandler`
+(`string CallbackKey { get; }`, `Task Handle(string callbackId, Message message, User user, string parameter, string language)`).
+Register them as keyed services under your bot's name, and the base class will dispatch to the
+matching handler:
+
+```csharp
+public class GetLastGifCommandHandler : ICommandHandler
+{
+    public string Command => Constants.Commands.GetLastGif;
+
+    public GetLastGifCommandHandler(/* only the dependencies this command needs */) { }
+
+    public async Task Handle(Message message, string language) { /* ... */ }
+}
+```
+
+```csharp
+services.AddKeyedScoped<ICommandHandler, GetLastGifCommandHandler>(Constants.Name);
+```
+
+The two shared framework commands (`/start`, `/changelanguage`) and the
+`language-set` callback remain built-in via the protected `Welcome`/`ChangeLanguage`/
+`SetLanguage` helpers on `UpdateService<TChatSettings>` — no handler class needed for those.
+
+### Command menu
+
+Each time a bot is enabled, BotFarm registers its Telegram command menu (the "/" button and command suggestions)
+with `setMyCommands`. A command handler takes part by setting two optional members:
+
+- `DescriptionKey` - the key of the command's description in the bot's `Languages/<BotName>/<locale>.json` files.
+  Commands without a key, or whose key has no text, stay out of the menu.
+- `Visibility` - who sees the command: `CommandVisibility.Everyone` (the default), `GroupAdmins` (group
+  administrators and private chats) or `PrivateChats`. This only affects the menu; the handler still checks
+  permissions itself.
+
+```csharp
+public string DescriptionKey => "ClearChatDataCommandDescription";
+
+public CommandVisibility Visibility => CommandVisibility.GroupAdmins;
+```
+
+The shared commands read their descriptions from the `StartCommandDescription` (private chats only) and
+`ChangeLanguageCommandDescription` (everyone) keys. The menu is registered for each language file, under the
+language's two-letter code, and once without a language code using the `en-US` texts. Command names must be 1-32
+lowercase letters, digits or underscores, descriptions at most 256 characters, and each menu at most 100 commands;
+`BotCommandMenu.Build` throws when a bot breaks these limits, so a unit test that builds the bot's menus catches it.
+If registration fails at runtime, the bot keeps running and an error alert is sent to its admin chat.
+
+## 3. Create update controller
+
+The route must be "api/bot_name/[controller]". Derive from `UpdateControllerBase`, which checks the
+webhook secret, waits until the bot is ready, skips updates Telegram has already delivered, and logs and
+alerts admins (at most once a minute per bot) when processing an update fails. After a temporary failure
+(for example, MongoDB or Telegram unreachable) it answers 503 so Telegram delivers the update again, and
+drops the update after 5 such attempts; other failures are acknowledged so later updates are not blocked.
+
+```csharp
+[ApiController]
+[Route("api/TestBot/[controller]")]
+public class UpdateController : UpdateControllerBase
+{
+    public UpdateController(
+        [FromKeyedServices(Constants.Name)] IUpdateService updateService,
+        IWebhookSecretProvider webhookSecretProvider,
+        IUpdateDeliveryGuard deliveryGuard,
+        INotificationService notificationService,
+        ILogger<UpdateController> logger)
+        : base(updateService, webhookSecretProvider, deliveryGuard, notificationService, logger)
+    {
+    }
+}
+```
+
+## 4. Register Bot Services
+
+Create an extension method to register your bot services (see
+[TestBot/Extensions/ServiceCollectionExtensions.cs](../TestBot/Extensions/ServiceCollectionExtensions.cs) for the full version).
+Register the shared bot services (`IBotService`, `IUpdateService`, `IDatabaseService`, `IMongoDbDatabaseService`, handlers)
+keyed by the bot's name only. The host finds every bot through its module (step 6) and resolves these keyed services
+by bot name for the control coordinator, dashboards, notifications and backups. The host also registers the bot's
+`BotIdentity` and its `BotConfig` (the bot's stored settings, served as `IOptionsMonitor<BotConfig>`), so the bot
+does not register them.
+
+```csharp
+public static IServiceCollection AddTestBotServices(this IServiceCollection services)
+{
+    // Bot, update handling, commands and callbacks
+    services.AddKeyedSingleton<IBotService, TestBotService>(Constants.Name)
+            .AddKeyedScoped<IUpdateService, TestBotUpdateService>(Constants.Name)
+            .AddKeyedScoped<ICommandHandler, GetLastGifCommandHandler>(Constants.Name)
+            .AddKeyedScoped<ICallbackHandler, ClearChatDataCallbackHandler>(Constants.Name)
+            .AddScoped<ITestBotMarkupService, TestBotMarkupService>();
+
+    // Database service, exposed as the keyed IDatabaseService and IMongoDbDatabaseService used by backups and dashboards
+    services.AddSingleton<TestBotDatabaseService>()
+            .AddKeyedSingleton<IDatabaseService>(Constants.Name, (s, _) => s.GetRequiredService<TestBotDatabaseService>())
+            .AddKeyedSingleton<IMongoDbDatabaseService>(Constants.Name, (s, _) => s.GetRequiredService<TestBotDatabaseService>())
+            .AddSingleton<ITestBotDatabaseService>(s => s.GetRequiredService<TestBotDatabaseService>());
+
+    return services;
+}
+```
+
+## 5. Store bot data
+
+Keep each kind of bot data in one collection, with the chat (and user) it belongs to as the document `_id`,
+the way TestBot stores `GifData`. Creating a collection per chat is not recommended.
+
+```csharp
+public class GifData
+{
+    [BsonId]
+    public GifDataKey Id { get; set; } = new();
+    public string FileId { get; set; } = string.Empty;
+}
+
+public class GifDataKey
+{
+    [BsonElement(Order = 1)]
+    public long ChatId { get; set; }
+
+    [BsonElement(Order = 2)]
+    public long UserId { get; set; }
+}
+```
+
+Uniqueness lives in `_id` rather than in a unique index: backups store documents only, and a restore recreates
+the collections without secondary indexes, but `_id` is always unique.
+
+To read or delete everything for one chat, query an `_id` range with `ChatId` fixed and `UserId` from `MinKey`
+to `MaxKey` (see `ChatRangeFilter` in [TestBot/Services/TestBotDatabaseService.cs](../TestBot/Services/TestBotDatabaseService.cs)).
+This only works if the key class serializes `ChatId` first.
+
+```csharp
+new BsonDocument("_id", new BsonDocument
+{
+    { "$gte", new BsonDocument { { "ChatId", chatId }, { "UserId", BsonMinKey.Value } } },
+    { "$lte", new BsonDocument { { "ChatId", chatId }, { "UserId", BsonMaxKey.Value } } }
+});
+```
+
+When a group becomes a supergroup, Core moves the chat's `ChatSettings` to the new chat ID automatically.
+If your bot stores other per-chat data, override `MigrateBotChatData(long fromChatId, long toChatId)` in your
+`MongoDbDatabaseService` subclass (see TestBot's override in
+[TestBot/Services/TestBotDatabaseService.cs](../TestBot/Services/TestBotDatabaseService.cs)). The override must:
+
+1. touch only the bot's own database;
+2. keep the data already stored under the new chat ID when both chats have a record;
+3. be safe to run more than once.
+
+The dashboard can delete a chat from the bot, one at a time or for every chat the bot can no longer reach
+(the bot was kicked or blocked, or the chat no longer exists). Core deletes the chat's `ChatSettings`.
+If your bot stores other per-chat data, also override `DeleteBotChatData(long chatId)` to delete it
+(TestBot's override clears the chat's GIF records). The override must touch only the bot's own database and
+be safe to run more than once. It runs before the settings are deleted, so if it fails the chat stays listed
+and the deletion can be retried.
+
+For one-time side effects, such as a message to the upgraded chat, override `OnChatMigrated` in your
+`UpdateService` subclass. It runs once per upgrade, after the data has moved. The old group no longer accepts
+messages, so send to the new chat ID it receives.
+
+## 6. Implement the bot module
+
+Add a class implementing `IBotModule` and declare it with an assembly attribute
+(see [TestBot/TestBotModule.cs](../TestBot/TestBotModule.cs)). At startup the host creates the declared module,
+registers its services and health checks, and makes the Razor pages in its assembly routable. The class needs
+a public parameterless constructor, and its `Name` must be unique: it is the key of the bot's stored settings, its
+routes and its keyed services.
+
+```csharp
+[assembly: BotModule(typeof(TestBotModule))]
+
+public sealed class TestBotModule : IBotModule
+{
+    public string Name => Constants.Name;
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddTestBotServices();
+    }
+}
+```
+
+For every bot, the host adds a `{Name}Stats` health check that reports the chat count of the bot's keyed
+`IDatabaseService`. Override `AddHealthChecks` only to add health checks of the bot's own.
+
+Pages are taken from the module's own assembly; override `ComponentsAssembly` if they live elsewhere.
+
+## 7. Reference the bot from the host
+
+Add the bot project to [`BotFarm.csproj`](../BotFarm/BotFarm.csproj):
+
+```xml
+<ProjectReference Include="..\TestBot\TestBot.csproj" />
+```
+
+The host finds the bot through this reference: because the bot project contains an MVC controller (its update
+controller), the build lists it among the host's application parts, and the host loads its `BotModule` from there.
+The Docker build copies every project file automatically, so the Dockerfile needs no changes.
+
+## 8. Add a dashboard page
+
+The navigation menu links each bot to `/<BotName>/dashboard`. Add a Razor page with that route to your bot
+project (see [TestBot/Pages/TestBotDashboard.razor](../TestBot/Pages/TestBotDashboard.razor)) and render the
+`BotDashboard` component from `BotFarm.Shared` in it:
+
+```razor
+@page "/mybot/dashboard"
+@attribute [Authorize]
+@inject IStringLocalizer<MyBotDashboard> L
+
+<PageTitle>@L["Page.Title"]</PageTitle>
+<h1 class="mud-sr-only">@L["Page.Heading"]</h1>
+
+<BotDashboard BotName="@Constants.Name">
+    <SideExtra><MyCustomCard /></SideExtra>
+    <Footer>@L["Page.Footer"]</Footer>
+</BotDashboard>
+```
+
+`BotDashboard` lays out the standard cards (backups, chats, profile, settings, webhook and stats) and shows the bot
+name as the app bar title. Cards added to `BotFarm.Shared` later appear on every bot's dashboard without changes to
+the bot. All parameters except `BotName` are optional:
+
+- `Footer` - the page footer content.
+- `Stats` - a replacement for the standard stats card, e.g. a `DashboardStats` subclass that overrides
+  `LoadAdditionalStats` to show bot-specific values. Pass it the bot name:
+  `<Stats><MyBotStats BotName="@Constants.Name" /></Stats>`.
+- `MainExtra` - extra cards below the standard cards in the wide column.
+- `SideExtra` - extra cards below the standard cards in the narrow column.
+- Child content - extra grid items after both columns, e.g. a full-width `<MudItem xs="12">`.
+
+## 9. Add translations
+
+A bot has two translation sets, both copied to the app's output folder and loaded at startup without any
+registration:
+
+- **Bot messages** - one JSON file per language in `Languages/<BotName>/<locale>.json` in your bot project
+  (e.g. `Languages/TestBot/en-US.json`). These are the texts the bot sends to its chats.
+- **Dashboard page** - one JSON file per admin UI language in `AdminLanguages/<BotName>/<locale>.json`
+  (e.g. `AdminLanguages/TestBot/ru-RU.json`). These are the texts of the bot's dashboard page, read in the page
+  with `@inject IStringLocalizer<YourDashboardPage> L` and `@L["Page.Title"]`.
+
+Each dashboard file is a flat JSON object with the same keys in every language, and `en-US.json` is required.
+A key or language missing from the set falls back to English. A bot may provide fewer languages than the admin
+UI, but no others (see [Admin UI languages](../README.md#-admin-ui-languages)).
+
+The bot template already ships both sets with `en-US`, `ru-RU` and `uk-UA` files.
+
+## 10. Configure the bot
+
+The bot needs no configuration file entries. The host reads the bot's settings from the database (step 4), and the
+bot starts "Not configured" and disabled. Start the app, enter the bot's token, admin chat and optional webhook
+secret and emoji in its settings card on the dashboard, save, and turn it on with its switch. See
+[Bot settings](../README.md#bot-settings).
+
