@@ -1,13 +1,12 @@
 <!--
 Sync Impact Report
-Version change: 1.1.0 → 1.2.0
-Modified principles:
-  IV. Isolate and Protect Persistent Data (BotFarmControl also holds platform-wide data, such as
-      the status of backup copies)
+Version change: 1.3.0 → 1.4.0
+Modified principles: none
+Added sections:
+  VI. Simplest Design That Meets the Spec (new principle)
 Modified sections:
-  Additional Constraints (server backup retention is configurable per bot, defaulting to seven
-  archives)
-Added sections: none
+  Development Workflow (plans state why a design exceeds the simplest one; reviewers check for
+  over-engineering)
 Removed sections: none
 Follow-up TODOs: none
 -->
@@ -57,13 +56,23 @@ secrets. Background work and shutdown MUST respect the host lifecycle. Changes t
 or deployment behavior MUST preserve a documented recovery path and be validated against the
 operator workflow.
 
+### VI. Simplest Design That Meets the Spec
+
+Specs MUST state outcomes, not mechanisms. Designs MUST be the simplest that meet the spec; a plan
+whose design exceeds the simplest one MUST state why in its constitution check. Code MUST NOT be
+added for states reachable only by editing data by hand, tampering, or misuse. Every type, layer,
+and abstraction is a maintenance cost, and defensive code for states that cannot happen in normal
+operation grows that cost without protecting users.
+
 ## Additional Constraints
 
 - Preserve the established .NET solution structure and service-registration conventions. Add a
   runtime dependency only when it solves a demonstrated need and its operational cost is understood.
 - Production containers run as non-root. Persistent backup archives require durable mounted storage.
-- Preserve the scheduled daily backup and a configurable per-bot retention that defaults to seven
-  archives on the server; a change to the defaults documents the recovery and storage impact.
+- Provide a scheduled daily backup that is on by default and that administrators may turn off, and
+  a configurable per-bot retention that defaults to seven archives on the server. While the daily
+  backup is off, the dashboard MUST show that no automatic backups are made. A change to the
+  defaults documents the recovery and storage impact.
 - Do not test against live Telegram, MongoDB, or webhook endpoints as part of the routine automated
   test suite; validate deployed integrations through their separate operational procedures.
 
@@ -72,7 +81,10 @@ operator workflow.
 - Before implementation, identify the owning project and relevant behavior tests. Keep changes at
   the narrowest layer that owns the behavior.
 - Before review, run the narrowest relevant tests and build checks. Reviewers MUST check that the
-  change respects these principles and that failures or skipped validation are reported.
+  change respects these principles and that failures or skipped validation are reported. For
+  each edge case, a reviewer names how it happens in normal operation; cases only reachable by
+  hand-edited data, tampering, or misuse are noted without code. Reviewers flag over-engineering
+  and suggest removals as well as additions.
 - Changes affecting persisted data, external contracts, authentication, or deployment MUST include
   compatibility, migration, or rollback considerations appropriate to the risk.
 
@@ -89,4 +101,4 @@ removals, MINOR for new principles or materially expanded requirements, and PATC
 or non-semantic edits. Update the last-amended date for every amendment; the ratification date is
 the original adoption date and remains unchanged.
 
-**Version**: 1.2.0 | **Ratified**: 2026-10-05 | **Last Amended**: 2026-11-28
+**Version**: 1.4.0 | **Ratified**: 2026-10-05 | **Last Amended**: 2026-12-10
