@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using BotFarm.Core.Models;
 using BotFarm.IntegrationTests.Support;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -140,6 +141,42 @@ public class TelemetryExportTests
                     Is.True, "The app's information line was not exported.");
                 Assert.That(logs.Any(received => Contains(received.Body, Encoding.UTF8.GetBytes(requestLine))),
                     Is.False, "An ASP.NET Core information line was exported.");
+            }
+        }
+        finally
+        {
+            await app.DisposeAsync();
+        }
+    }
+
+    [Test]
+    public async Task Flush_ExportsDebugLinesOnlyWhileTheSavedLogLevelIsDebug_AndKeepsTheCategoryLevels()
+    {
+        var before = $"debug-before-{Guid.NewGuid():N}";
+        var after = $"debug-after-{Guid.NewGuid():N}";
+        var requestLine = $"request-debug-{Guid.NewGuid():N}";
+        await using var endpoint = await FakeOtlpEndpoint.StartAsync(HttpStatusCode.OK);
+        var app = await StartAppAsync(endpoint);
+        try
+        {
+            var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
+            var logger = loggerFactory.CreateLogger("BotFarm.LogExportTest");
+            logger.LogDebug("Exported {Line}", before);
+
+            await app.SaveSettingsAsync(new LoggingSettingsDocument { MinimumLevel = "Debug" });
+            logger.LogDebug("Exported {Line}", after);
+            loggerFactory.CreateLogger("Microsoft.AspNetCore.LogExportTest").LogDebug("Kept local {Line}", requestLine);
+            Assert.That(app.Services.GetRequiredService<LoggerProvider>().ForceFlush(), Is.True);
+
+            var exported = endpoint.Requests.Where(received => received.Path == LogsPath).ToList();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(exported.Any(received => Contains(received.Body, Encoding.UTF8.GetBytes(before))), Is.False,
+                    "A Debug line was exported at the default level.");
+                Assert.That(exported.Any(received => Contains(received.Body, Encoding.UTF8.GetBytes(after))), Is.True,
+                    "A Debug line was not exported at the saved Debug level.");
+                Assert.That(exported.Any(received => Contains(received.Body, Encoding.UTF8.GetBytes(requestLine))), Is.False,
+                    "An ASP.NET Core Debug line was exported.");
             }
         }
         finally

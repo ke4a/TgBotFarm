@@ -2,14 +2,15 @@ using AngleSharp.Dom;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Services;
 using BotFarm.Core.Models;
+using BotFarm.Logging;
 using BotFarm.Pages;
 using BotFarm.TestKit;
 using Bunit;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using MudBlazor.Services;
 using NSubstitute;
 
@@ -44,11 +45,15 @@ public class DashboardBotControlRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(Substitute.For<IHostApplicationLifetime>());
         _context.Services.AddSingleton(Substitute.For<ILogger<Dashboard>>());
         _context.Services.AddSingleton(dataPaths);
+        _context.Services.AddSingleton(new LogLevelController(new ConfigurationBuilder().Build(), dataPaths));
         _context.Services.AddSingleton(_controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
         _context.Services.AddSingleton(Substitute.For<IRemoteStorageStatusService>());
-        _context.Services.AddSingleton(new BackupRetention(
-            Options.Create(new BackupRetentionOptions())));
+        _context.Services.AddSingleton(TestBackupRetention.Create());
+        var settingsService = Substitute.For<IAppSettingsService>();
+        settingsService.GetSettings(AppSettingsGroup.Backups).Returns(new BackupSettingsDocument());
+        settingsService.GetSettings(AppSettingsGroup.App).Returns(new AppGroupSettingsDocument());
+        _context.Services.AddSingleton(settingsService);
     }
 
     [TearDown]

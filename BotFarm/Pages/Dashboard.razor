@@ -10,10 +10,20 @@
     <MudPaper Elevation="0" Class="card">
         <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header">
             <MudText Typo="Typo.h6">@L["Dashboard.Logs.Title"]</MudText>
-            <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
-                <MudIconButton Color="Color.Info" Icon="@Icons.Material.Filled.Refresh" Disabled="@_loadingLogs" OnClick="LoadLogs" aria-label="@L["Dashboard.Logs.Refresh"]" />
-            </MudTooltip>
+            <MudStack Row Spacing="1">
+                <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
+                    <MudIconButton Color="Color.Info" Icon="@Icons.Material.Filled.Refresh" Disabled="@_loadingLogs" OnClick="LoadLogs" aria-label="@L["Dashboard.Logs.Refresh"]" />
+                </MudTooltip>
+                <MudTooltip Delay="500" Text="@L["Dashboard.Logs.Edit"]">
+                    <MudIconButton Color="Color.Primary" Icon="@Icons.Material.Filled.Edit" OnClick="EditLogSettings" aria-label="@L["Dashboard.Logs.Edit"]" />
+                </MudTooltip>
+            </MudStack>
         </MudStack>
+
+        <div class="stat-row">
+            <MudText Typo="Typo.body2" Class="stat-label">@L["Dashboard.Logs.Level"]</MudText>
+            <MudText Typo="Typo.body2" Color="@(LogLevels.IsSaved ? Color.Warning : Color.Default)" Class="@(LogLevels.IsSaved ? "stat-value logs-level logs-level-saved" : "stat-value logs-level")">@LogLevels.Level</MudText>
+        </div>
 
         <MudTable T="LogFileEntry" Items="@_logFiles" Dense Hover="true" Loading="@_loadingLogs">
             <HeaderContent>
@@ -55,6 +65,9 @@
                     <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
                         <MudIconButton Color="Color.Info" Icon="@Icons.Material.Filled.Refresh" Disabled="@_loadingStats" OnClick="LoadHealth" aria-label="@L["Dashboard.App.Refresh"]" />
                     </MudTooltip>
+                    <MudTooltip Delay="500" Text="@L["Dashboard.App.Edit"]">
+                        <MudIconButton Color="Color.Primary" Icon="@Icons.Material.Filled.Edit" OnClick="EditAppSettings" aria-label="@L["Dashboard.App.Edit"]" />
+                    </MudTooltip>
                     <MudTooltip Delay="500" Text="@L["Dashboard.Shutdown.Action"]">
                         <MudIconButton Color="Color.Error" Icon="@Icons.Material.Filled.StopCircle" Disabled="@_shuttingDown" OnClick="ConfirmShutdown" aria-label="@L["Dashboard.Shutdown.Action"]" />
                     </MudTooltip>
@@ -79,6 +92,10 @@
             <div class="stat-row">
                 <MudText Typo="Typo.body2" Class="stat-label">@L["Dashboard.App.Uptime"]</MudText>
                 <MudText Typo="Typo.body2" Class="stat-value"><span @ref="_uptimeElement">@(_uptime ?? L["Common.Loading"])</span></MudText>
+            </div>
+            <div class="stat-row">
+                <MudText Typo="Typo.body2" Class="stat-label">@L["Dashboard.App.RestartEvery"]</MudText>
+                <MudText Typo="Typo.body2" Class="stat-value app-restart-every">@RestartEveryText</MudText>
             </div>
         </MudPaper>
 

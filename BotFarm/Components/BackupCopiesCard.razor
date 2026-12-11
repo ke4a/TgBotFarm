@@ -1,14 +1,23 @@
+@using BotFarm.Core.Services
 
 <MudPaper Elevation="0" Class="card backup-copies-card">
     <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header">
         <MudText Typo="Typo.h6">@L["BackupCopies.Title"]</MudText>
-        <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
-            <MudIconButton Color="Color.Info"
-                           Icon="@Icons.Material.Filled.Refresh"
-                           Disabled="@_loading"
-                           OnClick="LoadView"
-                           aria-label="@L["BackupCopies.Refresh"]" />
-        </MudTooltip>
+        <MudStack Row Spacing="1">
+            <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
+                <MudIconButton Color="Color.Info"
+                               Icon="@Icons.Material.Filled.Refresh"
+                               Disabled="@_loading"
+                               OnClick="LoadView"
+                               aria-label="@L["BackupCopies.Refresh"]" />
+            </MudTooltip>
+            <MudTooltip Delay="500" Text="@L["BackupCopies.Edit"]">
+                <MudIconButton Color="Color.Primary"
+                               Icon="@Icons.Material.Filled.Edit"
+                               OnClick="EditSettings"
+                               aria-label="@L["BackupCopies.Edit"]" />
+            </MudTooltip>
+        </MudStack>
     </MudStack>
 
     @if (_view is null)
@@ -25,7 +34,7 @@
         @if (!_view.Setup.IsConfigured)
         {
             <MudText Typo="Typo.body2" Class="stat-label backup-copies-not-configured">
-                @L["BackupCopies.NotConfigured", _view.Setup.MissingSetting ?? string.Empty]
+                @L["BackupCopies.NotConfigured", MissingSettingName(_view.Setup.MissingSetting)]
             </MudText>
         }
         else
@@ -54,6 +63,17 @@
         }
     }
 
+    <div class="stat-row">
+        <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.Nightly"]</MudText>
+        @if (Schedule is { } schedule && (schedule.NightlyBackupEnabled ?? AppSettingsDefaults.NightlyBackupEnabled))
+        {
+            <MudText Typo="Typo.body2" Class="stat-value backup-copies-nightly">@(schedule.BackupTime ?? AppSettingsDefaults.BackupTime) @(schedule.TimeZone ?? AppSettingsDefaults.TimeZone)</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Warning" Class="stat-value backup-copies-nightly backup-copies-nightly-off">@L["BackupCopies.Nightly.Off"]</MudText>
+        }
+    </div>
     <div class="stat-row">
         <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.KeepOnServer"]</MudText>
         <MudText Typo="Typo.body2" Class="stat-value backup-copies-keep-server">@L["BackupCopies.KeepCount", Retention.KeepOnServer]</MudText>

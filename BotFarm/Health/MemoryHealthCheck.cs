@@ -1,4 +1,5 @@
 ﻿using BotFarm.Core.Abstractions;
+using BotFarm.Core.Services;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
@@ -77,24 +78,14 @@ public class MemoryHealthCheck : IHealthCheck
 }
 
 /// <summary>
-/// Configuration for <see cref="MemoryHealthCheck"/>, read from <see cref="SectionName"/>.
+/// Settings of <see cref="MemoryHealthCheck"/>, which follow the app settings saved on the dashboard.
 /// </summary>
 public class MemoryCheckOptions
 {
     /// <summary>
-    /// The configuration section the options are bound from.
+    /// Working set, in megabytes, at which the check fails and the admin is warned.
     /// </summary>
-    public const string SectionName = "HealthChecks:Memory";
-
-    /// <summary>
-    /// The default <see cref="ThresholdMb"/>.
-    /// </summary>
-    public const long DefaultThresholdMb = 400;
-
-    /// <summary>
-    /// Working set, in megabytes, at which the check fails and the admin is warned. Must be positive.
-    /// </summary>
-    public long ThresholdMb { get; set; } = DefaultThresholdMb;
+    public long ThresholdMb { get; set; } = AppSettingsDefaults.MemoryThresholdMb;
 
     /// <summary>
     /// <see cref="ThresholdMb"/> in bytes.

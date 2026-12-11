@@ -2,6 +2,7 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Extensions;
+using BotFarm.Logging;
 using BotFarm.Shared;
 using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
@@ -44,6 +45,8 @@ public partial class Dashboard : IAsyncDisposable
     [Inject] protected ILogger<Dashboard> Logger { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
+    [Inject] private IAppSettingsService SettingsService { get; set; } = default!;
+    [Inject] private LogLevelController LogLevels { get; set; } = default!;
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
     [Inject] protected IBotControlService BotControlService { get; set; } = default!;
     [Inject] protected IAppDataPaths DataPaths { get; set; } = default!;
@@ -330,6 +333,21 @@ public partial class Dashboard : IAsyncDisposable
             Logger.LogError(ex, "Failed to shut down application.");
             Snackbar.Add(L["Dashboard.Shutdown.Error"], Severity.Error);
             _shuttingDown = false;
+        }
+    }
+
+    private string RestartEveryText =>
+        ((AppGroupSettingsDocument)SettingsService.GetSettings(AppSettingsGroup.App)).RestartEveryHours is > 0 and var hours
+            ? L["Dashboard.App.RestartEvery.Hours", hours]
+            : L["Dashboard.App.RestartEvery.Off"];
+
+    private Task EditLogSettings() => LogSettingsDialog.ShowAsync(DialogService, L, DisplayTimeZone);
+
+    private async Task EditAppSettings()
+    {
+        if (await AppSettingsDialog.ShowAsync(DialogService, L, DisplayTimeZone))
+        {
+            await LoadHealth();
         }
     }
 

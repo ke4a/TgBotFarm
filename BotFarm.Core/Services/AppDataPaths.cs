@@ -29,6 +29,7 @@ public sealed class AppDataPaths : IAppDataPaths
     {
         Root = root;
         Backups = Path.Combine(root, "backups");
+        Settings = Path.Combine(root, "settings");
         Logs = Path.Combine(root, "logs");
         Temp = Path.Combine(root, "tmp");
         DataProtectionKeys = Path.Combine(root, "dpkeys");
@@ -39,6 +40,9 @@ public sealed class AppDataPaths : IAppDataPaths
 
     /// <inheritdoc />
     public string Backups { get; }
+
+    /// <inheritdoc />
+    public string Settings { get; }
 
     /// <inheritdoc />
     public string Logs { get; }

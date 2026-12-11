@@ -1,0 +1,76 @@
+@using BotFarm.Core.Models
+@using BotFarm.Core.Services
+
+<MudDialog>
+    <DialogContent>
+        @if (!_loaded)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-not-loaded">@L["Settings.NotLoaded"]</MudAlert>
+        }
+        @if (_conflict)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-conflict">@L["Settings.Conflict"]</MudAlert>
+        }
+        @if (_invalid)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-invalid-saved">@L["Settings.SavedInvalid"]</MudAlert>
+        }
+
+        <MudStack Spacing="2" @key="_generation">
+            <SettingsField TValue="long?"
+                           Value="_settings.MemoryThresholdMb"
+                           ValueChanged="@(v => _settings = _settings with { MemoryThresholdMb = v })"
+                           DefaultValue="AppSettingsDefaults.MemoryThresholdMb"
+                           Disabled="Locked">
+                <MudNumericField T="long?"
+                                 Value="context.Value"
+                                 ValueChanged="context.ValueChanged"
+                                 Disabled="context.Disabled"
+                                 Label="@L["AppSettings.MemoryThreshold"]"
+                                 HelperText="@L["AppSettings.MemoryThreshold.Help"]"
+                                 Error="@_fieldErrors.ContainsKey(nameof(AppGroupSettingsDocument.MemoryThresholdMb))"
+                                 ErrorText="@ErrorText(nameof(AppGroupSettingsDocument.MemoryThresholdMb))"
+                                 Class="memory-threshold-input" />
+            </SettingsField>
+
+            <SettingsField TValue="int?"
+                           Value="_settings.RestartEveryHours"
+                           ValueChanged="@(v => _settings = _settings with { RestartEveryHours = v })"
+                           DefaultValue="AppSettingsDefaults.RestartEveryHours"
+                           Disabled="Locked">
+                <MudNumericField T="int?"
+                                 Value="context.Value"
+                                 ValueChanged="context.ValueChanged"
+                                 Disabled="context.Disabled"
+                                 Label="@L["AppSettings.RestartEveryHours"]"
+                                 HelperText="@L["AppSettings.RestartEveryHours.Help"]"
+                                 Error="@_fieldErrors.ContainsKey(nameof(AppGroupSettingsDocument.RestartEveryHours))"
+                                 ErrorText="@ErrorText(nameof(AppGroupSettingsDocument.RestartEveryHours))"
+                                 Class="restart-hours-input" />
+            </SettingsField>
+        </MudStack>
+
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-3">
+            @if (_settings.UpdatedBy.Length > 0)
+            {
+                <MudText Typo="Typo.caption" Class="settings-last-saved">
+                    @L["Settings.LastSaved", _settings.UpdatedBy, DisplayTimeZone.Format(_settings.UpdatedAtUtc, "dd MMM yyyy HH:mm")]
+                </MudText>
+            }
+            <MudButton OnClick="ConfirmReset"
+                       Color="Color.Warning"
+                       Size="Size.Small"
+                       Disabled="Locked"
+                       Class="ml-auto settings-reset">@L["Settings.Reset"]</MudButton>
+        </MudStack>
+
+        @if (_failed)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3 settings-problems">@L["Settings.Failed"]</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Color="Color.Default" Disabled="@_busy">@L["Common.Cancel"]</MudButton>
+        <MudButton OnClick="Save" Color="Color.Primary" Variant="Variant.Filled" Disabled="Locked">@L["Settings.Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -9,7 +9,6 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Services;
@@ -64,7 +63,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         _context.Services.AddSingleton(_catalog);
         _context.Services.AddSingleton(_copyQueue);
         _retention = new BackupRetentionOptions();
-        _context.Services.AddSingleton(_ => new BackupRetention(Options.Create(_retention)));
+        _context.Services.AddSingleton(_ => TestBackupRetention.Create(_retention));
         _context.Services.AddSingleton(_dialogService);
         _context.Render<MudPopoverProvider>();
     }

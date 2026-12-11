@@ -16,6 +16,11 @@ public interface IAppDataPaths
     string Backups { get; }
 
     /// <summary>
+    /// Gets the folder for settings the app keeps locally so they apply before the database is reachable.
+    /// </summary>
+    string Settings { get; }
+
+    /// <summary>
     /// Gets the folder where log files are written.
     /// </summary>
     string Logs { get; }

@@ -1,0 +1,21 @@
+@typeparam TValue
+
+<div class="settings-field">
+    <div class="settings-field-input">
+        @ChildContent(Input)
+    </div>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="settings-field-state">
+        @if (ShowsDefault)
+        {
+            <MudChip T="string" Size="Size.Small" Class="settings-field-default">@L["Settings.Default"]</MudChip>
+        }
+        @if (CanUseDefault)
+        {
+            <MudButton Variant="Variant.Text"
+                       Size="Size.Small"
+                       Disabled="@Disabled"
+                       OnClick="UseDefault"
+                       Class="settings-field-use-default">@L[HasDefault ? "Settings.UseDefault" : "Settings.Clear"]</MudButton>
+        }
+    </MudStack>
+</div>

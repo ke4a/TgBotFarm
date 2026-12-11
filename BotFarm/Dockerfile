@@ -8,7 +8,7 @@ EXPOSE 5000
 # and dates and numbers follow the chosen language. The Alpine image runs in globalization-invariant
 # mode otherwise, which supports no culture except the invariant one.
 # tzdata provides the IANA time zones that the dashboard shows times in (each viewer's browser time
-# zone) and that ScheduledJobs:TimeZone names; the base image has none besides UTC.
+# zone) and that the backup time zone setting names; the base image has none besides UTC.
 RUN apk add --no-cache icu-libs icu-data-full tzdata
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 

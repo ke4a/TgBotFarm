@@ -47,6 +47,7 @@ public class AppDataPathsTests
         {
             Assert.That(paths.Backups, Is.EqualTo(Path.Combine(root, "backups")));
             Assert.That(paths.Logs, Is.EqualTo(Path.Combine(root, "logs")));
+            Assert.That(paths.Settings, Is.EqualTo(Path.Combine(root, "settings")));
             Assert.That(paths.Temp, Is.EqualTo(Path.Combine(root, "tmp")));
             Assert.That(paths.DataProtectionKeys, Is.EqualTo(Path.Combine(root, "dpkeys")));
         }

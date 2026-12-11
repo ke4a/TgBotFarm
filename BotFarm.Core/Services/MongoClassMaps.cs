@@ -15,6 +15,9 @@ namespace BotFarm.Core.Services;
 /// <see cref="RemoteCopyStatus"/> has no key member: its store keys the single document itself, and the map ignores
 /// that key and other unknown fields on read. The reasons of <see cref="BackupCopyFailure"/> are stored as their
 /// names, and <see cref="RemoteCopyStatus.LastSuccessAt"/> is left out when absent.
+/// The app settings documents are keyed by the lowercase name of their <see cref="AppSettingsGroup"/>, store their
+/// fields under camelCase names, leave out every setting that has no saved value and carry no type discriminator;
+/// the store picks the document type from the key.
 /// </remarks>
 public static class MongoClassMaps
 {
@@ -70,7 +73,39 @@ public static class MongoClassMaps
                     .SetSerializer(new EnumSerializer<BackupOperationFailure>(BsonType.String));
             });
 
+            Map<AppSettingsDocument>(map =>
+            {
+                map.MapIdMember(document => document.Group).SetSerializer(new AppSettingsGroupSerializer());
+                map.AutoMap();
+                UseCamelCaseNames(map);
+            });
+
+            MapAppSettings<BackupSettingsDocument>();
+            MapAppSettings<SftpSettingsDocument>();
+            MapAppSettings<AppGroupSettingsDocument>();
+            MapAppSettings<LoggingSettingsDocument>();
+
             _registered = true;
+        }
+    }
+
+    private static void MapAppSettings<T>() where T : AppSettingsDocument =>
+        Map<T>(map =>
+        {
+            map.AutoMap();
+            map.SetIgnoreExtraElements(true);
+            UseCamelCaseNames(map);
+            foreach (var member in map.DeclaredMemberMaps)
+            {
+                member.SetIgnoreIfNull(true);
+            }
+        });
+
+    private static void UseCamelCaseNames<T>(BsonClassMap<T> map)
+    {
+        foreach (var member in map.DeclaredMemberMaps.Where(member => member != map.IdMemberMap))
+        {
+            member.SetElementName(char.ToLowerInvariant(member.MemberName[0]) + member.MemberName[1..]);
         }
     }
 

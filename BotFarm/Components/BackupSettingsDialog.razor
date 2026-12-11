@@ -1,0 +1,260 @@
+@using BotFarm.Core.Models
+@using BotFarm.Core.Services
+
+<MudDialog>
+    <DialogContent>
+        @if (!_loaded)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-not-loaded">@L["Settings.NotLoaded"]</MudAlert>
+        }
+        @if (_conflicts.Count > 0)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-conflict">@L["Settings.Conflict"]</MudAlert>
+        }
+        @if (_partiallySaved)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3 settings-partially-saved">@L["BackupSettings.PartiallySaved"]</MudAlert>
+        }
+
+        <MudText Typo="Typo.subtitle1" Class="mb-2">@L["BackupSettings.Schedule"]</MudText>
+        @if (_invalid.Contains(AppSettingsGroup.Backups))
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-invalid-saved settings-invalid-schedule">@L["Settings.SavedInvalid"]</MudAlert>
+        }
+        <MudStack Spacing="2" @key="_scheduleGeneration">
+            <SettingsField TValue="bool?"
+                           Value="_backups.NightlyBackupEnabled"
+                           ValueChanged="@(v => _backups = _backups with { NightlyBackupEnabled = v })"
+                           DefaultValue="AppSettingsDefaults.NightlyBackupEnabled"
+                           Disabled="Locked">
+                <MudSwitch T="bool"
+                           Value="context.Value ?? false"
+                           ValueChanged="@((bool value) => context.ValueChanged.InvokeAsync(value))"
+                           Disabled="context.Disabled"
+                           Color="Color.Primary"
+                           Label="@L["BackupSettings.NightlyBackupEnabled"]"
+                           Class="nightly-backup-switch" />
+            </SettingsField>
+
+            <SettingsField TValue="string"
+                           Value="_backups.BackupTime"
+                           ValueChanged="@(v => _backups = _backups with { BackupTime = v })"
+                           DefaultValue="AppSettingsDefaults.BackupTime"
+                           Disabled="Locked">
+                <MudTextField T="string"
+                              Value="context.Value"
+                              ValueChanged="context.ValueChanged"
+                              Disabled="context.Disabled"
+                              Label="@L["BackupSettings.BackupTime"]"
+                              HelperText="@L["BackupSettings.BackupTime.Help"]"
+                              Placeholder="@BackupSchedule.TimeFormat"
+                              Error="@HasError(nameof(BackupSettingsDocument.BackupTime))"
+                              ErrorText="@ErrorText(nameof(BackupSettingsDocument.BackupTime))"
+                              Class="backup-time-input" />
+            </SettingsField>
+
+            <SettingsField TValue="string"
+                           Value="_backups.TimeZone"
+                           ValueChanged="@(v => _backups = _backups with { TimeZone = v })"
+                           DefaultValue="AppSettingsDefaults.TimeZone"
+                           Disabled="Locked">
+                <MudAutocomplete T="string"
+                                 Value="context.Value"
+                                 ValueChanged="@((string? value) => context.ValueChanged.InvokeAsync(MatchTimeZoneId(value)))"
+                                 SearchFunc="SearchTimeZones"
+                                 CoerceValue="true"
+                                 CoerceText="false"
+                                 Disabled="context.Disabled"
+                                 Label="@L["BackupSettings.TimeZone"]"
+                                 HelperText="@L["BackupSettings.TimeZone.Help"]"
+                                 Error="@HasError(nameof(BackupSettingsDocument.TimeZone))"
+                                 ErrorText="@ErrorText(nameof(BackupSettingsDocument.TimeZone))"
+                                 Class="backup-timezone-input" />
+            </SettingsField>
+
+            <SettingsField TValue="int?"
+                           Value="_backups.KeepOnServer"
+                           ValueChanged="@(v => _backups = _backups with { KeepOnServer = v })"
+                           DefaultValue="AppSettingsDefaults.KeepOnServer"
+                           Disabled="Locked">
+                <MudNumericField T="int?"
+                                 Value="context.Value"
+                                 ValueChanged="context.ValueChanged"
+                                 Disabled="context.Disabled"
+                                 Label="@L["BackupSettings.KeepOnServer"]"
+                                 HelperText="@L["BackupSettings.Keep.Help", BackupRetentionOptions.MinimumKeep, BackupRetentionOptions.MaximumKeep]"
+                                 Error="@HasError(nameof(BackupSettingsDocument.KeepOnServer))"
+                                 ErrorText="@ErrorText(nameof(BackupSettingsDocument.KeepOnServer))"
+                                 Class="keep-on-server-input" />
+            </SettingsField>
+
+            <SettingsField TValue="int?"
+                           Value="_backups.KeepRemote"
+                           ValueChanged="@(v => _backups = _backups with { KeepRemote = v })"
+                           DefaultValue="AppSettingsDefaults.KeepRemote"
+                           Disabled="Locked">
+                <MudNumericField T="int?"
+                                 Value="context.Value"
+                                 ValueChanged="context.ValueChanged"
+                                 Disabled="context.Disabled"
+                                 Label="@L["BackupSettings.KeepRemote"]"
+                                 HelperText="@L["BackupSettings.Keep.Help", BackupRetentionOptions.MinimumKeep, BackupRetentionOptions.MaximumKeep]"
+                                 Error="@HasError(nameof(BackupSettingsDocument.KeepRemote))"
+                                 ErrorText="@ErrorText(nameof(BackupSettingsDocument.KeepRemote))"
+                                 Class="keep-remote-input" />
+            </SettingsField>
+        </MudStack>
+
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-3">
+            @if (_backups.UpdatedBy.Length > 0)
+            {
+                <MudText Typo="Typo.caption" Class="settings-last-saved">
+                    @L["Settings.LastSaved", _backups.UpdatedBy, DisplayTimeZone.Format(_backups.UpdatedAtUtc, "dd MMM yyyy HH:mm")]
+                </MudText>
+            }
+            <MudButton OnClick="@(() => ConfirmReset(AppSettingsGroup.Backups))"
+                       Color="Color.Warning"
+                       Size="Size.Small"
+                       Disabled="Locked"
+                       Class="ml-auto settings-reset settings-reset-schedule">@L["Settings.Reset"]</MudButton>
+        </MudStack>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Class="mb-2">@L["BackupSettings.Sftp"]</MudText>
+        @if (_invalid.Contains(AppSettingsGroup.Sftp))
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-invalid-saved settings-invalid-sftp">@L["Settings.SavedInvalid"]</MudAlert>
+        }
+        <MudStack Spacing="2" @key="_sftpGeneration">
+            <SettingsField TValue="string"
+                           Value="_sftp.Host"
+                           ValueChanged="@(v => _sftp = _sftp with { Host = v?.Trim() })"
+                           HasDefault="false"
+                           Disabled="Locked">
+                <MudTextField T="string"
+                              Value="context.Value"
+                              ValueChanged="context.ValueChanged"
+                              Disabled="context.Disabled"
+                              Label="@L["BackupSettings.Sftp.Host"]"
+                              HelperText="@L["BackupSettings.Sftp.Host.Help"]"
+                              Class="sftp-host-input" />
+            </SettingsField>
+
+            <SettingsField TValue="int?"
+                           Value="_sftp.Port"
+                           ValueChanged="@(v => _sftp = _sftp with { Port = v })"
+                           DefaultValue="AppSettingsDefaults.SftpPort"
+                           Disabled="Locked">
+                <MudNumericField T="int?"
+                                 Value="context.Value"
+                                 ValueChanged="context.ValueChanged"
+                                 Disabled="context.Disabled"
+                                 Label="@L["BackupSettings.Sftp.Port"]"
+                                 Error="@HasError(nameof(SftpSettingsDocument.Port))"
+                                 ErrorText="@ErrorText(nameof(SftpSettingsDocument.Port))"
+                                 Class="sftp-port-input" />
+            </SettingsField>
+
+            <SettingsField TValue="string"
+                           Value="_sftp.UserName"
+                           ValueChanged="@(v => _sftp = _sftp with { UserName = v?.Trim() })"
+                           HasDefault="false"
+                           Disabled="Locked">
+                <MudTextField T="string"
+                              Value="context.Value"
+                              ValueChanged="context.ValueChanged"
+                              Disabled="context.Disabled"
+                              Label="@L["BackupSettings.Sftp.UserName"]"
+                              Error="@HasError(nameof(SftpSettingsDocument.UserName))"
+                              ErrorText="@ErrorText(nameof(SftpSettingsDocument.UserName))"
+                              Class="sftp-user-input" />
+            </SettingsField>
+
+            <SettingsField TValue="string"
+                           Value="_sftp.RemoteFolder"
+                           ValueChanged="@(v => _sftp = _sftp with { RemoteFolder = v?.Trim() })"
+                           DefaultValue="AppSettingsDefaults.SftpRemoteFolder"
+                           Disabled="Locked">
+                <MudTextField T="string"
+                              Value="context.Value"
+                              ValueChanged="context.ValueChanged"
+                              Disabled="context.Disabled"
+                              Label="@L["BackupSettings.Sftp.RemoteFolder"]"
+                              HelperText="@L["BackupSettings.Sftp.RemoteFolder.Help"]"
+                              Error="@HasError(nameof(SftpSettingsDocument.RemoteFolder))"
+                              ErrorText="@ErrorText(nameof(SftpSettingsDocument.RemoteFolder))"
+                              Class="sftp-folder-input" />
+            </SettingsField>
+
+            <SettingsField TValue="string"
+                           Value="_sftp.HostKeyFingerprint"
+                           ValueChanged="@(v => _sftp = _sftp with { HostKeyFingerprint = v?.Trim() })"
+                           HasDefault="false"
+                           Disabled="Locked">
+                <MudTextField T="string"
+                              Value="context.Value"
+                              ValueChanged="context.ValueChanged"
+                              Disabled="context.Disabled"
+                              Label="@L["BackupSettings.Sftp.HostKeyFingerprint"]"
+                              HelperText="@L["BackupSettings.Sftp.HostKeyFingerprint.Help"]"
+                              Error="@HasError(nameof(SftpSettingsDocument.HostKeyFingerprint))"
+                              ErrorText="@ErrorText(nameof(SftpSettingsDocument.HostKeyFingerprint))"
+                              Class="sftp-fingerprint-input" />
+            </SettingsField>
+
+            <SecretField Label="@L["BackupSettings.Sftp.Password"]"
+                         HasStoredValue="_sftp.HasPassword"
+                         Disabled="Locked"
+                         Error="@HasError(nameof(SftpSecretChanges.Password))"
+                         ErrorText="@ErrorText(nameof(SftpSecretChanges.Password))"
+                         ChangeChanged="@(change => _password = change)"
+                         Class="sftp-password" />
+
+            <SecretField Label="@L["BackupSettings.Sftp.PrivateKey"]"
+                         HelperText="@L["BackupSettings.Sftp.PrivateKey.Help"]"
+                         HasStoredValue="_sftp.HasPrivateKey"
+                         Multiline="true"
+                         Disabled="Locked"
+                         Error="@HasError(nameof(SftpSecretChanges.PrivateKey))"
+                         ErrorText="@ErrorText(nameof(SftpSecretChanges.PrivateKey))"
+                         ChangeChanged="@(change => _privateKey = change)"
+                         Class="sftp-private-key" />
+
+            <SecretField Label="@L["BackupSettings.Sftp.PrivateKeyPassphrase"]"
+                         HelperText="@L["BackupSettings.Sftp.PrivateKeyPassphrase.Help"]"
+                         HasStoredValue="_sftp.HasPrivateKeyPassphrase"
+                         Disabled="Locked"
+                         ChangeChanged="@(change => _privateKeyPassphrase = change)"
+                         Class="sftp-passphrase" />
+        </MudStack>
+
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-3">
+            @if (_sftp.UpdatedBy.Length > 0)
+            {
+                <MudText Typo="Typo.caption" Class="settings-last-saved sftp-last-saved">
+                    @L["Settings.LastSaved", _sftp.UpdatedBy, DisplayTimeZone.Format(_sftp.UpdatedAtUtc, "dd MMM yyyy HH:mm")]
+                </MudText>
+            }
+            <MudButton OnClick="@(() => ConfirmReset(AppSettingsGroup.Sftp))"
+                       Color="Color.Warning"
+                       Size="Size.Small"
+                       Disabled="Locked"
+                       Class="ml-auto settings-reset settings-reset-sftp">@L["Settings.Reset"]</MudButton>
+        </MudStack>
+
+        @if (_problems.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3 settings-problems">
+                @foreach (var problem in _problems)
+                {
+                    <div>@problem.Message</div>
+                }
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Color="Color.Default" Disabled="@_busy">@L["Common.Cancel"]</MudButton>
+        <MudButton OnClick="Save" Color="Color.Primary" Variant="Variant.Filled" Disabled="Locked">@L["Settings.Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

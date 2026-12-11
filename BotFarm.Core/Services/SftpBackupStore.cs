@@ -15,10 +15,11 @@ namespace BotFarm.Core.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every operation opens its own connection and closes it when done. During the handshake the server's host key is
-/// compared with <see cref="SftpOptions.HostKeyFingerprint"/>, and any other key is rejected before anything is sent.
-/// The sign-in uses the key text in <see cref="SftpOptions.PrivateKey"/> when it is set, otherwise the key file at
-/// <see cref="SftpOptions.PrivateKeyPath"/> when that is set, otherwise the password.
+/// Every operation opens its own connection and closes it when done. It takes the current <see cref="SftpOptions"/>
+/// once, when it starts, so a change to the connection settings applies to the next operation and an operation in
+/// progress keeps the connection it started with. During the handshake the server's host key is compared with
+/// <see cref="SftpOptions.HostKeyFingerprint"/>, and any other key is rejected before anything is sent. The sign-in
+/// uses the key text in <see cref="SftpOptions.PrivateKey"/> when it is set, otherwise the password.
 /// </para>
 /// <para>
 /// Copies are kept as <c>&lt;RemoteFolder&gt;/&lt;BotName&gt;/&lt;archive&gt;.zip</c>, each with
@@ -50,15 +51,14 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     /// <summary>Suffix of the file that holds a copy's MD5 checksum.</summary>
     internal const string ChecksumSuffix = ".md5";
 
-    private const string Sha256Prefix = "SHA256:";
     private const string NoSpaceMessage = "No space left on device";
     private const int Md5HexLength = 32;
 
-    private readonly IOptions<SftpOptions> _options;
+    private readonly IOptionsMonitor<SftpOptions> _options;
     private readonly TransientErrors _transientErrors;
     private readonly ILogger<SftpBackupStore> _logger;
 
-    public SftpBackupStore(IOptions<SftpOptions> options, TransientErrors transientErrors, ILogger<SftpBackupStore> logger)
+    public SftpBackupStore(IOptionsMonitor<SftpOptions> options, TransientErrors transientErrors, ILogger<SftpBackupStore> logger)
     {
         _options = options;
         _transientErrors = transientErrors;
@@ -67,14 +67,14 @@ public sealed class SftpBackupStore : IRemoteBackupStore
 
     /// <inheritdoc />
     /// <remarks>
-    /// Read from <see cref="SftpOptions.IsConfigured"/>, <see cref="SftpOptions.Target"/> and
-    /// <see cref="SftpOptions.MissingSetting"/>.
+    /// Read from the current <see cref="SftpOptions"/>: <see cref="SftpOptions.IsConfigured"/>,
+    /// <see cref="SftpOptions.Target"/> and <see cref="SftpOptions.MissingSetting"/>.
     /// </remarks>
     public RemoteStorageSetup Setup
     {
         get
         {
-            var options = _options.Value;
+            var options = _options.CurrentValue;
             return new RemoteStorageSetup
             {
                 IsConfigured = options.IsConfigured,
@@ -226,7 +226,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     /// </summary>
     private async Task<T> Run<T>(Func<SftpClient, string, Task<T>> operation, CancellationToken cancellationToken)
     {
-        var options = _options.Value;
+        var options = _options.CurrentValue;
         if (!options.IsConfigured)
         {
             throw new BackupException(
@@ -278,17 +278,19 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     {
         AuthenticationMethod authentication;
         PrivateKeyFile? key = null;
-        if (!string.IsNullOrWhiteSpace(options.PrivateKey) || !string.IsNullOrWhiteSpace(options.PrivateKeyPath))
+        if (!string.IsNullOrWhiteSpace(options.PrivateKey))
         {
             try
             {
                 key = ReadPrivateKey(options);
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
+                // The reader's exception is not kept, only its type: some of its messages quote text read from inside
+                // the key, and for a damaged OpenSSH key the key type runs into the private key bytes.
                 throw new BackupException(
                     BackupOperationFailure.PrivateKeyUnreadable,
-                    new InvalidOperationException("The SFTP private key could not be read.", ex));
+                    new InvalidOperationException($"The SFTP private key could not be read ({exception.GetType().Name})."));
             }
 
             authentication = new PrivateKeyAuthenticationMethod(options.UserName!, key);
@@ -304,12 +306,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     private static PrivateKeyFile ReadPrivateKey(SftpOptions options)
     {
         var passphrase = string.IsNullOrEmpty(options.PrivateKeyPassphrase) ? null : options.PrivateKeyPassphrase;
-        if (string.IsNullOrWhiteSpace(options.PrivateKey))
-        {
-            return new PrivateKeyFile(options.PrivateKeyPath!, passphrase);
-        }
-
-        using var text = new MemoryStream(Encoding.UTF8.GetBytes(options.PrivateKey.Trim()));
+        using var text = new MemoryStream(Encoding.UTF8.GetBytes(options.PrivateKey!.Trim()));
         return new PrivateKeyFile(text, passphrase);
     }
 
@@ -332,19 +329,11 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     }
 
     /// <summary>
-    /// Whether the server's SHA256 fingerprint, unpadded base64 without prefix, equals the configured one.
+    /// Whether the fingerprint the server presents is the configured one; both are read by
+    /// <see cref="SftpHostKeyFingerprint"/>.
     /// </summary>
-    internal static bool FingerprintMatches(string configured, string presented)
-    {
-        var expected = configured.Trim();
-        if (expected.StartsWith(Sha256Prefix, StringComparison.OrdinalIgnoreCase))
-        {
-            expected = expected[Sha256Prefix.Length..];
-        }
-
-        return expected.Length > 0
-               && string.Equals(expected.TrimEnd('='), presented.TrimEnd('='), StringComparison.Ordinal);
-    }
+    internal static bool FingerprintMatches(string configured, string presented) =>
+        SftpHostKeyFingerprint.Matches(configured, presented);
 
     private static string BotFolder(string folder, string botName)
     {

@@ -9,68 +9,126 @@ namespace BotFarm.HostedServices;
 
 /// <summary>
 /// Backs up every bot's database once a day at <see cref="ScheduledJobsOptions.BackupTime"/>, read in
-/// <see cref="ScheduledJobsOptions.TimeZone"/>.
+/// <see cref="ScheduledJobsOptions.TimeZone"/>, while <see cref="ScheduledJobsOptions.NightlyBackupEnabled"/> is on.
 /// </summary>
+/// <remarks>
+/// The next run is planned from the current options and replanned whenever they change, so a new time, time zone or
+/// on/off switch applies without a restart, including settings that are loaded after the service started. A change
+/// never cancels a backup that is running: the backup finishes and the next run is planned from the options as they
+/// are then. While the nightly backup is off, the service waits only for the options to change.
+/// </remarks>
 public class NightlyBackupService : BackgroundService
 {
     private readonly IBackupService _backupService;
     private readonly IEnumerable<IBotModule> _botModules;
     private readonly INotificationService _notificationService;
+    private readonly IOptionsMonitor<ScheduledJobsOptions> _options;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<NightlyBackupService> _logger;
-    private readonly TimeOnly _backupTime;
-    private readonly TimeZoneInfo _timeZone;
 
     /// <summary>
-    /// Creates the backup service with the backup time and time zone from <paramref name="options"/>.
+    /// Creates the backup service, which reads the schedule from <paramref name="options"/> each time it plans a run.
     /// </summary>
-    /// <param name="retention">
-    /// Taken so the retention settings are read, and any invalid one reported, when the service starts.
-    /// </param>
-    /// <exception cref="OptionsValidationException">The backup time or time zone setting is not valid.</exception>
     public NightlyBackupService(
         IBackupService backupService,
         IEnumerable<IBotModule> botModules,
         INotificationService notificationService,
-        IOptions<ScheduledJobsOptions> options,
+        IOptionsMonitor<ScheduledJobsOptions> options,
         TimeProvider timeProvider,
-        ILogger<NightlyBackupService> logger,
-        BackupRetention retention)
+        ILogger<NightlyBackupService> logger)
     {
         _backupService = backupService;
         _botModules = botModules;
         _notificationService = notificationService;
+        _options = options;
         _timeProvider = timeProvider;
         _logger = logger;
-
-        var settings = options.Value;
-        _backupTime = TimeOnly.ParseExact(settings.BackupTime, ScheduledJobsOptions.BackupTimeFormat, CultureInfo.InvariantCulture);
-        _timeZone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
     }
 
     /// <summary>
-    /// Waits for each scheduled time and backs up all bots, until the application stops.
+    /// Waits for each scheduled time or a change of the options and backs up all bots at each scheduled time, until
+    /// the application stops.
     /// </summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
         {
+            var offLogged = false;
+            DateTimeOffset? loggedRun = null;
             while (true)
             {
-                var now = _timeProvider.GetUtcNow();
-                var nextRun = GetNextRun(now, _backupTime, _timeZone);
-                _logger.LogInformation(
-                    "Next nightly backup is scheduled for {NextRun:yyyy-MM-dd HH:mm zzz} ({TimeZone}).",
-                    TimeZoneInfo.ConvertTime(nextRun, _timeZone),
-                    _timeZone.Id);
+                // Subscribe before reading, so a change made while the options are read is not missed.
+                var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                using var subscription = _options.OnChange((_, _) => changed.TrySetResult());
+                var settings = _options.CurrentValue;
 
-                await Task.Delay(nextRun - now, _timeProvider, stoppingToken);
-                await BackupAllBotsAsync(stoppingToken);
+                if (!settings.NightlyBackupEnabled)
+                {
+                    if (!offLogged)
+                    {
+                        _logger.LogInformation("The nightly backup is off; no backup runs until it is turned on.");
+                        offLogged = true;
+                    }
+
+                    loggedRun = null;
+
+                    await changed.Task.WaitAsync(stoppingToken);
+                    continue;
+                }
+
+                offLogged = false;
+
+                var backupTime = TimeOnly.ParseExact(settings.BackupTime, BackupSchedule.TimeFormat, CultureInfo.InvariantCulture);
+                var timeZone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+                var now = _timeProvider.GetUtcNow();
+                var nextRun = GetNextRun(now, backupTime, timeZone);
+
+                // Options change for unrelated saves too, such as the restart interval; log only a new plan.
+                if (nextRun != loggedRun)
+                {
+                    _logger.LogInformation(
+                        "Next nightly backup is scheduled for {NextRun:yyyy-MM-dd HH:mm zzz} ({TimeZone}).",
+                        TimeZoneInfo.ConvertTime(nextRun, timeZone),
+                        timeZone.Id);
+                    loggedRun = nextRun;
+                }
+
+                if (await WaitForRunAsync(nextRun - now, changed.Task, stoppingToken))
+                {
+                    await BackupAllBotsAsync(stoppingToken);
+                }
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
         }
+    }
+
+    /// <summary>
+    /// Waits for <paramref name="delay"/> or until <paramref name="changed"/> completes, whichever comes first.
+    /// </summary>
+    /// <returns><see langword="true"/> when the delay elapsed; <see langword="false"/> when the options changed.</returns>
+    private async Task<bool> WaitForRunAsync(TimeSpan delay, Task changed, CancellationToken stoppingToken)
+    {
+        using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        var elapsed = Task.Delay(delay, _timeProvider, delayCancellation.Token);
+        if (await Task.WhenAny(elapsed, changed) == elapsed)
+        {
+            await elapsed;
+            return true;
+        }
+
+        await delayCancellation.CancelAsync();
+        try
+        {
+            await elapsed;
+        }
+        catch (OperationCanceledException)
+        {
+            stoppingToken.ThrowIfCancellationRequested();
+        }
+
+        return false;
     }
 
     /// <summary>

@@ -375,7 +375,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             botName,
             reason.ToEnglishText());
         await _notificationService.SendErrorNotification(
-            $"Backups of bot {botName} are not copied to the SFTP server. {reason.ToEnglishText()} Fix the backup copy settings and restart the app to resume copying.",
+            $"Backups of bot {botName} are not copied to the SFTP server. {reason.ToEnglishText()} Fix the backup copy settings on the dashboard.",
             botName);
     }
 

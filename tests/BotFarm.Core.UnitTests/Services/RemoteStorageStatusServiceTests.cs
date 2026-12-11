@@ -50,14 +50,14 @@ public class RemoteStorageStatusServiceTests
     [Test]
     public async Task GetView_WhenNotSetUp_IsNotConfiguredAndNamesTheMissingSetting()
     {
-        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Sftp:HostKeyFingerprint" });
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "HostKeyFingerprint" });
 
         var view = await _service.GetView();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(view.Setup.IsConfigured, Is.False);
-            Assert.That(view.Setup.MissingSetting, Is.EqualTo("Sftp:HostKeyFingerprint"));
+            Assert.That(view.Setup.MissingSetting, Is.EqualTo("HostKeyFingerprint"));
             Assert.That(view.Setup.Target, Is.Null);
         }
     }
@@ -175,7 +175,7 @@ public class RemoteStorageStatusServiceTests
     [Test]
     public async Task CheckConnection_WhenNotSetUp_FailsWithNotConfiguredWithoutContactingTheStore()
     {
-        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Sftp:Host" });
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Host" });
 
         var failure = await BackupAssert.FailsWith(() => _service.CheckConnection("admin"));
 

@@ -12,9 +12,8 @@ using MudBlazor;
 namespace BotFarm.Components;
 
 /// <summary>
-/// Shows whether backups are copied to the SFTP server: when not set up, the missing setting and where setup is
-/// described; when set up, the target and the latest copy outcomes, with an action that checks the connection as the
-/// signed-in administrator. Both retention limits are always shown.
+/// Shows whether backups are copied to the SFTP server, the nightly backup schedule and the retention limits. A pencil
+/// button opens the dialog that edits them and the SFTP connection.
 /// </summary>
 public partial class BackupCopiesCard
 {
@@ -29,11 +28,16 @@ public partial class BackupCopiesCard
 
     [Inject] private IRemoteStorageStatusService StatusService { get; set; } = default!;
     [Inject] private BackupRetention Retention { get; set; } = default!;
+    [Inject] private IAppSettingsService SettingsService { get; set; } = default!;
+    [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] private ILogger<BackupCopiesCard> Logger { get; set; } = default!;
     [Inject] private IStringLocalizer<BackupCopiesCard> L { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResources> SharedL { get; set; } = default!;
+
+    private BackupSettingsDocument Schedule =>
+        (BackupSettingsDocument)SettingsService.GetSettings(AppSettingsGroup.Backups);
 
     private LocalizedString StatusText => _view?.Setup.IsConfigured == true
         ? L["BackupCopies.Status.Configured"]
@@ -41,9 +45,6 @@ public partial class BackupCopiesCard
 
     protected override Task OnInitializedAsync() => LoadView();
 
-    /// <summary>
-    /// Reads the status of backup copies. If it can't be read, the card says so and still shows the retention limits.
-    /// </summary>
     private async Task LoadView()
     {
         _loading = true;
@@ -62,9 +63,23 @@ public partial class BackupCopiesCard
         }
     }
 
-    /// <summary>
-    /// Checks the connection as the signed-in administrator, reports the outcome and reloads the status.
-    /// </summary>
+    private string MissingSettingName(string? setting) => setting switch
+    {
+        nameof(SftpOptions.Host) => L["BackupCopies.Missing.Host"],
+        nameof(SftpOptions.UserName) => L["BackupCopies.Missing.UserName"],
+        SftpOptions.PasswordOrPrivateKeySetting => L["BackupCopies.Missing.PasswordOrPrivateKey"],
+        nameof(SftpOptions.HostKeyFingerprint) => L["BackupCopies.Missing.HostKeyFingerprint"],
+        _ => setting ?? string.Empty
+    };
+
+    private async Task EditSettings()
+    {
+        if (await BackupSettingsDialog.ShowAsync(DialogService, L, DisplayTimeZone))
+        {
+            await LoadView();
+        }
+    }
+
     private async Task CheckConnection()
     {
         _checking = true;

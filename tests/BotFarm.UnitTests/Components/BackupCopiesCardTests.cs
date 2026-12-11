@@ -9,7 +9,6 @@ using BotFarm.TestKit;
 using Bunit;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -31,6 +30,8 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     private BunitContext _context = default!;
     private IRemoteStorageStatusService _statusService = default!;
     private ISnackbar _snackbar = default!;
+    private IAppSettingsService _settingsService = default!;
+    private BackupSettingsDocument _backupSettings = new();
 
     [SetUp]
     public void SetUp()
@@ -50,8 +51,13 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         _context.Services.AddSingleton(_statusService);
         _context.Services.AddSingleton(_snackbar);
         _context.Services.AddSingleton(authentication);
-        _context.Services.AddSingleton(new BackupRetention(
-            Options.Create(new BackupRetentionOptions { KeepOnServer = 5, KeepRemote = 40 })));
+        _context.Services.AddSingleton(TestBackupRetention.Create(keepOnServer: 5, keepRemote: 40));
+        _settingsService = Substitute.For<IAppSettingsService>();
+        _settingsService.IsLoaded.Returns(true);
+        _backupSettings = new BackupSettingsDocument();
+        _settingsService.GetSettings(AppSettingsGroup.Backups).Returns(_ => _backupSettings);
+        _settingsService.GetSettings(AppSettingsGroup.Sftp).Returns(_ => new SftpSettingsDocument());
+        _context.Services.AddSingleton(_settingsService);
     }
 
     [TearDown]
@@ -62,11 +68,11 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     }
 
     [Test]
-    public void WhenNotSetUp_NamesTheMissingSettingAndTheReadmeSectionAndOffersNoCheck()
+    public void WhenNotSetUp_NamesTheMissingSettingAndPointsToTheBackupSettingsAndOffersNoCheck()
     {
         _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new RemoteStorageView
         {
-            Setup = new RemoteStorageSetup { MissingSetting = "Sftp:HostKeyFingerprint" }
+            Setup = new RemoteStorageSetup { MissingSetting = nameof(SftpOptions.HostKeyFingerprint) }
         });
 
         var cut = Render();
@@ -74,7 +80,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         using (Assert.EnterMultipleScope())
         {
             Assert.That(cut.Find(".backup-copies-not-configured").TextContent,
-                Does.Contain("Sftp:HostKeyFingerprint").And.Contain("\"SFTP backup copies\""));
+                Does.Contain("SFTP host key fingerprint is missing").And.Contain("in the backup settings"));
             Assert.That(cut.Markup, Does.Contain("Not set up"));
             Assert.That(cut.FindAll(".backup-copies-check"), Is.Empty);
             Assert.That(cut.FindAll(".backup-copies-target"), Is.Empty);
@@ -200,6 +206,110 @@ public class BackupCopiesCardTests : AdminUiTestFixture
             Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(),
             Arg.Any<string>());
+    }
+
+    [Test]
+    public void HasAPencilButtonNextToRefresh()
+    {
+        var cut = Render();
+
+        var buttons = cut.FindAll(".card-header button").Select(button => button.GetAttribute("aria-label")).ToList();
+        Assert.That(buttons, Is.EqualTo(new[] { "Refresh backup copy status", "Edit backup settings" }));
+    }
+
+    [Test]
+    public void NightlyBackupRow_ShowsTheTimeAndTimeZone()
+    {
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(StatValue(cut, "Nightly backup"), Is.EqualTo("05:00 UTC"));
+            Assert.That(cut.FindAll(".backup-copies-nightly-off"), Is.Empty);
+        }
+    }
+
+    [Test]
+    public void NightlyBackupRow_ShowsTheSavedTimeAndTimeZone()
+    {
+        _backupSettings = new BackupSettingsDocument { BackupTime = "03:30", TimeZone = "Europe/Berlin" };
+
+        var cut = Render();
+
+        Assert.That(StatValue(cut, "Nightly backup"), Is.EqualTo("03:30 Europe/Berlin"));
+    }
+
+    [Test]
+    public void NightlyBackupRow_WhileTheBackupIsOff_ShowsAHighlightedOffThatSaysNoBackupsAreMade()
+    {
+        _backupSettings = new BackupSettingsDocument { NightlyBackupEnabled = false };
+
+        var cut = Render();
+
+        var off = cut.Find(".backup-copies-nightly-off");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(off.TextContent.Trim(), Is.EqualTo("Off: no automatic backups are made"));
+            Assert.That(off.ClassList, Does.Contain("mud-warning-text"));
+            Assert.That(cut.Markup, Does.Not.Contain("05:00 UTC"));
+        }
+    }
+
+    [Test]
+    public void Pencil_OpensTheBackupSettingsDialog()
+    {
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = Render();
+
+        cut.Find("button[aria-label='Edit backup settings']").Click();
+
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".backup-time-input input"), Has.Count.EqualTo(1)));
+    }
+
+    [Test]
+    public async Task AfterASaveInTheDialog_TheCardShowsTheNewScheduleAndReloadsTheStatus()
+    {
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = Render();
+        var saved = new BackupSettingsDocument { Version = 1, BackupTime = "02:45" };
+        _settingsService.SaveAsync(Arg.Any<BackupSettingsDocument>(), UserName, Arg.Any<SftpSecretChanges?>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                _backupSettings = saved;
+                return new AppSettingsSaveResult.Saved(saved);
+            });
+        cut.Find("button[aria-label='Edit backup settings']").Click();
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".backup-time-input input"), Has.Count.EqualTo(1)));
+        provider.Find(".backup-time-input input").Change("02:45");
+
+        provider.FindAll("button").Single(button => button.TextContent.Trim() == "Save").Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(StatValue(cut, "Nightly backup"), Is.EqualTo("02:45 UTC")));
+        await _statusService.Received(2).GetView(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AfterAnSftpSaveInTheDialog_TheCardShowsTheNewTargetAndOffersTheConnectionCheck()
+    {
+        var provider = _context.Render<MudDialogProvider>();
+        _statusService.GetView(Arg.Any<CancellationToken>()).Returns(
+            new RemoteStorageView { Setup = new RemoteStorageSetup { MissingSetting = nameof(SftpOptions.Host) } },
+            new RemoteStorageView { Setup = new RemoteStorageSetup { IsConfigured = true, Target = Target } });
+        var cut = Render();
+        Assert.That(cut.FindAll(".backup-copies-check"), Is.Empty);
+        _settingsService.SaveAsync(Arg.Any<SftpSettingsDocument>(), UserName, Arg.Any<SftpSecretChanges?>(), Arg.Any<CancellationToken>())
+            .Returns(call => new AppSettingsSaveResult.Saved(new SftpSettingsDocument { Version = 1 }));
+        cut.Find("button[aria-label='Edit backup settings']").Click();
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".sftp-host-input input"), Has.Count.EqualTo(1)));
+        provider.Find(".sftp-host-input input").Change("sftp.example.com");
+
+        provider.FindAll("button").Single(button => button.TextContent.Trim() == "Save").Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll(".backup-copies-check"), Has.Count.EqualTo(1)));
+        Assert.That(cut.Find(".backup-copies-target").TextContent, Does.Contain(Target));
+        await _statusService.Received(2).GetView(Arg.Any<CancellationToken>());
+        await cut.Find(".backup-copies-check").ClickAsync(new());
+        await _statusService.Received(1).CheckConnection(UserName, Arg.Any<CancellationToken>());
     }
 
     private void SetUpConfigured() =>

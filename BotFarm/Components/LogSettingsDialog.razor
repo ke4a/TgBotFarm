@@ -1,0 +1,62 @@
+@using BotFarm.Core.Models
+
+<MudDialog>
+    <DialogContent>
+        @if (!_loaded)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-not-loaded">@L["Settings.NotLoaded"]</MudAlert>
+        }
+        @if (_conflict)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-conflict">@L["Settings.Conflict"]</MudAlert>
+        }
+        @if (_invalid)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-invalid-saved">@L["Settings.SavedInvalid"]</MudAlert>
+        }
+
+        <MudStack Spacing="2" @key="_generation">
+            <SettingsField TValue="string"
+                           Value="_settings.MinimumLevel"
+                           ValueChanged="@(v => _settings = _settings with { MinimumLevel = v })"
+                           DefaultValue="@LogLevels.DefaultLevel.ToString()"
+                           Disabled="Locked">
+                <MudSelect T="string"
+                           Value="context.Value"
+                           ValueChanged="context.ValueChanged"
+                           Disabled="context.Disabled"
+                           Label="@L["LogSettings.MinimumLevel"]"
+                           HelperText="@L["LogSettings.MinimumLevel.Help"]"
+                           Class="log-level-select">
+                    @foreach (var level in LoggingSettingsDocument.Levels)
+                    {
+                        <MudSelectItem T="string" Value="@level.ToString()">@level</MudSelectItem>
+                    }
+                </MudSelect>
+            </SettingsField>
+        </MudStack>
+
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-3">
+            @if (_settings.UpdatedBy.Length > 0)
+            {
+                <MudText Typo="Typo.caption" Class="settings-last-saved">
+                    @L["Settings.LastSaved", _settings.UpdatedBy, DisplayTimeZone.Format(_settings.UpdatedAtUtc, "dd MMM yyyy HH:mm")]
+                </MudText>
+            }
+            <MudButton OnClick="ConfirmReset"
+                       Color="Color.Warning"
+                       Size="Size.Small"
+                       Disabled="Locked"
+                       Class="ml-auto settings-reset">@L["Settings.Reset"]</MudButton>
+        </MudStack>
+
+        @if (_failed)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3 settings-problems">@L["Settings.Failed"]</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Color="Color.Default" Disabled="@_busy">@L["Common.Cancel"]</MudButton>
+        <MudButton OnClick="Save" Color="Color.Primary" Variant="Variant.Filled" Disabled="Locked">@L["Settings.Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

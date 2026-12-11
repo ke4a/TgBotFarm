@@ -264,20 +264,9 @@ public class CoreServicesDependencyInjectionTests
     [Test]
     public void AddCoreServices_RegistersTheBackupRetentionAndRemoteStorageBuildingBlocks()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Backups:KeepOnServer"] = "12",
-                ["Backups:KeepRemote"] = "40",
-                ["Sftp:Host"] = "sftp.example.com",
-                ["Sftp:Port"] = "2222",
-                ["Sftp:UserName"] = "botfarm",
-                ["Sftp:RemoteFolder"] = "upload/botfarm"
-            })
-            .Build();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddCoreServices(configuration, Substitute.For<IHostEnvironment>());
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
 
         using var provider = services.BuildServiceProvider();
 
@@ -286,12 +275,14 @@ public class CoreServicesDependencyInjectionTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(provider.GetRequiredService<BackupRetention>(), Is.SameAs(retention));
-            Assert.That(retention.KeepOnServer, Is.EqualTo(12));
-            Assert.That(retention.KeepRemote, Is.EqualTo(40));
-            Assert.That(options.Host, Is.EqualTo("sftp.example.com"));
-            Assert.That(options.Port, Is.EqualTo(2222));
-            Assert.That(options.RemoteFolder, Is.EqualTo("upload/botfarm"));
-            Assert.That(options.MissingSetting, Is.EqualTo("Sftp:Password / Sftp:PrivateKey / Sftp:PrivateKeyPath"));
+            Assert.That(retention.KeepOnServer, Is.EqualTo(7));
+            Assert.That(retention.KeepRemote, Is.EqualTo(30));
+            Assert.That(options.Host, Is.Null);
+            Assert.That(options.Port, Is.EqualTo(22));
+            Assert.That(options.RemoteFolder, Is.EqualTo("botfarm-backups"));
+            Assert.That(options.MissingSetting, Is.EqualTo("Host"));
+            Assert.That(provider.GetRequiredService<AppSettingsProtector>(),
+                Is.SameAs(provider.GetRequiredService<AppSettingsProtector>()));
             Assert.That(provider.GetRequiredService<ArchiveChecksum>(),
                 Is.SameAs(provider.GetRequiredService<ArchiveChecksum>()));
             Assert.That(provider.GetRequiredService<IDiskSpace>(), Is.InstanceOf<DiskSpace>());
@@ -301,50 +292,6 @@ public class CoreServicesDependencyInjectionTests
                 .And.SameAs(provider.GetRequiredService<IRemoteBackupStore>()));
             Assert.That(provider.GetRequiredService<IRemoteStorageStatusService>(), Is.InstanceOf<RemoteStorageStatusService>()
                 .And.SameAs(provider.GetRequiredService<IRemoteStorageStatusService>()));
-        }
-    }
-
-    [Test]
-    public void AddCoreServices_WithoutAnSftpSection_UsesTheDefaultsAndIsNotSetUp()
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
-
-        using var provider = services.BuildServiceProvider();
-
-        var options = provider.GetRequiredService<IOptions<SftpOptions>>().Value;
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(options.EffectivePort, Is.EqualTo(22));
-            Assert.That(options.RemoteFolder, Is.EqualTo("botfarm-backups"));
-            Assert.That(options.MissingSetting, Is.EqualTo("Sftp:Host"));
-        }
-    }
-
-    [Test]
-    public void AddCoreServices_WithEmptySftpValues_UsesTheDefaultPortAndFolder()
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Sftp:Host"] = "sftp.example.com",
-                ["Sftp:Port"] = "",
-                ["Sftp:UserName"] = "botfarm",
-                ["Sftp:RemoteFolder"] = ""
-            })
-            .Build();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddCoreServices(configuration, Substitute.For<IHostEnvironment>());
-
-        using var provider = services.BuildServiceProvider();
-
-        var options = provider.GetRequiredService<IOptions<SftpOptions>>().Value;
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(options.EffectivePort, Is.EqualTo(22));
-            Assert.That(options.Target, Is.EqualTo("botfarm@sftp.example.com:22/botfarm-backups"));
         }
     }
 

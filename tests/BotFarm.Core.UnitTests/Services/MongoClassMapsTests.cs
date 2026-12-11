@@ -233,6 +233,148 @@ public class MongoClassMapsTests
         }
     }
 
+    [Test]
+    public void BackupSettingsDocument_IsStoredUnderTheGroupKeyWithCamelCaseFieldsAndNoDiscriminator()
+    {
+        var document = new BackupSettingsDocument
+        {
+            Version = 3,
+            UpdatedAtUtc = UpdatedAt,
+            UpdatedBy = "admin",
+            NightlyBackupEnabled = false,
+            BackupTime = "03:30",
+            TimeZone = "Europe/Berlin",
+            KeepOnServer = 5,
+            KeepRemote = 60
+        };
+
+        var expected = new BsonDocument
+        {
+            { "_id", "backups" },
+            { "version", 3L },
+            { "updatedAtUtc", new BsonDateTime(UpdatedAt) },
+            { "updatedBy", "admin" },
+            { "nightlyBackupEnabled", false },
+            { "backupTime", "03:30" },
+            { "timeZone", "Europe/Berlin" },
+            { "keepOnServer", 5 },
+            { "keepRemote", 60 }
+        };
+        Assert.That(document.ToBsonDocument(document.GetType()), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void SftpSettingsDocument_IsStoredWithItsProtectedSecrets()
+    {
+        var document = new SftpSettingsDocument
+        {
+            Version = 1,
+            UpdatedAtUtc = UpdatedAt,
+            UpdatedBy = "admin",
+            Host = "sftp.example.test",
+            Port = 2222,
+            UserName = "backup",
+            RemoteFolder = "copies",
+            HostKeyFingerprint = "SHA256:test",
+            ProtectedPassword = "protected-password",
+            ProtectedPrivateKey = "protected-key",
+            ProtectedPrivateKeyPassphrase = "protected-passphrase"
+        };
+
+        var expected = new BsonDocument
+        {
+            { "_id", "sftp" },
+            { "version", 1L },
+            { "updatedAtUtc", new BsonDateTime(UpdatedAt) },
+            { "updatedBy", "admin" },
+            { "host", "sftp.example.test" },
+            { "port", 2222 },
+            { "userName", "backup" },
+            { "remoteFolder", "copies" },
+            { "hostKeyFingerprint", "SHA256:test" },
+            { "protectedPassword", "protected-password" },
+            { "protectedPrivateKey", "protected-key" },
+            { "protectedPrivateKeyPassphrase", "protected-passphrase" }
+        };
+        Assert.That(document.ToBsonDocument(document.GetType()), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void AppGroupSettingsDocument_IsStoredUnderTheAppKey()
+    {
+        var document = new AppGroupSettingsDocument
+        {
+            Version = 2,
+            UpdatedAtUtc = UpdatedAt,
+            UpdatedBy = "admin",
+            MemoryThresholdMb = 2048,
+            RestartEveryHours = 24
+        };
+
+        var expected = new BsonDocument
+        {
+            { "_id", "app" },
+            { "version", 2L },
+            { "updatedAtUtc", new BsonDateTime(UpdatedAt) },
+            { "updatedBy", "admin" },
+            { "memoryThresholdMb", 2048L },
+            { "restartEveryHours", 24 }
+        };
+        Assert.That(document.ToBsonDocument(document.GetType()), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void LoggingSettingsDocument_IsStoredUnderTheLoggingKey()
+    {
+        var document = new LoggingSettingsDocument { Version = 1, UpdatedAtUtc = UpdatedAt, UpdatedBy = "admin", MinimumLevel = "Debug" };
+
+        var expected = new BsonDocument
+        {
+            { "_id", "logging" },
+            { "version", 1L },
+            { "updatedAtUtc", new BsonDateTime(UpdatedAt) },
+            { "updatedBy", "admin" },
+            { "minimumLevel", "Debug" }
+        };
+        Assert.That(document.ToBsonDocument(document.GetType()), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void AppSettingsDocument_WithoutSavedSettings_LeavesEverySettingOut()
+    {
+        var document = new BackupSettingsDocument { Version = 1, UpdatedAtUtc = UpdatedAt, UpdatedBy = "admin" };
+
+        var stored = document.ToBsonDocument(document.GetType());
+
+        Assert.That(stored.Names, Is.EquivalentTo(new[] { "_id", "version", "updatedAtUtc", "updatedBy" }));
+    }
+
+    [Test]
+    public void AppSettingsDocument_DeserializesTheStoredDocumentIgnoringItsKeyAndUnknownFields()
+    {
+        var stored = new BsonDocument
+        {
+            { "_id", "backups" },
+            { "version", 4L },
+            { "updatedAtUtc", new BsonDateTime(UpdatedAt) },
+            { "updatedBy", "admin" },
+            { "keepRemote", 12 },
+            { "removedField", true }
+        };
+
+        var document = BsonSerializer.Deserialize<BackupSettingsDocument>(stored);
+
+        Assert.That(
+            document,
+            Is.EqualTo(new BackupSettingsDocument
+            {
+                Version = 4,
+                UpdatedAtUtc = UpdatedAt,
+                UpdatedBy = "admin",
+                KeepRemote = 12
+            }));
+    }
+
     private sealed class ExtendedChatSettings : ChatSettings
     {
         public string? Theme { get; set; }

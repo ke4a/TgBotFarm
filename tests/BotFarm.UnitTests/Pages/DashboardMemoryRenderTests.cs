@@ -1,13 +1,17 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Models;
 using BotFarm.Core.Services;
+using BotFarm.Logging;
 using BotFarm.Pages;
+using BotFarm.Shared;
 using BotFarm.TestKit;
 using Bunit;
+using Bunit.TestDoubles;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -24,6 +28,8 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
 
     private BunitContext _context = default!;
     private HealthCheckService _healthChecks = default!;
+    private IAppSettingsService _settingsService = default!;
+    private AppGroupSettingsDocument _app = new();
 
     [SetUp]
     public void SetUp()
@@ -44,11 +50,17 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(Substitute.For<IHostApplicationLifetime>());
         _context.Services.AddSingleton(Substitute.For<ILogger<Dashboard>>());
         _context.Services.AddSingleton(dataPaths);
+        _context.Services.AddSingleton(new LogLevelController(new ConfigurationBuilder().Build(), dataPaths));
         _context.Services.AddSingleton(controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
         _context.Services.AddSingleton(Substitute.For<IRemoteStorageStatusService>());
-        _context.Services.AddSingleton(new BackupRetention(
-            Options.Create(new BackupRetentionOptions())));
+        _context.Services.AddSingleton(TestBackupRetention.Create());
+        _app = new AppGroupSettingsDocument();
+        _settingsService = Substitute.For<IAppSettingsService>();
+        _settingsService.IsLoaded.Returns(true);
+        _settingsService.GetSettings(AppSettingsGroup.Backups).Returns(new BackupSettingsDocument());
+        _settingsService.GetSettings(AppSettingsGroup.App).Returns(_ => _app);
+        _context.Services.AddSingleton(_settingsService);
     }
 
     [TearDown]
@@ -96,6 +108,110 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
             Assert.That(meter.QuerySelector(".mud-progress-linear"), Is.Null);
         }
     }
+
+    [Test]
+    public void AppCard_HasAPencilButtonBetweenRefreshAndShutdown()
+    {
+        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+
+        var cut = _context.Render<Dashboard>();
+
+        var buttons = cut.FindAll(".card-header")
+            .Single(header => header.TextContent.Contains("Application"))
+            .QuerySelectorAll("button")
+            .Select(button => button.GetAttribute("aria-label"))
+            .ToList();
+        Assert.That(buttons, Is.EqualTo(new[] { "Refresh application stats", "Edit app settings", "Shutdown" }));
+    }
+
+    [Test]
+    public void RestartsEveryRow_WithNothingSaved_ShowsOff()
+    {
+        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+
+        var cut = _context.Render<Dashboard>();
+
+        Assert.That(RestartsEvery(cut), Is.EqualTo("Off"));
+    }
+
+    [TestCase(1, "1 h")]
+    [TestCase(24, "24 h")]
+    public void RestartsEveryRow_WithAnIntervalSaved_ShowsTheHours(int hours, string shown)
+    {
+        _app = new AppGroupSettingsDocument { Version = 1, RestartEveryHours = hours };
+        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+
+        var cut = _context.Render<Dashboard>();
+
+        Assert.That(RestartsEvery(cut), Is.EqualTo(shown));
+    }
+
+    [Test]
+    public void RestartsEveryRow_AfterSavingZero_ShowsOff()
+    {
+        _app = new AppGroupSettingsDocument { Version = 2, RestartEveryHours = 0 };
+        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+
+        var cut = _context.Render<Dashboard>();
+
+        Assert.That(RestartsEvery(cut), Is.EqualTo("Off"));
+    }
+
+    [Test]
+    public void RestartsEveryRow_FollowsTheUiLanguage()
+    {
+        using var culture = new CultureScope("ru-RU");
+        _app = new AppGroupSettingsDocument { Version = 1, RestartEveryHours = 6 };
+        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+
+        var cut = _context.Render<Dashboard>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Markup, Does.Contain("Перезапуск каждые"));
+            Assert.That(RestartsEvery(cut), Is.EqualTo("6 ч"));
+        }
+    }
+
+    [Test]
+    public void Pencil_OpensTheAppSettingsDialog()
+    {
+        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = _context.Render<Dashboard>();
+
+        cut.Find("button[aria-label='Edit app settings']").Click();
+
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".memory-threshold-input input"), Has.Count.EqualTo(1)));
+    }
+
+    [Test]
+    public async Task AfterASaveInTheDialog_TheCardShowsTheIntervalAndTheHealthChecksRunAgain()
+    {
+        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        _context.AddAuthorization().SetAuthorized("admin");
+        _settingsService.SaveAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<string>(), Arg.Any<SftpSecretChanges?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                _app = (AppGroupSettingsDocument)call.Arg<AppSettingsDocument>();
+                return new AppSettingsSaveResult.Saved(_app);
+            });
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = _context.Render<Dashboard>();
+        cut.Find("button[aria-label='Edit app settings']").Click();
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".restart-hours-input input"), Has.Count.EqualTo(1)));
+        provider.Find(".restart-hours-input input").Change("12");
+
+        provider.FindAll("button").Single(button => button.TextContent.Trim() == "Save").Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(RestartsEvery(cut), Is.EqualTo("12 h")));
+        await _healthChecks.Received(2).CheckHealthAsync(Arg.Any<Func<HealthCheckRegistration, bool>?>(), Arg.Any<CancellationToken>());
+    }
+
+    private static string RestartsEvery(IRenderedComponent<Dashboard> cut) =>
+        cut.FindAll(".stat-row")
+            .Single(row => row.QuerySelector(".stat-label")?.TextContent.Trim() is "Restarts every" or "Перезапуск каждые")
+            .QuerySelector(".stat-value")!.TextContent.Trim();
 
     private void ReturnMemory(Dictionary<string, object> data)
     {

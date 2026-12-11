@@ -10,7 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using static BotFarm.TestKit.BackupTestData;
@@ -74,7 +73,7 @@ public class BackupCopyWorkerTests
             _remoteStore,
             _gate,
             new ArchiveChecksum(),
-            new BackupRetention(Options.Create(new BackupRetentionOptions { KeepRemote = KeepRemote })),
+            TestBackupRetention.Create(keepRemote: KeepRemote),
             localBackups,
             _notifications,
             new BotEventMetrics(meterFactory),
@@ -333,7 +332,8 @@ public class BackupCopyWorkerTests
                 && !text.Contains(NewArchive)
                 && text.Contains(reason.ToEnglishText())
                 && text.Contains("are not copied to the SFTP server")
-                && text.Contains("Fix the backup copy settings")),
+                && text.Contains("Fix the backup copy settings on the dashboard.")
+                && !text.Contains("restart")),
             BotName);
         var error = _logger.Collector.GetSnapshot().Single(entry => entry.Level == LogLevel.Error);
         Assert.That(error.Message, Does.Contain(BotName).And.Contain(reason.ToEnglishText()));

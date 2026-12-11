@@ -9,7 +9,6 @@ using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Bson.Serialization;
@@ -100,7 +99,7 @@ public class MongoDbBackupServiceTests
     }
 
     private static BackupRetention CreateRetention() =>
-        new(Options.Create(new BackupRetentionOptions { KeepOnServer = ConfiguredKeepOnServer }));
+        TestBackupRetention.Create(keepOnServer: ConfiguredKeepOnServer);
 
     private BotEventMetrics CreateEventMetrics()
     {

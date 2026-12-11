@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Helpers;
@@ -32,7 +33,7 @@ public class SftpBackupStoreTests
     private IContainer _container = null!;
     private string _fingerprint = null!;
     private TempDirectoryScope _directory = null!;
-    private string _privateKeyPath = null!;
+    private string _privateKey = null!;
     private string _remoteFolder = null!;
     private ArchiveChecksum _checksum = null!;
 
@@ -52,8 +53,7 @@ public class SftpBackupStoreTests
             $"mkdir -p {Home}/.ssh && ssh-keygen -q -t ed25519 -N '' -f /tmp/botfarm_key && "
             + $"cp /tmp/botfarm_key.pub {Home}/.ssh/authorized_keys && chown -R {UserName}:users {Home}/.ssh && "
             + $"chmod 700 {Home}/.ssh && chmod 600 {Home}/.ssh/authorized_keys");
-        _privateKeyPath = Path.Combine(_directory.RootPath, "botfarm_key");
-        await File.WriteAllBytesAsync(_privateKeyPath, await _container.ReadFileAsync("/tmp/botfarm_key"));
+        _privateKey = Encoding.UTF8.GetString(await _container.ReadFileAsync("/tmp/botfarm_key"));
 
         _fingerprint = await ReadHostKeyFingerprint();
     }
@@ -226,7 +226,7 @@ public class SftpBackupStoreTests
         var store = CreateStore(options =>
         {
             options.Password = null;
-            options.PrivateKeyPath = _privateKeyPath;
+            options.PrivateKey = _privateKey;
         });
 
         await store.CheckAccess(CancellationToken.None);
@@ -235,19 +235,34 @@ public class SftpBackupStoreTests
     }
 
     [Test]
-    public async Task CheckAccess_WithPrivateKeyText_SignsInWithItInsteadOfTheKeyFile()
+    public async Task CheckAccess_WithAPrivateKeyAndAWrongPassword_SignsInWithTheKey()
     {
-        var keyText = await File.ReadAllTextAsync(_privateKeyPath);
         var store = CreateStore(options =>
         {
-            options.Password = null;
-            options.PrivateKey = keyText;
-            options.PrivateKeyPath = Path.Combine(_directory.RootPath, "missing_key");
+            options.Password = "wrong-password";
+            options.PrivateKey = _privateKey;
         });
 
         await store.CheckAccess(CancellationToken.None);
 
         Assert.That(await Exec($"test -d {Home}/{_remoteFolder} && echo exists"), Is.EqualTo("exists"));
+    }
+
+    [Test]
+    public async Task CheckAccess_AfterTheOptionsChange_UsesTheNewConnection()
+    {
+        var monitor = new TestOptionsMonitor<SftpOptions>(CreateOptions(options => options.Password = "wrong-password"));
+        var store = CreateStore(monitor);
+        var rejected = await Assert.ThrowsAsync<BackupException>(() => store.CheckAccess(CancellationToken.None));
+
+        monitor.Set(CreateOptions());
+        await store.CheckAccess(CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rejected!.Reason, Is.EqualTo(BackupOperationFailure.AccessRejected));
+            Assert.That(await Exec($"test -d {Home}/{_remoteFolder} && echo exists"), Is.EqualTo("exists"));
+        }
     }
 
     [Test]
@@ -317,7 +332,15 @@ public class SftpBackupStoreTests
 
     private string RemoteBotFolder => $"{Home}/{_remoteFolder}/{BotName}";
 
-    private IRemoteBackupStore CreateStore(Action<SftpOptions>? configure = null)
+    private IRemoteBackupStore CreateStore(Action<SftpOptions>? configure = null) =>
+        CreateStore(new TestOptionsMonitor<SftpOptions>(CreateOptions(configure)));
+
+    private static IRemoteBackupStore CreateStore(IOptionsMonitor<SftpOptions> options) => new SftpBackupStore(
+        options,
+        new TransientErrors([new SshTransientErrorClassifier()]),
+        NullLogger<SftpBackupStore>.Instance);
+
+    private SftpOptions CreateOptions(Action<SftpOptions>? configure = null)
     {
         var options = new SftpOptions
         {
@@ -329,10 +352,7 @@ public class SftpBackupStoreTests
             RemoteFolder = _remoteFolder
         };
         configure?.Invoke(options);
-        return new SftpBackupStore(
-            Options.Create(options),
-            new TransientErrors([new SshTransientErrorClassifier()]),
-            NullLogger<SftpBackupStore>.Instance);
+        return options;
     }
 
     private string WriteArchive(string name, int size)

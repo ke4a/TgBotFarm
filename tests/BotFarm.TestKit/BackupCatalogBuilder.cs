@@ -2,7 +2,6 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace BotFarm.TestKit;
@@ -42,7 +41,7 @@ public sealed class BackupCatalogBuilder
         StatusStore,
         CopyQueue,
         new ArchiveChecksum(),
-        new BackupRetention(Options.Create(Retention)),
+        TestBackupRetention.Create(Retention),
         Gate,
         BuildDownloader(),
         TimeProvider,

@@ -42,6 +42,20 @@ public class AdminSignInTests
     }
 
     [Test]
+    public async Task Dashboard_WithoutSigningIn_RedirectsToTheSignInPage()
+    {
+        using var browser = _app.CreateBrowser();
+
+        using var response = await browser.GetAsync("/dashboard");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(response.Headers.Location?.AbsolutePath, Is.EqualTo("/Account/Login"));
+        }
+    }
+
+    [Test]
     public async Task SignIn_WithAWrongPassword_ShowsAnErrorAndKeepsTheAdminSignedOut()
     {
         using var browser = _app.CreateBrowser();

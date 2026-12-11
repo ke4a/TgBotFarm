@@ -6,23 +6,24 @@ namespace BotFarm.Core.Services;
 /// How many backups are kept per bot on the server and in remote storage, from <see cref="BackupRetentionOptions"/>.
 /// </summary>
 /// <remarks>
-/// Both values are read once, when the instance is created, so any invalid setting is reported then.
+/// Both values are read from <see cref="IOptionsMonitor{TOptions}.CurrentValue"/> on each access, so they follow the
+/// retention counts saved on the dashboard.
 /// </remarks>
 public sealed class BackupRetention
 {
+    private readonly IOptionsMonitor<BackupRetentionOptions> _options;
+
     /// <summary>
-    /// Reads both values from <paramref name="options"/>.
+    /// Reads both values from <paramref name="options"/> whenever they are asked for.
     /// </summary>
-    public BackupRetention(IOptions<BackupRetentionOptions> options)
+    public BackupRetention(IOptionsMonitor<BackupRetentionOptions> options)
     {
-        var values = options.Value;
-        KeepOnServer = values.KeepOnServer;
-        KeepRemote = values.KeepRemote;
+        _options = options;
     }
 
     /// <summary>Archives kept per bot on the server.</summary>
-    public int KeepOnServer { get; }
+    public int KeepOnServer => _options.CurrentValue.KeepOnServer;
 
     /// <summary>Copies kept per bot in remote storage.</summary>
-    public int KeepRemote { get; }
+    public int KeepRemote => _options.CurrentValue.KeepRemote;
 }

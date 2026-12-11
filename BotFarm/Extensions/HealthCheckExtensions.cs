@@ -1,4 +1,6 @@
 ﻿using BotFarm.Authentication;
+using BotFarm.Core.Models;
+using BotFarm.Core.Services;
 using BotFarm.Health;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -35,17 +37,20 @@ public static class HealthCheckExtensions
 
     /// <summary>
     /// Adds the BotFarm memory and app stats checks, and a publisher that runs all registered checks every
-    /// <see cref="PublishPeriod"/> and logs the result. The memory threshold is read from
-    /// <see cref="MemoryCheckOptions.SectionName"/>, and the app refuses to start when it is not positive.
+    /// <see cref="PublishPeriod"/> and logs the result. The memory threshold follows the app settings saved on the
+    /// dashboard.
     /// </summary>
-    public static IServiceCollection ConfigureHealthChecks(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection ConfigureHealthChecks(this IServiceCollection services)
     {
         services.AddOptions<MemoryCheckOptions>(MemoryCheckName)
-            .Bind(configuration.GetSection(MemoryCheckOptions.SectionName))
-            .Validate(
-                options => options.ThresholdMb > 0,
-                $"{MemoryCheckOptions.SectionName}:{nameof(MemoryCheckOptions.ThresholdMb)} must be a positive number of megabytes.")
-            .ValidateOnStart();
+            .Configure<AppSettingsProvider>((options, provider) =>
+                options.ThresholdMb = ((AppGroupSettingsDocument)provider.GetSettings(AppSettingsGroup.App)).MemoryThresholdMb
+                    ?? AppSettingsDefaults.MemoryThresholdMb);
+        services.AddSingleton<IOptionsChangeTokenSource<MemoryCheckOptions>>(serviceProvider =>
+            new AppSettingsChangeTokenSource<MemoryCheckOptions>(
+                serviceProvider.GetRequiredService<AppSettingsProvider>(),
+                MemoryCheckName,
+                AppSettingsGroup.App));
 
         services.AddHealthChecks()
             .AddCheck<MemoryHealthCheck>(MemoryCheckName, HealthStatus.Unhealthy, ["BotFarmHealth"])

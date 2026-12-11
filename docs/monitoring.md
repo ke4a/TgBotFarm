@@ -22,7 +22,24 @@ curl -H "Authorization: Bearer <key>" https://<host>/health
 - The key only opens `/health`. It gives no access to the admin UI.
 - Send the key over HTTPS only, and never put it in the URL.
 
-The memory check reports unhealthy, and warns the admin in Telegram, once the app's memory use (its working set) reaches `HealthChecks:Memory:ThresholdMb` megabytes. The default is `400`. Set it with env `HealthChecks__Memory__ThresholdMb`, or `MEMORY_THRESHOLD_MB` in `.env` for docker-compose. The app refuses to start if the value is not a positive whole number. The dashboard's memory gauge fills up toward this value.
+The memory check reports unhealthy, and warns the admin in Telegram, once the app's memory use (its working set) reaches the memory threshold. The dashboard's memory gauge fills up toward this value.
+
+## Application settings
+
+Choose the pencil on the Application card of the main dashboard to open the App settings dialog. Changes apply without a restart. A value that is not saved uses its default and is marked "Default"; **Use default** sets a field back and **Reset to default** resets both.
+
+| Field                 | Default   | Allowed values                            |
+|-----------------------|-----------|-------------------------------------------|
+| Memory threshold (MB) | `400`     | A whole number from 1 to 1048576          |
+| Restart every (hours) | `0` (off) | `0`, or a whole number from 1 to 720      |
+
+With a restart interval set, the app stops that many hours after it starts, or after a save that changes the interval. It only stops the process, so run it under something that restarts it, such as Docker's `restart: unless-stopped` policy. The Application card shows the interval, or "Off".
+
+## Log level
+
+Choose the pencil on the Logs card of the main dashboard to open the Log settings dialog and set the minimum log level: Trace, Debug, Information, Warning, Error or Critical. A saved level applies at once to the console, the log files and the log export, and is highlighted on the card. A copy is kept in `settings/log-level.json` in the [data folder](../README.md#data-folder), so the level applies from the first log line after a restart, even while MongoDB is down. **Reset to default** removes the saved level and the copy.
+
+Without a saved level, `Logging:LogLevel:Default` in the settings files applies (`appsettings.json`, overridden by `appsettings.Development.json` in development), and `Information` when it is not set. Category levels under `Logging:LogLevel` and `Logging:OpenTelemetry:LogLevel` apply only to the log export. `Microsoft.*` and `System.*` messages at Debug and below are never written to the console or log files.
 
 ## Metrics
 
@@ -85,7 +102,7 @@ Grafana Cloud's free plan keeps metrics for 14 days, so older history is not ava
 
 When export is on, the app also sends its logs to the same endpoint, with the same headers. Console and file logs stay as they are, so `docker logs` and the `logs/` folder keep working while export is off or the endpoint is down.
 
-Exported logs follow the `Logging` settings: Information and above in production, and Debug in development. ASP.NET Core's per-request lines (health checks, page and asset requests) are left out of the export by `Logging:OpenTelemetry:LogLevel` in `appsettings.json`, because the metrics already count requests. Change that section to export more or less, for example:
+Exported logs follow the [log level](#log-level). A `Default` set under `Logging:OpenTelemetry:LogLevel` takes precedence for the export. ASP.NET Core's per-request lines (health checks, page and asset requests) are left out of the export by `Logging:OpenTelemetry:LogLevel` in `appsettings.json`, because the metrics already count requests. Change that section to export more or less, for example:
 
 ```bash
 dotnet user-secrets set "Logging:OpenTelemetry:LogLevel:Default" "Warning" --project BotFarm

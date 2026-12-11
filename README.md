@@ -62,13 +62,9 @@ Set these in `appsettings.json`, as environment variables (`:` written as `__`),
 | `WebHookUrl`                       | `WEBHOOK_URL`               | -       | Base URL for webhook registration (see [Webhook URL](#webhook-url))  |
 | `DataPath`                         | -                           | -       | Where runtime data is kept (see [Data folder](#data-folder))         |
 | `Setup:Code`                       | `SETUP_CODE`                | -       | Fixed first-run setup code (see [Authentication](#-authentication))  |
-| `ScheduledJobs:BackupTime`         | -                           | `05:00` | Daily backup time, 24-hour `HH:mm`                                   |
-| `ScheduledJobs:TimeZone`           | -                           | `UTC`   | IANA time zone for `BackupTime`, e.g. `Europe/Berlin`                |
-| `ScheduledJobs:ShutdownEveryHours` | -                           | `0`     | Stops the app that many hours after startup; `0` turns it off        |
-| `Backups:*`, `Sftp:*`              | see the guide               |         | Backup retention and SFTP copies ([docs/backups.md](docs/backups.md)) |
-| `HealthChecks:*`, `Telemetry:*`    | see the guide               |         | Health key, memory limit, metrics and logs export ([docs/monitoring.md](docs/monitoring.md)) |
+| `HealthChecks:*`, `Telemetry:*`    | see the guide               |         | Health API key, metrics and logs export ([docs/monitoring.md](docs/monitoring.md)) |
 
-`ShutdownEveryHours` only stops the process. Use it together with something that restarts the app, such as Docker's `restart: unless-stopped` policy.
+Backup schedule, retention and SFTP copies, the memory limit, the restart interval and the log level are set on the main dashboard, from the pencil buttons on the Backup copies, Application and Logs cards, and take effect without a restart. See [docs/backups.md](docs/backups.md) and [docs/monitoring.md](docs/monitoring.md).
 
 ### Bot settings
 
@@ -99,18 +95,19 @@ The command menu is generated from the bot's commands and language files each ti
 
 ### Data folder
 
-Backups, log files, temporary files and the keys that protect dashboard sign-in cookies and stored bot secrets are stored in one data folder, set by the `DataPath` setting:
+Backups, log files, temporary files, the saved log level and the keys that protect dashboard sign-in cookies and stored secrets are stored in one data folder, set by the `DataPath` setting:
 
-| Subfolder  | Contents                                    |
-|------------|---------------------------------------------|
-| `backups/` | Backup archives, one subfolder per bot      |
-| `logs/`    | NLog files, also listed on the dashboard    |
-| `tmp/`     | Temporary files used by backups and bots    |
-| `dpkeys/`  | ASP.NET Core data protection key ring       |
+| Subfolder   | Contents                                   |
+|-------------|--------------------------------------------|
+| `backups/`  | Backup archives, one subfolder per bot     |
+| `logs/`     | NLog files, also listed on the dashboard   |
+| `tmp/`      | Temporary files used by backups and bots   |
+| `dpkeys/`   | ASP.NET Core data protection key ring      |
+| `settings/` | Local copy of the saved log level          |
 
 When `DataPath` is empty, the app folder (where `BotFarm.dll` is) is used. A relative `DataPath` is resolved against the app folder. The Docker image sets `DataPath=/app/data`, and `docker-compose.yml` mounts the `botfarm-data` named volume there. The volume lives on the same host as the app, so it is not an off-site copy.
 
-The key ring in `dpkeys/` is the only way to decrypt the bot tokens and webhook secrets stored in MongoDB, so keep it together with the database. If it is lost, the app still starts, but every bot shows "Not configured" until its token (and any custom webhook secret) is entered again in its settings card.
+The key ring in `dpkeys/` is the only way to decrypt the bot tokens, webhook secrets and SFTP credentials stored in MongoDB, so keep it together with the database. If it is lost, the app still starts, but every bot shows "Not configured" until its token (and any custom webhook secret) is entered again in its settings card, and the SFTP connection is entered again in the Backup settings dialog.
 
 ### Webhook URL
 

@@ -9,8 +9,8 @@ using Microsoft.Extensions.Options;
 namespace BotFarm.IntegrationTests.Host;
 
 /// <summary>
-/// Starts the app without SFTP settings and checks that it runs normally, keeps backups on the server only and reports
-/// backup copies as not set up.
+/// Starts the app with SFTP and retention values only in configuration and checks that they have no effect: backups stay
+/// on the server, backup copies are reported as not set up and the default retention applies.
 /// </summary>
 [TestFixture]
 public class SftpStartupTests
@@ -22,7 +22,15 @@ public class SftpStartupTests
     [OneTimeSetUp]
     public async Task StartApp()
     {
-        _app = await BotFarmAppFactory.CreateAsync();
+        _app = await BotFarmAppFactory.CreateAsync(new Dictionary<string, string?>
+        {
+            ["Sftp:Host"] = "sftp.example.test",
+            ["Sftp:UserName"] = "backup",
+            ["Sftp:Password"] = "from-configuration",
+            ["Sftp:HostKeyFingerprint"] = TestHostKeyFingerprints.Prefixed,
+            ["Backups:KeepOnServer"] = "2",
+            ["Backups:KeepRemote"] = "3"
+        });
     }
 
     [OneTimeTearDown]
@@ -32,7 +40,7 @@ public class SftpStartupTests
     }
 
     [Test]
-    public async Task WithoutSftpSettings_TheStatusSaysNotSetUpAndNamesTheHost()
+    public async Task SftpOnlyInConfiguration_TheStatusSaysNotSetUpAndNamesTheHost()
     {
         var view = await _app.Services.GetRequiredService<IRemoteStorageStatusService>().GetView();
 
@@ -40,13 +48,25 @@ public class SftpStartupTests
         {
             Assert.That(_app.Services.GetRequiredService<IOptions<SftpOptions>>().Value.IsConfigured, Is.False);
             Assert.That(view.Setup.IsConfigured, Is.False);
-            Assert.That(view.Setup.MissingSetting, Is.EqualTo("Sftp:Host"));
+            Assert.That(view.Setup.MissingSetting, Is.EqualTo("Host"));
             Assert.That(view.Setup.Target, Is.Null);
         }
     }
 
     [Test]
-    public async Task WithoutSftpSettings_ABackupStaysOnTheServerAndNoCopyIsAttempted()
+    public void RetentionOnlyInConfiguration_TheDefaultsApply()
+    {
+        var retention = _app.Services.GetRequiredService<BackupRetention>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(retention.KeepOnServer, Is.EqualTo(7));
+            Assert.That(retention.KeepRemote, Is.EqualTo(30));
+        }
+    }
+
+    [Test]
+    public async Task SftpOnlyInConfiguration_ABackupStaysOnTheServerAndNoCopyIsAttempted()
     {
         var backups = _app.Services.GetRequiredService<IBackupService>();
         var catalog = _app.Services.GetRequiredService<IBackupCatalog>();
@@ -69,7 +89,7 @@ public class SftpStartupTests
     }
 
     [Test]
-    public async Task WithoutSftpSettings_CheckConnectionFailsWithoutContactingAServer()
+    public async Task SftpOnlyInConfiguration_CheckConnectionFailsWithoutContactingAServer()
     {
         var statusService = _app.Services.GetRequiredService<IRemoteStorageStatusService>();
 

@@ -28,11 +28,12 @@ public static class ServiceCollectionExtensions
     /// Adds the shared services used by the host app and bot implementations, including <see cref="UpdateMetrics"/> and
     /// <see cref="BotEventMetrics"/>, the <see cref="TelemetryOptions"/> bound to the <c>Telemetry</c> section and
     /// checked at startup, the <see cref="IMetricsLinks"/> built from them, the <see cref="WebhookOptions"/> read from
-    /// the root of configuration, the stored bot settings that fill each bot's <see cref="BotConfig"/>, the
-    /// <see cref="BackupRetention"/> built from the <see cref="BackupRetentionOptions"/> of the <c>Backups</c> section,
-    /// the backup copy storage with its <see cref="SftpOptions"/> bound to the <c>Sftp</c> section, the stored copy
-    /// status and the status service, the hosted <see cref="BackupCopyWorker"/> that copies backups to remote storage,
-    /// and the merged <see cref="IBackupCatalog"/>.
+    /// the root of configuration, the stored bot settings that fill each bot's <see cref="BotConfig"/>, the stored app
+    /// settings with their <see cref="AppSettingsProvider"/>, <see cref="IAppSettingsService"/> and the change tokens
+    /// of the options they fill, the <see cref="BackupRetention"/> built from the <see cref="BackupRetentionOptions"/>
+    /// that the saved backup settings fill, the backup copy storage with its <see cref="SftpOptions"/> that the saved
+    /// SFTP settings fill, the stored copy status and the status service, the hosted <see cref="BackupCopyWorker"/>
+    /// that copies backups to remote storage, and the merged <see cref="IBackupCatalog"/>.
     /// </summary>
     public static IServiceCollection AddCoreServices(
         this IServiceCollection services,
@@ -56,12 +57,23 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
         services.TryAddSingleton<IMetricsLinks, MetricsLinks>();
         services.AddDataProtection();
-        services.AddOptions<SftpOptions>().Bind(configuration.GetSection(SftpOptions.SectionName));
+        services.AddOptions<SftpOptions>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<SftpOptions>, SftpOptionsSetup>());
         services.AddOptions<WebhookOptions>().Bind(configuration);
         services.AddOptions<BackupRetentionOptions>();
-        services.AddSingleton<IConfigureOptions<BackupRetentionOptions>>(serviceProvider =>
-            new BackupRetentionOptionsSetup(configuration, serviceProvider.GetRequiredService<ILogger<BackupRetention>>()));
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IConfigureOptions<BackupRetentionOptions>, BackupRetentionOptionsSetup>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<BotConfig>, BotSettingsOptionsSetup>());
+        services.AddSingleton<IOptionsChangeTokenSource<BackupRetentionOptions>>(serviceProvider =>
+            new AppSettingsChangeTokenSource<BackupRetentionOptions>(
+                serviceProvider.GetRequiredService<AppSettingsProvider>(),
+                Options.DefaultName,
+                AppSettingsGroup.Backups));
+        services.AddSingleton<IOptionsChangeTokenSource<SftpOptions>>(serviceProvider =>
+            new AppSettingsChangeTokenSource<SftpOptions>(
+                serviceProvider.GetRequiredService<AppSettingsProvider>(),
+                Options.DefaultName,
+                AppSettingsGroup.Sftp));
 
         services.AddSingleton<IAppDataPaths>(new AppDataPaths(configuration))
             .AddSingleton<ILocalizationService, JsonLocalizationService>()
@@ -104,6 +116,12 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IBotSettingsStore>(serviceProvider =>
                 new MongoBotSettingsStore(serviceProvider.GetRequiredService<ControlDatabase>()))
             .AddSingleton<BotSettingsProtector>()
+            .AddSingleton<IAppSettingsStore>(serviceProvider =>
+                new MongoAppSettingsStore(serviceProvider.GetRequiredService<ControlDatabase>()))
+            .AddSingleton<IAppSettingsValidator, AppSettingsValidator>()
+            .AddSingleton<AppSettingsProtector>()
+            .AddSingleton<AppSettingsProvider>()
+            .AddSingleton<IAppSettingsService, AppSettingsService>()
             .AddSingleton<BackupRetention>()
             .AddSingleton<ArchiveChecksum>()
             .AddSingleton<IDiskSpace, DiskSpace>()

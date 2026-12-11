@@ -132,6 +132,29 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
+    /// Saves app settings through the dashboard's settings service, as an administrator would, once the app has read
+    /// the saved settings.
+    /// </summary>
+    /// <param name="settings">The settings to save; it is saved at the version the app holds.</param>
+    /// <param name="secrets">What to do with each SFTP secret.</param>
+    public async Task SaveSettingsAsync(AppSettingsDocument settings, SftpSecretChanges? secrets = null)
+    {
+        var service = Services.GetRequiredService<IAppSettingsService>();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (!service.IsLoaded)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
+
+        var result = await service.SaveAsync(
+            settings with { Version = service.GetSettings(settings.Group).Version },
+            "integration-test",
+            secrets,
+            timeout.Token);
+        Assert.That(result, Is.TypeOf<AppSettingsSaveResult.Saved>(), $"The {settings.Group} settings were not saved.");
+    }
+
+    /// <summary>
     /// The fake token the fake Telegram Bot API accepts for the bot.
     /// </summary>
     public string TokenOf(string botName) => TokenFor(botName);

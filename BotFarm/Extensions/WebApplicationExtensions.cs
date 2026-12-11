@@ -37,7 +37,7 @@ public static class WebApplicationExtensions
     /// components, an HTML encoder that leaves
     /// Cyrillic text unescaped, MudBlazor and its translations, hosted services, core and bot services, admin UI
     /// localization, metrics export when an OTLP endpoint is configured, health checks, MongoDB Identity, authorization
-    /// and authentication. Settings in the <c>ScheduledJobs</c> section are checked at startup.
+    /// and authentication.
     /// </summary>
     /// <remarks>
     /// Bots are found through the <see cref="IBotModule"/> each referenced bot project declares with
@@ -95,8 +95,9 @@ public static class WebApplicationExtensions
 
         services.AddSingleton<SetupCodeService>();
         services.AddHostedService<SetupAnnouncementHostedService>();
+        services.AddHostedService<AppSettingsStartupService>();
         services.AddHostedService<BotControlStartupService>();
-        services.AddScheduledJobs(configuration);
+        services.AddScheduledJobs();
 
         services.AddCoreServices(configuration, environment);
         services.AddBotFarmTelemetry(configuration);
@@ -111,7 +112,7 @@ public static class WebApplicationExtensions
             botModule.AddServices(services, configuration);
         }
 
-        var healthChecks = services.ConfigureHealthChecks(configuration)
+        var healthChecks = services.ConfigureHealthChecks()
             .AddHealthChecks();
         foreach (var botModule in botModules)
         {
@@ -230,16 +231,20 @@ public static class WebApplicationExtensions
     }
 
     /// <summary>
-    /// Adds the nightly backup and periodic shutdown services, with their <see cref="ScheduledJobsOptions"/> bound to
-    /// the <c>ScheduledJobs</c> section and checked at startup.
+    /// Adds the nightly backup and periodic shutdown services with their <see cref="ScheduledJobsOptions"/>, which
+    /// follow the backup and app settings saved on the dashboard.
     /// </summary>
-    internal static IServiceCollection AddScheduledJobs(this IServiceCollection services, IConfiguration configuration)
+    internal static IServiceCollection AddScheduledJobs(this IServiceCollection services)
     {
-        services.AddOptions<ScheduledJobsOptions>()
-            .Bind(configuration.GetSection(ScheduledJobsOptions.SectionName))
-            .ValidateOnStart();
+        services.AddOptions<ScheduledJobsOptions>();
         services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IValidateOptions<ScheduledJobsOptions>, ScheduledJobsOptionsValidator>());
+            ServiceDescriptor.Singleton<IConfigureOptions<ScheduledJobsOptions>, ScheduledJobsOptionsSetup>());
+        services.AddSingleton<IOptionsChangeTokenSource<ScheduledJobsOptions>>(serviceProvider =>
+            new AppSettingsChangeTokenSource<ScheduledJobsOptions>(
+                serviceProvider.GetRequiredService<AppSettingsProvider>(),
+                Options.DefaultName,
+                AppSettingsGroup.Backups,
+                AppSettingsGroup.App));
         services.AddHostedService<NightlyBackupService>();
         services.AddHostedService<PeriodicShutdownService>();
 
