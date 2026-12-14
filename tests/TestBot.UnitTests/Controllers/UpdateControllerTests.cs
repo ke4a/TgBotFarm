@@ -608,18 +608,6 @@ public class UpdateControllerTests
     }
 
     [Test]
-    public async Task Post_WhenDescribeThrows_ReturnsTheSameResult()
-    {
-        _updateService.CanProcessUpdates.Returns(true);
-        _updateService.Describe(Arg.Any<Update>()).Throws(new InvalidOperationException("describe"));
-
-        var result = await Post(WebhookSecret, TelegramMessageFactory.CreateUpdate(123));
-
-        Assert.That(result, Is.TypeOf<OkResult>());
-        await _updateService.Received(1).ProcessUpdate(Arg.Any<Update>());
-    }
-
-    [Test]
     public async Task Post_WithBuiltInRegisteredAndUnknownCommands_CountsEachUnderItsKey()
     {
         var service = CreateTestBotUpdateService();

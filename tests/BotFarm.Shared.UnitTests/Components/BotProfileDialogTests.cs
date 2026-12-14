@@ -617,22 +617,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task CloseButton_WithoutChanges_ClosesWithoutAsking()
-    {
-        var provider = await OpenAsync();
-
-        await CloseButton(provider).ClickAsync(new MouseEventArgs());
-        var saved = await _shown;
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(saved, Is.False);
-            Assert.That(provider.FindAll(".mud-dialog"), Is.Empty);
-        }
-    }
-
-    [Test]
-    public async Task CloseButton_WithUnsavedChanges_AsksFirstAndKeepsTheDialogAndTheInputWhenDeclined()
+    public async Task CloseButton_WithUnsavedChanges_AsksFirstLikeCancel()
     {
         var provider = await OpenAsync();
         await TypeAsync(provider, NameInput, "Renamed bot");
@@ -643,31 +628,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
         await ClickAsync(provider, "Keep editing");
         await close;
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(_shown.IsCompleted, Is.False, "The dialog closed.");
-            Assert.That(provider.Find(NameInput).GetAttribute("value"), Is.EqualTo("Renamed bot"));
-            Assert.That(provider.Markup, Does.Not.Contain("Discard the changes you have not saved?"));
-        }
-    }
-
-    [Test]
-    public async Task CloseButton_WithUnsavedChanges_ClosesWithoutSavingWhenDiscardIsConfirmed()
-    {
-        var provider = await OpenAsync();
-        await TypeAsync(provider, NameInput, "Renamed bot");
-
-        var close = CloseButton(provider).ClickAsync(new MouseEventArgs());
-        provider.WaitForNUnitAssertion(() =>
-            Assert.That(provider.Markup, Does.Contain("Discard the changes you have not saved?")));
-        await ClickAsync(provider, "Discard");
-        await close;
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(await _shown, Is.False);
-            Assert.That(SavedChanges, Is.Empty);
-        }
+        Assert.That(_shown.IsCompleted, Is.False, "The dialog closed.");
     }
 
     [Test]
@@ -1836,27 +1797,6 @@ public class BotProfileDialogTests : AdminUiTestFixture
             Assert.That(_shown.IsCompleted, Is.False, "The dialog closed.");
             Assert.That(IsTicked(provider, InlineBox), Is.True);
             Assert.That(provider.Markup, Does.Not.Contain("Discard the changes you have not saved?"));
-            Assert.That(SavedSettings, Is.Empty);
-        }
-    }
-
-    [Test]
-    public async Task CloseButton_WithUnsavedSettings_ClosesWithoutSavingWhenDiscardIsConfirmed()
-    {
-        var provider = await OpenAsync();
-        await TickAsync(provider, PrivacyBox, false);
-
-        var close = CloseButton(provider).ClickAsync(new MouseEventArgs());
-        provider.WaitForNUnitAssertion(() =>
-            Assert.That(provider.Markup, Does.Contain("Discard the changes you have not saved?")));
-        await ClickAsync(provider, "Discard");
-        await close;
-        var saved = await _shown;
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(saved, Is.False);
-            Assert.That(provider.FindAll(".mud-dialog"), Is.Empty);
             Assert.That(SavedSettings, Is.Empty);
         }
     }

@@ -739,44 +739,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         }
     }
 
-    /// <inheritdoc />
-    /// <remarks>
-    /// Each bot is left <see cref="BotRuntimeState.Pending"/>, so it stays gated and rejects operator
-    /// commands until the host stops. A bot without usable settings has no webhook to pause and is only gated.
-    /// </remarks>
-    public async Task PauseAllForShutdownAsync(CancellationToken cancellationToken = default)
-    {
-        foreach (var bot in _botServices.Values)
-        {
-            var operationLock = _botOperationLocks[bot.Name];
-            await operationLock.WaitAsync(cancellationToken);
-            var current = _statuses[bot.Name];
-            try
-            {
-                SetPending(bot.Name, current.DesiredEnabled, current.AppliedEnabled);
-                if (!HasUsableSettings(bot.Name))
-                {
-                    continue;
-                }
-
-                _logger.LogWarning("Pausing updates for bot {BotName} before shutdown.", bot.Name);
-                if (await TryPauseAsync(bot, cancellationToken))
-                {
-                    SetPending(bot.Name, current.DesiredEnabled, false);
-                }
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                SetUnknown(bot.Name, current.DesiredEnabled, current.AppliedEnabled);
-                throw;
-            }
-            finally
-            {
-                operationLock.Release();
-            }
-        }
-    }
-
     private async Task<bool> TryPauseAsync(IBotService bot, CancellationToken cancellationToken)
     {
         try

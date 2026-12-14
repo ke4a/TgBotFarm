@@ -272,27 +272,6 @@ public class BotControlCoordinatorInitializationTests
 
     [TestCase(BotSettingsState.Incomplete)]
     [TestCase(BotSettingsState.Unknown)]
-    public async Task PauseAllForShutdownAsync_SkipsBotsWithoutUsableSettings(BotSettingsState settingsState)
-    {
-        var settings = new TestSettingsProvider();
-        settings.States["Unconfigured"] = settingsState;
-        var bots = CreateBots("Configured", "Unconfigured");
-        var initializer = CreateInitializer(bots);
-        var coordinator = CreateCoordinator(settings, new TestStateStore(), bots, initializer);
-        await coordinator.InitializeAsync();
-        initializer.ClearReceivedCalls();
-
-        await coordinator.PauseAllForShutdownAsync();
-
-        await initializer.Received(1).DisableAsync(bots[0], Arg.Any<CancellationToken>());
-        await initializer.DidNotReceive().DisableAsync(bots[1], Arg.Any<CancellationToken>());
-        Assert.That(
-            coordinator.GetStatuses().Select(status => status.Status),
-            Is.All.EqualTo(BotRuntimeState.Pending));
-    }
-
-    [TestCase(BotSettingsState.Incomplete)]
-    [TestCase(BotSettingsState.Unknown)]
     public async Task RunWithUpdatesPausedAsync_ForABotWithoutUsableSettings_RunsTheActionWithoutPausing(
         BotSettingsState settingsState)
     {

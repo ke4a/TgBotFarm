@@ -622,26 +622,6 @@ public class BotControlCoordinatorTests
     }
 
     [Test]
-    public async Task PauseAllForShutdownAsync_PausesWebhookWithoutChangingPersistedDesiredState()
-    {
-        await _sut.SetEnabledAsync(BotName, true);
-        var commandCount = _stateStore.AttemptedCommandIds.Count;
-
-        await _sut.PauseAllForShutdownAsync();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
-            Assert.That(_sut.GetStatuses().Single().AppliedEnabled, Is.False);
-            Assert.That((await _stateStore.GetAsync(BotName))!.DesiredEnabled, Is.True);
-            Assert.That(_stateStore.AttemptedCommandIds, Has.Count.EqualTo(commandCount));
-        }
-
-        await _webhookInitializer.Received(1).DisableAsync(_botService, Arg.Any<CancellationToken>());
-        await Assert.ThrowsAsync<BotControlBusyException>(() => _sut.SetEnabledAsync(BotName, false));
-    }
-
-    [Test]
     public void SetEnabledAsync_WithUnregisteredBot_ThrowsArgumentException()
     {
         Assert.ThrowsAsync<ArgumentException>(() => _sut.SetEnabledAsync("UnknownBot", true));
@@ -693,23 +673,6 @@ public class BotControlCoordinatorTests
         }
 
         await _webhookInitializer.DidNotReceive().EnableAsync(_botService, Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public async Task PauseAllForShutdownAsync_WhenPauseFails_StaysGatedAndKeepsAppliedState()
-    {
-        await _sut.SetEnabledAsync(BotName, true);
-        _webhookInitializer.DisableAsync(_botService, Arg.Any<CancellationToken>()).Returns(false);
-
-        await _sut.PauseAllForShutdownAsync();
-
-        var status = _sut.GetStatuses().Single();
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(status.Status, Is.EqualTo(BotRuntimeState.Pending));
-            Assert.That(status.AppliedEnabled, Is.True);
-            Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
-        }
     }
 
     [Test]

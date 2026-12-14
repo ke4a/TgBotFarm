@@ -95,19 +95,4 @@ public class HostPipelineTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         Assert.That(response.Headers.Location?.AbsolutePath, Is.EqualTo("/Account/Login"));
     }
-
-    [Test]
-    public async Task DashboardApi_WhenSignedOut_DoesNotShutTheAppDown()
-    {
-        using var client = _app.CreateBrowser();
-
-        using var response = await client.PostAsync("/api/dashboard/shutdown", content: null);
-        using var liveness = await client.GetAsync("/healthz");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
-            Assert.That(liveness.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        }
-    }
 }

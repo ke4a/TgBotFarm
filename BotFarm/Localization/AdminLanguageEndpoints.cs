@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BotFarm.Localization;
 
@@ -34,48 +35,6 @@ public static class AdminLanguageEndpoints
             CultureCookie.Append(context.Response, context.Request, language.Culture);
         }
 
-        return Results.Redirect(IsLocalUrl(returnUrl) ? returnUrl! : "/");
-    }
-
-    /// <summary>
-    /// Applies the rules of <c>IUrlHelper.IsLocalUrl</c>: the URL starts with <c>/</c> but not <c>//</c> or
-    /// <c>/\</c>, or starts with <c>~/</c> but not <c>~//</c> or <c>~/\</c>, and holds no control characters.
-    /// </summary>
-    internal static bool IsLocalUrl(string? url)
-    {
-        if (string.IsNullOrEmpty(url))
-        {
-            return false;
-        }
-
-        int prefixLength;
-        if (url[0] == '/')
-        {
-            prefixLength = 1;
-        }
-        else if (url.Length > 1 && url[0] == '~' && url[1] == '/')
-        {
-            prefixLength = 2;
-        }
-        else
-        {
-            return false;
-        }
-
-        var path = url.AsSpan(prefixLength);
-        if (path.Length > 0 && path[0] is '/' or '\\')
-        {
-            return false;
-        }
-
-        foreach (var character in path)
-        {
-            if (char.IsControl(character))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return Results.Redirect(RedirectHttpResult.IsLocalUrl(returnUrl) ? returnUrl! : "/");
     }
 }

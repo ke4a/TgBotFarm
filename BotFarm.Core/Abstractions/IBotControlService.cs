@@ -66,9 +66,4 @@ public interface IBotControlService
         string botName,
         Func<CancellationToken, Task<T>> action,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Pauses the webhooks of all bots ahead of a host shutdown.
-    /// </summary>
-    Task PauseAllForShutdownAsync(CancellationToken cancellationToken = default);
 }

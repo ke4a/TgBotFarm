@@ -580,9 +580,15 @@ public class BotControlCoordinatorSettingsTests
     [Test]
     public async Task ReapplyChanges_WhileTheBotIsPending_AreBusy()
     {
-        await InitializeAsync(desiredEnabled: true, configured: true);
-        // Leaves every bot pending without holding its lock.
-        await _sut.PauseAllForShutdownAsync();
+        // A bot is pending until initialization reaches it, and nothing holds its lock.
+        _settings.Stored = new BotSettingsView
+        {
+            BotName = BotName,
+            State = BotSettingsState.Configured,
+            HasToken = true,
+            TelegramBotId = TelegramBotId,
+            AdminChatId = 42
+        };
         Assume.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Pending));
 
         var result = await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token });
