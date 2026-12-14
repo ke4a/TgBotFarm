@@ -1483,7 +1483,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(provider.Find(".profile-settings-title").TextContent.Trim(), Is.EqualTo("Behaviour settings"));
+            Assert.That(provider.Find(".profile-settings-section .settings-section-title").TextContent.Trim(), Is.EqualTo("Behaviour settings"));
             Assert.That(provider.Find(".profile-setting-groups").TextContent, Does.Contain("Can be added to groups"));
             Assert.That(
                 provider.Find(".profile-setting-groups .profile-setting-note").TextContent.Trim(),

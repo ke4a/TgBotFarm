@@ -7,12 +7,16 @@
                 <MudText Typo="Typo.caption" Class="settings-last-saved">@LastSaved</MudText>
             }
         </div>
-        <MudButton OnClick="OnReset"
-                   Color="Color.Warning"
-                   Variant="Variant.Outlined"
-                   Size="Size.Small"
-                   Disabled="@Disabled"
-                   Class="settings-reset">@L["Settings.ResetSection"]</MudButton>
+        @if (OnReset.HasDelegate)
+        {
+            <MudButton OnClick="OnReset"
+                       Color="Color.Warning"
+                       Variant="Variant.Outlined"
+                       Size="Size.Small"
+                       Disabled="@Disabled"
+                       Class="settings-reset">@L["Settings.ResetSection"]</MudButton>
+        }
+        @HeaderContent
     </div>
     @ChildContent
 </section>

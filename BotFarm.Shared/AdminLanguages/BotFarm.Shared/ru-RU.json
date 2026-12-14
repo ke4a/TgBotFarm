@@ -131,6 +131,7 @@
   "BotProfileDialog.Settings.Note": "После изменения здесь @BotFather может некоторое время показывать прежние значения.",
   "BotProfileDialog.Settings.Privacy": "Режим приватности в группах",
   "BotProfileDialog.Settings.Privacy.Note": "Если включён, бот видит в группах только команды, ответы на свои сообщения и упоминания. Для группы, в которой бот уже состоит, изменение начнёт действовать после того, как бота удалят и добавят снова.",
+  "BotProfileDialog.Texts": "Тексты",
   "BotProfileDialog.Title": "Профиль {0}",
   "BotProfileDialog.TooLong": "Слишком длинный текст: не более {0} символов.",
   "BotProfileDialog.UnknownLanguage": "У бота нет такого языка.",

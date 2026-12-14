@@ -1069,14 +1069,12 @@ html[lang="uk-UA"] .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
 
 /* ---- Profile dialog ---- */
 
-/* The current photo with the actions that change it, above the texts. */
+/* The current photo with the actions that change it. */
 .profile-photo {
     display: flex;
     align-items: flex-start;
     gap: 16px;
-    margin-bottom: 16px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--mud-palette-table-lines);
+    padding: 12px 16px;
 }
 
 .profile-photo-avatar {
@@ -1148,13 +1146,6 @@ html[lang="uk-UA"] .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
     font-style: italic;
 }
 
-/* The language menu above the inputs. */
-.profile-dialog-language {
-    display: flex;
-    justify-content: flex-end;
-    min-height: 31px;
-}
-
 .profile-counter {
     margin-left: auto;
     color: var(--mud-palette-text-secondary);
@@ -1166,15 +1157,9 @@ html[lang="uk-UA"] .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
     font-weight: 600;
 }
 
-/* The behaviour settings under the texts: one checkbox each, with a note on what it does. */
+/* The behaviour settings: one checkbox each, with a note on what it does. */
 .profile-settings {
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid var(--mud-palette-table-lines);
-}
-
-.profile-settings-title {
-    margin-bottom: 4px;
+    padding: 12px 16px;
 }
 
 .profile-setting + .profile-setting {

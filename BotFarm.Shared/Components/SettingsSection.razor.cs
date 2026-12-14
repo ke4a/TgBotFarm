@@ -4,7 +4,8 @@ using Microsoft.Extensions.Localization;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// A bordered group of settings in a dialog that has several, with the reset button of the group in its header.
+/// A bordered group of settings in a dialog that has several. Its header holds what applies to the whole group, such
+/// as its reset button.
 /// </summary>
 public partial class SettingsSection
 {
@@ -20,8 +21,11 @@ public partial class SettingsSection
     /// <summary>Extra CSS classes of the section.</summary>
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>Raised by the reset button.</summary>
+    /// <summary>Raised by the reset button, which is shown only when this is set.</summary>
     [Parameter] public EventCallback OnReset { get; set; }
+
+    /// <summary>Further controls of the group, shown in its header.</summary>
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
 
     /// <summary>The rows of the group.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

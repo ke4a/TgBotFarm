@@ -131,6 +131,7 @@
   "BotProfileDialog.Settings.Note": "After a change made here, @BotFather may keep showing the earlier values for some time.",
   "BotProfileDialog.Settings.Privacy": "Group privacy mode",
   "BotProfileDialog.Settings.Privacy.Note": "When on, the bot sees only commands, replies to it and mentions in groups. For a group the bot is already in, a change applies after the bot is removed and added again.",
+  "BotProfileDialog.Texts": "Texts",
   "BotProfileDialog.Title": "Profile of {0}",
   "BotProfileDialog.TooLong": "Too long: at most {0} characters.",
   "BotProfileDialog.UnknownLanguage": "The bot has no such language.",
