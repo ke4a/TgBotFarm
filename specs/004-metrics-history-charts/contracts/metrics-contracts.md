@@ -118,5 +118,5 @@ public interface IMetricsLinks
 ## 6. Monitoring-service contract
 
 - **Data:** the stored metric names and labels in [data-model.md](../data-model.md) and research R10.
-- **Dashboard:** `monitoring/grafana/dashboards/botfarm-dashboard.json`, uid `botfarm`. Its panels query only those names, and panel 3's deadline value equals `Constants.TelegramWebhookTimeout` in seconds. A unit test enforces both.
+- **Dashboard:** `monitoring/grafana/dashboards/botfarm-dashboard.json`, uid `botfarm`. Its panels query only those names, and panel 3's deadline value equals `Constants.TelegramWebhookTimeout` in seconds. A unit test checks the names.
 - **Local stack:** `monitoring/docker-compose.yml`. Grafana is on `http://localhost:3000` and OTLP/HTTP on `http://localhost:4318`, both bound to localhost only. The dashboard is provisioned from the repository, and no sign-in is needed.

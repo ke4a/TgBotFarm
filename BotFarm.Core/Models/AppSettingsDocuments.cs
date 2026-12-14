@@ -52,7 +52,7 @@ public abstract record AppSettingsDocument
     internal bool HasSameSettingsAs(AppSettingsDocument other) =>
         this with { Version = other.Version, UpdatedAtUtc = other.UpdatedAtUtc, UpdatedBy = other.UpdatedBy } == other;
 
-    /// <summary>1 on the first save and one more on every later save.</summary>
+    /// <summary>Rises by one with every save and reset, which shows whether settings read earlier are still current.</summary>
     public long Version { get; init; }
 
     /// <summary>Time of the last accepted save.</summary>

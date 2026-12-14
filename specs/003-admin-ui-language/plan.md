@@ -139,7 +139,7 @@ UseStaticFiles → UseRouting
 → UseAuthentication → UseAuthorization → UseAntiforgery → endpoints
 ```
 
-Localization runs before authentication, so the sign-in redirect target and the sign-in page see the resolved culture. Static files return before the cookie middleware runs, so they never get a `Set-Cookie` header. Bot webhooks, the dashboard API and health endpoints skip the localization branch and keep the server's default culture (research R4a, FR-017).
+Localization runs before authentication, so the sign-in redirect target and the sign-in page see the resolved culture. Static files return before the cookie middleware runs, so they never get a `Set-Cookie` header. Bot webhooks and health endpoints skip the localization branch and keep the server's default culture (research R4a, FR-017).
 
 ## Implementation Order
 

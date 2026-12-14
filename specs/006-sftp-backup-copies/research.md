@@ -24,9 +24,8 @@ extension. It has no native dependencies, so the non-root Linux container needs 
 **Decision**: A `Sftp` configuration section bound to `SftpOptions`: `Host`, `Port` (default 22),
 `UserName`, `Password`, `PrivateKey`, `PrivateKeyPath`, `PrivateKeyPassphrase`, `HostKeyFingerprint` and
 `RemoteFolder`.
-- **Set up when:** host, user name, a password, private key text or a private key path, and the fingerprint are all
-  present. Anything less counts as not set up (FR-016), and the dashboard says which setting is
-  missing.
+- **Set up when:** the host is set. Without it copies are not set up (FR-016), and the dashboard says
+  the host is missing.
 - **Host key:** `HostKeyFingerprint` is the `SHA256:...` value that `ssh-keygen -lf` prints. During
   the handshake the store compares it with the server's key and rejects any other key, so nothing is
   sent to an impostor (FR-003). The app never trusts a key on first use.
@@ -119,8 +118,8 @@ covers content in transit; the checksum file catches corruption at rest when the
 - a host key that does not match the fingerprint → `HostKeyMismatch` (new value);
 - a rejected sign-in (`SshAuthenticationException`) or permission denied → `AccessRejected`;
 - a missing file or folder (`SftpPathNotFoundException`) → `NotFound`;
-- a failure that `TransientErrors` recognizes → `Network`. `SshTransientErrorClassifier`, registered
-  next to the MongoDB classifier, adds SSH.NET's connection and timeout exceptions;
+- a failure that `TransientErrors.IsTransient` recognizes → `Network`. It covers SSH.NET's connection, timeout
+  and proxy exceptions and SFTP errors that report a lost connection;
 - a generic SFTP failure whose message contains "No space left on device", which OpenSSH sends
   for a full disk → `StorageFull`;
 - anything else → `Unexpected`.
@@ -155,9 +154,8 @@ administrator and throws `BackupException` with the reason on failure; the card 
 ## R10. Configurable retention and the constitution
 
 **Decision**: The `Backups` section has `KeepOnServer` (default 7) and `KeepRemote` (default 30),
-each a whole number from 1 to 365. `BackupRetention` reads them once and exposes `KeepOnServer` and
-`KeepRemote`; a missing value uses the default silently, an invalid one uses the default with a
-startup warning. Server cleanup uses `KeepOnServer`; the copy worker applies `KeepRemote`.
+each a whole number from 1 to 365. `BackupRetentionOptions` carries both; a missing value uses the
+default silently, an invalid one uses the default with a startup warning. Server cleanup uses `KeepOnServer`; the copy worker applies `KeepRemote`.
 
 **Recovery and storage impact**: a lower server limit means fewer local restore points, with older
 ones still restorable as "SFTP only"; a higher one grows disk use linearly; the remote limit sets
@@ -227,10 +225,10 @@ fake.
   `IRemoteStorageStatusService`, `IRemoteCopyStatusStore`, `RemoteBackupCopy`, `RemoteStorageSetup`, `BackupException`,
   `Remote` location names). Core services learn whether copies are set up, and where they go, only
   from `IRemoteBackupStore.Setup`. SSH.NET types and SFTP concepts appear only in `SftpBackupStore`,
-  `SftpOptions` and `SshTransientErrorClassifier` in `BotFarm.Core/Services`, next to the `Mongo*`
-  implementations.
+  `SftpOptions` in `BotFarm.Core/Services`, next to the `Mongo*` implementations, and in
+  `TransientErrors`, which knows the SSH.NET exception types.
 - **Error translation:** only in `SftpBackupStore` (R7).
-- **Temporary failures:** `TransientErrors` with `SshTransientErrorClassifier`.
+- **Temporary failures:** `TransientErrors.IsTransient`.
 - **Failure reasons:** one `BackupOperationFailure` enum with one English text per value and one
   translation key per value.
 - **Checksums:** `ArchiveChecksum`; **retention:** `BackupArchiveName.SelectExpired`; **local

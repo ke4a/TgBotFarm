@@ -84,7 +84,7 @@ the default level from the settings file's `Logging` section. Research decisions
 
 **Post-design re-check (after Phase 1)**: Still passing. Shared contracts that change, all with every caller in
 this repository:
-- `BackupRetention` reads current values on each access instead of once.
+- The retention counts are read from `IOptionsMonitor<BackupRetentionOptions>` on each use instead of once.
 - `IRemoteBackupStore.Setup` reflects the current SFTP settings instead of startup values.
 - `SftpOptions.PrivateKeyPath` is removed.
 - `ScheduledJobsOptions` gains `NightlyBackupEnabled`; its startup validator is replaced by save-time validation.
@@ -141,7 +141,6 @@ BotFarm.Core/
     ├── AppSettingsProvider.cs        # new: document per group, load, change tokens
     ├── AppSettingsOptions.cs         # new: setups for BackupRetentionOptions and SftpOptions
     ├── MongoAppSettingsStore.cs      # new
-    ├── BackupRetention.cs            # reads IOptionsMonitor per access
     ├── BackupRetentionOptions.cs     # configuration setup removed
     ├── SftpOptions.cs                # PrivateKeyPath removed
     └── SftpBackupStore.cs            # IOptionsMonitor, current Setup

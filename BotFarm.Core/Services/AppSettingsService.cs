@@ -66,7 +66,7 @@ internal sealed class AppSettingsService(
                 return new AppSettingsSaveResult.Conflict(Visible(current.Document));
             }
 
-            var document = AppSettingsDocument.Empty(group);
+            var document = AppSettingsDocument.Empty(group) with { Version = expectedVersion + 1 };
             var plain = SftpSecrets.None;
             if (settings is not null)
             {

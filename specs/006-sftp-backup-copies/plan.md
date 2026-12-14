@@ -143,12 +143,11 @@ BotFarm.Core/
 │   └── RemoteStorageView.cs           # status view
 ├── Exceptions/BackupException.cs
 ├── Services/
-│   ├── ArchiveChecksum.cs, BackupArchiveName.cs, BackupRetention.cs
+│   ├── ArchiveChecksum.cs, BackupArchiveName.cs, BackupRetentionOptions.cs
 │   ├── BackupCatalog.cs, BackupCopyWorker.cs, BackupOperationGate.cs, RemoteArchiveDownloader.cs
 │   ├── RemoteStorageStatusService.cs  # status view and connection check
 │   ├── SftpBackupStore.cs            # IRemoteBackupStore over SSH.NET; the one SSH error translation
 │   ├── SftpOptions.cs                # the Sftp settings section
-│   ├── SshTransientErrorClassifier.cs
 │   ├── LocalBackupHelperService.cs, MongoDbBackupService.cs
 │   ├── MongoClassMaps.cs             # RemoteCopyStatus map
 │   └── MongoRemoteCopyStatusStore.cs
@@ -164,7 +163,7 @@ BotFarm/
 ├── Components/BackupCopiesCard.razor(.cs) # target, outcomes, limits, check connection
 ├── Pages/Dashboard.razor(.cs)        # hosts the card
 ├── AdminLanguages/                   # host strings in 3 languages
-├── HostedServices/NightlyBackupService.cs # resolves BackupRetention at startup
+├── HostedServices/NightlyBackupService.cs # nightly backup
 └── appsettings.json                  # Backups and Sftp sections
 
 docker-compose.yml, .env.example      # Sftp and Backups variables, private key mount

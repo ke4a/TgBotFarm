@@ -10,7 +10,7 @@ Common fields on every document:
 | Field | Type | Notes |
 |-------|------|-------|
 | `_id` | string | `backups`, `sftp`, `app` or `logging` |
-| `version` | int64 | 1 on first save, +1 on every save; used for conflict detection |
+| `version` | int64 | 1 on first save, +1 on every save; used for conflict detection. A reset also adds 1 to the version in memory, but the deleted document is not stored again, so the group starts at 0 after a restart |
 | `updatedAtUtc` | date | Time of the last accepted save |
 | `updatedBy` | string | User name of the administrator who saved last |
 
@@ -37,8 +37,8 @@ Common fields on every document:
 | `protectedPrivateKey` | string | none | Protected; must parse as a private key with the new or, when kept, the stored passphrase |
 | `protectedPrivateKeyPassphrase` | string | none | Protected |
 
-Backup copies are configured when `host`, `userName`, `hostKeyFingerprint` and a password or private key are all
-present. With no `sftp` document, copies are not configured.
+Backup copies are configured when `host` is set; a save with a `host` must also have `userName`, `hostKeyFingerprint`
+and a password or private key. With no `sftp` document, copies are not configured.
 
 ### `app`
 
@@ -88,7 +88,7 @@ treated as not stored and named in the error. Documents of unknown groups and un
 The dialog reads the group's document (a `null` field shows its default marked "Default") and whether the saved
 settings were invalid. SFTP documents reach the dashboard with the protected values removed; only whether each
 secret is stored is visible. The dialog edits a copy of the document and sends it back whole with the version it
-read (0 when none exists). "Use default" sets a field to `null`; a field typed back to its default value while it
+read. "Use default" sets a field to `null`; a field typed back to its default value while it
 was not saved stays `null`. For each SFTP secret the dialog also sends one of Keep, Replace(value) or Clear.
 
 ## Change rules
@@ -99,7 +99,8 @@ was not saved stays `null`. For each SFTP secret the dialog also sends one of Ke
 3. On success: swap the snapshot, fire the change token of the group (there is one per group), write one audit
    log entry naming the group, the administrator and the saved settings (secrets as "replaced" or "cleared"), and for `logging` update the local copy and
    the log level controller.
-4. Reset: after the same version check, delete the document, then step 3 with all defaults.
+4. Reset: after the same version check, delete the document, then step 3 with all defaults and the next version, so a
+   version a dialog read before the reset never matches again.
 
 ## Options filled from the snapshot
 

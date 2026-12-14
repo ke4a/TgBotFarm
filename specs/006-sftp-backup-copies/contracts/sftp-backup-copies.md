@@ -20,7 +20,7 @@ Every method throws `BackupException` with a `BackupOperationFailure`.
 
 | Member | Contract |
 |--------|----------|
-| `Setup` | A `RemoteStorageSetup`: whether copies are set up, the target (`user@host:port/folder`) or the first missing setting. Never a secret. Core services use it for "set up" instead of reading provider settings. |
+| `Setup` | A `RemoteStorageSetup`: whether copies are set up (the SFTP host is set) and the target (`user@host:port/folder`). Never a secret. Core services use it for "set up" instead of reading provider settings. |
 | `List(botName, cancellationToken)` | The bot's copies as `RemoteBackupCopy` (a `BackupInfo` with `Md5`, empty when the copy has no checksum file); empty when the bot has none yet. Never creates anything. |
 | `Upload(botName, localPath, md5, cancellationToken)` | Stores the archive under its file name with `md5` as its checksum, replacing a same-name copy, so it appears complete in one step. Returns the stored `RemoteBackupCopy`, whose size the caller verifies. The caller computes `md5` with `ArchiveChecksum`. |
 | `Download(botName, backupName, destinationPath, cancellationToken)` | Streams the copy to the destination file. `NotFound` when there is none. |
@@ -34,7 +34,7 @@ checksum files of research R3, and is the single place where SSH.NET errors are 
 - a private key that cannot be read or decrypted → `PrivateKeyUnreadable`, before connecting;
 - rejected sign-in or permission denied → `AccessRejected`;
 - missing file or folder → `NotFound`;
-- a failure `TransientErrors` recognizes, with `SshTransientErrorClassifier` → `Network`;
+- a failure `TransientErrors.IsTransient` recognizes, which includes SSH.NET connection, timeout and proxy errors → `Network`;
 - a generic failure whose message contains "No space left on device" → `StorageFull`;
 - anything else → `Unexpected`.
 
@@ -110,11 +110,11 @@ The invalid-retention warning reads:
 ## Dashboard
 
 - **Backup copies card (main dashboard):**
-  - **Not set up:** says the server is not set up for backup copies, names the first missing setting
-    and the README section "SFTP backup copies".
+  - **Not set up:** says the server is not set up for backup copies because the SFTP host is missing, and
+    to enter the SFTP connection in the backup settings.
   - **Set up:** shows the target, the last successful copy, and the last failure with its reason.
   - **Check connection:** shows success or the reason in a snackbar.
-  - **Always:** both retention limits, read from `BackupRetention`.
+  - **Always:** both retention limits, read from `BackupRetentionOptions`.
 - **Backup card (each bot):**
   - **"Stored in" values:** "Server · SFTP", "Server", "Copying…", "Copy failed: {reason}" or
     "SFTP only". **Copy now** appears when `CanCopyToRemote` is true.

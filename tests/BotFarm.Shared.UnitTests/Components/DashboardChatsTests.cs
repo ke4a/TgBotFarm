@@ -112,12 +112,12 @@ public class DashboardChatsTests : AdminUiTestFixture
     }
 
     [Test]
-    public void Refresh_ShowsHowManyChatsWereFound()
+    public async Task Refresh_ShowsHowManyChatsWereFound()
     {
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
-        var cut = Render();
+        var cut = RenderWithRows(2);
 
-        HeaderButton(cut, "Refresh").Click();
+        await cut.InvokeAsync(() => HeaderButton(cut, "Refresh").ClickAsync(new MouseEventArgs()));
 
         cut.WaitForNUnitAssertion(() =>
             Assert.That(Snackbars().Select(s => (s.Message, s.Severity)), Is.EqualTo(new[] { ("Found 2 chats", Severity.Success) })));
@@ -310,13 +310,13 @@ public class DashboardChatsTests : AdminUiTestFixture
     }
 
     [Test]
-    public void Refresh_FetchesTheChatNamesAgain()
+    public async Task Refresh_FetchesTheChatNamesAgain()
     {
         _databaseService.GetAllChatIds().Returns([1L, 2L]);
         var cut = Render();
         cut.WaitForNUnitAssertion(() => Assert.That(RequestedChatIds(), Has.Count.EqualTo(2)));
 
-        HeaderButton(cut, "Refresh").Click();
+        await cut.InvokeAsync(() => HeaderButton(cut, "Refresh").ClickAsync(new MouseEventArgs()));
 
         cut.WaitForNUnitAssertion(() => Assert.That(RequestedChatIds(), Has.Count.EqualTo(4)));
         Assert.That(Rows(cut).Select(r => r.Name), Is.EqualTo(new[] { "Chat 1", "Chat 2" }));

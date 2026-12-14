@@ -54,7 +54,6 @@ public class AdminLocalizationPipelineTests
                     app.UseEndpoints(endpoints =>
                     {
                         endpoints.MapPost("/api/TestBot/Update", WriteCulture);
-                        endpoints.MapPost("/api/dashboard/shutdown", WriteCulture);
                         endpoints.MapGet("/health", WriteCulture);
                         endpoints.MapGet("/healthz", WriteCulture);
                         endpoints.MapGet("/dashboard/health", WriteCulture);
@@ -77,7 +76,6 @@ public class AdminLocalizationPipelineTests
     }
 
     [TestCase("POST", "/api/TestBot/Update")]
-    [TestCase("POST", "/api/dashboard/shutdown")]
     [TestCase("GET", "/health")]
     [TestCase("GET", "/healthz")]
     public async Task RequestOutsideAdminUi_KeepsServerDefaultCultureAndGetsNoCultureCookie(string method, string path)

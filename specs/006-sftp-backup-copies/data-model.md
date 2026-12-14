@@ -35,7 +35,7 @@ The latest failure is not stored separately: the latest attempt failed when the 
 | `Sftp:HostKeyFingerprint` | Required. The `SHA256:...` value `ssh-keygen -lf` prints. |
 | `Sftp:RemoteFolder` | Optional; default `botfarm-backups`, relative to the SFTP user's home folder unless absolute. |
 
-Backup copies are set up when every required setting is present. Secrets are kept out of tracked
+Backup copies are set up when the SFTP host is set. Secrets are kept out of tracked
 files and logs.
 
 ## RemoteStorageSetup
@@ -44,9 +44,8 @@ Returned by `IRemoteBackupStore.Setup`, so core services never read provider set
 
 | Field | Meaning |
 |-------|---------|
-| `IsConfigured` | Whether every required setting is present. |
+| `IsConfigured` | Whether the SFTP host is set. |
 | `Target` | When configured, `user@host:port/folder`. |
-| `MissingSetting` | When not configured, the first required setting that is missing. |
 
 ## RemoteStorageView
 
@@ -96,7 +95,7 @@ with a note). Backups are sorted by `Date`, newest first.
 
 Retention and deletes remove only a copy and its checksum file. Other files are ignored.
 
-## Retention settings (configuration `Backups`, read by `BackupRetention`)
+## Retention settings (configuration `Backups`, read as `BackupRetentionOptions`)
 
 | Key | Default | Allowed |
 |-----|---------|---------|

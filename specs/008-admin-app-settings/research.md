@@ -16,10 +16,12 @@ atomic).
 
 ## R2. Concurrent edits
 
-**Decision**: Optimistic concurrency on `version`. The dialog keeps the version it loaded (0 when nothing is
-saved). `AppSettingsService` runs saves and resets one at a time and compares that version with the settings in memory;
-a difference is a conflict: the save is rejected and the dialog shows the current settings. An accepted save stores
-the document with the next version.
+**Decision**: Optimistic concurrency on `version`. The dialog keeps the version it loaded. `AppSettingsService` runs
+saves and resets one at a time and compares that version with the settings in memory; a difference is a conflict: the
+save is rejected and the dialog shows the current settings. An accepted save stores the document with the next version;
+an accepted reset deletes the document and moves the version in memory to the next one, so a version is never reused
+while the app runs. After a restart a group without a saved document starts at 0, which is safe because dialogs end
+with the process.
 
 **Rationale**: Meets FR-007. The application runs as one process and is the only writer, so the settings in memory
 match the store and the store needs no version check of its own.
@@ -50,8 +52,8 @@ options pipeline and rewrites every reader).
   A running backup is not cancelled by a change.
 - `PeriodicShutdownService` waits for the interval or a change; on a change it starts the new interval from the
   moment of the change (FR-020). An interval of 0 waits only for a change.
-- `BackupRetention` reads `IOptionsMonitor.CurrentValue` on each property access, so the next cleanup uses the
-  new counts.
+- The backup and copy services read `IOptionsMonitor<BackupRetentionOptions>.CurrentValue` on each use, so the next
+  cleanup uses the new counts.
 - `SftpBackupStore` takes `CurrentValue` once at the start of each operation, so an operation in progress keeps
   its connection, and computes `Setup` from the current value.
 - `MemoryHealthCheck` and `AppMemoryMetrics` already read `IOptionsMonitor`.

@@ -4,7 +4,7 @@ namespace BotFarm.Localization;
 /// Decides which requests belong to the admin UI and therefore take their culture from the operator's language.
 /// </summary>
 /// <remarks>
-/// Bot webhooks and the dashboard API live under <c>/api</c>, and health endpoints under <c>/health</c> and
+/// Bot webhooks live under <c>/api</c>, and health endpoints under <c>/health</c> and
 /// <c>/healthz</c>. These run in the server's default culture so culture-sensitive bot code behaves the same
 /// whatever the caller sends.
 /// </remarks>

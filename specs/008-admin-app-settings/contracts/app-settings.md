@@ -7,7 +7,7 @@
 | `AppSettingsDocument GetSettings(AppSettingsGroup group)` | The group's saved settings (`null` fields use their defaults), last save and version, without protected secret values. |
 | `bool IsInvalid(AppSettingsGroup group)` | Whether the group's saved settings were invalid, so the defaults apply. |
 | `Task<AppSettingsSaveResult> SaveAsync(AppSettingsDocument settings, string userName, SftpSecretChanges? secrets, CancellationToken)` | Validates the whole document, checks its version, stores it with the next one, applies. |
-| `Task<AppSettingsSaveResult> ResetAsync(AppSettingsGroup group, long expectedVersion, string userName, CancellationToken)` | Deletes the group's saved values, applies defaults; also replaces settings that were invalid. |
+| `Task<AppSettingsSaveResult> ResetAsync(AppSettingsGroup group, long expectedVersion, string userName, CancellationToken)` | Checks the version, deletes the group's saved values, applies defaults at the next version; also replaces settings that were invalid. |
 | `bool IsLoaded` | Whether saved settings have been read since startup. |
 
 `AppSettingsGroup`: `Backups`, `Sftp`, `App`, `Logging`.
@@ -30,7 +30,7 @@ reset that affects the type. None of these types is bound to `IConfiguration`.
 
 - `ScheduledJobsOptions` gains `bool NightlyBackupEnabled` (default `true`).
 - `SftpOptions` loses `PrivateKeyPath`.
-- `BackupRetention.KeepOnServer` and `KeepRemote` return current values on each access.
+- `BackupRetentionOptions.KeepOnServer` and `KeepRemote` are read from `IOptionsMonitor` on each use.
 - `IRemoteBackupStore.Setup` returns the setup for the current `SftpOptions`.
 
 ## Dashboard (`/dashboard`)

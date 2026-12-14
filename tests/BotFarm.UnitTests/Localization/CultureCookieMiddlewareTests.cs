@@ -109,7 +109,7 @@ public class CultureCookieMiddlewareTests
     [TestCase("GET", "/dashboard", null)]
     [TestCase("POST", "/_blazor/negotiate?negotiateVersion=1", "*/*")]
     [TestCase("GET", "/" + StaticFileName, HtmlAccept)]
-    [TestCase("GET", "/api/dashboard/chats", HtmlAccept)]
+    [TestCase("GET", "/api/TestBot/Update", HtmlAccept)]
     [TestCase("GET", "/health", HtmlAccept)]
     public async Task NonDocumentRequest_GetsNoCultureCookie(string method, string path, string? accept)
     {

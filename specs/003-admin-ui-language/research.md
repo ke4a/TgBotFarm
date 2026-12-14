@@ -72,7 +72,7 @@ The set name is the name of the assembly that holds the component. Keys use a `A
 
 ## R4a. Which requests are localized
 
-**Decision**: The localization middleware and the cookie middleware (R5) run only for admin UI requests. They are wrapped in `app.UseWhen(...)` with the predicate `AdminLocalizationScope.Applies(PathString)`. It returns false for paths under the `/api`, `/health` and `/healthz` segments (matched with `PathString.StartsWithSegments`, so `/health-ui` is still included) and true for everything else. Bot webhooks (`/api/<Bot>/Update`) and the dashboard API (`/api/dashboard/*`) therefore keep the server's default culture.
+**Decision**: The localization middleware and the cookie middleware (R5) run only for admin UI requests. They are wrapped in `app.UseWhen(...)` with the predicate `AdminLocalizationScope.Applies(PathString)`. It returns false for paths under the `/api`, `/health` and `/healthz` segments (matched with `PathString.StartsWithSegments`, so `/health-ui` is still included) and true for everything else. Bot webhooks (`/api/<Bot>/Update`) therefore keep the server's default culture.
 
 **Rationale**: `RequestLocalizationMiddleware` sets `CurrentCulture` and `CurrentUICulture` for every request it sees. Telegram's webhook calls send no culture cookie, so with the middleware applied they would run in `en-US` instead of the server's default culture. Any culture-sensitive code in a bot (number and date formatting, casing, comparisons) could then change behavior, which FR-017 forbids. All controllers live under `/api`, so one prefix rule covers every current and future bot.
 
@@ -115,7 +115,7 @@ The set name is the name of the assembly that holds the component. Keys use a `A
 
 **Decision**:
 - Add the minimal API endpoint `GET /culture/set?culture=<code>&returnUrl=<local path>`. It is anonymous, because it must work from the sign-in page.
-- It writes the cookie when `culture` is a supported language and ignores the value otherwise. It then redirects to `returnUrl` if `IUrlHelper.IsLocalUrl`-style validation passes, and to `/` otherwise.
+- It writes the cookie when `culture` is a supported language and ignores the value otherwise. It then redirects to `returnUrl` if `RedirectHttpResult.IsLocalUrl` passes, and to `/` otherwise.
 - In Blazor, the picker calls `NavigationManager.NavigateTo(..., forceLoad: true)` with the current relative URI as `returnUrl`.
 - On the Razor Pages sign-in and setup pages, the picker is a partial with plain links.
 
@@ -172,7 +172,7 @@ The set name is the name of the assembly that holds the component. Keys use a `A
 - **`BotFarm.Core.UnitTests`:** add tests for the factory (lookup, English fallback, key fallback, set selection, malformed file) using `TempDirectoryScope`. Add tests for `AcceptLanguageMatchProvider` and the catalog.
 - **`BotFarm.UnitTests`:**
   - Add tests for `CultureCookieMiddleware`: first visit, invalid cookie, a stored cookie winning over `Accept-Language`, renewal, non-document requests.
-  - Add pipeline tests that a bot webhook or dashboard API request with `Accept-Language` and a culture cookie still runs in the server's default culture (FR-017), and that `<html lang>` matches the chosen language on the sign-in page (FR-013).
+  - Add pipeline tests that a bot webhook request with `Accept-Language` and a culture cookie still runs in the server's default culture (FR-017), and that `<html lang>` matches the chosen language on the sign-in page (FR-013).
   - Add tests for the switch endpoint: valid and invalid culture, local and external `returnUrl`.
   - Add `AdminLanguageFileKeyParityTests`. Every set's files must have identical keys with non-empty values (FR-016), every set must have `en-US`, `BotFarm` must have exactly the languages `BotFarm.Shared` has, and no bot set may have a language outside that list.
   - Add tests for the localized Identity describer.

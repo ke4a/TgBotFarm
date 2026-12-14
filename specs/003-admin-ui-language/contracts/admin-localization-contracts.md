@@ -29,7 +29,7 @@ Other requests (`/_blazor`, `/api/*`, bot webhooks, static files, `/health`, `/h
 
 ## 2a. HTTP: requests outside the admin UI
 
-Requests under the `/api`, `/health` and `/healthz` path segments, including every bot webhook and the dashboard API, are not localized. They run in the server's default culture whatever `Accept-Language` header or culture cookie they carry, and never receive the culture cookie.
+Requests under the `/api`, `/health` and `/healthz` path segments, including every bot webhook, are not localized. They run in the server's default culture whatever `Accept-Language` header or culture cookie they carry, and never receive the culture cookie.
 
 ## 3. .NET: `IAdminLanguageCatalog` (BotFarm.Core)
 

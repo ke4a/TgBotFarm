@@ -277,8 +277,8 @@ public class AppSettingsServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Saved(new BackupSettingsDocument())));
-            Assert.That(_sut.GetSettings(AppSettingsGroup.Backups), Is.EqualTo(new BackupSettingsDocument()));
+            Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Saved(new BackupSettingsDocument { Version = 3 })));
+            Assert.That(_sut.GetSettings(AppSettingsGroup.Backups), Is.EqualTo(new BackupSettingsDocument { Version = 3 }));
             Assert.That(fired, Is.EqualTo(1));
         }
 
@@ -327,6 +327,37 @@ public class AppSettingsServiceTests
 
         Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Conflict(stored)));
         await _store.DidNotReceiveWithAnyArgs().DeleteAsync(default, default);
+    }
+
+    [Test]
+    public async Task SaveAsync_WithTheVersionReadBeforeAResetAndASave_ReturnsAConflictAndKeepsTheLaterSave()
+    {
+        await LoadAsync(new BackupSettingsDocument { Version = 1, UpdatedBy = "bob", KeepOnServer = 3 });
+        await _sut.ResetAsync(AppSettingsGroup.Backups, 1, "bob");
+        var afterReset = (BackupSettingsDocument)_sut.GetSettings(AppSettingsGroup.Backups);
+        var later = (AppSettingsSaveResult.Saved)await _sut.SaveAsync(afterReset with { KeepOnServer = 5 }, "bob");
+
+        var result = await _sut.SaveAsync(new BackupSettingsDocument { Version = 1, KeepOnServer = 9 }, "alice");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Conflict(later.Settings)));
+            Assert.That(_written.Select(document => document.Version), Is.EqualTo(new[] { later.Settings.Version }));
+        }
+    }
+
+    [Test]
+    public async Task ResetAsync_WithTheVersionReadBeforeAResetAndASave_ReturnsAConflictAndDeletesOnlyOnce()
+    {
+        await LoadAsync(new BackupSettingsDocument { Version = 1, UpdatedBy = "bob", KeepOnServer = 3 });
+        await _sut.ResetAsync(AppSettingsGroup.Backups, 1, "bob");
+        var afterReset = (BackupSettingsDocument)_sut.GetSettings(AppSettingsGroup.Backups);
+        await _sut.SaveAsync(afterReset with { KeepOnServer = 5 }, "bob");
+
+        var result = await _sut.ResetAsync(AppSettingsGroup.Backups, 1, "alice");
+
+        Assert.That(result, Is.TypeOf<AppSettingsSaveResult.Conflict>());
+        await _store.Received(1).DeleteAsync(AppSettingsGroup.Backups, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -564,7 +595,7 @@ public class AppSettingsServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Saved(new SftpSettingsDocument())));
+            Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Saved(new SftpSettingsDocument { Version = 4 })));
             Assert.That(_provider.Get(AppSettingsGroup.Sftp).Secrets, Is.EqualTo(SftpSecrets.None));
         }
     }

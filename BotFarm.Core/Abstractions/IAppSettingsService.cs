@@ -15,8 +15,8 @@ public interface IAppSettingsService
 
     /// <summary>
     /// The group's saved settings, where a <see langword="null"/> field uses its default, with the last save and its
-    /// version (0 when none is saved). An SFTP document has no protected values; its <c>Has*</c> properties tell
-    /// which secrets are stored.
+    /// version, which a save or reset must send back. An SFTP document has no protected values; its <c>Has*</c>
+    /// properties tell which secrets are stored.
     /// </summary>
     AppSettingsDocument GetSettings(AppSettingsGroup group);
 
@@ -50,7 +50,7 @@ public interface IAppSettingsService
     /// setting uses its default. Also replaces settings that were invalid.
     /// </summary>
     /// <param name="group">The group to reset.</param>
-    /// <param name="expectedVersion">The version the administrator read, or 0 when none was saved.</param>
+    /// <param name="expectedVersion">The version the administrator read from <see cref="GetSettings"/>.</param>
     /// <param name="userName">User name of the administrator making the change.</param>
     /// <returns>
     /// <see cref="AppSettingsSaveResult.Saved"/> with the empty settings, or one of the other results of

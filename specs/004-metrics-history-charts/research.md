@@ -200,7 +200,7 @@ Wiring the app to it:
 - One file serves both environments.
 - Drawing the deadline as a query gives a labelled line on the same axis, while Grafana's thresholds have no legend entry.
 - Each bar is the counter's value at the end of its step minus its value one step earlier. The differences of consecutive steps add up to the whole change, so every update is counted once, in exactly one bar, at any step size. `increase()` over a window as long as the step would miss a change that falls between the last sample of one window and the first of the next, which with a 60 s export interval is about every other change, and it extrapolates the rest. With a 60 s export interval, a 2 m minimum interval stops gaps while the app is running.
-- A unit test checks the file's panel order, the metric names it uses and the deadline value against `Constants.TelegramWebhookTimeout`, so code and dashboard can't drift apart.
+- A unit test checks that every query uses only the exported metric names, so code and dashboard can't drift apart.
 
 **Alternatives considered**:
 - Pushing the dashboard to Grafana Cloud from the app or CI: it needs another token with write access to dashboards.
