@@ -16,13 +16,13 @@ atomic).
 
 ## R2. Concurrent edits
 
-**Decision**: Optimistic concurrency on `version`. The dialog keeps the version it loaded; a save replaces the
-document with a filter on `_id` and that version and increments it, and a first save (version 0) is an upsert that
-inserts with version 1. No match, or a duplicate key on insert, is a conflict: the save is rejected and the dialog
-reloads. Version 0 matches no stored document, or one whose `version` is not a positive int64, so such a document can
-be saved over or reset; a document with a valid version is never replaced or deleted at version 0.
+**Decision**: Optimistic concurrency on `version`. The dialog keeps the version it loaded (0 when nothing is
+saved). `AppSettingsService` runs saves and resets one at a time and compares that version with the settings in memory;
+a difference is a conflict: the save is rejected and the dialog shows the current settings. An accepted save stores
+the document with the next version.
 
-**Rationale**: Meets FR-007 with one round trip and no locks; conflicts are rare with a handful of administrators.
+**Rationale**: Meets FR-007. The application runs as one process and is the only writer, so the settings in memory
+match the store and the store needs no version check of its own.
 
 **Alternatives considered**: Last write wins (violates FR-007). Comparing `updatedAtUtc` (clock resolution makes
 it unreliable).
@@ -66,9 +66,8 @@ options pipeline and rewrites every reader).
 it finishing first: they start on defaults and re-read their options when the load fires the change tokens. On failure the provider keeps the defaults and the service retries with backoff from 5 seconds up to
 5 minutes until a load succeeds. While nothing has loaded, the dialogs show that saved settings could not be read
 and disable Save and Reset, so a save cannot overwrite settings it has not seen. A saved value that fails
-validation on load (such as an unknown time zone), or a document that cannot be read, makes its whole group fall
-back to the defaults; this is logged as an error and the dialog says the saved settings were invalid and the
-defaults apply.
+validation on load (such as an unknown time zone) makes its whole group fall back to the defaults; this is logged as
+an error and the dialog says the saved settings were invalid and the defaults apply.
 
 **Rationale**: The application always starts (principle V), defaults are safe, and saved settings take over once
 readable, as the spec's edge cases require.

@@ -5,9 +5,9 @@
 | Member | Behavior |
 |--------|----------|
 | `AppSettingsDocument GetSettings(AppSettingsGroup group)` | The group's saved settings (`null` fields use their defaults), last save and version, without protected secret values. |
-| `bool IsInvalid(AppSettingsGroup group)` | Whether the group's saved settings were invalid or unreadable, so the defaults apply. |
-| `Task<AppSettingsSaveResult> SaveAsync(AppSettingsDocument settings, string userName, SftpSecretChanges? secrets, CancellationToken)` | Validates the whole document, writes it with its version, applies. |
-| `Task<AppSettingsSaveResult> ResetAsync(AppSettingsGroup group, long expectedVersion, string userName, CancellationToken)` | Deletes the group's saved values, applies defaults; also recovers a group whose document cannot be read. |
+| `bool IsInvalid(AppSettingsGroup group)` | Whether the group's saved settings were invalid, so the defaults apply. |
+| `Task<AppSettingsSaveResult> SaveAsync(AppSettingsDocument settings, string userName, SftpSecretChanges? secrets, CancellationToken)` | Validates the whole document, checks its version, stores it with the next one, applies. |
+| `Task<AppSettingsSaveResult> ResetAsync(AppSettingsGroup group, long expectedVersion, string userName, CancellationToken)` | Deletes the group's saved values, applies defaults; also replaces settings that were invalid. |
 | `bool IsLoaded` | Whether saved settings have been read since startup. |
 
 `AppSettingsGroup`: `Backups`, `Sftp`, `App`, `Logging`.
@@ -78,7 +78,7 @@ Backup settings dialog specifics:
 
 - **Audit**: one Information entry per save or reset, naming the administrator, the group and the saved settings.
   Secrets are logged as `replaced` or `cleared`, never by value.
-- **Load failures**: a warning with the exception, then a retry; invalid or unreadable saved settings are an error
+- **Load failures**: a warning with the exception, then a retry; invalid saved settings are an error
   naming the group and the problem; an unreadable secret is an error naming the secret, never its value.
 - **Ignored configuration**: keys under `Backups`, `ScheduledJobs`, `Sftp` or `HealthChecks:Memory` are not read and not reported.
 

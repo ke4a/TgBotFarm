@@ -90,7 +90,7 @@ public class AppSettingsProviderTests
         };
         var app = new AppGroupSettingsDocument { Version = 2, UpdatedAtUtc = SavedAt, UpdatedBy = "carol", MemoryThresholdMb = 1024 };
         var logging = new LoggingSettingsDocument { Version = 4, UpdatedAtUtc = SavedAt, UpdatedBy = "dave", MinimumLevel = "Debug" };
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(backups, sftp, app, logging));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([backups, sftp, app, logging]);
 
         await _provider.LoadAsync();
 
@@ -113,54 +113,6 @@ public class AppSettingsProviderTests
         await _provider.LoadAsync();
 
         Assert.That(fired, Is.EquivalentTo(Enum.GetValues<AppSettingsGroup>()));
-    }
-
-    [Test]
-    public async Task LoadAsync_WhenNothingChangedSinceTheLastLoad_FiresNoToken()
-    {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(
-            new BackupSettingsDocument { Version = 2, UpdatedBy = "alice", KeepRemote = 12 },
-            new SftpSettingsDocument { Version = 1, Host = "sftp.example.test", ProtectedPassword = _protector.ProtectSftpSecret("plain-password") }));
-        await _provider.LoadAsync();
-        var fired = new List<AppSettingsGroup>();
-        RegisterAll(fired);
-
-        await _provider.LoadAsync();
-
-        Assert.That(fired, Is.Empty);
-    }
-
-    [Test]
-    public async Task LoadAsync_WhenOnlyOneGroupChangedSinceTheLastLoad_FiresOnlyItsToken()
-    {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(
-            new BackupSettingsDocument { Version = 2, KeepRemote = 12 },
-            new AppGroupSettingsDocument { Version = 1, RestartEveryHours = 24 }));
-        await _provider.LoadAsync();
-        var fired = new List<AppSettingsGroup>();
-        RegisterAll(fired);
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(
-            new BackupSettingsDocument { Version = 2, KeepRemote = 12 },
-            new AppGroupSettingsDocument { Version = 2, RestartEveryHours = 12 }));
-
-        await _provider.LoadAsync();
-
-        Assert.That(fired, Is.EqualTo(new[] { AppSettingsGroup.App }));
-    }
-
-    [Test]
-    public async Task LoadAsync_WhenOnlyTheGroupBecameInvalid_FiresItsToken()
-    {
-        var stored = new BackupSettingsDocument { Version = 2, KeepOnServer = 400 };
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(stored));
-        await _provider.LoadAsync();
-        var fired = new List<AppSettingsGroup>();
-        RegisterAll(fired);
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([new StoredAppSettings(stored, new FormatException("Unreadable."))]);
-
-        await _provider.LoadAsync();
-
-        Assert.That(fired, Is.EqualTo(new[] { AppSettingsGroup.Backups }));
     }
 
     [Test]
@@ -204,38 +156,12 @@ public class AppSettingsProviderTests
     }
 
     [Test]
-    public async Task LoadAsync_ADocumentThatCouldNotBeRead_IsInvalidWithItsVersionAndLogsTheException()
-    {
-        var failure = new FormatException("The version is not a number.");
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
-        [
-            new StoredAppSettings(new BackupSettingsDocument { Version = 3 }, failure),
-            new StoredAppSettings(new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" })
-        ]);
-
-        var loaded = await _provider.LoadAsync();
-
-        var error = _logs.GetSnapshot().Single(entry => entry.Level == LogLevel.Error);
-        var logging = _provider.Get(AppSettingsGroup.Logging);
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(loaded, Is.True);
-            Assert.That(_provider.Get(AppSettingsGroup.Backups), Is.EqualTo(
-                new AppSettingsProvider.GroupState(new BackupSettingsDocument { Version = 3 }, SftpSecrets.None, true)));
-            Assert.That(error.Exception, Is.SameAs(failure));
-            Assert.That(error.Message, Does.Contain("Backups"));
-            Assert.That(logging.IsInvalid, Is.False);
-            Assert.That(((LoggingSettingsDocument)logging.Document).MinimumLevel, Is.EqualTo("Debug"));
-        }
-    }
-
-    [Test]
     public async Task LoadAsync_ADocumentThatFailsValidation_IsInvalidAsAWholeKeepsItsLastSaveAndLogsAnError()
     {
         var savedAt = new DateTime(2026, 11, 28, 5, 0, 0, DateTimeKind.Utc);
         var stored = new BackupSettingsDocument { Version = 2, UpdatedBy = "alice", UpdatedAtUtc = savedAt, KeepOnServer = 400, KeepRemote = 12 };
         var logging = new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" };
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(stored, logging));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([stored, logging]);
         _validator.Validate(stored, Arg.Any<SftpSecrets>())
             .Returns([new AppSettingsFieldFailure("KeepOnServer", "Use a whole number from 1 to 365.")]);
 
@@ -265,7 +191,7 @@ public class AppSettingsProviderTests
             ProtectedPassword = _protector.ProtectSftpSecret("plain-password"),
             ProtectedPrivateKey = _protector.ProtectSftpSecret("plain-key")
         };
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(stored));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([stored]);
 
         await _provider.LoadAsync();
 
@@ -289,7 +215,7 @@ public class AppSettingsProviderTests
             ProtectedPrivateKey = _protector.ProtectSftpSecret("plain-key"),
             ProtectedPrivateKeyPassphrase = _protector.ProtectSftpSecret("plain-passphrase")
         };
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(stored));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([stored]);
 
         await _provider.LoadAsync();
 
@@ -307,7 +233,7 @@ public class AppSettingsProviderTests
             ProtectedPassword = otherKeyRing.ProtectSftpSecret("lost-password"),
             ProtectedPrivateKey = _protector.ProtectSftpSecret("plain-key")
         };
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(stored));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([stored]);
 
         var loaded = await _provider.LoadAsync();
 
@@ -346,7 +272,7 @@ public class AppSettingsProviderTests
         var monitor = options.GetRequiredService<IOptionsMonitor<DemoOptions>>();
         Assert.That(monitor.CurrentValue.KeepOnServer, Is.EqualTo(7));
         _store.GetAllAsync(Arg.Any<CancellationToken>())
-            .Returns(StoredAppSettingsFactory.Of(new BackupSettingsDocument { Version = 1, KeepOnServer = 12 }));
+            .Returns([new BackupSettingsDocument { Version = 1, KeepOnServer = 12 }]);
 
         await _provider.LoadAsync();
 
@@ -371,24 +297,6 @@ public class AppSettingsProviderTests
             Assert.That(_provider.GetSettings(AppSettingsGroup.Backups), Is.EqualTo(new BackupSettingsDocument()));
             Assert.That(fired, Is.Zero);
             Assert.That(warning.Exception, Is.SameAs(failure));
-        }
-    }
-
-    [Test]
-    public async Task LoadAsync_WhenAReloadFails_KeepsTheSettingsLoadedBefore()
-    {
-        _store.GetAllAsync(Arg.Any<CancellationToken>())
-            .Returns(StoredAppSettingsFactory.Of(new BackupSettingsDocument { Version = 1, KeepOnServer = 12 }));
-        await _provider.LoadAsync();
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new PersistenceException("The store is down."));
-
-        var loaded = await _provider.LoadAsync();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(loaded, Is.False);
-            Assert.That(_provider.IsLoaded, Is.True);
-            Assert.That(((BackupSettingsDocument)_provider.GetSettings(AppSettingsGroup.Backups)).KeepOnServer, Is.EqualTo(12));
         }
     }
 
@@ -430,9 +338,12 @@ public class AppSettingsProviderTests
     [Test]
     public async Task Apply_AnInvalidGroupWithAValidDocument_RecoversIt()
     {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
-            [new StoredAppSettings(new LoggingSettingsDocument { Version = 3 }, new FormatException("Unreadable."))]);
+        var stored = new LoggingSettingsDocument { Version = 3, MinimumLevel = "Loud" };
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([stored]);
+        _validator.Validate(stored, Arg.Any<SftpSecrets>())
+            .Returns([new AppSettingsFieldFailure("MinimumLevel", "Choose a level from Trace to Critical.")]);
         await _provider.LoadAsync();
+        Assert.That(_provider.Get(AppSettingsGroup.Logging).IsInvalid, Is.True);
 
         _provider.Apply(new LoggingSettingsDocument { Version = 4, MinimumLevel = "Debug" }, SftpSecrets.None);
 

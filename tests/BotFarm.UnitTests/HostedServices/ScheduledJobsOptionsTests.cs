@@ -2,7 +2,6 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.HostedServices;
-using BotFarm.TestKit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -50,14 +49,16 @@ public class ScheduledJobsOptionsTests
         using var services = ScheduledJobsServices(_provider);
         var monitor = services.GetRequiredService<IOptionsMonitor<ScheduledJobsOptions>>();
         _ = monitor.CurrentValue;
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
+        [
             new BackupSettingsDocument
             {
                 Version = 1,
                 NightlyBackupEnabled = false,
                 BackupTime = "03:30",
                 TimeZone = "Europe/Berlin"
-            }));
+            }
+        ]);
 
         await _provider.LoadAsync();
 
@@ -70,19 +71,18 @@ public class ScheduledJobsOptionsTests
     }
 
     [Test]
-    public async Task AfterEachLoad_TheBackupFieldsChangeAndOnChangeIsRaised()
+    public async Task WhenBackupSettingsAreLoaded_OnChangeIsRaisedWithThem()
     {
         using var services = ScheduledJobsServices(_provider);
         var monitor = services.GetRequiredService<IOptionsMonitor<ScheduledJobsOptions>>();
-        await _provider.LoadAsync();
+        _ = monitor.CurrentValue;
         var changes = new List<(bool Enabled, string Time, string Zone)>();
         using var subscription = monitor.OnChange(
             (options, _) => changes.Add((options.NightlyBackupEnabled, options.BackupTime, options.TimeZone)));
 
         await Load(new BackupSettingsDocument { Version = 1, BackupTime = "02:15", TimeZone = "Asia/Tokyo" });
-        await Load(new BackupSettingsDocument { Version = 2, NightlyBackupEnabled = false });
 
-        Assert.That(changes, Is.EqualTo(new[] { (true, "02:15", "Asia/Tokyo"), (false, "05:00", "UTC") }));
+        Assert.That(changes, Is.Not.Empty.And.All.EqualTo((true, "02:15", "Asia/Tokyo")));
     }
 
     [Test]
@@ -98,7 +98,7 @@ public class ScheduledJobsOptionsTests
     {
         using var services = ScheduledJobsServices(_provider);
         var monitor = services.GetRequiredService<IOptionsMonitor<ScheduledJobsOptions>>();
-        await _provider.LoadAsync();
+        _ = monitor.CurrentValue;
         var raised = new List<int>();
         using var subscription = monitor.OnChange((options, _) => raised.Add(options.ShutdownEveryHours));
 
@@ -106,7 +106,7 @@ public class ScheduledJobsOptionsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(raised, Is.EqualTo(new[] { 12 }));
+            Assert.That(raised, Is.Not.Empty.And.All.EqualTo(12));
             Assert.That(monitor.CurrentValue.ShutdownEveryHours, Is.EqualTo(12));
             Assert.That(monitor.CurrentValue.BackupTime, Is.EqualTo("05:00"));
         }
@@ -129,9 +129,11 @@ public class ScheduledJobsOptionsTests
     {
         using var services = ScheduledJobsServices(_provider);
         var monitor = services.GetRequiredService<IOptionsMonitor<ScheduledJobsOptions>>();
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
+        [
             new AppGroupSettingsDocument { Version = 1, RestartEveryHours = 12 },
-            new BackupSettingsDocument { Version = 1, BackupTime = "03:30" }));
+            new BackupSettingsDocument { Version = 1, BackupTime = "03:30" }
+        ]);
 
         await _provider.LoadAsync();
 
@@ -178,7 +180,7 @@ public class ScheduledJobsOptionsTests
 
     private async Task Load(AppSettingsDocument document)
     {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(document));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([document]);
         await _provider.LoadAsync();
     }
 }

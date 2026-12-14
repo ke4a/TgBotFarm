@@ -55,12 +55,12 @@ internal sealed class AppSettingsService(
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            var current = provider.Get(group);
             if (!provider.IsLoaded)
             {
                 return new AppSettingsSaveResult.NotLoaded();
             }
 
+            var current = provider.Get(group);
             if (expectedVersion != current.Document.Version)
             {
                 return new AppSettingsSaveResult.Conflict(Visible(current.Document));
@@ -93,15 +93,9 @@ internal sealed class AppSettingsService(
             var action = settings is null ? "reset" : "saved";
             try
             {
-                var stored = settings is null
-                    ? await store.DeleteAsync(group, expectedVersion, cancellationToken)
-                    : await store.ReplaceAsync(document, expectedVersion, cancellationToken);
-                if (!stored)
-                {
-                    return await provider.LoadAsync(cancellationToken)
-                        ? new AppSettingsSaveResult.Conflict(Visible(provider.Get(group).Document))
-                        : new AppSettingsSaveResult.Failed("The settings could not be read.");
-                }
+                await (settings is null
+                    ? store.DeleteAsync(group, cancellationToken)
+                    : store.ReplaceAsync(document, cancellationToken));
             }
             catch (Exception exception) when (PersistenceFailures.Is(exception))
             {

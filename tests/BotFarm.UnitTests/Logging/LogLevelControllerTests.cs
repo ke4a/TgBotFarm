@@ -20,7 +20,7 @@ public class LogLevelControllerTests
     private AppSettingsProvider _provider = default!;
     private ILogger<LogLevelController> _logger = default!;
     private ILogger<AppSettingsProvider> _providerLogger = default!;
-    private IReadOnlyList<StoredAppSettings> _stored = [];
+    private IReadOnlyList<AppSettingsDocument> _stored = [];
 
     private string SettingsFolder => _data.GetPath("settings");
 
@@ -132,7 +132,7 @@ public class LogLevelControllerTests
     {
         var controller = Create();
         controller.Attach(_provider, _logger);
-        _stored = StoredAppSettingsFactory.Of(new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" });
+        _stored = [new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" }];
 
         await _provider.LoadAsync();
 
@@ -152,10 +152,10 @@ public class LogLevelControllerTests
         WriteCopy("""{ "minimumLevel": "Debug" }""");
         var controller = Create();
         controller.Attach(_provider, _logger);
-        _stored = StoredAppSettingsFactory.Of(new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" });
+        _stored = [new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" }];
         await _provider.LoadAsync();
 
-        _stored = StoredAppSettingsFactory.Of(new LoggingSettingsDocument { Version = 2, MinimumLevel = "Error" });
+        _stored = [new LoggingSettingsDocument { Version = 2, MinimumLevel = "Error" }];
         await _provider.LoadAsync();
 
         using (Assert.EnterMultipleScope())
@@ -173,7 +173,7 @@ public class LogLevelControllerTests
         WriteCopy("""{ "minimumLevel": "Debug" }""");
         var controller = Create(defaultLevel: "Warning");
         controller.Attach(_provider, _logger);
-        _stored = StoredAppSettingsFactory.Of(new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" });
+        _stored = [new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" }];
         await _provider.LoadAsync();
 
         _stored = [];
@@ -194,7 +194,7 @@ public class LogLevelControllerTests
         WriteCopy("""{ "minimumLevel": "Debug" }""");
         var controller = Create();
         controller.Attach(_provider, _logger);
-        _stored = StoredAppSettingsFactory.Of(new LoggingSettingsDocument { Version = 3, MinimumLevel = "Warning" });
+        _stored = [new LoggingSettingsDocument { Version = 3, MinimumLevel = "Warning" }];
 
         await _provider.LoadAsync();
 
@@ -239,7 +239,7 @@ public class LogLevelControllerTests
         WriteCopy("""{ "minimumLevel": "Debug" }""");
         var controller = Create();
         controller.Attach(_provider, _logger);
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<StoredAppSettings>>(_ => throw new InvalidOperationException("down"));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<AppSettingsDocument>>(_ => throw new InvalidOperationException("down"));
 
         var loaded = await _provider.LoadAsync();
 
@@ -257,7 +257,7 @@ public class LogLevelControllerTests
         File.WriteAllText(SettingsFolder, "a file where the folder should be");
         var controller = Create();
         controller.Attach(_provider, _logger);
-        _stored = StoredAppSettingsFactory.Of(new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" });
+        _stored = [new LoggingSettingsDocument { Version = 1, MinimumLevel = "Debug" }];
 
         var loaded = await _provider.LoadAsync();
 

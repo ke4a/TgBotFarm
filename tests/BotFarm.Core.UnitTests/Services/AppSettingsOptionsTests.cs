@@ -74,7 +74,7 @@ public class AppSettingsOptionsTests
         var monitor = _services.GetRequiredService<IOptionsMonitor<BackupRetentionOptions>>();
         _ = monitor.CurrentValue;
         _store.GetAllAsync(Arg.Any<CancellationToken>())
-            .Returns(StoredAppSettingsFactory.Of(new BackupSettingsDocument { Version = 1, KeepOnServer = 12 }));
+            .Returns([new BackupSettingsDocument { Version = 1, KeepOnServer = 12 }]);
 
         await _provider.LoadAsync();
 
@@ -90,7 +90,7 @@ public class AppSettingsOptionsTests
     {
         var monitor = _services.GetRequiredService<IOptionsMonitor<BackupRetentionOptions>>();
         _store.GetAllAsync(Arg.Any<CancellationToken>())
-            .Returns(StoredAppSettingsFactory.Of(new BackupSettingsDocument { Version = 1, KeepOnServer = 12, KeepRemote = 40 }));
+            .Returns([new BackupSettingsDocument { Version = 1, KeepOnServer = 12, KeepRemote = 40 }]);
         await _provider.LoadAsync();
         var changes = new List<BackupRetentionOptions>();
         using var subscription = monitor.OnChange((options, _) => changes.Add(options));
@@ -150,17 +150,20 @@ public class AppSettingsOptionsTests
     {
         var monitor = _services.GetRequiredService<IOptionsMonitor<SftpOptions>>();
         _ = monitor.CurrentValue;
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(new SftpSettingsDocument
-        {
-            Version = 1,
-            Host = "sftp.example.com",
-            Port = 2222,
-            UserName = "botfarm",
-            HostKeyFingerprint = "SHA256:fingerprint",
-            ProtectedPassword = _protector.ProtectSftpSecret("the-password"),
-            ProtectedPrivateKey = _protector.ProtectSftpSecret("the-key-text"),
-            ProtectedPrivateKeyPassphrase = _protector.ProtectSftpSecret("the-passphrase")
-        }));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new SftpSettingsDocument
+            {
+                Version = 1,
+                Host = "sftp.example.com",
+                Port = 2222,
+                UserName = "botfarm",
+                HostKeyFingerprint = "SHA256:fingerprint",
+                ProtectedPassword = _protector.ProtectSftpSecret("the-password"),
+                ProtectedPrivateKey = _protector.ProtectSftpSecret("the-key-text"),
+                ProtectedPrivateKeyPassphrase = _protector.ProtectSftpSecret("the-passphrase")
+            }
+        ]);
 
         await _provider.LoadAsync();
 

@@ -12,8 +12,8 @@ namespace BotFarm.Core.Services;
 /// Holds the app settings that administrators manage from the dashboard and tells readers when they change.
 /// </summary>
 /// <remarks>
-/// A group whose document cannot be read or fails validation is invalid as a whole: its values are dropped so the
-/// defaults apply, and its version is kept so a save or reset can replace the document.
+/// A group whose document fails validation is invalid as a whole: its values are dropped so the defaults apply, and its
+/// version and last save are kept.
 /// </remarks>
 public sealed class AppSettingsProvider(
     IAppSettingsStore store,
@@ -23,7 +23,6 @@ public sealed class AppSettingsProvider(
 {
     private static readonly AppSettingsGroup[] Groups = Enum.GetValues<AppSettingsGroup>();
 
-    private readonly Lock _updateLock = new();
     private readonly ConcurrentDictionary<AppSettingsGroup, ConfigurationReloadToken> _changeTokens = new();
     private volatile GroupState[] _groups = Groups.Select(group => new GroupState(AppSettingsDocument.Empty(group), SftpSecrets.None, false)).ToArray();
     private volatile bool _isLoaded;
@@ -34,12 +33,12 @@ public sealed class AppSettingsProvider(
     public bool IsLoaded => _isLoaded;
 
     /// <summary>
-    /// Reads every group from the store and puts the settings in effect, firing the tokens of the groups that changed.
+    /// Reads every group from the store and puts the settings in effect, firing every group's change token.
     /// </summary>
     /// <returns><see langword="false"/> when the store could not be read; the settings stay as they were.</returns>
     public async Task<bool> LoadAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<StoredAppSettings> stored;
+        IReadOnlyList<AppSettingsDocument> stored;
         try
         {
             stored = await store.GetAllAsync(cancellationToken);
@@ -51,17 +50,13 @@ public sealed class AppSettingsProvider(
             return false;
         }
 
-        var loaded = Groups.Select(group => CreateState(group, stored.FirstOrDefault(read => read.Document.Group == group))).ToArray();
-        List<AppSettingsGroup> changed;
-        lock (_updateLock)
-        {
-            var first = !_isLoaded;
-            changed = Groups.Where(group => first || !_groups[(int)group].Equals(loaded[(int)group])).ToList();
-            _groups = loaded;
-            _isLoaded = true;
-        }
+        var loaded = Groups.Select(group => CreateState(group, stored.FirstOrDefault(document => document.Group == group))).ToArray();
 
-        FireChangeTokens(changed);
+        // In this order, so a caller that sees IsLoaded also sees the loaded settings.
+        _groups = loaded;
+        _isLoaded = true;
+
+        FireChangeTokens(Groups);
         return true;
     }
 
@@ -84,14 +79,15 @@ public sealed class AppSettingsProvider(
 
     internal GroupState Get(AppSettingsGroup group) => _groups[(int)group];
 
+    /// <summary>
+    /// Puts <paramref name="document"/> in effect for its group and fires the group's change token. Calls must not
+    /// overlap, and the settings must have been loaded.
+    /// </summary>
     internal void Apply(AppSettingsDocument document, SftpSecrets secrets)
     {
-        lock (_updateLock)
-        {
-            var groups = (GroupState[])_groups.Clone();
-            groups[(int)document.Group] = new GroupState(document, secrets, false);
-            _groups = groups;
-        }
+        var groups = (GroupState[])_groups.Clone();
+        groups[(int)document.Group] = new GroupState(document, secrets, false);
+        _groups = groups;
 
         FireChangeTokens([document.Group]);
     }
@@ -112,21 +108,14 @@ public sealed class AppSettingsProvider(
         }
     }
 
-    private GroupState CreateState(AppSettingsGroup group, StoredAppSettings? read)
+    private GroupState CreateState(AppSettingsGroup group, AppSettingsDocument? document)
     {
         var empty = AppSettingsDocument.Empty(group);
-        if (read is null)
+        if (document is null)
         {
             return new GroupState(empty, SftpSecrets.None, false);
         }
 
-        if (read.ReadFailure is not null)
-        {
-            logger.LogError(read.ReadFailure, "The saved app settings of group {Group} could not be read; the defaults apply until the group is saved or reset.", group);
-            return new GroupState(read.Document, SftpSecrets.None, true);
-        }
-
-        var document = read.Document;
         var secrets = SftpSecrets.None;
         if (document is SftpSettingsDocument sftp)
         {

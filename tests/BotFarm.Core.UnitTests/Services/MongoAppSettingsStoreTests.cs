@@ -48,51 +48,6 @@ public class MongoAppSettingsStoreTests
     }
 
     [Test]
-    public async Task GetAllAsync_ADocumentWithAValueOfTheWrongType_ComesBackWithoutSettingsAndTheFailureWhileTheOtherGroupsAreRead()
-    {
-        var backups = new BsonDocument { { "_id", "backups" }, { "version", 2L }, { "keepOnServer", "abc" }, { "keepRemote", 12 } };
-        var app = new BsonDocument { { "_id", "app" }, { "version", 4L }, { "updatedBy", "alice" }, { "restartEveryHours", 24 } };
-        ReadReturns(backups, app);
-
-        var reads = await _sut.GetAllAsync();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(reads, Has.Count.EqualTo(2));
-            Assert.That(reads[0].Document, Is.EqualTo(new BackupSettingsDocument { Version = 2 }));
-            Assert.That(reads[0].ReadFailure, Is.Not.Null);
-            Assert.That(
-                reads[1].Document,
-                Is.EqualTo(new AppGroupSettingsDocument { Version = 4, UpdatedBy = "alice", RestartEveryHours = 24 }));
-            Assert.That(reads[1].ReadFailure, Is.Null);
-        }
-    }
-
-    [TestCase(3L, 3L)]
-    [TestCase(3, 0L)]
-    [TestCase("abc", 0L)]
-    [TestCase(-4L, 0L)]
-    public async Task GetAllAsync_AnUnreadableDocument_KeepsAPositiveInt64VersionAndReadsAnyOtherAsZero(
-        object version,
-        long expected)
-    {
-        ReadReturns(new BsonDocument
-        {
-            { "_id", "app" },
-            { "version", BsonValue.Create(version) },
-            { "updatedAtUtc", "yesterday" }
-        });
-
-        var read = (await _sut.GetAllAsync()).Single();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(read.Document, Is.EqualTo(new AppGroupSettingsDocument { Version = expected }));
-            Assert.That(read.ReadFailure, Is.Not.Null);
-        }
-    }
-
-    [Test]
     public async Task ReplaceAsync_WhenTheWriteFails_ThrowsPersistenceExceptionWrappingTheDriverError()
     {
         var driverError = MongoErrorFactory.CreateWriteException(ServerErrorCategory.Uncategorized);
@@ -104,28 +59,13 @@ public class MongoAppSettingsStoreTests
             .Returns<Task<ReplaceOneResult>>(_ => throw driverError);
 
         var exception = await Assert.ThrowsAsync<PersistenceException>(
-            () => _sut.ReplaceAsync(new LoggingSettingsDocument(), expectedVersion: 1));
+            () => _sut.ReplaceAsync(new LoggingSettingsDocument()));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exception, Is.Not.TypeOf<DuplicateKeyException>());
             Assert.That(exception!.InnerException, Is.SameAs(driverError));
         }
-    }
-
-    [Test]
-    public async Task ReplaceAsync_WhenTheKeyIsAlreadyStored_ReportsAConflict()
-    {
-        _documents.ReplaceOneAsync(
-                Arg.Any<FilterDefinition<BsonDocument>>(),
-                Arg.Any<BsonDocument>(),
-                Arg.Any<ReplaceOptions>(),
-                Arg.Any<CancellationToken>())
-            .Returns<Task<ReplaceOneResult>>(_ => throw MongoErrorFactory.CreateWriteException(ServerErrorCategory.DuplicateKey));
-
-        var saved = await _sut.ReplaceAsync(new LoggingSettingsDocument(), expectedVersion: 0);
-
-        Assert.That(saved, Is.False);
     }
 
     [Test]
@@ -140,7 +80,7 @@ public class MongoAppSettingsStoreTests
             .Returns<Task<ReplaceOneResult>>(_ => throw error);
 
         var exception = await Assert.ThrowsAsync<PersistenceException>(
-            () => _sut.ReplaceAsync(new LoggingSettingsDocument(), expectedVersion: 1));
+            () => _sut.ReplaceAsync(new LoggingSettingsDocument()));
 
         Assert.That(exception!.InnerException, Is.SameAs(error));
     }
@@ -153,7 +93,7 @@ public class MongoAppSettingsStoreTests
             .Returns<Task<DeleteResult>>(_ => throw error);
 
         var exception = await Assert.ThrowsAsync<PersistenceException>(
-            () => _sut.DeleteAsync(AppSettingsGroup.App, expectedVersion: 1));
+            () => _sut.DeleteAsync(AppSettingsGroup.App));
 
         Assert.That(exception!.InnerException, Is.SameAs(error));
     }
@@ -166,19 +106,9 @@ public class MongoAppSettingsStoreTests
             .Returns<Task<DeleteResult>>(_ => throw driverError);
 
         var exception = await Assert.ThrowsAsync<PersistenceException>(
-            () => _sut.DeleteAsync(AppSettingsGroup.App, expectedVersion: 1));
+            () => _sut.DeleteAsync(AppSettingsGroup.App));
 
         Assert.That(exception!.InnerException, Is.SameAs(driverError));
-    }
-
-    private void ReadReturns(params BsonDocument[] documents)
-    {
-        var cursor = MongoCursorFactory.Create(documents);
-        _documents.FindAsync(
-                Arg.Any<FilterDefinition<BsonDocument>>(),
-                Arg.Any<FindOptions<BsonDocument, BsonDocument>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(cursor);
     }
 
     private void ReadFails(Exception driverError) =>

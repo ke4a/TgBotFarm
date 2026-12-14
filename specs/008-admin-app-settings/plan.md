@@ -131,7 +131,7 @@ specs/008-admin-app-settings/
 BotFarm.Core/
 ├── Abstractions/
 │   ├── IAppSettingsService.cs        # new: read, save, reset per group; audit logs
-│   └── IAppSettingsStore.cs          # new: read all, versioned replace, delete
+│   └── IAppSettingsStore.cs          # new: read all, replace, delete
 ├── Extensions/ServiceCollectionExtensions.cs  # settings registrations; no configuration binding
 ├── Models/AppSettings*.cs            # new: group documents, secret changes, save results
 └── Services/

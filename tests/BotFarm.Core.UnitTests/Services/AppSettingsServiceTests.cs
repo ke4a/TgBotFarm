@@ -22,7 +22,7 @@ public class AppSettingsServiceTests
     private AppSettingsProtector _protector = null!;
     private AppSettingsProvider _provider = null!;
     private AppSettingsService _sut = null!;
-    private List<(AppSettingsDocument Document, long ExpectedVersion)> _written = null!;
+    private List<AppSettingsDocument> _written = null!;
 
     [SetUp]
     public void SetUp()
@@ -30,13 +30,7 @@ public class AppSettingsServiceTests
         _store = Substitute.For<IAppSettingsStore>();
         _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
         _written = [];
-        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                _written.Add((call.Arg<AppSettingsDocument>(), call.ArgAt<long>(1)));
-                return true;
-            });
-        _store.DeleteAsync(Arg.Any<AppSettingsGroup>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(true);
+        _store.ReplaceAsync(Arg.Do<AppSettingsDocument>(_written.Add), Arg.Any<CancellationToken>());
         _validator = Substitute.For<IAppSettingsValidator>();
         _validator.Validate(Arg.Any<AppSettingsDocument>(), Arg.Any<SftpSecrets>()).Returns([]);
         _clock = new ManualTimeProvider(new DateTimeOffset(2026, 12, 3, 10, 20, 30, 123, TimeSpan.Zero).AddTicks(4567));
@@ -74,7 +68,7 @@ public class AppSettingsServiceTests
         {
             Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Saved(expected)));
             Assert.That(_sut.GetSettings(AppSettingsGroup.Backups), Is.EqualTo(expected));
-            Assert.That(_written.Single(), Is.EqualTo(((AppSettingsDocument)expected, 0L)));
+            Assert.That(_written.Single(), Is.EqualTo(expected));
         }
     }
 
@@ -96,7 +90,6 @@ public class AppSettingsServiceTests
             Assert.That(saved.BackupTime, Is.EqualTo("03:30"));
             Assert.That(saved.TimeZone, Is.Null);
             Assert.That(saved.NightlyBackupEnabled, Is.Null);
-            Assert.That(_written.Single().ExpectedVersion, Is.EqualTo(2));
         }
     }
 
@@ -114,7 +107,7 @@ public class AppSettingsServiceTests
             Assert.That(((SftpSettingsDocument)((AppSettingsSaveResult.Saved)sftp).Settings).Port, Is.EqualTo(2222));
             Assert.That(((AppGroupSettingsDocument)((AppSettingsSaveResult.Saved)app).Settings).MemoryThresholdMb, Is.EqualTo(2048));
             Assert.That(((LoggingSettingsDocument)((AppSettingsSaveResult.Saved)logging).Settings).MinimumLevel, Is.EqualTo("Debug"));
-            Assert.That(_written.Select(write => write.Document.Group), Is.EqualTo(Enum.GetValues<AppSettingsGroup>().Where(group => group != AppSettingsGroup.Backups)));
+            Assert.That(_written.Select(document => document.Group), Is.EqualTo(Enum.GetValues<AppSettingsGroup>().Where(group => group != AppSettingsGroup.Backups)));
         }
     }
 
@@ -153,7 +146,7 @@ public class AppSettingsServiceTests
             Assert.That(fired, Is.Zero);
         }
 
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [Test]
@@ -165,36 +158,7 @@ public class AppSettingsServiceTests
         var result = await _sut.SaveAsync(new BackupSettingsDocument { Version = 1, KeepOnServer = 9 }, "alice");
 
         Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Conflict(stored)));
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
-    }
-
-    [Test]
-    public async Task SaveAsync_ForAFirstSaveAfterSomeoneElseSaved_ReturnsAConflict()
-    {
-        await LoadAsync();
-        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(false);
-        var other = new BackupSettingsDocument { Version = 1, UpdatedBy = "bob", KeepOnServer = 11 };
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(other));
-
-        var result = await _sut.SaveAsync(new BackupSettingsDocument { KeepOnServer = 9 }, "alice");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Conflict(other)));
-            Assert.That(_sut.GetSettings(AppSettingsGroup.Backups), Is.EqualTo(other));
-        }
-    }
-
-    [Test]
-    public async Task SaveAsync_WhenTheStoreFindsAnotherVersionAndTheReloadFails_ReturnsFailed()
-    {
-        await LoadAsync();
-        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(false);
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new PersistenceException("The store is down."));
-
-        var result = await _sut.SaveAsync(new BackupSettingsDocument { KeepOnServer = 9 }, "alice");
-
-        Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Failed("The settings could not be read.")));
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [Test]
@@ -203,7 +167,7 @@ public class AppSettingsServiceTests
         var result = await _sut.SaveAsync(new BackupSettingsDocument { KeepOnServer = 9 }, "alice");
 
         Assert.That(result, Is.TypeOf<AppSettingsSaveResult.NotLoaded>());
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [TestCase(typeof(TimeoutException))]
@@ -213,7 +177,7 @@ public class AppSettingsServiceTests
     {
         await LoadAsync();
         var failure = (Exception)Activator.CreateInstance(errorType, "The store is down.")!;
-        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
+        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
         var fired = 0;
         _provider.GetChangeToken(AppSettingsGroup.Backups).RegisterChangeCallback(_ => fired++, null);
 
@@ -262,7 +226,7 @@ public class AppSettingsServiceTests
             Assert.That(fired, Is.Zero);
         }
 
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [Test]
@@ -273,7 +237,7 @@ public class AppSettingsServiceTests
         var result = await _sut.SaveAsync(new BackupSettingsDocument(), "alice");
 
         Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Saved(new BackupSettingsDocument())));
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [Test]
@@ -289,9 +253,7 @@ public class AppSettingsServiceTests
     [Test]
     public async Task SaveAsync_OverSettingsThatWereInvalid_StoresAtTheirVersionEvenWhenNothingIsSet()
     {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
-            [new StoredAppSettings(new BackupSettingsDocument { Version = 3 }, new FormatException("Unreadable."))]);
-        await _provider.LoadAsync();
+        await LoadInvalidAsync(new BackupSettingsDocument { Version = 3, KeepOnServer = 400 });
         Assert.That(_sut.IsInvalid(AppSettingsGroup.Backups), Is.True);
 
         var result = await _sut.SaveAsync(new BackupSettingsDocument { Version = 3 }, "alice");
@@ -299,7 +261,7 @@ public class AppSettingsServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(((AppSettingsSaveResult.Saved)result).Settings.Version, Is.EqualTo(4));
-            Assert.That(_written.Single().ExpectedVersion, Is.EqualTo(3));
+            Assert.That(_written.Single().Version, Is.EqualTo(4));
             Assert.That(_sut.IsInvalid(AppSettingsGroup.Backups), Is.False);
         }
     }
@@ -320,15 +282,13 @@ public class AppSettingsServiceTests
             Assert.That(fired, Is.EqualTo(1));
         }
 
-        await _store.Received(1).DeleteAsync(AppSettingsGroup.Backups, 2, Arg.Any<CancellationToken>());
+        await _store.Received(1).DeleteAsync(AppSettingsGroup.Backups, Arg.Any<CancellationToken>());
     }
 
     [Test]
     public async Task ResetAsync_ForSettingsThatWereInvalid_DeletesThemAndTheGroupIsNoLongerInvalid()
     {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
-            [new StoredAppSettings(new BackupSettingsDocument { Version = 3 }, new FormatException("Unreadable."))]);
-        await _provider.LoadAsync();
+        await LoadInvalidAsync(new BackupSettingsDocument { Version = 3, KeepOnServer = 400 });
 
         var result = await _sut.ResetAsync(AppSettingsGroup.Backups, 3, "alice");
 
@@ -338,7 +298,7 @@ public class AppSettingsServiceTests
             Assert.That(_sut.IsInvalid(AppSettingsGroup.Backups), Is.False);
         }
 
-        await _store.Received(1).DeleteAsync(AppSettingsGroup.Backups, 3, Arg.Any<CancellationToken>());
+        await _store.Received(1).DeleteAsync(AppSettingsGroup.Backups, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -366,20 +326,7 @@ public class AppSettingsServiceTests
         var result = await _sut.ResetAsync(AppSettingsGroup.Backups, 1, "alice");
 
         Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Conflict(stored)));
-        await _store.DidNotReceiveWithAnyArgs().DeleteAsync(default, default, default);
-    }
-
-    [Test]
-    public async Task ResetAsync_WhenTheStoreFindsAnotherVersion_ReloadsAndReturnsTheCurrentSettingsAsAConflict()
-    {
-        await LoadAsync(new BackupSettingsDocument { Version = 2, KeepOnServer = 3 });
-        _store.DeleteAsync(Arg.Any<AppSettingsGroup>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(false);
-        var other = new BackupSettingsDocument { Version = 3, KeepOnServer = 8 };
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(other));
-
-        var result = await _sut.ResetAsync(AppSettingsGroup.Backups, 2, "alice");
-
-        Assert.That(result, Is.EqualTo(new AppSettingsSaveResult.Conflict(other)));
+        await _store.DidNotReceiveWithAnyArgs().DeleteAsync(default, default);
     }
 
     [Test]
@@ -388,7 +335,7 @@ public class AppSettingsServiceTests
         var result = await _sut.ResetAsync(AppSettingsGroup.Backups, 0, "alice");
 
         Assert.That(result, Is.TypeOf<AppSettingsSaveResult.NotLoaded>());
-        await _store.DidNotReceiveWithAnyArgs().DeleteAsync(default, default, default);
+        await _store.DidNotReceiveWithAnyArgs().DeleteAsync(default, default);
     }
 
     [Test]
@@ -397,7 +344,7 @@ public class AppSettingsServiceTests
         var stored = new BackupSettingsDocument { Version = 2, KeepOnServer = 3 };
         await LoadAsync(stored);
         var failure = new PersistenceException("The store is down.");
-        _store.DeleteAsync(Arg.Any<AppSettingsGroup>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
+        _store.DeleteAsync(Arg.Any<AppSettingsGroup>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
 
         var result = await _sut.ResetAsync(AppSettingsGroup.Backups, 2, "alice");
 
@@ -442,7 +389,7 @@ public class AppSettingsServiceTests
             "alice",
             new SftpSecretChanges(Password: SecretChange.Replace("new-password")));
 
-        var stored = (SftpSettingsDocument)_written.Single().Document;
+        var stored = (SftpSettingsDocument)_written.Single();
         var saved = (SftpSettingsDocument)((AppSettingsSaveResult.Saved)result).Settings;
         using (Assert.EnterMultipleScope())
         {
@@ -467,7 +414,7 @@ public class AppSettingsServiceTests
             "alice",
             new SftpSecretChanges(Password: SecretChange.Replace("new-password")));
 
-        var stored = (SftpSettingsDocument)_written.Single().Document;
+        var stored = (SftpSettingsDocument)_written.Single();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(((AppSettingsSaveResult.Saved)result).Settings.Version, Is.EqualTo(3));
@@ -492,7 +439,7 @@ public class AppSettingsServiceTests
             "alice",
             new SftpSecretChanges(PrivateKey: SecretChange.Clear));
 
-        var stored = (SftpSettingsDocument)_written.Single().Document;
+        var stored = (SftpSettingsDocument)_written.Single();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(stored.ProtectedPrivateKey, Is.Null);
@@ -512,7 +459,7 @@ public class AppSettingsServiceTests
 
         await _sut.SaveAsync(fromDashboard, "alice");
 
-        var stored = (SftpSettingsDocument)_written.Single().Document;
+        var stored = (SftpSettingsDocument)_written.Single();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(stored.Host, Is.EqualTo("other.example.com"));
@@ -539,7 +486,7 @@ public class AppSettingsServiceTests
             Assert.That(AuditEntries(), Is.Empty);
         }
 
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [TestCase(null)]
@@ -555,7 +502,7 @@ public class AppSettingsServiceTests
             new SftpSecretChanges(Password: new SecretChange(SecretChangeKind.Replace, value)));
 
         Assert.That(_provider.Get(AppSettingsGroup.Sftp).Secrets.Password, Is.EqualTo("the-password"));
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [Test]
@@ -598,7 +545,7 @@ public class AppSettingsServiceTests
             Assert.That(((SftpSettingsDocument)_sut.GetSettings(AppSettingsGroup.Sftp)).HasPrivateKey, Is.False);
         }
 
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [Test]
@@ -673,8 +620,15 @@ public class AppSettingsServiceTests
 
     private async Task LoadAsync(params AppSettingsDocument[] documents)
     {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(documents));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(documents);
         await _provider.LoadAsync();
+    }
+
+    private async Task LoadInvalidAsync(AppSettingsDocument document)
+    {
+        _validator.Validate(document, Arg.Any<SftpSecrets>())
+            .Returns([new AppSettingsFieldFailure("KeepOnServer", "Use a whole number from 1 to 365.")]);
+        await LoadAsync(document);
     }
 
     private List<FakeLogRecord> AuditEntries() =>

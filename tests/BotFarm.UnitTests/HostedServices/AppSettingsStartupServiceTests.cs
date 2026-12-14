@@ -33,8 +33,7 @@ public class AppSettingsStartupServiceTests
                 throw new PersistenceException("The store is down.");
             }
 
-            return Task.FromResult(
-                StoredAppSettingsFactory.Of(new BackupSettingsDocument { Version = 1, KeepOnServer = 12 }));
+            return [new BackupSettingsDocument { Version = 1, KeepOnServer = 12 }];
         });
         var validator = Substitute.For<IAppSettingsValidator>();
         validator.Validate(Arg.Any<AppSettingsDocument>(), Arg.Any<SftpSecrets>()).Returns([]);
@@ -118,7 +117,7 @@ public class AppSettingsStartupServiceTests
         {
             started.TrySetResult();
             await Task.Delay(Timeout.Infinite, call.Arg<CancellationToken>());
-            return (IReadOnlyList<StoredAppSettings>)[];
+            return (IReadOnlyList<AppSettingsDocument>)[];
         });
         using var service = CreateService();
         await service.StartAsync(CancellationToken.None);

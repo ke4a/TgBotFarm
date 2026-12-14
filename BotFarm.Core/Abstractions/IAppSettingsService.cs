@@ -21,7 +21,7 @@ public interface IAppSettingsService
     AppSettingsDocument GetSettings(AppSettingsGroup group);
 
     /// <summary>
-    /// Whether the group's saved settings were invalid or unreadable, so the defaults apply.
+    /// Whether the group's saved settings were invalid, so the defaults apply.
     /// </summary>
     bool IsInvalid(AppSettingsGroup group);
 
@@ -47,7 +47,7 @@ public interface IAppSettingsService
 
     /// <summary>
     /// Removes the group's saved settings when the group is still at <paramref name="expectedVersion"/>, so every
-    /// setting uses its default. Also replaces settings that were invalid or unreadable.
+    /// setting uses its default. Also replaces settings that were invalid.
     /// </summary>
     /// <param name="group">The group to reset.</param>
     /// <param name="expectedVersion">The version the administrator read, or 0 when none was saved.</param>

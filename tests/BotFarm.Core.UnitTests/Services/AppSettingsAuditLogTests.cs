@@ -34,8 +34,6 @@ public class AppSettingsAuditLogTests
     {
         _store = Substitute.For<IAppSettingsStore>();
         _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(true);
-        _store.DeleteAsync(Arg.Any<AppSettingsGroup>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(true);
         _protector = TestAppSettingsProtector.Create();
         _logs = new FakeLogCollector();
         var validator = new AppSettingsValidator();
@@ -162,7 +160,7 @@ public class AppSettingsAuditLogTests
             AssertNoSecretInLogs(Password, Passphrase, KeyMarker);
         }
 
-        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
     }
 
     [Test]
@@ -170,7 +168,7 @@ public class AppSettingsAuditLogTests
     {
         await LoadAsync();
         var failure = new PersistenceException("Could not store the sftp app settings.");
-        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
+        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
 
         var result = await _sut.SaveAsync(Connection(), "alice", new SftpSecretChanges(Password: SecretChange.Replace(Password)));
 
@@ -255,7 +253,7 @@ public class AppSettingsAuditLogTests
 
     private async Task LoadAsync(params AppSettingsDocument[] documents)
     {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(documents));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(documents);
         await _provider.LoadAsync();
     }
 

@@ -69,7 +69,7 @@ from the database differs. Not read after startup except by the controller that 
 ## In-memory snapshot
 
 `AppSettingsProvider` holds, per group: the stored document (or none), the unprotected SFTP secrets and whether the
-saved settings were invalid or unreadable on load. It also holds one load state for all groups (`IsLoaded`):
+saved settings were invalid on load. It also holds one load state for all groups (`IsLoaded`):
 
 | State | Meaning | Dashboard |
 |-------|---------|-----------|
@@ -78,13 +78,10 @@ saved settings were invalid or unreadable on load. It also holds one load state 
 
 Effective value of each setting = saved value, else default. A `null` field is not saved.
 
-A document that cannot be deserialized (for example a field of the wrong type), or whose values fail validation, is
-invalid as a whole: its group uses the defaults, an error is logged (with the exception for an unreadable
-document), the dialog says the saved settings were invalid, and the other groups load normally. An SFTP secret that
-cannot be unprotected is treated as not stored and named in the error. The group keeps the stored `version` when it is a positive int64, and 0 otherwise. Saving or
-resetting at that version replaces or deletes the document. Version 0 also matches a document whose `version` is
-missing or is not a positive int64, so such a document can still be saved over or reset; a document with a valid
-`version` is never replaced or deleted at version 0.
+A document whose values fail validation is invalid as a whole: its group uses the defaults, an error is logged, the
+dialog says the saved settings were invalid, and the other groups load normally. The group keeps the stored `version`
+and last save, and a save or reset replaces or deletes the document. An SFTP secret that cannot be unprotected is
+treated as not stored and named in the error. Documents of unknown groups and unknown fields are ignored.
 
 ## What the dashboard reads and sends
 
@@ -97,12 +94,12 @@ was not saved stays `null`. For each SFTP secret the dialog also sends one of Ke
 ## Change rules
 
 1. Validate every field (rules above); any failure rejects the whole change with field-keyed messages.
-2. Write with a filter on `_id` and the expected version (for version 0, a document whose `version` is not a positive
-   int64, or none); no match is a conflict and nothing changes.
+2. Compare the version the dialog read with the snapshot's; a difference is a conflict and nothing changes. Otherwise
+   store the document under its group's `_id` with the next version. Changes run one at a time.
 3. On success: swap the snapshot, fire the change token of the group (there is one per group), write one audit
    log entry naming the group, the administrator and the saved settings (secrets as "replaced" or "cleared"), and for `logging` update the local copy and
    the log level controller.
-4. Reset: delete the document with the same filter on `_id` and version as a write, then step 3 with all defaults.
+4. Reset: after the same version check, delete the document, then step 3 with all defaults.
 
 ## Options filled from the snapshot
 

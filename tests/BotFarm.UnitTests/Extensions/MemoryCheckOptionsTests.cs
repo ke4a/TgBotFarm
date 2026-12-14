@@ -6,7 +6,6 @@ using BotFarm.Core.Telemetry;
 using BotFarm.Extensions;
 using BotFarm.Health;
 using BotFarm.Telemetry;
-using BotFarm.TestKit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -143,7 +142,7 @@ public class MemoryCheckOptionsTests
 
     private async Task Load(AppSettingsDocument document)
     {
-        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(document));
+        _store.GetAllAsync(Arg.Any<CancellationToken>()).Returns([document]);
         await _settings.LoadAsync();
     }
 

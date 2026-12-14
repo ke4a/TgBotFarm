@@ -431,8 +431,8 @@ public class NightlyBackupServiceTests
         using var service = CreateService(options: services.GetRequiredService<IOptionsMonitor<ScheduledJobsOptions>>());
         await service.StartAsync(CancellationToken.None);
         await WaitUntilAsync(() => _timeProvider.NextTimerDueAt == Utc(2024, 1, 1, 5, 0), "the run is scheduled from the defaults");
-        store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(
-            new BackupSettingsDocument { Version = 1, BackupTime = "08:00", TimeZone = "UTC" }));
+        store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
+            [new BackupSettingsDocument { Version = 1, BackupTime = "08:00", TimeZone = "UTC" }]);
 
         await provider.LoadAsync();
 
@@ -450,8 +450,8 @@ public class NightlyBackupServiceTests
         using var service = CreateService(options: services.GetRequiredService<IOptionsMonitor<ScheduledJobsOptions>>());
         await service.StartAsync(CancellationToken.None);
         await WaitUntilAsync(() => _timeProvider.ActiveTimerCount == 1, "the run is scheduled from the defaults");
-        store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(StoredAppSettingsFactory.Of(
-            new BackupSettingsDocument { Version = 1, NightlyBackupEnabled = false }));
+        store.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
+            [new BackupSettingsDocument { Version = 1, NightlyBackupEnabled = false }]);
 
         await provider.LoadAsync();
 
