@@ -9,7 +9,7 @@
         <MudText Typo="Typo.h6">@(Title ?? L["Backups.Title"])</MudText>
         <MudStack Row Spacing="1">
             <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
-                <MudIconButton Color="Color.Info" Icon="@Icons.Material.Filled.Refresh" Disabled="@_loadingBackups" OnClick="() => LoadBackups(false)" aria-label="@L["Common.Refresh"]" />
+                <MudIconButton Color="Color.Info" Icon="@Icons.Material.Filled.Refresh" Disabled="@_loadingBackups" OnClick="RefreshBackups" aria-label="@L["Common.Refresh"]" />
             </MudTooltip>
             <MudTooltip Delay="500" Text="@CreateBackupLabel">
                 <MudIconButton Color="Color.Primary" Icon="@Icons.Material.Filled.Add" Disabled="@_workingBackup" OnClick="CreateBackup"

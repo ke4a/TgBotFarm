@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Services;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -15,6 +16,8 @@ public sealed class BackupCatalogBuilder
     public ILocalBackupHelperService LocalBackups { get; init; } = Substitute.For<ILocalBackupHelperService>();
 
     public IRemoteBackupStore RemoteStore { get; init; } = Substitute.For<IRemoteBackupStore>();
+
+    public HybridCache Cache { get; init; } = HybridCacheScope.Create().Cache;
 
     public IRemoteCopyStatusStore StatusStore { get; init; } = Substitute.For<IRemoteCopyStatusStore>();
 
@@ -38,6 +41,7 @@ public sealed class BackupCatalogBuilder
     public BackupCatalog Build() => new(
         LocalBackups,
         RemoteStore,
+        Cache,
         StatusStore,
         CopyQueue,
         new ArchiveChecksum(),

@@ -90,6 +90,8 @@ Each backup created while copies are set up, nightly or with **Create backup**, 
 
 Only the backup just created is copied automatically. An archive created while copies were not set up, or whose copy failed or was deleted, is copied with **Copy now** on its row of the bot's backup card.
 
+The backup card keeps the list of copies on the SFTP server for up to 5 minutes. Copies the app uploads or deletes show up at once; after changing files on the SFTP server yourself, choose **Refresh** on the card.
+
 A backup listed as `SFTP only` exists on the SFTP server but no longer on the server. **Download** and **Restore** work on it too: the copy is first downloaded to the server, which needs free disk space of the copy's size plus 10%, and checked against its size and checksum.
 
 ### Alerts

@@ -289,6 +289,7 @@ public class SftpOptionsTests
 
     private static SftpBackupStore CreateStore(IOptionsMonitor<SftpOptions> options) => new(
         options,
+        HybridCacheScope.Create().Cache,
         NullLogger<SftpBackupStore>.Instance);
 
     private static SftpOptions Complete() => new()

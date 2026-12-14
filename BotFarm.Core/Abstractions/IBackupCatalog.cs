@@ -13,8 +13,11 @@ public interface IBackupCatalog
     /// storage cannot be read, only the server's archives are listed and <see cref="BackupList.RemoteStatus"/> is
     /// <see cref="RemoteListStatus.Unavailable"/>.
     /// </summary>
+    /// <param name="refresh">
+    /// When true, reads remote storage now; otherwise its part of the list may be a few minutes old.
+    /// </param>
     /// <exception cref="BackupException">The server's archives could not be read.</exception>
-    Task<BackupList> List(string botName, CancellationToken cancellationToken = default);
+    Task<BackupList> List(string botName, bool refresh = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the backup from each place in <paramref name="locations"/>. A failure in one place does not stop the

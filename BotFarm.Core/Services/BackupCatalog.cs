@@ -1,6 +1,7 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -20,6 +21,7 @@ public sealed class BackupCatalog : IBackupCatalog
 
     private readonly ILocalBackupHelperService _localBackups;
     private readonly IRemoteBackupStore _remoteStore;
+    private readonly HybridCache _cache;
     private readonly IRemoteCopyStatusStore _statusStore;
     private readonly IBackupCopyQueue _copyQueue;
     private readonly ArchiveChecksum _checksum;
@@ -32,6 +34,7 @@ public sealed class BackupCatalog : IBackupCatalog
     public BackupCatalog(
         ILocalBackupHelperService localBackups,
         IRemoteBackupStore remoteStore,
+        HybridCache cache,
         IRemoteCopyStatusStore statusStore,
         IBackupCopyQueue copyQueue,
         ArchiveChecksum checksum,
@@ -43,6 +46,7 @@ public sealed class BackupCatalog : IBackupCatalog
     {
         _localBackups = localBackups;
         _remoteStore = remoteStore;
+        _cache = cache;
         _statusStore = statusStore;
         _copyQueue = copyQueue;
         _checksum = checksum;
@@ -53,8 +57,16 @@ public sealed class BackupCatalog : IBackupCatalog
         _logger = logger;
     }
 
+    /// <summary>
+    /// The cache key of the bot's remote copies at <paramref name="target"/>, as shown in a list. Remove it when they change.
+    /// </summary>
+    internal static string CopiesCacheKey(string botName, string? target) => $"{botName}|RemoteCopies|{target}";
+
     /// <inheritdoc />
-    public async Task<BackupList> List(string botName, CancellationToken cancellationToken = default)
+    public async Task<BackupList> List(
+        string botName,
+        bool refresh = false,
+        CancellationToken cancellationToken = default)
     {
         var local = _localBackups.GetBackupsList(botName).ToList();
 
@@ -86,7 +98,7 @@ public sealed class BackupCatalog : IBackupCatalog
         }
 
         var failures = FailuresOf(status, botName);
-        var copies = await ReadCopies(botName, cancellationToken);
+        var copies = await ReadCopies(botName, refresh, cancellationToken);
         if (copies == null)
         {
             return Build(
@@ -320,13 +332,30 @@ public sealed class BackupCatalog : IBackupCatalog
             userName,
             reason.ToEnglishText());
 
-    private async Task<IReadOnlyList<RemoteBackupCopy>?> ReadCopies(string botName, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<RemoteBackupCopy>?> ReadCopies(
+        string botName,
+        bool refresh,
+        CancellationToken cancellationToken)
     {
-        using var timeout = new CancellationTokenSource(RemoteReadTimeout, _timeProvider);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        var key = CopiesCacheKey(botName, _remoteStore.Setup.Target);
         try
         {
-            return await _remoteStore.List(botName, linked.Token).WaitAsync(RemoteReadTimeout, _timeProvider, cancellationToken);
+            if (refresh)
+            {
+                await _cache.RemoveAsync(key, cancellationToken);
+            }
+
+            return await _cache.GetOrCreateAsync(
+                key,
+                async cancel =>
+                {
+                    using var timeout = new CancellationTokenSource(RemoteReadTimeout, _timeProvider);
+                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel, timeout.Token);
+                    return await _remoteStore.List(botName, linked.Token)
+                        .WaitAsync(RemoteReadTimeout, _timeProvider, cancel);
+                },
+                StatsCache.EntryOptions,
+                cancellationToken: cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

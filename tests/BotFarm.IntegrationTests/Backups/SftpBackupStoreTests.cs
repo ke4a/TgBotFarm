@@ -336,6 +336,7 @@ public class SftpBackupStoreTests
 
     private static IRemoteBackupStore CreateStore(IOptionsMonitor<SftpOptions> options) => new SftpBackupStore(
         options,
+        HybridCacheScope.Create().Cache,
         NullLogger<SftpBackupStore>.Instance);
 
     private SftpOptions CreateOptions(Action<SftpOptions>? configure = null)

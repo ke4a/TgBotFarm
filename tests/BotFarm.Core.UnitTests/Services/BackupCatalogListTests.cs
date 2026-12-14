@@ -4,6 +4,7 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -18,6 +19,7 @@ public class BackupCatalogListTests
     private const int KeepRemote = 3;
 
     private TempDirectoryScope _directory = null!;
+    private HybridCacheScope _cache = null!;
     private ILocalBackupHelperService _local = null!;
     private IRemoteBackupStore _remoteStore = null!;
     private IRemoteCopyStatusStore _statusStore = null!;
@@ -58,8 +60,10 @@ public class BackupCatalogListTests
         _time = new ManualTimeProvider();
         _logger = new FakeLogger<BackupCatalog>();
 
+        _cache = HybridCacheScope.Create();
         _catalog = new BackupCatalogBuilder
         {
+            Cache = _cache.Cache,
             LocalBackups = _local,
             RemoteStore = _remoteStore,
             StatusStore = _statusStore,
@@ -71,7 +75,11 @@ public class BackupCatalogListTests
     }
 
     [TearDown]
-    public void TearDown() => _directory.Dispose();
+    public void TearDown()
+    {
+        _cache.Dispose();
+        _directory.Dispose();
+    }
 
     [Test]
     public async Task List_WhileNotSetUp_ListsTheServerArchivesOnly()
@@ -313,6 +321,89 @@ public class BackupCatalogListTests
 
         Assert.That(failure, Is.EqualTo(BackupOperationFailure.Unexpected));
         await _remoteStore.DidNotReceiveWithAnyArgs().List(default!, default);
+    }
+
+    [Test]
+    public async Task List_WhenOpenedAgain_ReusesTheRemoteCopiesButReadsTheServerArchivesAgain()
+    {
+        _remoteCopies.Add(Copy("20261128050000.zip"));
+        await _catalog.List(BotName);
+        _remoteCopies.Clear();
+        AddLocal("20261129050000.zip", "new");
+
+        var list = await _catalog.List(BotName);
+
+        Assert.That(list.Entries.Select(entry => entry.Name),
+            Is.EqualTo(new[] { "20261129050000.zip", "20261128050000.zip" }));
+        await _remoteStore.Received(1).List(BotName, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task List_WithRefresh_ReadsTheRemoteCopiesAgain()
+    {
+        _remoteCopies.Add(Copy("20261128050000.zip"));
+        await _catalog.List(BotName);
+        _remoteCopies.Clear();
+
+        var list = await _catalog.List(BotName, refresh: true);
+
+        Assert.That(list.Entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task List_AfterRemoteStorageFailed_ReadsTheRemoteCopiesAgain()
+    {
+        _remoteStore.List(BotName, Arg.Any<CancellationToken>()).Returns(
+            _ => throw new BackupException(BackupOperationFailure.Network),
+            _ => [Copy("20261128050000.zip")]);
+        await _catalog.List(BotName);
+
+        var list = await _catalog.List(BotName);
+
+        Assert.That(list.RemoteStatus, Is.EqualTo(RemoteListStatus.Available));
+        Assert.That(list.Entries.Select(entry => entry.Name), Is.EqualTo(new[] { "20261128050000.zip" }));
+    }
+
+    [Test]
+    public async Task List_AfterTheSftpTargetChanged_ReadsTheRemoteCopiesAgain()
+    {
+        _remoteCopies.Add(Copy("20261128050000.zip"));
+        await _catalog.List(BotName);
+        _remoteCopies.Clear();
+        _remoteStore.Setup.Returns(new RemoteStorageSetup { IsConfigured = true, Target = "botfarm@other.example.com:22/backups" });
+
+        var list = await _catalog.List(BotName);
+
+        Assert.That(list.Entries, Is.Empty);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task List_AfterAnUploadOrDeleteEvenAFailedOne_ReadsTheRemoteCopiesAgain(bool upload)
+    {
+        var options = new SftpOptions
+        {
+            Host = "127.0.0.1",
+            Port = 1,
+            UserName = "botfarm",
+            Password = "secret",
+            HostKeyFingerprint = "SHA256:fingerprint"
+        };
+        var store = new SftpBackupStore(
+            new TestOptionsMonitor<SftpOptions>(options),
+            _cache.Cache,
+            NullLogger<SftpBackupStore>.Instance);
+        _remoteStore.Setup.Returns(store.Setup);
+        _remoteCopies.Add(Copy("20261128050000.zip"));
+        await _catalog.List(BotName);
+        _remoteCopies.Clear();
+
+        await Assert.ThrowsAsync<BackupException>(() => upload
+            ? store.Upload(BotName, "20261128050000.zip", string.Empty, CancellationToken.None)
+            : store.Delete(BotName, "20261128050000.zip", CancellationToken.None));
+        var list = await _catalog.List(BotName);
+
+        Assert.That(list.Entries, Is.Empty);
     }
 
     private string AddLocal(string name, string content)

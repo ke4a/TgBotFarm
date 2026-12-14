@@ -46,7 +46,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         _localBackupService = Substitute.For<ILocalBackupHelperService>();
         _list = List(Entry(BackupName));
         _catalog = Substitute.For<IBackupCatalog>();
-        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(_ => _list);
+        _catalog.List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _list);
         _copyQueue = Substitute.For<IBackupCopyQueue>();
         _dialogService = Substitute.For<IDialogService>();
 
@@ -82,7 +82,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         var cut = RenderCard();
 
         cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(new[] { "backup1.zip" })));
-        await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+        await _catalog.Received(1).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
         _localBackupService.DidNotReceiveWithAnyArgs().GetBackupsList(default!);
     }
 
@@ -98,7 +98,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         await _backupService.Received(1).BackupDatabase(TestBotName);
         Assert.That(Snackbars(), Is.EqualTo(new[] { ($"{Text("Backups.Create.Done")}\n{fileName}", Severity.Success) }));
-        await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
+        await _catalog.Received(2).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
         cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(new[] { fileName, BackupName })));
     }
 
@@ -130,7 +130,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await CreateButton(cut).ClickAsync(new MouseEventArgs());
 
         Assert.That(Snackbars(), Is.EqualTo(new[] { (ExpectedReasonText(reason), Severity.Error) }));
-        await _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+        await _catalog.Received(1).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -226,7 +226,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     {
         _retention.KeepOnServer = keptOnServer;
         var pending = new TaskCompletionSource<BackupList>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(pending.Task);
+        _catalog.List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(pending.Task);
 
         var cut = RenderCard();
 
@@ -253,7 +253,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         var cut = RenderCard();
         cut.WaitForNUnitAssertion(() => Assert.That(cut.Markup, Does.Contain(Text("Backups.Empty"))));
         var pending = new TaskCompletionSource<BackupList>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(pending.Task);
+        _catalog.List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(pending.Task);
 
         RefreshButton(cut).Click();
 
@@ -267,7 +267,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     {
         var cut = RenderWithRows(1);
         var pending = new TaskCompletionSource<BackupList>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(pending.Task);
+        _catalog.List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(pending.Task);
 
         RefreshButton(cut).Click();
 
@@ -290,10 +290,37 @@ public class DashboardBackupsTests : AdminUiTestFixture
     }
 
     [Test]
+    public async Task Refresh_ReadsTheSftpServerAgainWhileOpeningTheCardDoesNot()
+    {
+        var cut = RenderWithRows(1);
+        await _catalog.Received(1).List(TestBotName, false, Arg.Any<CancellationToken>());
+
+        await RefreshButton(cut).ClickAsync(new MouseEventArgs());
+
+        await _catalog.Received(1).List(TestBotName, true, Arg.Any<CancellationToken>());
+    }
+
+    [TestCase("Backups.Restore.Action")]
+    [TestCase("Common.Download")]
+    public async Task RemoteAction_WhenTheCopyIsGone_ReadsTheSftpServerAgain(string action)
+    {
+        ConfirmDialogs();
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
+        var gone = new BackupException(BackupOperationFailure.NotFound);
+        _backupService.RestoreFromRemote(BackupName, TestBotName, UserName).ThrowsAsync(gone);
+        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>()).ThrowsAsync(gone);
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text(action)).ClickAsync(new MouseEventArgs());
+
+        await _catalog.Received(1).List(TestBotName, true, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task Refresh_WhenTheServerArchivesCannotBeRead_ShowsTheLoadErrorAndNoRows()
     {
         var cut = RenderWithRows(1);
-        _catalog.List(TestBotName, Arg.Any<CancellationToken>())
+        _catalog.List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new BackupException(BackupOperationFailure.Unexpected));
 
         await RefreshButton(cut).ClickAsync(new MouseEventArgs());
@@ -310,7 +337,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     public async Task Refresh_WhenException_ShowsErrorSnackbarAndEnablesRefresh()
     {
         var cut = RenderWithRows(1);
-        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Throws(new Exception("Load failed"));
+        _catalog.List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Throws(new Exception("Load failed"));
 
         await RefreshButton(cut).ClickAsync(new MouseEventArgs());
 
@@ -358,7 +385,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await RowButton(cut, BackupName, Text("Common.Delete")).ClickAsync(new MouseEventArgs());
 
         await _catalog.Received(1).Delete(TestBotName, BackupName, BackupLocations.Remote, UserName);
-        await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
+        await _catalog.Received(2).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
         Assert.That(Snackbars(), Is.EqualTo(new[] { ("Backup deleted", Severity.Success) }));
         cut.WaitForNUnitAssertion(() => Assert.That(StoredIn(cut), Is.EqualTo(new[] { "Server" })));
         AssertActionsEnabled(cut);
@@ -434,7 +461,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         Assert.That(
             Snackbars(),
             Is.EqualTo(new[] { ($"The copy on the SFTP server remains: {ExpectedReasonText(reason)}", Severity.Warning) }));
-        await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
+        await _catalog.Received(2).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -485,7 +512,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await _backupService.Received(1).RestoreBackup(BackupName, TestBotName);
         await _backupService.DidNotReceiveWithAnyArgs().RestoreFromRemote(default!, default!, default!);
         Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Restore.Done"), Severity.Success) }));
-        await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
+        await _catalog.Received(2).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -588,7 +615,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
         await RowButton(cut, BackupName, Text("Backups.CopyNow")).ClickAsync(new MouseEventArgs());
 
         _copyQueue.Received(1).QueueArchive(TestBotName, BackupName);
-        await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
+        await _catalog.Received(2).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
         cut.WaitForNUnitAssertion(() => Assert.That(StoredIn(cut), Is.EqualTo(new[] { "Copying…" })));
     }
 
@@ -609,7 +636,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         await _backupService.Received(1).RestoreFromRemote(BackupName, TestBotName, UserName);
         await _backupService.DidNotReceiveWithAnyArgs().RestoreBackup(default!, default!);
-        await _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
+        await _catalog.Received(2).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
         Assert.That(Snackbars(), Is.EqualTo(new[] { (Text("Backups.Restore.Done"), Severity.Success) }));
         cut.WaitForNUnitAssertion(() => AssertActionsEnabled(cut));
     }

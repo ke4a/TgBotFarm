@@ -114,12 +114,21 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         }
     }
 
-    protected async Task LoadBackups(bool noToast)
+    /// <summary>
+    /// Reloads the list, reading the SFTP server again. Bound to the card's refresh button.
+    /// </summary>
+    protected Task RefreshBackups() => LoadBackups(false, refresh: true);
+
+    /// <summary>
+    /// Loads the list of backups.
+    /// </summary>
+    /// <param name="refresh">When true, reads the SFTP server even if its copies were listed recently.</param>
+    protected async Task LoadBackups(bool noToast, bool refresh = false)
     {
         _loadingBackups = true;
         try
         {
-            var list = await Catalog.List(BotName);
+            var list = await Catalog.List(BotName, refresh);
             _backups.Clear();
             _backups.AddRange(list.Entries.Select((backup, i) => new BackupRow(i + 1, backup)));
             _remoteStatus = list.RemoteStatus;
@@ -273,7 +282,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         catch (BackupException ex)
         {
             Snackbar.Add(L.ReasonText(ex.Reason), Severity.Error);
-            await LoadBackups(true);
+            await LoadBackups(true, refresh: ex.Reason == BackupOperationFailure.NotFound);
         }
         catch (Exception ex)
         {
@@ -306,6 +315,10 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         catch (BackupException ex)
         {
             Snackbar.Add(L.ReasonText(ex.Reason), Severity.Error);
+            if (ex.Reason == BackupOperationFailure.NotFound)
+            {
+                await LoadBackups(true, refresh: true);
+            }
         }
         catch (Exception ex)
         {

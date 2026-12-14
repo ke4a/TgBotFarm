@@ -52,7 +52,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
             ]
         };
         _catalog = Substitute.For<IBackupCatalog>();
-        _catalog.List(TestBotName, Arg.Any<CancellationToken>()).Returns(_ => _list);
+        _catalog.List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _list);
         _copyQueue = Substitute.For<IBackupCopyQueue>();
         _context.Services.AddSingleton(_catalog);
         _context.Services.AddSingleton(_copyQueue);
@@ -113,7 +113,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         var cut = RenderCard();
 
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(1)));
-        _ = _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+        _ = _catalog.Received(1).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -257,7 +257,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         _copyQueue.CopyFinished += Raise.Event<Action<string, string>>(TestBotName, "2.zip");
 
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll("td.cell-mono"), Has.Count.EqualTo(2)));
-        _ = _catalog.Received(2).List(TestBotName, Arg.Any<CancellationToken>());
+        _ = _catalog.Received(2).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -290,7 +290,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         // The card reloads on its dispatcher, which runs work in the order queued: a reload would be over by now.
         await cut.InvokeAsync(() => { });
 
-        _ = _catalog.Received(1).List(TestBotName, Arg.Any<CancellationToken>());
+        _ = _catalog.Received(1).List(TestBotName, Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

@@ -3,6 +3,7 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Renci.SshNet;
@@ -29,11 +30,16 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     private const int Md5HexLength = 32;
 
     private readonly IOptionsMonitor<SftpOptions> _options;
+    private readonly HybridCache _cache;
     private readonly ILogger<SftpBackupStore> _logger;
 
-    public SftpBackupStore(IOptionsMonitor<SftpOptions> options, ILogger<SftpBackupStore> logger)
+    public SftpBackupStore(
+        IOptionsMonitor<SftpOptions> options,
+        HybridCache cache,
+        ILogger<SftpBackupStore> logger)
     {
         _options = options;
+        _cache = cache;
         _logger = logger;
     }
 
@@ -102,7 +108,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
 
     /// <inheritdoc />
     public Task Upload(string botName, string localPath, string md5, CancellationToken cancellationToken) =>
-        Run<object?>(async (client, folder) =>
+        Change(botName, async (client, folder) =>
         {
             var backupName = Path.GetFileName(localPath);
             var botFolder = BotFolder(folder, botName);
@@ -154,7 +160,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
 
     /// <inheritdoc />
     public Task Delete(string botName, string backupName, CancellationToken cancellationToken) =>
-        Run<object?>(async (client, folder) =>
+        Change(botName, async (client, folder) =>
         {
             var copyPath = CopyPath(BotFolder(folder, botName), backupName);
             await client.DeleteFileAsync(copyPath, cancellationToken);
@@ -187,6 +193,22 @@ public sealed class SftpBackupStore : IRemoteBackupStore
 
             return null;
         }, cancellationToken);
+
+    // A change that fails may still have reached the server, so the cached list is removed either way.
+    private async Task Change(
+        string botName,
+        Func<SftpClient, string, Task<object?>> operation,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Run(operation, cancellationToken);
+        }
+        finally
+        {
+            await _cache.RemoveAsync(BackupCatalog.CopiesCacheKey(botName, Setup.Target), CancellationToken.None);
+        }
+    }
 
     private async Task<T> Run<T>(Func<SftpClient, string, Task<T>> operation, CancellationToken cancellationToken)
     {
