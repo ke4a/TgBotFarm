@@ -31,9 +31,9 @@ internal sealed class TelegramBotClientFactory : ITelegramBotClientFactory, IDis
         UseCookies = false
     };
 
-    public TelegramBotClient Create(string token, TimeSpan? timeout = null)
+    public TelegramBotClient Create(string token)
     {
-        var httpClient = new HttpClient(Handler, disposeHandler: false) { Timeout = timeout ?? DefaultTimeout };
+        var httpClient = new HttpClient(Handler, disposeHandler: false) { Timeout = DefaultTimeout };
 
         return new TelegramBotClient(new TelegramBotClientOptions(token), httpClient);
     }

@@ -111,7 +111,7 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
             await MongoServer.Client.DropDatabaseAsync(database);
         }
 
-        var states = new MongoBotControlStateStore(MongoServer.Client.GetDatabase(ControlDatabase.Name));
+        var states = new MongoBotControlStateStore(new ControlDatabase(() => MongoServer.Client.GetDatabase(ControlDatabase.Name)));
         foreach (var botName in enabledBots ?? [])
         {
             await states.TryInsertAsync(

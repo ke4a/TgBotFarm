@@ -51,7 +51,7 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
     public static string UsernameOf(string botName) => $"{botName.ToLowerInvariant()}_bot";
 
     /// <inheritdoc />
-    public TelegramBotClient Create(string token, TimeSpan? timeout = null)
+    public TelegramBotClient Create(string token)
     {
         if (!_botsByToken.ContainsKey(token))
         {

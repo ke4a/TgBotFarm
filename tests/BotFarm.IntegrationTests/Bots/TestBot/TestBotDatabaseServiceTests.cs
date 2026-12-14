@@ -1,9 +1,7 @@
-using BotFarm.Core.Abstractions;
 using BotFarm.IntegrationTests.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
 using MongoDB.Driver;
-using NSubstitute;
 using TestBot.Models;
 using TestBot.Services;
 
@@ -28,7 +26,6 @@ public class TestBotDatabaseServiceTests
             identity,
             MongoServer.Client,
             NullLogger<TestBotDatabaseService>.Instance,
-            Substitute.For<INotificationService>(),
             cache));
     }
 

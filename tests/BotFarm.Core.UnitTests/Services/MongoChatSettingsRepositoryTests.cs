@@ -168,48 +168,6 @@ public class MongoChatSettingsRepositoryTests
     }
 
     [Test]
-    public async Task SaveChatSettings_SavesCachesAndInvalidatesChatIdsCache()
-    {
-        const long existingChatId = 111;
-        var saved = new TestChatSettings { ChatId = 222, Language = "it-IT" };
-        var initialIdsCursor = MongoCursorFactory.Create([existingChatId]);
-        var refreshedIdsCursor = MongoCursorFactory.Create([existingChatId, saved.ChatId]);
-        _database.GetCollection<ChatSettings>(nameof(ChatSettings), null).Returns(_baseSettingsCollection);
-        _database.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_settingsCollection);
-        SetupFind(_baseSettingsCollection, initialIdsCursor, refreshedIdsCursor);
-        _settingsCollection.FindOneAndReplaceAsync(
-                Arg.Any<FilterDefinition<TestChatSettings>>(),
-                saved,
-                Arg.Any<FindOneAndReplaceOptions<TestChatSettings, TestChatSettings>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(saved);
-
-        _ = await _repository.GetAllChatIds();
-        _database.ClearReceivedCalls();
-        _baseSettingsCollection.ClearReceivedCalls();
-
-        var result = await _repository.SaveChatSettings(saved);
-
-        _database.ClearReceivedCalls();
-        _settingsCollection.ClearReceivedCalls();
-        var cachedSettings = await _repository.GetChatSettings<TestChatSettings>(saved.ChatId);
-        var refreshedIds = (await _repository.GetAllChatIds()).ToList();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Language, Is.EqualTo("it-IT"));
-            Assert.That(cachedSettings, Is.Not.Null);
-            Assert.That(cachedSettings!.Language, Is.EqualTo("it-IT"));
-            Assert.That(refreshedIds, Is.EquivalentTo([111L, 222L]));
-        }
-        _database.DidNotReceive().GetCollection<TestChatSettings>(nameof(ChatSettings), null);
-        await _baseSettingsCollection.Received(1).FindAsync<long>(
-            Arg.Any<FilterDefinition<ChatSettings>>(),
-            Arg.Any<FindOptions<ChatSettings, long>>(),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Test]
     public async Task UpdateChatSettings_DoesNotLoadChatIds()
     {
         const long chatId = 314;
@@ -296,35 +254,16 @@ public class MongoChatSettingsRepositoryTests
     }
 
     [Test]
-    public async Task GetAllChatSettings_WithMultipleSettings_CachesEachYieldedItem()
+    public async Task GetChatSettings_WhenChatHasNoSettings_ReturnsNull()
     {
-        var settings = new List<TestChatSettings>
-        {
-            new() { ChatId = 1, Language = "en-US" },
-            new() { ChatId = 2, Language = "es-ES" },
-            new() { ChatId = 3, Language = "fr-FR" }
-        };
-        var cursor = MongoCursorFactory.Create(settings);
+        const long chatId = 99999;
+        var cursor = MongoCursorFactory.Create(Array.Empty<TestChatSettings>());
         _database.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_settingsCollection);
         SetupFind(_settingsCollection, cursor);
 
-        var result = new List<TestChatSettings>();
-        await foreach (var item in _repository.GetAllChatSettings<TestChatSettings>())
-        {
-            result.Add(item);
-        }
+        var result = await _repository.GetChatSettings<TestChatSettings>(chatId);
 
-        _database.ClearReceivedCalls();
-        _settingsCollection.ClearReceivedCalls();
-        var cachedSetting = await _repository.GetChatSettings<TestChatSettings>(2);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Select(x => x.ChatId), Is.EquivalentTo([1L, 2L, 3L]));
-            Assert.That(cachedSetting, Is.Not.Null);
-            Assert.That(cachedSetting!.Language, Is.EqualTo("es-ES"));
-        }
-        _database.DidNotReceive().GetCollection<TestChatSettings>(nameof(ChatSettings), null);
+        Assert.That(result, Is.Null);
     }
 
     [Test]

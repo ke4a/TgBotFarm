@@ -25,7 +25,7 @@ public class TelegramTokenVerifierTests
     {
         _client = TestClients.CreateSubstitute(Token);
         _clientFactory = Substitute.For<ITelegramBotClientFactory>();
-        _clientFactory.Create(Token, Arg.Any<TimeSpan?>()).Returns(_client);
+        _clientFactory.Create(Token).Returns(_client);
         _verifier = new TelegramTokenVerifier(_clientFactory, NullLogger<TelegramTokenVerifier>.Instance);
     }
 
@@ -38,7 +38,7 @@ public class TelegramTokenVerifierTests
         var result = await _verifier.VerifyAsync(Token);
 
         Assert.That(result, Is.EqualTo(new TelegramTokenVerification.Verified(123456, "test_bot")));
-        _clientFactory.Received(1).Create(Token, Arg.Any<TimeSpan?>());
+        _clientFactory.Received(1).Create(Token);
     }
 
     [TestCase(401)]

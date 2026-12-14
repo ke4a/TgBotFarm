@@ -5,17 +5,20 @@ using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using System.Runtime.CompilerServices;
 
 namespace BotFarm.Core.Base;
 
 /// <summary>
-/// Thin facade base class for bot-specific MongoDB database services. The database handle and
-/// collection operations are delegated to <see cref="MongoConnectionManager"/>, and
-/// chat-settings caching/persistence is delegated to <see cref="MongoChatSettingsRepository"/>.
+/// Base class for bot-specific MongoDB database services. It holds the bot's database handle and the
+/// collection operations used by <see cref="MongoDbBackupService"/>, and delegates chat-settings
+/// caching/persistence to <see cref="MongoChatSettingsRepository"/>.
 /// </summary>
 public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
 {
-    private readonly MongoConnectionManager _connection;
+    // The server error MongoDB returns for a collection that does not exist.
+    private const int NamespaceNotFoundCode = 26;
+
     private readonly MongoChatSettingsRepository _chatSettings;
     private readonly ILogger<MongoDbDatabaseService> _logger;
     private readonly HybridCache _cache;
@@ -25,7 +28,7 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     /// <summary>
     /// The bot's MongoDB database.
     /// </summary>
-    protected IMongoDatabase Instance => _connection.Instance;
+    protected IMongoDatabase Instance { get; }
 
     /// <inheritdoc />
     public string Name => Identity.Name;
@@ -39,22 +42,16 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
         BotIdentity identity,
         IMongoClient client,
         ILogger<MongoDbDatabaseService> logger,
-        INotificationService notificationService,
-        HybridCache cache,
-        string? databaseName = null)
+        HybridCache cache)
     {
         Identity = identity;
         _logger = logger;
         _cache = cache;
-        DatabaseName = databaseName ?? identity.Name.ToLowerInvariant();
+        DatabaseName = identity.Name.ToLowerInvariant();
 
         ArgumentNullException.ThrowIfNull(client);
 
-        _connection = new MongoConnectionManager(
-            client,
-            logger,
-            identity.LogPrefix,
-            DatabaseName);
+        Instance = client.GetDatabase(DatabaseName);
 
         _chatSettings = new MongoChatSettingsRepository(
             getInstance: () => Instance,
@@ -78,7 +75,7 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
 
         var stats = await _cache.GetOrCreateAsync(
             key,
-            async _ => await _connection.GetDatabaseStats(),
+            async _ => await ReadDatabaseStats(),
             StatsCache.EntryOptions,
             tags: [Identity.Name]);
 
@@ -91,53 +88,94 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <inheritdoc />
-    public virtual Task<IEnumerable<string>> GetCollectionNames()
+    public virtual async Task<IEnumerable<string>> GetCollectionNames()
     {
-        return _connection.GetCollectionNames();
+        using var cursor = await Instance.ListCollectionNamesAsync();
+        return await cursor.ToListAsync();
     }
 
     /// <inheritdoc />
-    public virtual IAsyncEnumerable<BsonDocument> GetCollectionData(
+    public virtual async IAsyncEnumerable<BsonDocument> GetCollectionData(
         string collectionName,
-        CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        return _connection.GetCollectionData(collectionName, cancellationToken);
+        var collection = Instance.GetCollection<BsonDocument>(collectionName);
+        using var cursor = await collection.Find(Builders<BsonDocument>.Filter.Empty)
+            .ToCursorAsync(cancellationToken);
+
+        while (await cursor.MoveNextAsync(cancellationToken))
+        {
+            foreach (var document in cursor.Current)
+            {
+                yield return document;
+            }
+        }
     }
 
     /// <inheritdoc />
     public Task DropCollection(string collectionName)
     {
-        return _connection.DropCollection(collectionName);
+        return Instance.DropCollectionAsync(collectionName);
     }
 
     /// <inheritdoc />
     public Task CreateCollection(string collectionName)
     {
-        return _connection.CreateCollection(collectionName);
+        return Instance.CreateCollectionAsync(collectionName);
     }
 
     /// <inheritdoc />
     public Task CreateAndPopulateCollection(string collectionName, IEnumerable<BsonDocument> data)
     {
-        return _connection.CreateAndPopulateCollection(collectionName, data);
+        var collection = Instance.GetCollection<BsonDocument>(collectionName);
+        return collection.InsertManyAsync(data);
     }
 
     /// <inheritdoc />
     public Task RenameCollection(string sourceCollectionName, string targetCollectionName, bool dropTarget)
     {
-        return _connection.RenameCollection(sourceCollectionName, targetCollectionName, dropTarget);
+        return Instance.RenameCollectionAsync(
+            sourceCollectionName,
+            targetCollectionName,
+            new RenameCollectionOptions { DropTarget = dropTarget });
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<BsonDocument>> GetIndexDefinitions(string collectionName)
+    public async Task<IReadOnlyList<BsonDocument>> GetIndexDefinitions(string collectionName)
     {
-        return _connection.GetIndexDefinitions(collectionName);
+        List<BsonDocument> indexes;
+        try
+        {
+            var collection = Instance.GetCollection<BsonDocument>(collectionName);
+            using var cursor = await collection.Indexes.ListAsync();
+            indexes = await cursor.ToListAsync();
+        }
+        catch (MongoCommandException exception) when (exception.Code == NamespaceNotFoundCode)
+        {
+            return [];
+        }
+
+        // "v" (index format version) and "ns" (namespace) describe where the index lived, not what it is,
+        // so they are left out and the server fills them in when the index is created again.
+        return indexes
+            .Where(index => index.GetValue("name", string.Empty).AsString != "_id_")
+            .Select(index =>
+            {
+                index.Remove("v");
+                index.Remove("ns");
+                return index;
+            })
+            .ToList();
     }
 
     /// <inheritdoc />
     public Task CreateIndexes(string collectionName, IReadOnlyList<BsonDocument> indexDefinitions)
     {
-        return _connection.CreateIndexes(collectionName, indexDefinitions);
+        return Instance.RunCommandAsync<BsonDocument>(new BsonDocument
+        {
+            { "createIndexes", collectionName },
+            { "indexes", new BsonArray(indexDefinitions) }
+        });
     }
 
     /// <inheritdoc />
@@ -187,14 +225,6 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <summary>
-    /// Upserts a full <see cref="ChatSettings"/> document and refreshes the related cache entry.
-    /// </summary>
-    protected Task<TSettings> SaveChatSettings<TSettings>(TSettings settings) where TSettings : ChatSettings
-    {
-        return _chatSettings.SaveChatSettings(settings);
-    }
-
-    /// <summary>
     /// Applies a partial update to chat settings and returns the updated document.
     /// </summary>
     protected Task<TSettings> UpdateChatSettings<TSettings>(long chatId, UpdateDefinition<TSettings> update) where TSettings : ChatSettings
@@ -208,15 +238,6 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     protected Task<TSettings?> GetChatSettings<TSettings>(long chatId) where TSettings : ChatSettings
     {
         return _chatSettings.GetChatSettings<TSettings>(chatId);
-    }
-
-    /// <summary>
-    /// Loads all chat settings.
-    /// </summary>
-    protected IAsyncEnumerable<TSettings> GetAllChatSettings<TSettings>(
-        CancellationToken cancellationToken = default) where TSettings : ChatSettings
-    {
-        return _chatSettings.GetAllChatSettings<TSettings>(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -296,5 +317,36 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     protected virtual Task DeleteBotChatData(long chatId)
     {
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Reads the database's size statistics, or returns <see langword="null"/> after logging the error when they
+    /// cannot be read.
+    /// </summary>
+    private async Task<DatabaseStats?> ReadDatabaseStats()
+    {
+        try
+        {
+            var statsDocument = await Instance.RunCommandAsync<BsonDocument>(new BsonDocument("dbStats", 1));
+            var storageSize = GetLong(statsDocument, "storageSize");
+            var indexSize = GetLong(statsDocument, "indexSize");
+
+            return new DatabaseStats(storageSize, indexSize, storageSize + indexSize);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "{LogPrefix} Error getting database stats for '{DatabaseName}'.",
+                Identity.LogPrefix,
+                DatabaseName);
+
+            return null;
+        }
+    }
+
+    private static long GetLong(BsonDocument document, string name)
+    {
+        return document.TryGetValue(name, out var value) && value.IsNumeric ? value.ToInt64() : 0;
     }
 }

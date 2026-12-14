@@ -15,7 +15,7 @@ namespace BotFarm.Core.Services;
 /// so concurrent writers never overwrite each other and the first outcome creates the document. Driver errors are
 /// rethrown as <see cref="PersistenceException"/> through <see cref="MongoErrors.Translate"/>.
 /// </remarks>
-public sealed class MongoRemoteCopyStatusStore : IRemoteCopyStatusStore
+internal sealed class MongoRemoteCopyStatusStore : IRemoteCopyStatusStore
 {
     /// <summary>
     /// The collection that holds the status. The name is part of the stored data, so it does not follow the type's
@@ -37,12 +37,7 @@ public sealed class MongoRemoteCopyStatusStore : IRemoteCopyStatusStore
 
     static MongoRemoteCopyStatusStore() => MongoClassMaps.Register();
 
-    public MongoRemoteCopyStatusStore(IMongoDatabase database)
-        : this(new ControlDatabase(() => database))
-    {
-    }
-
-    internal MongoRemoteCopyStatusStore(ControlDatabase controlDatabase)
+    public MongoRemoteCopyStatusStore(ControlDatabase controlDatabase)
     {
         ArgumentNullException.ThrowIfNull(controlDatabase);
         _controlDatabase = controlDatabase;

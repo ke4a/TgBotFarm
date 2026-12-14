@@ -1,8 +1,6 @@
 using System.Net;
-using BotFarm.Core.Abstractions;
 using BotFarm.IntegrationTests.Support;
 using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using BotTemplate.Models;
 using BotTemplate.Services;
 using BotTemplateConstants = BotTemplate.Constants;
@@ -64,7 +62,6 @@ public class BotTemplateTests
             identity,
             MongoServer.Client,
             NullLogger<BotTemplateDatabaseService>.Instance,
-            Substitute.For<INotificationService>(),
             cache));
 
         var language = await bot.Service.GetChatLanguage<BotTemplateChatSettings>(-100);

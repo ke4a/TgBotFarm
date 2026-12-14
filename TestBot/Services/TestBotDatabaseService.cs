@@ -1,4 +1,3 @@
-using BotFarm.Core.Abstractions;
 using BotFarm.Core.Base;
 using BotFarm.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,8 +26,7 @@ public class TestBotDatabaseService : MongoDbDatabaseService, ITestBotDatabaseSe
         [FromKeyedServices(Constants.Name)] BotIdentity identity,
         IMongoClient client,
         ILogger<TestBotDatabaseService> logger,
-        INotificationService notificationService,
-        HybridCache cache) : base(identity, client, logger, notificationService, cache)
+        HybridCache cache) : base(identity, client, logger, cache)
     {
         _logger = logger;
     }

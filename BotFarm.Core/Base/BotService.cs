@@ -19,30 +19,23 @@ public abstract class BotService : IBotService
     private readonly IAppDataPaths _dataPaths;
     private readonly ITelegramBotClientFactory _clientFactory;
     private readonly IOptionsMonitor<BotConfig> _botConfigs;
-    private readonly TimeSpan? _clientTimeout;
     private readonly Lock _clientLock = new();
     private TelegramBotClient? _client;
 
     /// <summary>
     /// Initializes bot state. The Telegram client is created from the bot's current token on first use.
     /// </summary>
-    /// <param name="clientTimeout">
-    /// How long the client's requests may take; null keeps the factory default, which stays under
-    /// Telegram's webhook timeout.
-    /// </param>
     protected BotService(
         BotIdentity identity,
         ITelegramBotClientFactory clientFactory,
         ILogger<BotService> logger,
         IOptionsMonitor<BotConfig> botConfigs,
         IWebhookSecretProvider webhookSecretProvider,
-        IAppDataPaths dataPaths,
-        TimeSpan? clientTimeout = null)
+        IAppDataPaths dataPaths)
     {
         Identity = identity;
         _clientFactory = clientFactory;
         _botConfigs = botConfigs;
-        _clientTimeout = clientTimeout;
         _logger = logger;
         _webhookSecretProvider = webhookSecretProvider;
         _dataPaths = dataPaths;
@@ -70,7 +63,7 @@ public abstract class BotService : IBotService
                     throw new BotNotConfiguredException(Name);
                 }
 
-                return _client = _clientFactory.Create(token, _clientTimeout);
+                return _client = _clientFactory.Create(token);
             }
         }
     }

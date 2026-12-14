@@ -17,7 +17,7 @@ public class MongoBotControlStateStoreTests
     public void SetUp()
     {
         _databaseName = $"botcontrol_{Guid.NewGuid():N}";
-        _store = new MongoBotControlStateStore(MongoServer.Client.GetDatabase(_databaseName));
+        _store = new MongoBotControlStateStore(new ControlDatabase(() => MongoServer.Client.GetDatabase(_databaseName)));
     }
 
     [TearDown]

@@ -111,13 +111,10 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IBotWebhookInitializer, BotWebhookInitializerService>()
             .AddSingleton(serviceProvider => new ControlDatabase(() =>
                 serviceProvider.GetRequiredService<IMongoClient>().GetDatabase(ControlDatabase.Name)))
-            .AddSingleton<IBotControlStateStore>(serviceProvider =>
-                new MongoBotControlStateStore(serviceProvider.GetRequiredService<ControlDatabase>()))
-            .AddSingleton<IBotSettingsStore>(serviceProvider =>
-                new MongoBotSettingsStore(serviceProvider.GetRequiredService<ControlDatabase>()))
+            .AddSingleton<IBotControlStateStore, MongoBotControlStateStore>()
+            .AddSingleton<IBotSettingsStore, MongoBotSettingsStore>()
             .AddSingleton<BotSettingsProtector>()
-            .AddSingleton<IAppSettingsStore>(serviceProvider =>
-                new MongoAppSettingsStore(serviceProvider.GetRequiredService<ControlDatabase>()))
+            .AddSingleton<IAppSettingsStore, MongoAppSettingsStore>()
             .AddSingleton<IAppSettingsValidator, AppSettingsValidator>()
             .AddSingleton<AppSettingsProtector>()
             .AddSingleton<AppSettingsProvider>()
@@ -125,8 +122,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<BackupRetention>()
             .AddSingleton<ArchiveChecksum>()
             .AddSingleton<IDiskSpace, DiskSpace>()
-            .AddSingleton<IRemoteCopyStatusStore>(serviceProvider =>
-                new MongoRemoteCopyStatusStore(serviceProvider.GetRequiredService<ControlDatabase>()))
+            .AddSingleton<IRemoteCopyStatusStore, MongoRemoteCopyStatusStore>()
             .AddSingleton<IRemoteBackupStore, SftpBackupStore>()
             .AddSingleton<IRemoteStorageStatusService, RemoteStorageStatusService>()
             .AddSingleton<BackupOperationGate>()

@@ -57,7 +57,7 @@ public class MongoBotControlStateStoreTests
         var database = Substitute.For<IMongoDatabase>();
         var states = Substitute.For<IMongoCollection<BotControlState>>();
         database.GetCollection<BotControlState>(MongoBotControlStateStore.StateCollectionName, null).Returns(states);
-        var sut = new MongoBotControlStateStore(database);
+        var sut = new MongoBotControlStateStore(new ControlDatabase(() => database));
         var state = new BotControlState
         {
             BotName = "TestBot",
@@ -84,7 +84,7 @@ public class MongoBotControlStateStoreTests
                 Arg.Any<FindOptions<BotControlState, BotControlState>>(),
                 Arg.Any<CancellationToken>())
             .Returns(cursor);
-        var sut = new MongoBotControlStateStore(database);
+        var sut = new MongoBotControlStateStore(new ControlDatabase(() => database));
 
         var result = await sut.GetAsync("TestBot");
 
@@ -99,7 +99,7 @@ public class MongoBotControlStateStoreTests
         database.GetCollection<BotControlState>(MongoBotControlStateStore.StateCollectionName, null).Returns(states);
         states.InsertOneAsync(Arg.Any<BotControlState>(), Arg.Any<InsertOneOptions>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw MongoErrorFactory.CreateWriteException(ServerErrorCategory.DuplicateKey));
-        var sut = new MongoBotControlStateStore(database);
+        var sut = new MongoBotControlStateStore(new ControlDatabase(() => database));
 
         var inserted = await sut.TryInsertAsync(new BotControlState { BotName = "TestBot" });
 
@@ -115,7 +115,7 @@ public class MongoBotControlStateStoreTests
         var driverError = MongoErrorFactory.CreateWriteException(ServerErrorCategory.Uncategorized);
         states.InsertOneAsync(Arg.Any<BotControlState>(), Arg.Any<InsertOneOptions>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw driverError);
-        var sut = new MongoBotControlStateStore(database);
+        var sut = new MongoBotControlStateStore(new ControlDatabase(() => database));
 
         var exception = await Assert.ThrowsAsync<PersistenceException>(
             () => sut.TryInsertAsync(new BotControlState { BotName = "TestBot" }));
@@ -139,7 +139,7 @@ public class MongoBotControlStateStoreTests
                 Arg.Any<FindOptions<BotControlState, BotControlState>>(),
                 Arg.Any<CancellationToken>())
             .Returns<Task<IAsyncCursor<BotControlState>>>(_ => throw driverError);
-        var sut = new MongoBotControlStateStore(database);
+        var sut = new MongoBotControlStateStore(new ControlDatabase(() => database));
 
         var exception = await Assert.ThrowsAsync<PersistenceException>(() => sut.GetAsync("TestBot"));
 
@@ -159,7 +159,7 @@ public class MongoBotControlStateStoreTests
                 Arg.Any<FindOneAndUpdateOptions<BotControlState>>(),
                 Arg.Any<CancellationToken>())
             .Returns<Task<BotControlState>>(_ => throw driverError);
-        var sut = new MongoBotControlStateStore(database);
+        var sut = new MongoBotControlStateStore(new ControlDatabase(() => database));
 
         var exception = await Assert.ThrowsAsync<PersistenceException>(
             () => sut.TrySetDesiredStateAsync("TestBot", true, "command-1", DateTime.UtcNow));
@@ -187,7 +187,7 @@ public class MongoBotControlStateStoreTests
                 Arg.Any<FindOneAndUpdateOptions<BotControlState>>(),
                 Arg.Any<CancellationToken>())
             .Returns(stored);
-        var sut = new MongoBotControlStateStore(database);
+        var sut = new MongoBotControlStateStore(new ControlDatabase(() => database));
 
         var result = await sut.TrySetDesiredStateAsync("TestBot", false, "command-2", updatedAt);
 

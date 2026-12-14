@@ -22,7 +22,7 @@ public class MongoAppSettingsStoreTests
     {
         _databaseName = $"appsettings_{Guid.NewGuid():N}";
         _database = MongoServer.Client.GetDatabase(_databaseName);
-        _store = new MongoAppSettingsStore(_database);
+        _store = new MongoAppSettingsStore(new ControlDatabase(() => _database));
     }
 
     [TearDown]

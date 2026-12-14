@@ -18,7 +18,7 @@ public class MongoBotSettingsStoreTests
     public void SetUp()
     {
         _databaseName = $"botsettings_{Guid.NewGuid():N}";
-        _store = new MongoBotSettingsStore(MongoServer.Client.GetDatabase(_databaseName));
+        _store = new MongoBotSettingsStore(new ControlDatabase(() => MongoServer.Client.GetDatabase(_databaseName)));
     }
 
     [TearDown]

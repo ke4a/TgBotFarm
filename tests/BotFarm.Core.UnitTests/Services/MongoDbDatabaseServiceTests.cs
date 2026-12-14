@@ -15,17 +15,11 @@ public class MongoDbDatabaseServiceTests
 {
     private TestableMongoDbDatabaseService _service = null!;
     private ILogger<MongoDbDatabaseService> _logger = null!;
-    private INotificationService _notificationService = null!;
     private IMongoClient _client = null!;
     private IMongoDatabase _mockDatabase = null!;
-    private IMongoCollection<TestChatSettings> _mockSettingsCollection = null!;
     private IMongoCollection<ChatSettings> _mockBaseSettingsCollection = null!;
     private HybridCache _hybridCache = null!;
     private HybridCacheScope _hybridCacheScope = null!;
-
-    public class TestChatSettings : ChatSettings
-    {
-    }
 
     private static void SetupFind<TDocument, TProjection>(
         IMongoCollection<TDocument> collection,
@@ -43,45 +37,13 @@ public class MongoDbDatabaseServiceTests
         public TestableMongoDbDatabaseService(
             IMongoClient client,
             ILogger<MongoDbDatabaseService> logger,
-            INotificationService notificationService,
-            HybridCache cache) : base(new BotIdentity("TestService"), client, logger, notificationService, cache, databaseName: "TestDatabase")
+            HybridCache cache) : base(new BotIdentity("TestDatabase"), client, logger, cache)
         {
         }
 
         public IMongoDatabase GetInstance()
         {
             return Instance;
-        }
-
-        // Expose protected methods for testing
-        public Task<TestChatSettings> TestSaveChatSettings(TestChatSettings settings)
-        {
-            return SaveChatSettings(settings);
-        }
-
-        public Task<TestChatSettings> TestUpdateChatSettings(long chatId, UpdateDefinition<TestChatSettings> update)
-        {
-            return UpdateChatSettings(chatId, update);
-        }
-
-        public Task<TestChatSettings?> TestGetChatSettings(long chatId)
-        {
-            return GetChatSettings<TestChatSettings>(chatId);
-        }
-
-        public IAsyncEnumerable<TestChatSettings> TestGetAllChatSettings()
-        {
-            return GetAllChatSettings<TestChatSettings>();
-        }
-
-        public Task<string> TestGetChatLanguage(long chatId)
-        {
-            return GetChatLanguage<TestChatSettings>(chatId);
-        }
-
-        public Task TestSetChatLanguage(long chatId, string language)
-        {
-            return SetChatLanguage<TestChatSettings>(chatId, language);
         }
 
         public List<(long FromChatId, long ToChatId)> MigrateBotChatDataCalls { get; } = [];
@@ -110,8 +72,7 @@ public class MongoDbDatabaseServiceTests
         public DefaultHookMongoDbDatabaseService(
             IMongoClient client,
             ILogger<MongoDbDatabaseService> logger,
-            INotificationService notificationService,
-            HybridCache cache) : base(new BotIdentity("TestService"), client, logger, notificationService, cache, databaseName: "TestDatabase")
+            HybridCache cache) : base(new BotIdentity("TestDatabase"), client, logger, cache)
         {
         }
 
@@ -130,21 +91,18 @@ public class MongoDbDatabaseServiceTests
     public void SetUp()
     {
         _logger = Substitute.For<ILogger<MongoDbDatabaseService>>();
-        _notificationService = Substitute.For<INotificationService>();
         _client = Substitute.For<IMongoClient>();
         _mockDatabase = Substitute.For<IMongoDatabase>();
-        _mockSettingsCollection = Substitute.For<IMongoCollection<TestChatSettings>>();
         _mockBaseSettingsCollection = Substitute.For<IMongoCollection<ChatSettings>>();
 
         _hybridCacheScope = HybridCacheScope.Create();
         _hybridCache = _hybridCacheScope.Cache;
 
-        _client.GetDatabase("TestDatabase", null).Returns(_mockDatabase);
+        _client.GetDatabase("testdatabase", null).Returns(_mockDatabase);
 
         _service = new TestableMongoDbDatabaseService(
             _client,
             _logger,
-            _notificationService,
             _hybridCache);
     }
 
@@ -160,10 +118,10 @@ public class MongoDbDatabaseServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_service.GetInstance(), Is.SameAs(_mockDatabase));
-            Assert.That(_service.DatabaseName, Is.EqualTo("TestDatabase"));
+            Assert.That(_service.DatabaseName, Is.EqualTo("testdatabase"));
         }
 
-        _client.Received(1).GetDatabase("TestDatabase", null);
+        _client.Received(1).GetDatabase("testdatabase", null);
     }
 
     [Test]
@@ -268,6 +226,49 @@ public class MongoDbDatabaseServiceTests
     }
 
     [Test]
+    public async Task GetDatabaseStats_WhenCommandFails_ReturnsNullAndLogsTheException()
+    {
+        var exception = new MongoException("Boom");
+        _mockDatabase.RunCommandAsync(
+                Arg.Any<Command<BsonDocument>>(),
+                Arg.Any<ReadPreference>(),
+                Arg.Any<CancellationToken>())
+            .Returns<Task<BsonDocument>>(_ => throw exception);
+
+        var result = await _service.GetDatabaseStats();
+
+        var entry = _logger.LoggedEntries().Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Null);
+            Assert.That(entry.Level, Is.EqualTo(LogLevel.Error));
+            Assert.That(entry.Message, Does.Contain("[TestDatabase] Error getting database stats for 'testdatabase'."));
+            Assert.That(entry.Message, Does.Not.Contain("Boom"));
+            Assert.That(entry.Exception, Is.SameAs(exception));
+        }
+    }
+
+    [Test]
+    public async Task GetDatabaseStats_WithMissingOrNonNumericFields_UsesDefaults()
+    {
+        _mockDatabase.RunCommandAsync(
+                Arg.Any<Command<BsonDocument>>(),
+                Arg.Any<ReadPreference>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new BsonDocument { { "storageSize", "many" }, { "indexSize", 3 } }));
+
+        var result = await _service.GetDatabaseStats();
+
+        Assert.That(result, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result!.StorageSize, Is.Zero);
+            Assert.That(result.IndexSize, Is.EqualTo(3L));
+            Assert.That(result.TotalSize, Is.EqualTo(3L));
+        }
+    }
+
+    [Test]
     public async Task GetCollectionNames_WithExistingCollections_ReturnsCollectionNames()
     {
         // Arrange
@@ -305,16 +306,6 @@ public class MongoDbDatabaseServiceTests
     }
 
     [Test]
-    public void GetCollectionNames_WhenExceptionOccurs_PropagatesException()
-    {
-        // Arrange
-        _mockDatabase.ListCollectionNamesAsync(Arg.Any<ListCollectionNamesOptions>(), Arg.Any<CancellationToken>())
-                     .Returns<Task<IAsyncCursor<string>>>(_ => throw new MongoException("Connection failed"));
-
-        Assert.ThrowsAsync<MongoException>(async () => await _service.GetCollectionNames());
-    }
-
-    [Test]
     public async Task GetCollectionData_WithExistingData_ReturnsDocuments()
     {
         // Arrange
@@ -334,8 +325,10 @@ public class MongoDbDatabaseServiceTests
                       .Returns(Task.FromResult(mockCursor));
 
         // Act
+        var collectionData = _service.GetCollectionData(collectionName);
+        await mockCursor.DidNotReceive().MoveNextAsync(Arg.Any<CancellationToken>());
         var result = new List<BsonDocument>();
-        await foreach (var document in _service.GetCollectionData(collectionName))
+        await foreach (var document in collectionData)
         {
             result.Add(document);
         }
@@ -374,25 +367,6 @@ public class MongoDbDatabaseServiceTests
     }
 
     [Test]
-    public void GetCollectionData_WhenExceptionOccurs_PropagatesException()
-    {
-        // Arrange
-        var collectionName = "errorCollection";
-        _mockDatabase.When(x => x.GetCollection<BsonDocument>(collectionName, Arg.Any<MongoCollectionSettings>()))
-                     .Do(x => throw new MongoException("Collection error"));
-
-        // Act
-        var collectionData = _service.GetCollectionData(collectionName);
-
-        Assert.ThrowsAsync<MongoException>(async () =>
-        {
-            await foreach (var _ in collectionData)
-            {
-            }
-        });
-    }
-
-    [Test]
     public async Task DropCollection_WithValidCollection_DropsIt()
     {
         // Arrange
@@ -408,16 +382,14 @@ public class MongoDbDatabaseServiceTests
     }
 
     [Test]
-    public async Task DropCollection_WhenExceptionOccurs_PropagatesItWithoutNotification()
+    public async Task CreateCollection_WithValidName_CreatesIt()
     {
-        // Arrange
-        var collectionName = "testCollection";
-        _mockDatabase.DropCollectionAsync(collectionName, Arg.Any<CancellationToken>())
-                     .Returns<Task>(x => throw new MongoException("Drop failed"));
+        _mockDatabase.CreateCollectionAsync("items", null, Arg.Any<CancellationToken>())
+                     .Returns(Task.CompletedTask);
 
-        // Act & Assert
-        await Assert.ThrowsAsync<MongoException>(() => _service.DropCollection(collectionName));
-        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
+        await _service.CreateCollection("items");
+
+        await _mockDatabase.Received(1).CreateCollectionAsync("items", null, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -441,23 +413,6 @@ public class MongoDbDatabaseServiceTests
 
         // Assert
         await mockCollection.Received(1).InsertManyAsync(documents, Arg.Any<InsertManyOptions>(), Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public async Task CreateAndPopulateCollection_WhenExceptionOccurs_PropagatesItWithoutNotification()
-    {
-        // Arrange
-        var collectionName = "newCollection";
-        var documents = new List<BsonDocument> { new() { ["_id"] = 1 } };
-        var mockCollection = Substitute.For<IMongoCollection<BsonDocument>>();
-        _mockDatabase.GetCollection<BsonDocument>(collectionName, Arg.Any<MongoCollectionSettings>())
-                     .Returns(mockCollection);
-        mockCollection.InsertManyAsync(documents, Arg.Any<InsertManyOptions>(), Arg.Any<CancellationToken>())
-                      .Returns<Task>(x => throw new MongoException("Insert failed"));
-
-        // Act & Assert
-        await Assert.ThrowsAsync<MongoException>(() => _service.CreateAndPopulateCollection(collectionName, documents));
-        await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
     }
 
     [Test]
@@ -499,300 +454,6 @@ public class MongoDbDatabaseServiceTests
         {
             Assert.That(retrievedChatIds, Contains.Item(chatId));
         }
-    }
-
-    [Test]
-    public async Task GetAllChatIds_WithNoChats_ReturnsEmptyCollection()
-    {
-        // Arrange
-        var mockCursor = MongoCursorFactory.Create(Array.Empty<long>());
-        _mockDatabase.GetCollection<ChatSettings>(nameof(ChatSettings), null).Returns(_mockBaseSettingsCollection);
-        SetupFind(_mockBaseSettingsCollection, mockCursor);
-
-        // Act
-        var chatIds = await _service.GetAllChatIds();
-
-        // Assert
-        Assert.That(chatIds, Is.Empty);
-    }
-
-    [Test]
-    public async Task GetAllChatIds_WithCaching_ReturnsFromCache()
-    {
-        // Arrange
-        var chatIds = new long[] { 111, 222 };
-        var mockCursor = MongoCursorFactory.Create(chatIds);
-        _mockDatabase.GetCollection<ChatSettings>(nameof(ChatSettings), null).Returns(_mockBaseSettingsCollection);
-        SetupFind(_mockBaseSettingsCollection, mockCursor);
-
-        // Act - First call should populate cache
-        var firstResult = await _service.GetAllChatIds();
-        // Second call should use cache
-        var secondResult = await _service.GetAllChatIds();
-
-        using (Assert.EnterMultipleScope())
-        {
-            // Assert
-            Assert.That(firstResult.Count(), Is.EqualTo(2));
-            Assert.That(secondResult.Count(), Is.EqualTo(2));
-        }
-        await _mockBaseSettingsCollection.Received(1).FindAsync<long>(
-            Arg.Any<FilterDefinition<ChatSettings>>(),
-            Arg.Any<FindOptions<ChatSettings, long>>(),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public async Task SaveChatSettings_WithNewSettings_SavesAndCaches()
-    {
-        // Arrange
-        const long chatId = 12345;
-        var settings = new TestChatSettings { ChatId = chatId, Language = "es-ES" };
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        _mockSettingsCollection.FindOneAndReplaceAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            settings,
-            Arg.Any<FindOneAndReplaceOptions<TestChatSettings, TestChatSettings>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(settings);
-
-        // Act
-        var result = await _service.TestSaveChatSettings(settings);
-        await _mockSettingsCollection.Received(1).FindOneAndReplaceAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            settings,
-            Arg.Is<FindOneAndReplaceOptions<TestChatSettings, TestChatSettings>>(opts => opts.IsUpsert == true && opts.ReturnDocument == ReturnDocument.After),
-            Arg.Any<CancellationToken>());
-        _mockDatabase.ClearReceivedCalls();
-        _mockSettingsCollection.ClearReceivedCalls();
-        var cachedResult = await _service.TestGetChatSettings(chatId);
-
-        // Assert
-        Assert.That(result, Is.Not.Null);
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.ChatId, Is.EqualTo(chatId));
-            Assert.That(cachedResult, Is.Not.Null);
-            Assert.That(cachedResult!.Language, Is.EqualTo("es-ES"));
-        }
-        _mockDatabase.DidNotReceive().GetCollection<TestChatSettings>(nameof(ChatSettings), null);
-    }
-
-    [Test]
-    public async Task UpdateChatSettings_WithExistingChat_UpdatesAndCaches()
-    {
-        // Arrange
-        const long chatId = 12345;
-        var updatedSettings = new TestChatSettings { ChatId = chatId, Language = "fr-FR" };
-        var update = Builders<TestChatSettings>.Update.Set(x => x.Language, "fr-FR");
-
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        _mockSettingsCollection.FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            update,
-            Arg.Any<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(updatedSettings);
-
-        // Act
-        var result = await _service.TestUpdateChatSettings(chatId, update);
-        await _mockSettingsCollection.Received(1).FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            update,
-            Arg.Is<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(opts => opts.IsUpsert == true && opts.ReturnDocument == ReturnDocument.After),
-            Arg.Any<CancellationToken>());
-        _mockDatabase.ClearReceivedCalls();
-        _mockSettingsCollection.ClearReceivedCalls();
-        var cachedResult = await _service.TestGetChatSettings(chatId);
-
-        // Assert
-        Assert.That(result, Is.Not.Null);
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Language, Is.EqualTo("fr-FR"));
-            Assert.That(cachedResult, Is.Not.Null);
-            Assert.That(cachedResult!.Language, Is.EqualTo("fr-FR"));
-        }
-        _mockDatabase.DidNotReceive().GetCollection<TestChatSettings>(nameof(ChatSettings), null);
-    }
-
-    [Test]
-    public async Task GetChatSettings_WithExistingSettings_ReturnsSettings()
-    {
-        // Arrange
-        const long chatId = 12345;
-        var expectedSettings = new TestChatSettings { ChatId = chatId, Language = "de-DE" };
-        var mockCursor = MongoCursorFactory.Create([expectedSettings]);
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        SetupFind(_mockSettingsCollection, mockCursor);
-
-        // Act
-        var result = await _service.TestGetChatSettings(chatId);
-
-        // Assert
-        Assert.That(result, Is.Not.Null);
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result!.ChatId, Is.EqualTo(chatId));
-            Assert.That(result.Language, Is.EqualTo("de-DE"));
-        }
-    }
-
-    [Test]
-    public async Task GetChatSettings_WithNonExistentSettings_ReturnsNull()
-    {
-        // Arrange
-        const long chatId = 99999;
-        var mockCursor = MongoCursorFactory.Create(Array.Empty<TestChatSettings>());
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        SetupFind(_mockSettingsCollection, mockCursor);
-
-        // Act
-        var result = await _service.TestGetChatSettings(chatId);
-
-        // Assert
-        Assert.That(result, Is.Null);
-    }
-
-    [Test]
-    public async Task GetAllChatSettings_WithMultipleSettings_ReturnsAllAndCaches()
-    {
-        // Arrange
-        var settings = new List<TestChatSettings>
-        {
-            new() { ChatId = 111, Language = "en-US" },
-            new() { ChatId = 222, Language = "es-ES" },
-            new() { ChatId = 333, Language = "fr-FR" }
-        };
-        var mockCursor = MongoCursorFactory.Create(settings);
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        SetupFind(_mockSettingsCollection, mockCursor);
-
-        // Act
-        var result = new List<TestChatSettings>();
-        await foreach (var setting in _service.TestGetAllChatSettings())
-        {
-            result.Add(setting);
-        }
-        _mockDatabase.ClearReceivedCalls();
-        _mockSettingsCollection.ClearReceivedCalls();
-        var cachedResult = await _service.TestGetChatSettings(222);
-
-        // Assert
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result, Has.Count.EqualTo(3));
-            Assert.That(result.Select(s => s.ChatId), Is.EquivalentTo([111L, 222L, 333L]));
-            Assert.That(cachedResult, Is.Not.Null);
-            Assert.That(cachedResult!.Language, Is.EqualTo("es-ES"));
-        }
-        _mockDatabase.DidNotReceive().GetCollection<TestChatSettings>(nameof(ChatSettings), null);
-    }
-
-    [Test]
-    public async Task GetChatLanguage_WithExistingSettings_ReturnsLanguage()
-    {
-        // Arrange
-        const long chatId = 12345;
-        const string expectedLanguage = "es-ES";
-        var settings = new TestChatSettings { ChatId = chatId, Language = expectedLanguage };
-        var mockCursor = MongoCursorFactory.Create([settings]);
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        SetupFind(_mockSettingsCollection, mockCursor);
-
-        // Act
-        var language = await _service.TestGetChatLanguage(chatId);
-
-        // Assert
-        Assert.That(language, Is.EqualTo(expectedLanguage));
-    }
-
-    [Test]
-    public async Task GetChatLanguage_WithNonExistentSettings_ReturnsDefaultLanguage()
-    {
-        // Arrange
-        const long chatId = 12345;
-        var defaultSettings = new TestChatSettings { ChatId = chatId, Language = Constants.DefaultLanguage };
-        var mockCursor = MongoCursorFactory.Create(Array.Empty<TestChatSettings>());
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        SetupFind(_mockSettingsCollection, mockCursor);
-        _mockSettingsCollection.FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            Arg.Any<UpdateDefinition<TestChatSettings>>(),
-            Arg.Any<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(defaultSettings);
-
-        // Act
-        var language = await _service.TestGetChatLanguage(chatId);
-
-        // Assert
-        Assert.That(language, Is.EqualTo(Constants.DefaultLanguage));
-        await _mockSettingsCollection.Received(1).FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            Arg.Any<UpdateDefinition<TestChatSettings>>(),
-            Arg.Is<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(opts => opts.IsUpsert == true && opts.ReturnDocument == ReturnDocument.After),
-            Arg.Any<CancellationToken>());
-        AssertSetsLanguage(chatId, Constants.DefaultLanguage);
-    }
-
-    [Test]
-    public async Task SetChatLanguage_WithNewChatId_CreatesNewSettings()
-    {
-        // Arrange
-        const long chatId = 12345;
-        const string language = "fr-FR";
-        var newSettings = new TestChatSettings { ChatId = chatId, Language = language };
-        var mockCursor = MongoCursorFactory.Create(Array.Empty<TestChatSettings>());
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        SetupFind(_mockSettingsCollection, mockCursor);
-        _mockSettingsCollection.FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            Arg.Any<UpdateDefinition<TestChatSettings>>(),
-            Arg.Any<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(newSettings);
-
-        // Act
-        await _service.TestSetChatLanguage(chatId, language);
-
-        // Assert
-        await _mockSettingsCollection.Received(1).FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            Arg.Any<UpdateDefinition<TestChatSettings>>(),
-            Arg.Is<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(opts => opts.IsUpsert == true && opts.ReturnDocument == ReturnDocument.After),
-            Arg.Any<CancellationToken>());
-        AssertSetsLanguage(chatId, language);
-    }
-
-    [Test]
-    public async Task SetChatLanguage_WithExistingChatId_UpdatesSettings()
-    {
-        // Arrange
-        const long chatId = 12345;
-        const string newLanguage = "de-DE";
-        var existingSettings = new TestChatSettings { ChatId = chatId, Language = Constants.DefaultLanguage };
-        var updatedSettings = new TestChatSettings { ChatId = chatId, Language = newLanguage };
-        var mockCursor = MongoCursorFactory.Create([existingSettings]);
-        _mockDatabase.GetCollection<TestChatSettings>(nameof(ChatSettings), null).Returns(_mockSettingsCollection);
-        SetupFind(_mockSettingsCollection, mockCursor);
-        _mockSettingsCollection.FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            Arg.Any<UpdateDefinition<TestChatSettings>>(),
-            Arg.Any<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(updatedSettings);
-
-        // Act
-        await _service.TestSetChatLanguage(chatId, newLanguage);
-
-        // Assert
-        await _mockSettingsCollection.Received(1).FindOneAndUpdateAsync(
-            Arg.Any<FilterDefinition<TestChatSettings>>(),
-            Arg.Any<UpdateDefinition<TestChatSettings>>(),
-            Arg.Is<FindOneAndUpdateOptions<TestChatSettings, TestChatSettings>>(opts => opts.IsUpsert == true && opts.ReturnDocument == ReturnDocument.After),
-            Arg.Any<CancellationToken>());
-        AssertSetsLanguage(chatId, newLanguage);
     }
 
     [Test]
@@ -850,7 +511,7 @@ public class MongoDbDatabaseServiceTests
     [Test]
     public async Task MigrateBotChatData_ByDefault_DoesNothing()
     {
-        var service = new DefaultHookMongoDbDatabaseService(_client, _logger, _notificationService, _hybridCache);
+        var service = new DefaultHookMongoDbDatabaseService(_client, _logger, _hybridCache);
         _client.ClearReceivedCalls();
 
         await service.TestMigrateBotChatData(-100, -1001);
@@ -873,7 +534,7 @@ public class MongoDbDatabaseServiceTests
             .ToList();
         Assert.That(messages, Has.Some.Matches<string>(message =>
             message is not null
-            && message.Contains("[TestService]")
+            && message.Contains("[TestDatabase]")
             && message.Contains(fromChatId.ToString())
             && message.Contains(toChatId.ToString())
             && message.Contains(nameof(ChatSettingsMoveResult.Moved))));
@@ -920,26 +581,12 @@ public class MongoDbDatabaseServiceTests
     [Test]
     public async Task DeleteBotChatData_ByDefault_DoesNothing()
     {
-        var service = new DefaultHookMongoDbDatabaseService(_client, _logger, _notificationService, _hybridCache);
+        var service = new DefaultHookMongoDbDatabaseService(_client, _logger, _hybridCache);
         _client.ClearReceivedCalls();
 
         await service.TestDeleteBotChatData(-100);
 
         Assert.That(_mockDatabase.ReceivedCalls(), Is.Empty);
-    }
-
-    /// <summary>
-    /// Checks that the only update sent to the settings collection sets the language of the chat
-    /// <paramref name="chatId"/> to <paramref name="language"/>.
-    /// </summary>
-    private void AssertSetsLanguage(long chatId, string language)
-    {
-        var (filter, update) = MongoRender.SingleFindOneAndUpdate(_mockSettingsCollection);
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(filter, Is.EqualTo(new BsonDocument("_id", chatId)));
-            Assert.That(update, Is.EqualTo(new BsonDocument("$set", new BsonDocument(nameof(ChatSettings.Language), language))));
-        }
     }
 
     private IMongoCollection<BsonDocument> SetupSettingsDocuments(IEnumerable<BsonDocument> documents)

@@ -34,7 +34,7 @@ public class BotServiceTests
         _logger = Substitute.For<ILogger<BotService>>();
         _mockClient = Substitute.For<TelegramBotClient>("111111111:AAAAAbAAAAbbAAbbAAAbAbAAbbb_bAAbAb1", null, CancellationToken.None);
         _clientFactory = Substitute.For<ITelegramBotClientFactory>();
-        _clientFactory.Create(Arg.Any<string>(), Arg.Any<TimeSpan?>()).Returns(_mockClient);
+        _clientFactory.Create(Arg.Any<string>()).Returns(_mockClient);
         _optionsMonitor = Substitute.For<IOptionsMonitor<BotConfig>>();
         _optionsMonitor.Get("TestBot").Returns(new BotConfig
         {
@@ -73,7 +73,7 @@ public class BotServiceTests
     [Test]
     public void Client_IsCreatedFromTheConfiguredTokenOnFirstAccessAndKept()
     {
-        _clientFactory.DidNotReceiveWithAnyArgs().Create(default!, default);
+        _clientFactory.DidNotReceiveWithAnyArgs().Create(default!);
 
         var first = _botService.Client;
         var second = _botService.Client;
@@ -85,7 +85,7 @@ public class BotServiceTests
             Assert.That(_botService.Name, Is.EqualTo("TestBot"));
         }
 
-        _clientFactory.Received(1).Create("123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", null);
+        _clientFactory.Received(1).Create("123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
     }
 
     [Test]
@@ -123,7 +123,7 @@ public class BotServiceTests
         var exception = Assert.Throws<BotNotConfiguredException>(() => _ = _botService.Client);
 
         Assert.That(exception!.BotName, Is.EqualTo("TestBot"));
-        _clientFactory.DidNotReceiveWithAnyArgs().Create(default!, default);
+        _clientFactory.DidNotReceiveWithAnyArgs().Create(default!);
     }
 
     [Test]
@@ -134,7 +134,7 @@ public class BotServiceTests
         _optionsMonitor.Get("TestBot").Returns(new BotConfig { Token = "123456:TEST-TOKEN" });
 
         Assert.That(_botService.Client, Is.SameAs(_mockClient));
-        _clientFactory.Received(1).Create("123456:TEST-TOKEN", null);
+        _clientFactory.Received(1).Create("123456:TEST-TOKEN");
     }
 
     [Test]
@@ -142,7 +142,7 @@ public class BotServiceTests
     {
         _ = _botService.Client;
         var newClient = BotFarm.TestKit.TelegramBotClientFactory.CreateSubstitute("654321:NEW-TOKEN");
-        _clientFactory.Create("654321:NEW-TOKEN", Arg.Any<TimeSpan?>()).Returns(newClient);
+        _clientFactory.Create("654321:NEW-TOKEN").Returns(newClient);
         _optionsMonitor.Get("TestBot").Returns(new BotConfig { Token = "654321:NEW-TOKEN", AdminChatId = 12345 });
 
         var beforeReload = _botService.Client;

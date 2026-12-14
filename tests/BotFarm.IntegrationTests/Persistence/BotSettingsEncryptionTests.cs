@@ -70,7 +70,7 @@ public class BotSettingsEncryptionTests
 
     private BotSettingsProvider CreateProvider(IMongoDatabase database) =>
         new(
-            new MongoBotSettingsStore(database),
+            new MongoBotSettingsStore(new ControlDatabase(() => database)),
             new BotSettingsProtector(DataProtectionProvider.Create(new DirectoryInfo(_keys.RootPath))),
             TimeProvider.System,
             NullLogger<BotSettingsProvider>.Instance);

@@ -69,7 +69,7 @@ public class BotSettingsAuditLogTests
                 Username = "test_bot"
             });
         var clientFactory = Substitute.For<ITelegramBotClientFactory>();
-        clientFactory.Create(Arg.Any<string>(), Arg.Any<TimeSpan?>()).Returns(_verificationClient);
+        clientFactory.Create(Arg.Any<string>()).Returns(_verificationClient);
         var verifier = new TelegramTokenVerifier(clientFactory, new FakeLogger<TelegramTokenVerifier>(_logs));
 
         _bot = Substitute.For<IBotService>();

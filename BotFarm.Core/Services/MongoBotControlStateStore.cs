@@ -11,7 +11,7 @@ namespace BotFarm.Core.Services;
 /// <remarks>
 /// Driver errors are rethrown as <see cref="PersistenceException"/>.
 /// </remarks>
-public sealed class MongoBotControlStateStore : IBotControlStateStore
+internal sealed class MongoBotControlStateStore : IBotControlStateStore
 {
     public const string StateCollectionName = "BotControlStates";
 
@@ -19,12 +19,7 @@ public sealed class MongoBotControlStateStore : IBotControlStateStore
 
     static MongoBotControlStateStore() => MongoClassMaps.Register();
 
-    public MongoBotControlStateStore(IMongoDatabase database)
-        : this(new ControlDatabase(() => database))
-    {
-    }
-
-    internal MongoBotControlStateStore(ControlDatabase controlDatabase)
+    public MongoBotControlStateStore(ControlDatabase controlDatabase)
     {
         ArgumentNullException.ThrowIfNull(controlDatabase);
         _controlDatabase = controlDatabase;

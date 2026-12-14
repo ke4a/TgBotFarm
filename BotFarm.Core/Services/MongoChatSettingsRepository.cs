@@ -5,7 +5,6 @@ using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Driver;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 
 using BotFarm.Core.Abstractions;
 
@@ -114,28 +113,6 @@ internal sealed class MongoChatSettingsRepository
     {
         var update = Builders<TSettings>.Update.Set(x => x.Language, language);
         _ = await UpdateChatSettings(chatId, update);
-    }
-
-    public async Task<TSettings> SaveChatSettings<TSettings>(TSettings settings) where TSettings : ChatSettings
-    {
-        var collection = _getInstance().GetCollection<TSettings>(nameof(ChatSettings));
-        var filter = Builders<TSettings>.Filter.Eq(x => x.ChatId, settings.ChatId);
-        var options = new FindOneAndReplaceOptions<TSettings>()
-        {
-            IsUpsert = true,
-            ReturnDocument = ReturnDocument.After
-        };
-        var updatedSettings = await collection.FindOneAndReplaceAsync(filter, settings, options);
-
-        await _cache.SetAsync(
-            $"{_name}|{nameof(ChatSettings)}|{settings.ChatId}",
-            updatedSettings,
-            tags: [_name, typeof(TSettings).Name, nameof(ChatSettings)]
-        );
-
-        await _cache.RemoveAsync($"{_name}|{nameof(ChatSettings)}|{nameof(GetAllChatIds)}");
-
-        return updatedSettings;
     }
 
     public async Task<TSettings> UpdateChatSettings<TSettings>(long chatId, UpdateDefinition<TSettings> update) where TSettings : ChatSettings
@@ -273,26 +250,5 @@ internal sealed class MongoChatSettingsRepository
         await _cache.RemoveAsync($"{_name}|{nameof(ChatSettings)}|{fromChatId}");
         await _cache.RemoveAsync($"{_name}|{nameof(ChatSettings)}|{toChatId}");
         await _cache.RemoveAsync($"{_name}|{nameof(ChatSettings)}|{nameof(GetAllChatIds)}");
-    }
-
-    public async IAsyncEnumerable<TSettings> GetAllChatSettings<TSettings>(
-        [EnumeratorCancellation] CancellationToken cancellationToken = default) where TSettings : ChatSettings
-    {
-        var collection = _getInstance().GetCollection<TSettings>(nameof(ChatSettings));
-        using var cursor = await collection.Find(Builders<TSettings>.Filter.Empty)
-            .ToCursorAsync(cancellationToken);
-        while (await cursor.MoveNextAsync(cancellationToken))
-        {
-            foreach (var chat in cursor.Current)
-            {
-                await _cache.SetAsync(
-                    $"{_name}|{nameof(ChatSettings)}|{chat.ChatId}",
-                    chat,
-                    tags: [_name, typeof(TSettings).Name, nameof(ChatSettings)]
-                );
-
-                yield return chat;
-            }
-        }
     }
 }

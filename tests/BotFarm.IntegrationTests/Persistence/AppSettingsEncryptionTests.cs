@@ -186,7 +186,7 @@ public class AppSettingsEncryptionTests
 
     private (AppSettingsProvider Provider, AppSettingsService Service) CreateService(TempDirectoryScope keys)
     {
-        var store = new MongoAppSettingsStore(_database);
+        var store = new MongoAppSettingsStore(new ControlDatabase(() => _database));
         var protector = new AppSettingsProtector(DataProtectionProvider.Create(new DirectoryInfo(keys.RootPath)));
         var validator = new AppSettingsValidator();
         var provider = new AppSettingsProvider(store, validator, protector, NullLogger<AppSettingsProvider>.Instance);

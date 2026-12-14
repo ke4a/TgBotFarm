@@ -1,4 +1,3 @@
-using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.TestKit;
 using Microsoft.Extensions.Logging;
@@ -37,7 +36,6 @@ public class TestBotDatabaseServiceTests
             new BotIdentity(Constants.Name),
             _client,
             Substitute.For<ILogger<TestBotDatabaseService>>(),
-            Substitute.For<INotificationService>(),
             _cacheScope.Cache);
     }
 

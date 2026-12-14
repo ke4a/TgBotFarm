@@ -13,8 +13,7 @@ namespace BotFarm.IntegrationTests.Support;
 /// <example>
 /// <code>
 /// await using var scope = BotDatabaseScope.Create((identity, cache) =&gt; new WeatherBotDatabaseService(
-///     identity, MongoServer.Client, NullLogger&lt;WeatherBotDatabaseService&gt;.Instance,
-///     Substitute.For&lt;INotificationService&gt;(), cache));
+///     identity, MongoServer.Client, NullLogger&lt;WeatherBotDatabaseService&gt;.Instance, cache));
 /// </code>
 /// </example>
 public static class BotDatabaseScope

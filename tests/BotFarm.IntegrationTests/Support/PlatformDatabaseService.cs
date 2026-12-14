@@ -1,9 +1,7 @@
-using BotFarm.Core.Abstractions;
 using BotFarm.Core.Base;
 using BotFarm.Core.Models;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 
 namespace BotFarm.IntegrationTests.Support;
 
@@ -16,7 +14,6 @@ public sealed class PlatformDatabaseService(BotIdentity identity, HybridCache ca
         identity,
         MongoServer.Client,
         NullLogger<MongoDbDatabaseService>.Instance,
-        Substitute.For<INotificationService>(),
         cache)
 {
     /// <summary>

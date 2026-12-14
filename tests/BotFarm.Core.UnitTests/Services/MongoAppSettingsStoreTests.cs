@@ -20,7 +20,7 @@ public class MongoAppSettingsStoreTests
         var database = Substitute.For<IMongoDatabase>();
         _documents = Substitute.For<IMongoCollection<BsonDocument>>();
         database.GetCollection<BsonDocument>(MongoAppSettingsStore.CollectionName, null).Returns(_documents);
-        _sut = new MongoAppSettingsStore(database);
+        _sut = new MongoAppSettingsStore(new ControlDatabase(() => database));
     }
 
     [Test]

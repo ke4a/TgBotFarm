@@ -25,7 +25,7 @@ public class MongoRemoteCopyStatusStoreTests
     public void SetUp()
     {
         _databaseName = $"copystatus_{Guid.NewGuid():N}";
-        _store = new MongoRemoteCopyStatusStore(MongoServer.Client.GetDatabase(_databaseName));
+        _store = new MongoRemoteCopyStatusStore(new ControlDatabase(() => MongoServer.Client.GetDatabase(_databaseName)));
     }
 
     [TearDown]

@@ -33,16 +33,11 @@ public class TelegramBotClientFactoryTests
     }
 
     [Test]
-    public void Create_GivesEachClientItsOwnTimeout()
+    public void Create_GivesTheClientTheDefaultTimeout()
     {
-        var withDefault = _factory.Create(Token);
-        var withCustom = _factory.Create(Token, TimeSpan.FromSeconds(3));
+        var client = _factory.Create(Token);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(withDefault.Timeout, Is.EqualTo(ClientFactory.DefaultTimeout));
-            Assert.That(withCustom.Timeout, Is.EqualTo(TimeSpan.FromSeconds(3)));
-        }
+        Assert.That(client.Timeout, Is.EqualTo(ClientFactory.DefaultTimeout));
     }
 
     [Test]

@@ -1,4 +1,3 @@
-using BotFarm.Core.Abstractions;
 using BotFarm.Core.Base;
 using BotFarm.Core.Models;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -23,8 +22,7 @@ public class BotTemplateDatabaseService : MongoDbDatabaseService, IBotTemplateDa
         [FromKeyedServices(Constants.Name)] BotIdentity identity,
         IMongoClient client,
         ILogger<BotTemplateDatabaseService> logger,
-        INotificationService notificationService,
-        HybridCache cache) : base(identity, client, logger, notificationService, cache)
+        HybridCache cache) : base(identity, client, logger, cache)
     {
     }
 }

@@ -15,7 +15,7 @@ namespace BotFarm.Core.Services;
 /// Version 0 also matches a document whose version is not a positive 64-bit integer, so such a document can be
 /// replaced or deleted.
 /// </remarks>
-public sealed class MongoAppSettingsStore : IAppSettingsStore
+internal sealed class MongoAppSettingsStore : IAppSettingsStore
 {
     /// <summary>
     /// The collection that holds the settings documents.
@@ -29,12 +29,7 @@ public sealed class MongoAppSettingsStore : IAppSettingsStore
 
     static MongoAppSettingsStore() => MongoClassMaps.Register();
 
-    public MongoAppSettingsStore(IMongoDatabase database)
-        : this(new ControlDatabase(() => database))
-    {
-    }
-
-    internal MongoAppSettingsStore(ControlDatabase controlDatabase)
+    public MongoAppSettingsStore(ControlDatabase controlDatabase)
     {
         ArgumentNullException.ThrowIfNull(controlDatabase);
         _controlDatabase = controlDatabase;

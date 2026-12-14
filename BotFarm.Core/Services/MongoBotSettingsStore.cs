@@ -13,7 +13,7 @@ namespace BotFarm.Core.Services;
 /// the same Telegram bot while any number of bots store no token. Driver errors are rethrown as
 /// <see cref="PersistenceException"/>, or <see cref="DuplicateKeyException"/> when that index rejects a write.
 /// </remarks>
-public sealed class MongoBotSettingsStore : IBotSettingsStore
+internal sealed class MongoBotSettingsStore : IBotSettingsStore
 {
     public const string SettingsCollectionName = "BotSettings";
 
@@ -22,12 +22,7 @@ public sealed class MongoBotSettingsStore : IBotSettingsStore
 
     static MongoBotSettingsStore() => MongoClassMaps.Register();
 
-    public MongoBotSettingsStore(IMongoDatabase database)
-        : this(new ControlDatabase(() => database))
-    {
-    }
-
-    internal MongoBotSettingsStore(ControlDatabase controlDatabase)
+    public MongoBotSettingsStore(ControlDatabase controlDatabase)
     {
         ArgumentNullException.ThrowIfNull(controlDatabase);
         _controlDatabase = controlDatabase;
