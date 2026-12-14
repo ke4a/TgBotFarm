@@ -90,7 +90,6 @@ public class MongoClassMapsTests
         {
             BotName = "TestBot",
             DesiredEnabled = true,
-            LastCommandId = "command-1",
             UpdatedAtUtc = UpdatedAt
         };
 
@@ -98,7 +97,6 @@ public class MongoClassMapsTests
         {
             { "_id", "TestBot" },
             { "DesiredEnabled", true },
-            { "LastCommandId", "command-1" },
             { "UpdatedAtUtc", new BsonDateTime(UpdatedAt) }
         };
         Assert.That(state.ToBsonDocument(), Is.EqualTo(expected));

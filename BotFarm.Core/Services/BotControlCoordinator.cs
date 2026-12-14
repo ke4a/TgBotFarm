@@ -34,7 +34,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     private readonly IReadOnlyDictionary<string, IBotService> _botServices;
     private readonly ConcurrentDictionary<string, BotRuntimeStatus> _statuses = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _botOperationLocks = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, BotControlState> _unconfirmedCommands = new(StringComparer.Ordinal);
 
     public BotControlCoordinator(
         IBotSettingsProvider settingsProvider,
@@ -94,16 +93,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
                 SetPending(bot.Name, current.DesiredEnabled, current.AppliedEnabled);
                 await LoadAndApplyAsync(bot, cancellationToken);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                SetUnknown(bot.Name);
-                throw;
-            }
-            catch (Exception exception)
-            {
-                SetUnknown(bot.Name);
-                LogFailure(bot.Name, exception);
-            }
             finally
             {
                 operationLock.Release();
@@ -118,56 +107,34 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     {
         var bot = GetBot(botName);
         using var operationLock = await EnterOrThrowBusyAsync(botName, cancellationToken);
+        var previous = _statuses[botName];
+        if (previous.Status == BotRuntimeState.NotConfigured)
+        {
+            throw new BotNotConfiguredException(botName);
+        }
+
+        if (previous.Status != BotRuntimeState.Applied)
+        {
+            throw new BotControlBusyException(botName);
+        }
+
+        BotControlState desired;
         try
         {
-            var previous = _statuses[botName];
-            if (previous.Status == BotRuntimeState.NotConfigured)
-            {
-                throw new BotNotConfiguredException(botName);
-            }
-
-            if (previous.Status != BotRuntimeState.Applied)
-            {
-                throw new BotControlBusyException(botName);
-            }
-
-            SetPending(botName, enabled, previous.AppliedEnabled);
-
-            var commandId = Guid.NewGuid().ToString("N");
-            var command = new BotControlState
-            {
-                BotName = botName,
-                DesiredEnabled = enabled,
-                LastCommandId = commandId,
-                UpdatedAtUtc = DateTime.UtcNow
-            };
-            _unconfirmedCommands[botName] = command;
-
-            BotControlState updated;
-            try
-            {
-                updated = await PersistDesiredStateAsync(command, cancellationToken);
-            }
-            catch (Exception exception) when (IsPersistenceFailure(exception))
-            {
-                SetUnknown(botName, enabled, previous.AppliedEnabled);
-                LogFailure(botName, exception);
-                throw new InvalidOperationException(
-                    "The state change could not be confirmed; the bot remains gated.",
-                    exception);
-            }
-
-            _unconfirmedCommands.TryRemove(botName, out _);
-            var status = await ApplyDesiredStateWithRetriesAsync(bot, updated, cancellationToken);
-            RecordOnOffChange(previous.AppliedEnabled, status);
-
-            return status;
+            desired = await PersistRequestedStateAsync(botName, enabled, cancellationToken);
         }
-        catch (OperationCanceledException)
+        catch (Exception exception) when (IsPersistenceFailure(exception))
         {
-            SetUnknownFromOperation(botName);
-            throw;
+            LogFailure(botName, exception);
+            throw new InvalidOperationException(
+                "The state change could not be confirmed; the bot remains gated.",
+                exception);
         }
+
+        var status = await ApplyDesiredStateWithRetriesAsync(bot, desired, cancellationToken);
+        RecordOnOffChange(previous.AppliedEnabled, status);
+
+        return status;
     }
 
     public async Task<BotRuntimeStatus> RetryAsync(
@@ -176,45 +143,37 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     {
         var bot = GetBot(botName);
         using var operationLock = await EnterOrThrowBusyAsync(botName, cancellationToken);
-        try
+        var current = _statuses[botName];
+        if (current.Status is not (BotRuntimeState.Unknown or BotRuntimeState.Error or BotRuntimeState.NotConfigured))
         {
-            var current = _statuses[botName];
-            if (current.Status is not (BotRuntimeState.Unknown or BotRuntimeState.Error or BotRuntimeState.NotConfigured))
+            throw new BotControlBusyException(botName);
+        }
+
+        BotRuntimeStatus status;
+        if (current is { Status: BotRuntimeState.Unknown, DesiredEnabled: { } requested })
+        {
+            BotControlState desired;
+            try
             {
-                throw new BotControlBusyException(botName);
+                desired = await PersistRequestedStateAsync(botName, requested, cancellationToken);
+            }
+            catch (Exception exception) when (IsPersistenceFailure(exception))
+            {
+                LogFailure(botName, exception);
+                return _statuses[botName];
             }
 
-            if (_unconfirmedCommands.TryGetValue(botName, out var unconfirmedCommand))
-            {
-                SetPending(botName, unconfirmedCommand.DesiredEnabled, current.AppliedEnabled);
-                try
-                {
-                    var saved = await PersistDesiredStateAsync(unconfirmedCommand, cancellationToken);
-                    _unconfirmedCommands.TryRemove(botName, out _);
-                    var applied = await ApplyDesiredStateWithRetriesAsync(bot, saved, cancellationToken);
-                    RecordOnOffChange(current.AppliedEnabled, applied);
-
-                    return applied;
-                }
-                catch (Exception exception) when (IsPersistenceFailure(exception))
-                {
-                    SetUnknown(botName, unconfirmedCommand.DesiredEnabled, current.AppliedEnabled);
-                    LogFailure(botName, exception);
-                    return _statuses[botName];
-                }
-            }
-
+            status = await ApplyDesiredStateWithRetriesAsync(bot, desired, cancellationToken);
+        }
+        else
+        {
             SetPending(botName, current.DesiredEnabled, current.AppliedEnabled);
-            var loaded = await LoadAndApplyAsync(bot, cancellationToken);
-            RecordOnOffChange(current.AppliedEnabled, loaded);
+            status = await LoadAndApplyAsync(bot, cancellationToken);
+        }
 
-            return loaded;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            SetUnknownFromOperation(botName);
-            throw;
-        }
+        RecordOnOffChange(current.AppliedEnabled, status);
+
+        return status;
     }
 
     /// <summary>
@@ -454,7 +413,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            SetUnknownFromOperation(botName);
+            SetUnknown(botName);
             throw;
         }
         catch (Exception exception)
@@ -735,7 +694,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         {
             throw;
         }
-        catch (Exception exception) when (IsTransitionFailure(exception))
+        catch (Exception exception)
         {
             LogFailure(bot.Name, exception);
         }
@@ -766,18 +725,16 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
 
     /// <summary>
     /// Loads the bot's settings, then its desired state (seeded disabled when missing), and applies the desired
-    /// state when the settings are usable. Any failure other than cancellation leaves the bot
-    /// <see cref="BotRuntimeState.Unknown"/> so it stays gated and can be retried.
+    /// state when the settings are usable. A bot whose settings or state cannot be loaded, or whose load is cancelled,
+    /// becomes <see cref="BotRuntimeState.Unknown"/>, so it stays gated and can be retried.
     /// </summary>
     private async Task<BotRuntimeStatus> LoadAndApplyAsync(
         IBotService bot,
         CancellationToken cancellationToken)
     {
-        BotSettingsState settingsState;
-        BotControlState desired;
         try
         {
-            settingsState = await _settingsProvider.LoadAsync(bot.Name, cancellationToken);
+            var settingsState = await _settingsProvider.LoadAsync(bot.Name, cancellationToken);
             bot.ReloadClient();
             if (settingsState == BotSettingsState.Unknown)
             {
@@ -785,80 +742,59 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
                 return _statuses[bot.Name];
             }
 
-            desired = await GetOrSeedStateAsync(bot.Name, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            SetUnknown(bot.Name);
-            throw;
-        }
-        catch (Exception exception)
-        {
-            SetUnknown(bot.Name);
-            LogFailure(bot.Name, exception);
-            return _statuses[bot.Name];
-        }
+            var desired = await GetOrSeedStateAsync(bot.Name, cancellationToken);
+            if (settingsState != BotSettingsState.Configured)
+            {
+                SetNotConfigured(bot.Name, desired.DesiredEnabled);
+                return _statuses[bot.Name];
+            }
 
-        if (settingsState != BotSettingsState.Configured)
-        {
-            SetNotConfigured(bot.Name, desired.DesiredEnabled);
-            return _statuses[bot.Name];
-        }
-
-        try
-        {
             return await ApplyDesiredStateWithRetriesAsync(bot, desired, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            SetUnknown(bot.Name);
             throw;
         }
         catch (Exception exception)
         {
-            SetUnknown(bot.Name, desired.DesiredEnabled, null);
+            SetUnknown(bot.Name);
             LogFailure(bot.Name, exception);
             return _statuses[bot.Name];
         }
     }
 
-    private async Task<BotControlState> PersistDesiredStateAsync(
-        BotControlState command,
+    /// <summary>
+    /// Stores the state an administrator requested, with the bot gated as <see cref="BotRuntimeState.Pending"/>.
+    /// </summary>
+    /// <remarks>
+    /// When the write fails or is cancelled, the bot becomes <see cref="BotRuntimeState.Unknown"/> with the requested
+    /// state, which is how <see cref="RetryAsync"/> knows to store it again. Writing the same state twice is harmless,
+    /// so it does not matter whether the failed write arrived.
+    /// </remarks>
+    private async Task<BotControlState> PersistRequestedStateAsync(
+        string botName,
+        bool enabled,
         CancellationToken cancellationToken)
     {
-        var commandId = command.LastCommandId
-                        ?? throw new InvalidOperationException("The state change command ID is missing.");
+        var appliedEnabled = _statuses[botName].AppliedEnabled;
+        SetPending(botName, enabled, appliedEnabled);
+        var requested = new BotControlState
+        {
+            BotName = botName,
+            DesiredEnabled = enabled,
+            UpdatedAtUtc = DateTime.UtcNow
+        };
+
         try
         {
-            return await _stateStore.TrySetDesiredStateAsync(
-                       command.BotName,
-                       command.DesiredEnabled,
-                       commandId,
-                       command.UpdatedAtUtc,
-                       cancellationToken)
-                   ?? throw new InvalidOperationException("The bot's authoritative state is not available.");
+            await _stateStore.UpsertAsync(requested, cancellationToken);
+            return requested;
         }
-        catch (PersistenceException exception)
+        catch
         {
-            BotControlState? readBack;
-            try
-            {
-                readBack = await _stateStore.GetAsync(command.BotName, cancellationToken);
-            }
-            catch (Exception readBackException) when (IsPersistenceFailure(readBackException))
-            {
-                throw new InvalidOperationException(
-                    "The state change could not be confirmed.",
-                    readBackException);
-            }
-
-            if (readBack?.LastCommandId == command.LastCommandId)
-            {
-                return readBack;
-            }
-
-            throw new InvalidOperationException(
-                "The state change could not be confirmed.",
-                exception);
+            SetUnconfirmed(botName, enabled, appliedEnabled);
+            throw;
         }
     }
 
@@ -876,19 +812,17 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         {
             BotName = botName,
             DesiredEnabled = false,
-            LastCommandId = null,
             UpdatedAtUtc = DateTime.UtcNow
         };
 
-        if (await _stateStore.TryInsertAsync(initialState, cancellationToken))
-        {
-            return initialState;
-        }
-
-        return await _stateStore.GetAsync(botName, cancellationToken)
-               ?? throw new InvalidOperationException("The bot's authoritative state is not available.");
+        await _stateStore.InsertAsync(initialState, cancellationToken);
+        return initialState;
     }
 
+    /// <summary>
+    /// Enables or disables the bot's webhook. A bot that still fails after the last attempt becomes
+    /// <see cref="BotRuntimeState.Error"/>; a cancelled one becomes <see cref="BotRuntimeState.Unknown"/>.
+    /// </summary>
     private async Task<BotRuntimeStatus> ApplyDesiredStateWithRetriesAsync(
         IBotService bot,
         BotControlState desired,
@@ -900,6 +834,11 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         {
             try
             {
+                if (attempt > 1)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(attempt - 1), cancellationToken);
+                }
+
                 if (desired.DesiredEnabled)
                 {
                     await _webhookInitializer.EnableAsync(bot, cancellationToken);
@@ -924,7 +863,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
                 SetUnknown(desired.BotName);
                 throw;
             }
-            catch (Exception exception) when (IsTransitionFailure(exception))
+            catch (Exception exception)
             {
                 if (attempt == MaximumTransitionAttempts)
                 {
@@ -937,7 +876,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
                     "Bot state transition for {BotName} failed on attempt {Attempt}; retrying.",
                     desired.BotName,
                     attempt);
-                await Task.Delay(TimeSpan.FromSeconds(attempt), cancellationToken);
             }
         }
 
@@ -1001,7 +939,10 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         _statuses[botName] = UnknownStatus(botName);
     }
 
-    private void SetUnknown(string botName, bool? desiredEnabled, bool? appliedEnabled)
+    /// <summary>
+    /// Marks a requested state that was not confirmed as stored.
+    /// </summary>
+    private void SetUnconfirmed(string botName, bool desiredEnabled, bool? appliedEnabled)
     {
         _statuses[botName] = new BotRuntimeStatus(
             botName,
@@ -1010,17 +951,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
             BotRuntimeState.Unknown,
             DateTime.UtcNow,
             "The requested state has not been confirmed.");
-    }
-
-    private void SetUnknownFromOperation(string botName)
-    {
-        if (_unconfirmedCommands.TryGetValue(botName, out var command))
-        {
-            SetUnknown(botName, command.DesiredEnabled, _statuses[botName].AppliedEnabled);
-            return;
-        }
-
-        SetUnknown(botName);
     }
 
     /// <summary>
@@ -1051,15 +981,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     /// </summary>
     private static BotRuntimeStatus InitialStatus(string botName) =>
         new(botName, null, null, BotRuntimeState.Pending, null, null);
-
-    private static bool IsTransitionFailure(Exception exception) =>
-        exception is PersistenceException
-            or HttpRequestException
-            or InvalidOperationException
-            or OperationCanceledException
-            or TimeoutException
-            or IOException
-            or Telegram.Bot.Exceptions.RequestException;
 
     private static bool IsPersistenceFailure(Exception exception) =>
         exception is PersistenceException

@@ -3,6 +3,10 @@ namespace BotFarm.Core.Models;
 /// <summary>
 /// Process-local status of applying a bot's durable desired state.
 /// </summary>
+/// <param name="DesiredEnabled">
+/// The saved desired state, or <see langword="null"/> when it is not known. For a bot that is
+/// <see cref="BotRuntimeState.Unknown"/>, the state an administrator requested that was not confirmed as saved.
+/// </param>
 public sealed record BotRuntimeStatus(
     string BotName,
     bool? DesiredEnabled,

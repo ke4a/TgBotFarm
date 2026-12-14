@@ -1,3 +1,4 @@
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using MongoDB.Driver;
@@ -27,56 +28,46 @@ public class MongoBotControlStateStoreTests
     }
 
     [Test]
-    public async Task TryInsertAsync_ForABotThatAlreadyHasAState_ReturnsFalseAndKeepsTheFirstState()
+    public async Task InsertAsync_ForABotThatAlreadyHasAState_ThrowsAndKeepsTheFirstState()
     {
         var first = State("TestBot", desiredEnabled: true);
-        var second = State("TestBot", desiredEnabled: false);
+        await _store.InsertAsync(first);
 
-        var firstInserted = await _store.TryInsertAsync(first);
-        var secondInserted = await _store.TryInsertAsync(second);
+        await Assert.ThrowsAsync<DuplicateKeyException>(
+            () => _store.InsertAsync(State("TestBot", desiredEnabled: false)));
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(firstInserted, Is.True);
-            Assert.That(secondInserted, Is.False);
-            Assert.That(await _store.GetAsync("TestBot"), Is.EqualTo(first));
-        }
+        Assert.That(await _store.GetAsync("TestBot"), Is.EqualTo(first));
     }
 
     [Test]
-    public async Task TrySetDesiredStateAsync_UpdatesTheBotsStateAndReturnsIt()
+    public async Task UpsertAsync_ReplacesOnlyTheStateOfThatBot()
     {
-        await _store.TryInsertAsync(State("TestBot", desiredEnabled: true));
-        await _store.TryInsertAsync(State("OtherBot", desiredEnabled: true));
-        var updatedAt = new DateTime(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
-
-        var updated = await _store.TrySetDesiredStateAsync("TestBot", false, "command-2", updatedAt);
-
-        var expected = new BotControlState
+        await _store.InsertAsync(State("TestBot", desiredEnabled: true));
+        await _store.InsertAsync(State("OtherBot", desiredEnabled: true));
+        var replacement = new BotControlState
         {
             BotName = "TestBot",
             DesiredEnabled = false,
-            LastCommandId = "command-2",
-            UpdatedAtUtc = updatedAt
+            UpdatedAtUtc = new DateTime(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc)
         };
+
+        await _store.UpsertAsync(replacement);
+
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(updated, Is.EqualTo(expected));
-            Assert.That(await _store.GetAsync("TestBot"), Is.EqualTo(expected));
+            Assert.That(await _store.GetAsync("TestBot"), Is.EqualTo(replacement));
             Assert.That((await _store.GetAsync("OtherBot"))?.DesiredEnabled, Is.True);
         }
     }
 
     [Test]
-    public async Task TrySetDesiredStateAsync_ForABotWithoutAState_ReturnsNullAndStoresNothing()
+    public async Task UpsertAsync_ForABotWithoutAState_StoresIt()
     {
-        var updated = await _store.TrySetDesiredStateAsync("TestBot", true, "command-1", DateTime.UtcNow);
+        var state = State("TestBot", desiredEnabled: true);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(updated, Is.Null);
-            Assert.That(await _store.GetAsync("TestBot"), Is.Null);
-        }
+        await _store.UpsertAsync(state);
+
+        Assert.That(await _store.GetAsync("TestBot"), Is.EqualTo(state));
     }
 
     private static BotControlState State(string botName, bool desiredEnabled)
@@ -85,7 +76,6 @@ public class MongoBotControlStateStoreTests
         {
             BotName = botName,
             DesiredEnabled = desiredEnabled,
-            LastCommandId = "command-1",
             UpdatedAtUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
         };
     }

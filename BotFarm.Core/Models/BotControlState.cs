@@ -9,7 +9,5 @@ public sealed record BotControlState
 
     public bool DesiredEnabled { get; init; }
 
-    public string? LastCommandId { get; init; }
-
     public DateTime UpdatedAtUtc { get; init; }
 }

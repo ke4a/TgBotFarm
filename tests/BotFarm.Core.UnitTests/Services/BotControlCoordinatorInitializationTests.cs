@@ -15,7 +15,7 @@ public class BotControlCoordinatorInitializationTests
     public async Task InitializeAsync_LoadsSettingsBeforeControlStateForEachBot()
     {
         var calls = new List<string>();
-        var store = new TestStateStore(calls);
+        var store = new InMemoryBotControlStateStore(calls);
         var settings = new TestSettingsProvider(calls);
         var bots = CreateBots("Alpha", "Beta");
         var coordinator = CreateCoordinator(settings, store, bots);
@@ -32,7 +32,7 @@ public class BotControlCoordinatorInitializationTests
     [Test]
     public async Task InitializeAsync_SeedsMissingStatesDisabled()
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         var bots = CreateBots("First", "Second");
         var initializer = CreateInitializer(bots);
         var coordinator = CreateCoordinator(new TestSettingsProvider(), store, bots, initializer);
@@ -44,7 +44,7 @@ public class BotControlCoordinatorInitializationTests
             Assert.That(store.States["First"].DesiredEnabled, Is.False);
             Assert.That(store.States["Second"].DesiredEnabled, Is.False);
             Assert.That(
-                store.Operations.OrderBy(operation => operation),
+                store.Writes.OrderBy(operation => operation),
                 Is.EqualTo(new[] { "insert:First", "insert:Second" }));
             Assert.That(coordinator.CanProcessUpdates("First"), Is.False);
         }
@@ -55,12 +55,11 @@ public class BotControlCoordinatorInitializationTests
     [Test]
     public async Task InitializeAsync_PreservesSavedStateAcrossRestarts()
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         store.Seed(new BotControlState
         {
             BotName = "Existing",
             DesiredEnabled = true,
-            LastCommandId = "admin-command",
             UpdatedAtUtc = DateTime.UtcNow
         });
         var bots = CreateBots("Existing", "NewBot");
@@ -76,40 +75,9 @@ public class BotControlCoordinatorInitializationTests
         {
             Assert.That(store.States["Existing"].DesiredEnabled, Is.True);
             Assert.That(store.States["NewBot"].DesiredEnabled, Is.False);
-            Assert.That(store.Operations, Is.EqualTo(new[] { "insert:NewBot" }));
+            Assert.That(store.Writes, Is.EqualTo(new[] { "insert:NewBot" }));
             Assert.That(restartedCoordinator.CanProcessUpdates("Existing"), Is.True);
         }
-    }
-
-    [Test]
-    public async Task InitializeAsync_WhenAnotherInstanceSeedsFirst_AppliesTheStoredState()
-    {
-        var store = new TestStateStore
-        {
-            OnInsert = state => new BotControlState
-            {
-                BotName = state.BotName,
-                DesiredEnabled = true,
-                LastCommandId = "other-instance",
-                UpdatedAtUtc = DateTime.UtcNow
-            }
-        };
-        var bots = CreateBots("TestBot");
-        var initializer = CreateInitializer(bots);
-        var coordinator = CreateCoordinator(new TestSettingsProvider(), store, bots, initializer);
-
-        await coordinator.InitializeAsync();
-
-        var status = coordinator.GetStatuses().Single();
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(status.Status, Is.EqualTo(BotRuntimeState.Applied));
-            Assert.That(status.DesiredEnabled, Is.True);
-            Assert.That(coordinator.CanProcessUpdates("TestBot"), Is.True);
-            Assert.That(store.States["TestBot"].LastCommandId, Is.EqualTo("other-instance"));
-        }
-
-        await initializer.Received(1).EnableAsync(bots[0], Arg.Any<CancellationToken>());
     }
 
     [TestCase(BotSettingsState.Incomplete)]
@@ -117,7 +85,7 @@ public class BotControlCoordinatorInitializationTests
     public async Task InitializeAsync_WithUnusableSettings_ReportsNotConfiguredWithTheSavedDesiredState(
         BotSettingsState settingsState)
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         store.Seed(new BotControlState { BotName = "TestBot", DesiredEnabled = true, UpdatedAtUtc = DateTime.UtcNow });
         var settings = new TestSettingsProvider();
         settings.States["TestBot"] = settingsState;
@@ -134,7 +102,7 @@ public class BotControlCoordinatorInitializationTests
             Assert.That(status.DesiredEnabled, Is.True);
             Assert.That(status.AppliedEnabled, Is.False);
             Assert.That(coordinator.CanProcessUpdates("TestBot"), Is.False);
-            Assert.That(store.Operations, Is.Empty);
+            Assert.That(store.Writes, Is.Empty);
         }
 
         await initializer.DidNotReceive().EnableAsync(Arg.Any<IBotService>(), Arg.Any<CancellationToken>());
@@ -144,7 +112,7 @@ public class BotControlCoordinatorInitializationTests
     [Test]
     public async Task InitializeAsync_NotConfiguredBotWithoutControlState_IsSeededDisabled()
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         var settings = new TestSettingsProvider();
         settings.States["TestBot"] = BotSettingsState.Incomplete;
         var coordinator = CreateCoordinator(settings, store, CreateBots("TestBot"));
@@ -164,7 +132,7 @@ public class BotControlCoordinatorInitializationTests
     [Test]
     public async Task SetEnabledAsync_ForANotConfiguredBot_ThrowsAndStoresNothing()
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         var settings = new TestSettingsProvider();
         settings.States["TestBot"] = BotSettingsState.Incomplete;
         var bots = CreateBots("TestBot");
@@ -189,7 +157,7 @@ public class BotControlCoordinatorInitializationTests
         var settings = new TestSettingsProvider();
         settings.States["TestBot"] = BotSettingsState.Incomplete;
         var bots = CreateBots("TestBot");
-        var coordinator = CreateCoordinator(settings, new TestStateStore(), bots);
+        var coordinator = CreateCoordinator(settings, new InMemoryBotControlStateStore(), bots);
         await coordinator.InitializeAsync();
         bots[0].ClearReceivedCalls();
 
@@ -203,7 +171,7 @@ public class BotControlCoordinatorInitializationTests
     [Test]
     public async Task InitializeAsync_WhenSettingsCannotBeRead_KeepsBotUnknownWithoutReadingControlState()
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         var settings = new TestSettingsProvider();
         settings.States["TestBot"] = BotSettingsState.Unknown;
         var bots = CreateBots("TestBot");
@@ -219,7 +187,7 @@ public class BotControlCoordinatorInitializationTests
             Assert.That(status.DesiredEnabled, Is.Null);
             Assert.That(coordinator.CanProcessUpdates("TestBot"), Is.False);
             Assert.That(store.ReadCount, Is.Zero);
-            Assert.That(store.Operations, Is.Empty);
+            Assert.That(store.Writes, Is.Empty);
         }
 
         await initializer.DidNotReceive().EnableAsync(Arg.Any<IBotService>(), Arg.Any<CancellationToken>());
@@ -228,7 +196,7 @@ public class BotControlCoordinatorInitializationTests
     [Test]
     public async Task RetryAsync_ForANotConfiguredBot_ReloadsSettingsAndAppliesTheSavedState()
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         store.Seed(new BotControlState { BotName = "TestBot", DesiredEnabled = true, UpdatedAtUtc = DateTime.UtcNow });
         var settings = new TestSettingsProvider();
         settings.States["TestBot"] = BotSettingsState.Incomplete;
@@ -256,7 +224,7 @@ public class BotControlCoordinatorInitializationTests
     {
         var settings = new TestSettingsProvider();
         settings.States["TestBot"] = BotSettingsState.Unknown;
-        var coordinator = CreateCoordinator(settings, new TestStateStore(), CreateBots("TestBot"));
+        var coordinator = CreateCoordinator(settings, new InMemoryBotControlStateStore(), CreateBots("TestBot"));
         await coordinator.InitializeAsync();
         settings.States["TestBot"] = BotSettingsState.Configured;
 
@@ -279,7 +247,7 @@ public class BotControlCoordinatorInitializationTests
         settings.States["TestBot"] = settingsState;
         var bots = CreateBots("TestBot");
         var initializer = CreateInitializer(bots);
-        var coordinator = CreateCoordinator(settings, new TestStateStore(), bots, initializer);
+        var coordinator = CreateCoordinator(settings, new InMemoryBotControlStateStore(), bots, initializer);
         await coordinator.InitializeAsync();
         var before = coordinator.GetStatuses().Single();
 
@@ -295,7 +263,7 @@ public class BotControlCoordinatorInitializationTests
     {
         var coordinator = CreateCoordinator(
             new TestSettingsProvider(),
-            new TestStateStore(),
+            new InMemoryBotControlStateStore(),
             CreateBots("Zeta", "Alpha", "Mid"));
 
         var statuses = coordinator.GetStatuses();
@@ -312,7 +280,7 @@ public class BotControlCoordinatorInitializationTests
     [Test]
     public async Task InitializeAsync_WhenStateStoreIsUnavailable_KeepsBotUnknownAndGated()
     {
-        var store = new TestStateStore { FailReads = true };
+        var store = new InMemoryBotControlStateStore { FailReads = true };
         var bots = CreateBots("TestBot");
         var initializer = CreateInitializer(bots);
         var coordinator = CreateCoordinator(new TestSettingsProvider(), store, bots, initializer);
@@ -323,7 +291,7 @@ public class BotControlCoordinatorInitializationTests
         {
             Assert.That(coordinator.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Unknown));
             Assert.That(coordinator.CanProcessUpdates("TestBot"), Is.False);
-            Assert.That(store.Operations, Is.Empty);
+            Assert.That(store.Writes, Is.Empty);
         }
 
         await initializer.DidNotReceive().EnableAsync(bots[0], Arg.Any<CancellationToken>());
@@ -334,7 +302,7 @@ public class BotControlCoordinatorInitializationTests
     public async Task InitializeAsync_WhenSettingsLoadThrowsUnexpectedly_KeepsThatBotUnknownAndLoadsTheOthers()
     {
         const string failureMessage = "Simulated unexpected settings failure.";
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         store.Seed(new BotControlState { BotName = "Healthy", DesiredEnabled = true, UpdatedAtUtc = DateTime.UtcNow });
         var settings = new TestSettingsProvider();
         settings.Failures["Broken"] = new NotSupportedException(failureMessage);
@@ -364,9 +332,9 @@ public class BotControlCoordinatorInitializationTests
     }
 
     [Test]
-    public async Task InitializeAsync_WhenApplyThrowsUnexpectedly_KeepsThatBotUnknownAndAppliesTheOthers()
+    public async Task InitializeAsync_WhenApplyThrowsUnexpectedly_ReportsErrorForThatBotAndAppliesTheOthers()
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         store.Seed(new BotControlState { BotName = "Broken", DesiredEnabled = true, UpdatedAtUtc = DateTime.UtcNow });
         store.Seed(new BotControlState { BotName = "Healthy", DesiredEnabled = true, UpdatedAtUtc = DateTime.UtcNow });
         var bots = CreateBots("Broken", "Healthy");
@@ -380,18 +348,28 @@ public class BotControlCoordinatorInitializationTests
         var statuses = coordinator.GetStatuses().ToDictionary(status => status.BotName);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(statuses["Broken"].Status, Is.EqualTo(BotRuntimeState.Unknown));
+            Assert.That(statuses["Broken"].Status, Is.EqualTo(BotRuntimeState.Error));
             Assert.That(statuses["Broken"].DesiredEnabled, Is.True);
             Assert.That(coordinator.CanProcessUpdates("Broken"), Is.False);
             Assert.That(statuses["Healthy"].Status, Is.EqualTo(BotRuntimeState.Applied));
             Assert.That(coordinator.CanProcessUpdates("Healthy"), Is.True);
+        }
+
+        initializer.EnableAsync(bots[0], Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        var retried = await coordinator.RetryAsync("Broken");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(retried.Status, Is.EqualTo(BotRuntimeState.Applied));
+            Assert.That(retried.AppliedEnabled, Is.True);
+            Assert.That(store.Writes, Is.Empty);
         }
     }
 
     [Test]
     public async Task RetryAsync_LoadsDurableStateAfterStartupReadFailure()
     {
-        var store = new TestStateStore { FailReads = true };
+        var store = new InMemoryBotControlStateStore { FailReads = true };
         var bots = CreateBots("TestBot");
         var initializer = CreateInitializer(bots);
         var coordinator = CreateCoordinator(new TestSettingsProvider(), store, bots, initializer);
@@ -416,9 +394,29 @@ public class BotControlCoordinatorInitializationTests
     }
 
     [Test]
+    public async Task RetryAsync_AfterStartupReadFailureAndMaintenance_AppliesTheSavedState()
+    {
+        var store = new InMemoryBotControlStateStore { FailReads = true };
+        store.Seed(new BotControlState { BotName = "TestBot", DesiredEnabled = true, UpdatedAtUtc = DateTime.UtcNow });
+        var coordinator = CreateCoordinator(new TestSettingsProvider(), store, CreateBots("TestBot"));
+        await coordinator.InitializeAsync();
+        store.FailReads = false;
+
+        await coordinator.RunWithUpdatesPausedAsync("TestBot", _ => Task.FromResult(true));
+        var result = await coordinator.RetryAsync("TestBot");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Status, Is.EqualTo(BotRuntimeState.Applied));
+            Assert.That(result.DesiredEnabled, Is.True);
+            Assert.That(store.Writes, Is.Empty);
+        }
+    }
+
+    [Test]
     public async Task InitializeAsync_CancellationInterruptsPendingProviderOperation()
     {
-        var store = new TestStateStore();
+        var store = new InMemoryBotControlStateStore();
         store.Seed(new BotControlState
         {
             BotName = "TestBot",
@@ -447,7 +445,7 @@ public class BotControlCoordinatorInitializationTests
 
     private static BotControlCoordinator CreateCoordinator(
         IBotSettingsProvider settings,
-        TestStateStore store,
+        InMemoryBotControlStateStore store,
         IReadOnlyList<IBotService> bots,
         IBotWebhookInitializer? initializer = null,
         ILogger<BotControlCoordinator>? logger = null) =>
@@ -515,68 +513,5 @@ public class BotControlCoordinatorInitializationTests
             CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-    }
-
-    private sealed class TestStateStore(List<string>? calls = null) : IBotControlStateStore
-    {
-        private int _readCount;
-
-        public Dictionary<string, BotControlState> States { get; } = new(StringComparer.Ordinal);
-        public List<string> Operations { get; } = [];
-        public bool FailReads { get; set; }
-        public int ReadCount => Volatile.Read(ref _readCount);
-
-        /// <summary>
-        /// When set, simulates another instance storing the returned state just before this insert.
-        /// </summary>
-        public Func<BotControlState, BotControlState>? OnInsert { get; set; }
-
-        public void Seed(BotControlState state) => States[state.BotName] = state;
-
-        public Task<BotControlState?> GetAsync(string botName, CancellationToken cancellationToken = default)
-        {
-            Interlocked.Increment(ref _readCount);
-            calls?.Add($"state:{botName}");
-            if (FailReads)
-            {
-                throw new PersistenceException("Simulated state-store read failure.");
-            }
-
-            States.TryGetValue(botName, out var state);
-            return Task.FromResult(state);
-        }
-
-        public Task<bool> TryInsertAsync(BotControlState state, CancellationToken cancellationToken = default)
-        {
-            Operations.Add($"insert:{state.BotName}");
-            if (OnInsert is not null)
-            {
-                States[state.BotName] = OnInsert(state);
-            }
-
-            return Task.FromResult(States.TryAdd(state.BotName, state));
-        }
-
-        public Task<BotControlState?> TrySetDesiredStateAsync(
-            string botName,
-            bool desiredEnabled,
-            string commandId,
-            DateTime updatedAtUtc,
-            CancellationToken cancellationToken = default)
-        {
-            if (!States.TryGetValue(botName, out var state))
-            {
-                return Task.FromResult<BotControlState?>(null);
-            }
-
-            var updated = state with
-            {
-                DesiredEnabled = desiredEnabled,
-                LastCommandId = commandId,
-                UpdatedAtUtc = updatedAtUtc
-            };
-            States[botName] = updated;
-            return Task.FromResult<BotControlState?>(updated);
-        }
     }
 }

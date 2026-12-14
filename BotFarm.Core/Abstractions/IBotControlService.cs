@@ -28,8 +28,9 @@ public interface IBotControlService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Loads the settings and desired state of a bot that is <see cref="BotRuntimeState.Unknown"/>,
-    /// <see cref="BotRuntimeState.Error"/> or <see cref="BotRuntimeState.NotConfigured"/> again and applies them.
+    /// Brings back a bot that is <see cref="BotRuntimeState.Unknown"/>, <see cref="BotRuntimeState.Error"/> or
+    /// <see cref="BotRuntimeState.NotConfigured"/>: saves and applies a requested state that was not confirmed as
+    /// saved, or else loads the bot's settings and desired state again and applies them.
     /// </summary>
     /// <exception cref="BotControlBusyException">
     /// Another operation on the bot is in progress or the bot is in another state.

@@ -15,21 +15,15 @@ public interface IBotControlStateStore
     Task<BotControlState?> GetAsync(string botName, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stores <paramref name="state"/> unless the bot already has a stored state.
+    /// Stores the first state of a bot that has none.
     /// </summary>
-    /// <returns><see langword="false"/> when a state was already stored; it is left unchanged.</returns>
+    /// <exception cref="DuplicateKeyException">The bot already has a stored state; it is left unchanged.</exception>
     /// <exception cref="PersistenceException">The write failed or could not be confirmed.</exception>
-    Task<bool> TryInsertAsync(BotControlState state, CancellationToken cancellationToken = default);
+    Task InsertAsync(BotControlState state, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records the bot's desired state and the command that set it.
+    /// Stores <paramref name="state"/>, replacing the bot's stored state if it has one.
     /// </summary>
-    /// <returns>The updated state, or <see langword="null"/> when the bot has no stored state.</returns>
     /// <exception cref="PersistenceException">The write failed or could not be confirmed.</exception>
-    Task<BotControlState?> TrySetDesiredStateAsync(
-        string botName,
-        bool desiredEnabled,
-        string commandId,
-        DateTime updatedAtUtc,
-        CancellationToken cancellationToken = default);
+    Task UpsertAsync(BotControlState state, CancellationToken cancellationToken = default);
 }

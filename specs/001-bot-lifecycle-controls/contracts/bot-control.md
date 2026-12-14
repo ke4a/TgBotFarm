@@ -11,8 +11,8 @@ An operator selects an explicit target (`Enable` or `Disable`). The application 
 desired state, then applies it within the same request. The UI shows the operation as applying
 until the coordinator returns its final status. A persistence failure is shown as an action error;
 the UI must not report the requested state as accepted. While the process remains running, the
-dashboard retains the unconfirmed target for Retry, which retries the same persistence command
-before applying it. The coordinator retries a failed startup or toggle transition up to three times
+dashboard retains the unconfirmed target for Retry, which persists the same target again before
+applying it. The coordinator retries a failed startup or toggle transition up to three times
 with bounded delays. If those attempts fail, the UI shows a sanitized error and offers an explicit
 retry action.
 

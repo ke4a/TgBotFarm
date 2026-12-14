@@ -114,7 +114,7 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
         var states = new MongoBotControlStateStore(new ControlDatabase(() => MongoServer.Client.GetDatabase(ControlDatabase.Name)));
         foreach (var botName in enabledBots ?? [])
         {
-            await states.TryInsertAsync(
+            await states.InsertAsync(
                 new BotControlState { BotName = botName, DesiredEnabled = true, UpdatedAtUtc = DateTime.UtcNow });
         }
 
@@ -360,7 +360,7 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
                         ChangedBy = "integration-test"
                     },
                     cancellationToken);
-                await states.TryInsertAsync(
+                await states.InsertAsync(
                     new BotControlState { BotName = botName, DesiredEnabled = true, UpdatedAtUtc = DateTime.UtcNow },
                     cancellationToken);
             }

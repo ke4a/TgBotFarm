@@ -30,7 +30,7 @@ public class BotControlCoordinatorSettingsTests
 
     private FakeSettingsProvider _settings = default!;
     private ITelegramTokenVerifier _verifier = default!;
-    private TestStateStore _stateStore = default!;
+    private InMemoryBotControlStateStore _stateStore = default!;
     private IBotService _bot = default!;
     private IBotWebhookInitializer _initializer = default!;
     private BotControlCoordinator _sut = default!;
@@ -46,7 +46,7 @@ public class BotControlCoordinatorSettingsTests
             .Returns(new TelegramTokenVerification.Verified(TelegramBotId, Username));
         _verifier.VerifyAsync(OtherToken, Arg.Any<CancellationToken>())
             .Returns(new TelegramTokenVerification.Verified(OtherTelegramBotId, "other_bot"));
-        _stateStore = new TestStateStore();
+        _stateStore = new InMemoryBotControlStateStore();
         _bot = Substitute.For<IBotService>();
         _bot.Name.Returns(BotName);
         _initializer = Substitute.For<IBotWebhookInitializer>();
@@ -1112,46 +1112,5 @@ public class BotControlCoordinatorSettingsTests
             return Task.FromResult(Stored.State);
         }
 
-    }
-
-    private sealed class TestStateStore : IBotControlStateStore
-    {
-        public Dictionary<string, BotControlState> States { get; } = new(StringComparer.Ordinal);
-        public bool FailReads { get; set; }
-
-        public Task<BotControlState?> GetAsync(string botName, CancellationToken cancellationToken = default)
-        {
-            if (FailReads)
-            {
-                throw new PersistenceException("Simulated state-store read failure.");
-            }
-
-            States.TryGetValue(botName, out var state);
-            return Task.FromResult(state);
-        }
-
-        public Task<bool> TryInsertAsync(BotControlState state, CancellationToken cancellationToken = default) =>
-            Task.FromResult(States.TryAdd(state.BotName, state));
-
-        public Task<BotControlState?> TrySetDesiredStateAsync(
-            string botName,
-            bool desiredEnabled,
-            string commandId,
-            DateTime updatedAtUtc,
-            CancellationToken cancellationToken = default)
-        {
-            if (!States.TryGetValue(botName, out var state))
-            {
-                return Task.FromResult<BotControlState?>(null);
-            }
-
-            States[botName] = state with
-            {
-                DesiredEnabled = desiredEnabled,
-                LastCommandId = commandId,
-                UpdatedAtUtc = updatedAtUtc
-            };
-            return Task.FromResult<BotControlState?>(States[botName]);
-        }
     }
 }

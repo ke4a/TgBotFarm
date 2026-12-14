@@ -34,7 +34,7 @@ dotnet test tests/TestBot.UnitTests/TestBot.UnitTests.csproj --no-restore --filt
 The feature-specific tests should cover:
 
 - Bots without a saved state starting disabled, saved-state precedence, and idempotent restart.
-- Durable intent, ambiguous write resolution, and rejection of
+- Durable intent, a write with a lost answer staying unconfirmed until Retry, and rejection of
   commands while a bot is pending or failed.
 - Startup with an unavailable state store: dashboard host remains available, bot state is
   unknown, no external webhook changes are issued, and inbound processing is blocked.

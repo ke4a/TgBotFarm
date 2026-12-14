@@ -33,7 +33,7 @@ configuration as a separate external effect. Persist first; only report a toggle
 the write is acknowledged. Do not roll back desired state merely because the external request
 fails. Retry a transition up to three times within the initiating operation; after exhaustion,
 show `Error` and allow an explicit retry. If a requested state write cannot be confirmed, retain
-that unaccepted command in process memory and retry persistence with the same command ID before
+that unaccepted target in process memory and persist the same target on explicit retry before
 applying it; otherwise, explicit retry reloads the latest saved state. A restart before the write
 is confirmed discards the unaccepted in-memory command.
 
@@ -56,15 +56,16 @@ succeeds.
 `SetEnabled(true/false)` command. Serialize each bot's state write and external transition with an
 in-process lock. Accept a command only when that bot is `Applied`; reject it while state is
 `Unknown`, `Pending`, or `Error`. An `Error` remains busy for new commands until an explicit retry
-applies the persisted target. If a MongoDB write has an ambiguous outcome, read back its command
-ID before claiming success. If the write cannot be confirmed, the explicit retry must preserve the
-same attempted target and operation ID until the write succeeds; it must not replace that command
-with the older persisted target.
+applies the persisted target. A MongoDB write with an ambiguous outcome counts as unconfirmed: the
+bot becomes `Unknown` with the attempted target, and the explicit retry writes that target again.
+It must not replace that target with the older persisted one.
 
 **Rationale**: The deployment runs one application instance, so cross-instance coordination is
 out of scope. Rejecting changes until a transition is applied prevents a newer command from
 racing an in-flight Telegram call and avoids latest-command-wins handling. MongoDB and Telegram
 are still independent systems, so ambiguous writes and retry/recovery behavior remain necessary.
+The write sets one explicit boolean, so repeating it is harmless and it does not matter whether the
+first attempt arrived.
 
 **Alternatives considered**:
 

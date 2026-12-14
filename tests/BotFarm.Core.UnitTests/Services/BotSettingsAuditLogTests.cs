@@ -55,7 +55,6 @@ public class BotSettingsAuditLogTests
         });
         _stateStore = Substitute.For<IBotControlStateStore>();
         _stateStore.GetAsync(BotName, Arg.Any<CancellationToken>()).Returns((BotControlState?)null);
-        _stateStore.TryInsertAsync(Arg.Any<BotControlState>(), Arg.Any<CancellationToken>()).Returns(true);
 
         _logs = new FakeLogCollector();
         _verificationClient = TestClients.CreateSubstitute(NewToken);

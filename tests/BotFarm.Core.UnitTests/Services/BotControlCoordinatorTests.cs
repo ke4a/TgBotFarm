@@ -91,7 +91,6 @@ public class BotControlCoordinatorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(saved!.DesiredEnabled, Is.True);
-            Assert.That(saved.LastCommandId, Is.Not.Null.And.Not.Empty);
             Assert.That(status.Status, Is.EqualTo(BotRuntimeState.Applied));
             Assert.That(status.DesiredEnabled, Is.True);
             Assert.That(_sut.CanProcessUpdates(BotName), Is.True);
@@ -134,6 +133,7 @@ public class BotControlCoordinatorTests
             Assert.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Unknown));
             Assert.That(_sut.GetStatuses().Single().DesiredEnabled, Is.True);
             Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
+            Assert.That(_stateStore.States[BotName].DesiredEnabled, Is.False);
         }
 
         _webhookInitializer.DidNotReceive().EnableAsync(_botService, Arg.Any<CancellationToken>());
@@ -166,8 +166,8 @@ public class BotControlCoordinatorTests
             Assert.That(retryStatus.DesiredEnabled, Is.False);
             Assert.That(retryStatus.AppliedEnabled, Is.False);
             Assert.That(savedState!.DesiredEnabled, Is.False);
-            Assert.That(_stateStore.AttemptedCommandIds[^1], Is.EqualTo(_stateStore.AttemptedCommandIds[^2]));
             Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
+            Assert.That(RecordedEvents(), Is.EqualTo(new[] { "bot_enabled", "bot_disabled" }));
         }
 
         await _webhookInitializer.Received(1).DisableAsync(_botService, Arg.Any<CancellationToken>());
@@ -300,8 +300,11 @@ public class BotControlCoordinatorTests
 
         var persistedCommand = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCommand = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _stateStore.StateWritePersisted = persistedCommand;
-        _stateStore.ReleaseStateWrite = releaseCommand;
+        _stateStore.AfterUpsert = cancellationToken =>
+        {
+            persistedCommand.TrySetResult();
+            return releaseCommand.Task.WaitAsync(cancellationToken);
+        };
 
         var command = _sut.SetEnabledAsync(BotName, false);
         await persistedCommand.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -324,8 +327,11 @@ public class BotControlCoordinatorTests
     {
         var persistedCommand = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCommand = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _stateStore.StateWritePersisted = persistedCommand;
-        _stateStore.ReleaseStateWrite = releaseCommand;
+        _stateStore.AfterUpsert = cancellationToken =>
+        {
+            persistedCommand.TrySetResult();
+            return releaseCommand.Task.WaitAsync(cancellationToken);
+        };
         using var cancellationTokenSource = new CancellationTokenSource();
 
         var command = _sut.SetEnabledAsync(BotName, true, cancellationTokenSource.Token);
@@ -336,11 +342,11 @@ public class BotControlCoordinatorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Unknown));
+            Assert.That(_sut.GetStatuses().Single().DesiredEnabled, Is.True);
             Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
         }
 
-        _stateStore.StateWritePersisted = null;
-        _stateStore.ReleaseStateWrite = null;
+        _stateStore.AfterUpsert = null;
         await Assert.ThrowsAsync<BotControlBusyException>(() => _sut.SetEnabledAsync(BotName, false));
         await _sut.RetryAsync(BotName);
 
@@ -349,21 +355,63 @@ public class BotControlCoordinatorTests
             Assert.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Applied));
             Assert.That(_sut.GetStatuses().Single().AppliedEnabled, Is.True);
             Assert.That(_sut.CanProcessUpdates(BotName), Is.True);
+            Assert.That(_stateStore.Writes, Is.EqualTo(new[] { $"upsert:{BotName}", $"upsert:{BotName}" }));
         }
     }
 
     [Test]
-    public async Task SetEnabledAsync_ReadsBackAmbiguousWriteByCommandId()
+    public async Task SetEnabledAsync_WhenTheWriteArrivesButItsAnswerIsLost_StaysUnknownUntilRetry()
     {
-        _stateStore.AmbiguousWrites = true;
+        _stateStore.AfterUpsert = _ => throw new PersistenceException("Write acknowledgment was lost.");
 
-        var status = await _sut.SetEnabledAsync(BotName, true);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SetEnabledAsync(BotName, true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Unknown));
+            Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
+        }
+
+        _stateStore.AfterUpsert = null;
+        var status = await _sut.RetryAsync(BotName);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(status.Status, Is.EqualTo(BotRuntimeState.Applied));
-            Assert.That(status.DesiredEnabled, Is.True);
-            Assert.That((await _stateStore.GetAsync(BotName))!.LastCommandId, Is.Not.Null.And.Not.Empty);
+            Assert.That(status.AppliedEnabled, Is.True);
+            Assert.That(_stateStore.States[BotName].DesiredEnabled, Is.True);
+        }
+    }
+
+    [Test]
+    public async Task SetEnabledAsync_WhenCanceledBetweenApplyAttempts_MarksUnknownAndRetryReloadsTheSavedState()
+    {
+        using var cancellationTokenSource = new CancellationTokenSource();
+        _webhookInitializer.EnableAsync(_botService, Arg.Any<CancellationToken>())
+            .Returns<Task>(_ =>
+            {
+                cancellationTokenSource.Cancel();
+                return Task.FromException(new HttpRequestException("temporary failure"));
+            });
+
+        await Assert.CatchAsync<OperationCanceledException>(
+            () => _sut.SetEnabledAsync(BotName, true, cancellationTokenSource.Token));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Unknown));
+            Assert.That(_sut.GetStatuses().Single().DesiredEnabled, Is.Null);
+            Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
+        }
+
+        _webhookInitializer.EnableAsync(_botService, Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        var status = await _sut.RetryAsync(BotName);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status.Status, Is.EqualTo(BotRuntimeState.Applied));
+            Assert.That(status.AppliedEnabled, Is.True);
+            Assert.That(_stateStore.Writes, Is.EqualTo(new[] { $"upsert:{BotName}" }));
         }
     }
 
@@ -394,7 +442,7 @@ public class BotControlCoordinatorTests
     public async Task SetEnabledAsync_ExhaustedRetriesAreSanitizedAndCanBeRetriedExplicitly()
     {
         _webhookInitializer.EnableAsync(_botService, Arg.Any<CancellationToken>())
-            .Returns<Task>(_ => throw new InvalidOperationException("token=secret"));
+            .Returns<Task>(_ => throw new UnauthorizedAccessException("token=secret"));
         var failedStatus = await _sut.SetEnabledAsync(BotName, true);
 
         using (Assert.EnterMultipleScope())
@@ -451,7 +499,7 @@ public class BotControlCoordinatorTests
     {
         await _sut.SetEnabledAsync(BotName, true);
         _webhookInitializer.ClearReceivedCalls();
-        var commandCount = _stateStore.AttemptedCommandIds.Count;
+        var writeCount = _stateStore.Writes.Count;
         bool? gateDuringAction = null;
         BotRuntimeStatus? statusDuringAction = null;
 
@@ -473,7 +521,7 @@ public class BotControlCoordinatorTests
             Assert.That(status.Status, Is.EqualTo(BotRuntimeState.Applied));
             Assert.That(status.AppliedEnabled, Is.True);
             Assert.That(_sut.CanProcessUpdates(BotName), Is.True);
-            Assert.That(_stateStore.AttemptedCommandIds, Has.Count.EqualTo(commandCount));
+            Assert.That(_stateStore.Writes, Has.Count.EqualTo(writeCount));
             Assert.That((await _stateStore.GetAsync(BotName))!.DesiredEnabled, Is.True);
         }
 
@@ -620,6 +668,24 @@ public class BotControlCoordinatorTests
     }
 
     [Test]
+    public async Task RunWithUpdatesPausedAsync_WithAnUnconfirmedTarget_KeepsItForRetry()
+    {
+        _stateStore.FailWrites = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SetEnabledAsync(BotName, true));
+        _stateStore.FailWrites = false;
+
+        await _sut.RunWithUpdatesPausedAsync(BotName, _ => Task.FromResult(true));
+        var status = await _sut.RetryAsync(BotName);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status.Status, Is.EqualTo(BotRuntimeState.Applied));
+            Assert.That(status.AppliedEnabled, Is.True);
+            Assert.That(_stateStore.States[BotName].DesiredEnabled, Is.True);
+        }
+    }
+
+    [Test]
     public void SetEnabledAsync_WithUnregisteredBot_ThrowsArgumentException()
     {
         Assert.ThrowsAsync<ArgumentException>(() => _sut.SetEnabledAsync("UnknownBot", true));
@@ -657,23 +723,6 @@ public class BotControlCoordinatorTests
     }
 
     [Test]
-    public async Task SetEnabledAsync_WhenAmbiguousWriteWasNotStored_ThrowsAndStaysUnknown()
-    {
-        _stateStore.LostWrites = true;
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SetEnabledAsync(BotName, true));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Unknown));
-            Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
-            Assert.That((await _stateStore.GetAsync(BotName))!.DesiredEnabled, Is.False);
-        }
-
-        await _webhookInitializer.DidNotReceive().EnableAsync(_botService, Arg.Any<CancellationToken>());
-    }
-
-    [Test]
     public async Task RunWithUpdatesPausedAsync_WhenStatusIsErrorAndPauseFails_StillRunsActionAndKeepsStatus()
     {
         _webhookInitializer.EnableAsync(_botService, Arg.Any<CancellationToken>())
@@ -691,82 +740,6 @@ public class BotControlCoordinatorTests
             Assert.That(_sut.GetStatuses().Single(), Is.EqualTo(errorStatus));
             Assert.That(_sut.CanProcessUpdates(BotName), Is.False);
         }
-    }
-
-    private sealed class InMemoryBotControlStateStore : IBotControlStateStore
-    {
-        private readonly Dictionary<string, BotControlState> _states = new(StringComparer.Ordinal);
-
-        public List<string> AttemptedCommandIds { get; } = [];
-        public bool FailWrites { get; set; }
-        public bool AmbiguousWrites { get; set; }
-        public bool LostWrites { get; set; }
-        public TaskCompletionSource? StateWritePersisted { get; set; }
-        public TaskCompletionSource? ReleaseStateWrite { get; set; }
-
-        public void Seed(BotControlState state) => _states[state.BotName] = state;
-
-        public Task<BotControlState?> GetAsync(string botName, CancellationToken cancellationToken = default)
-        {
-            _states.TryGetValue(botName, out var state);
-            return Task.FromResult(state);
-        }
-
-        public Task<bool> TryInsertAsync(BotControlState state, CancellationToken cancellationToken = default)
-        {
-            if (FailWrites)
-            {
-                throw new InvalidOperationException("State store unavailable.");
-            }
-
-            return Task.FromResult(_states.TryAdd(state.BotName, state));
-        }
-
-        public async Task<BotControlState?> TrySetDesiredStateAsync(
-            string botName,
-            bool desiredEnabled,
-            string commandId,
-            DateTime updatedAtUtc,
-            CancellationToken cancellationToken = default)
-        {
-            AttemptedCommandIds.Add(commandId);
-            if (FailWrites)
-            {
-                throw new InvalidOperationException("State store unavailable.");
-            }
-
-            if (LostWrites)
-            {
-                throw new PersistenceException("Write was not acknowledged.");
-            }
-
-            if (!_states.TryGetValue(botName, out var state))
-            {
-                return null;
-            }
-
-            var updated = state with
-            {
-                DesiredEnabled = desiredEnabled,
-                LastCommandId = commandId,
-                UpdatedAtUtc = updatedAtUtc
-            };
-            _states[botName] = updated;
-            if (AmbiguousWrites)
-            {
-                AmbiguousWrites = false;
-                throw new PersistenceException("Write acknowledgment was lost.");
-            }
-
-            if (StateWritePersisted is not null && ReleaseStateWrite is not null)
-            {
-                StateWritePersisted.TrySetResult();
-                await ReleaseStateWrite.Task.WaitAsync(cancellationToken);
-            }
-
-            return updated;
-        }
-
     }
 
     private static IBotSettingsProvider ConfiguredSettings()

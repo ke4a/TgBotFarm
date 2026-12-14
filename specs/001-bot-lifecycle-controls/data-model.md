@@ -17,7 +17,6 @@ One durable document for each registered bot with an accepted desired state.
 |---|---|---:|---|
 | `botName` / document ID | string | Yes | Exact stable name from the registered bot identity; unique per bot and never derived from mutable display text. |
 | `desiredEnabled` | boolean | Yes | The latest accepted operator target. |
-| `lastCommandId` | string or null | Yes | Unique identifier for the latest accepted administrator write; null for the initial disabled state. Used to resolve an ambiguous write acknowledgment by reading the document back. |
 | `updatedAtUtc` | timestamp | Yes | UTC time at which this desired state was durably written. |
 
 The document identity is unique, so two records cannot control the same registered bot. An
@@ -30,7 +29,7 @@ Process-local status for the active application instance; it is not a durable so
 | Field | Type | Required | Rules |
 |---|---|---:|---|
 | `botName` | string | Yes | Matches the registered bot identity. |
-| `desiredEnabled` | boolean or unknown | Yes | Loaded from `BotControlState`; unknown until authoritative state is available. |
+| `desiredEnabled` | boolean or unknown | Yes | Loaded from `BotControlState`; unknown until authoritative state is available. With status `Unknown`, a value is a requested target that was not confirmed as saved, and explicit retry persists it. |
 | `appliedEnabled` | boolean or unknown | Yes | Unknown until startup or a later transition succeeds. |
 | `status` | enum | Yes | `Unknown`, `Pending`, `Applied`, or `Error`. |
 | `lastAttemptAtUtc` | timestamp or null | Yes | UTC time of the latest startup, toggle, or explicit retry attempt. |
@@ -57,20 +56,19 @@ healthy.
 Explicit enable/disable commands are used; the UI does not send an ambiguous “invert current
 value” operation. A new command is accepted only from `Applied`; `Unknown`, `Pending`, and
 `Error` states keep the bot busy. An explicit retry is available for `Unknown` and `Error`. If the
-original state write could not be confirmed, retry uses that same in-process command and command
-ID, persists it before applying it, and does not substitute an older saved target. Otherwise, retry
-reloads and reapplies the saved target. An unconfirmed command is not durable and is discarded if
-the application restarts before persistence succeeds. An in-process per-bot lock serializes state
-writes with Telegram transitions, and only one operation can be in flight for each bot. Startup
-and toggle transitions retry inline up to three attempts; after that, no background retry occurs.
+original state write could not be confirmed, retry persists that same target before applying it and
+does not substitute an older saved target. Otherwise, retry reloads and reapplies the saved target.
+An unconfirmed command is not durable and is discarded if the application restarts before
+persistence succeeds. An in-process per-bot lock serializes state writes with Telegram transitions,
+and only one operation can be in flight for each bot. Startup and toggle transitions retry inline
+up to three attempts; after that, no background retry occurs.
 
 ## Missing-State Bootstrap Rules
 
 1. For each registered bot, read its control-state record first. An existing record is
    authoritative.
 2. If the read succeeds and no record exists, create a disabled record.
-3. Insert it only if no record exists; never overwrite a record created by an operator or
-   another bootstrap attempt.
+3. Insert it only if no record exists; never overwrite an existing record.
 4. A failed or unavailable database read is not a missing record. Keep the bot state unknown and
    processing gated; no default state is used as a fallback. The dashboard's explicit retry
    action can try the read again.
@@ -82,8 +80,8 @@ and toggle transitions retry inline up to three attempts; after that, no backgro
 ## Validation Rules
 
 - Only currently registered bot identities can be toggled.
-- A toggle is accepted only after its desired state is durably acknowledged or read-back confirms
-  the operation ID.
+- A toggle is accepted only after its desired state is durably acknowledged. A write whose
+  acknowledgment is lost counts as unconfirmed, whether or not it arrived.
 - Until the write is confirmed, the attempted target may be shown as an unaccepted in-process
   command; retry must confirm persistence before applying that target.
 - A command cannot be accepted while an earlier state is pending or being retried.
