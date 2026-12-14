@@ -88,7 +88,7 @@ missing or is not a positive int64, so such a document can still be saved over o
 
 ## What the dashboard reads and sends
 
-The dialog reads the group's document (a `null` field shows its default with a "Default" chip) and whether the saved
+The dialog reads the group's document (a `null` field shows its default marked "Default") and whether the saved
 settings were invalid. SFTP documents reach the dashboard with the protected values removed; only whether each
 secret is stored is visible. The dialog edits a copy of the document and sends it back whole with the version it
 read (0 when none exists). "Use default" sets a field to `null`; a field typed back to its default value while it

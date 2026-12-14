@@ -57,7 +57,7 @@ public class SettingsFieldTests : AdminUiTestFixture
         using (Assert.EnterMultipleScope())
         {
             Assert.That(cut.FindAll(".settings-field-default"), Is.Empty);
-            Assert.That(cut.Find(".settings-field-use-default").TextContent.Trim(), Is.EqualTo("Use default"));
+            Assert.That(cut.Find("button.settings-field-use-default").GetAttribute("aria-label"), Is.EqualTo("Use default: 7"));
             Assert.That(Probe(cut), Is.EqualTo("12"));
         }
     }
@@ -140,7 +140,7 @@ public class SettingsFieldTests : AdminUiTestFixture
     }
 
     [Test]
-    public void AFieldWithoutADefault_ShowsNoDefaultMarkerAndLabelsTheButtonClear()
+    public void AFieldWithoutADefault_ShowsNoDefaultMarkerAndNoUseDefaultButton()
     {
         var notSaved = RenderText(value: null, out _);
         var saved = RenderText(value: "sftp.example.test", out _);
@@ -151,22 +151,7 @@ public class SettingsFieldTests : AdminUiTestFixture
             Assert.That(notSaved.FindAll(".settings-field-use-default"), Is.Empty);
             Assert.That(notSaved.Find(".probe").TextContent, Is.Empty);
             Assert.That(saved.FindAll(".settings-field-default"), Is.Empty);
-            Assert.That(saved.Find(".settings-field-use-default").TextContent.Trim(), Is.EqualTo("Clear"));
-        }
-    }
-
-    [Test]
-    public async Task ClearingAFieldWithoutADefault_ReportsNullAndEmptiesTheInput()
-    {
-        var cut = RenderText(value: "sftp.example.test", out var reported);
-
-        await cut.Find(".settings-field-use-default").ClickAsync();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(reported, Is.EqualTo(new string?[] { null }));
-            Assert.That(cut.Find(".probe").TextContent, Is.Empty);
-            Assert.That(cut.FindAll(".settings-field-default"), Is.Empty);
+            Assert.That(saved.FindAll(".settings-field-use-default"), Is.Empty);
         }
     }
 
@@ -177,11 +162,7 @@ public class SettingsFieldTests : AdminUiTestFixture
 
         await cut.InvokeAsync(() => TextInput(cut).ValueChanged.InvokeAsync("sftp.example.test"));
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(reported, Is.EqualTo(new[] { "sftp.example.test" }));
-            Assert.That(cut.Find(".settings-field-use-default").TextContent.Trim(), Is.EqualTo("Clear"));
-        }
+        Assert.That(reported, Is.EqualTo(new[] { "sftp.example.test" }));
     }
 
     [TestCase("")]
@@ -193,6 +174,19 @@ public class SettingsFieldTests : AdminUiTestFixture
         await cut.InvokeAsync(() => TextInput(cut).ValueChanged.InvokeAsync(emptied));
 
         Assert.That(reported, Is.EqualTo(new string?[] { null }));
+    }
+
+    [Test]
+    public void TheLabel_BelongsToTheInput()
+    {
+        var cut = Render(value: null);
+
+        var label = cut.Find("label");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(label.TextContent, Is.EqualTo("Archives"));
+            Assert.That(label.GetAttribute("for"), Is.EqualTo(_input.InputId));
+        }
     }
 
     [Test]
@@ -217,7 +211,7 @@ public class SettingsFieldTests : AdminUiTestFixture
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(saved.Find(".settings-field-use-default").TextContent.Trim(), Is.EqualTo("Вернуть значение по умолчанию"));
+            Assert.That(saved.Find(".settings-field-use-default").GetAttribute("aria-label"), Is.EqualTo("Вернуть значение по умолчанию: 7"));
             Assert.That(unsaved.Find(".settings-field-default").TextContent, Is.EqualTo("По умолчанию"));
         }
     }
@@ -226,6 +220,7 @@ public class SettingsFieldTests : AdminUiTestFixture
     {
         IRenderedComponent<SettingsField<int?>>? cut = null;
         cut = _context.Render<SettingsField<int?>>(parameters => parameters
+            .Add(field => field.Label, "Archives")
             .Add(field => field.Value, value)
             .Add(field => field.DefaultValue, Default)
             .Add(field => field.Disabled, disabled)
@@ -248,6 +243,7 @@ public class SettingsFieldTests : AdminUiTestFixture
         reported = changes;
         IRenderedComponent<SettingsField<string>>? cut = null;
         cut = _context.Render<SettingsField<string>>(parameters => parameters
+            .Add(field => field.Label, "Archives")
             .Add(field => field.Value, value)
             .Add(field => field.HasDefault, false)
             .Add(field => field.ValueChanged, EventCallback.Factory.Create<string?>(this, changed =>

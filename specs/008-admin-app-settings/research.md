@@ -177,8 +177,8 @@ The same rules check values loaded from the store.
 ## R11. Dashboard
 
 **Decision**: The three dialogs live in `BotFarm/Components` and follow `BotSettingsDialog`: MudBlazor dialog,
-each field prefilled with its effective value, a "Default" chip on values that are not saved and a "Use default"
-button on values that are, a footer line with the last save, Reset to default with a confirmation, and Save (the Backup settings dialog has a Reset to default per section, beside each section's last-save line). The
+each field prefilled with its effective value, a "Default" marker on values that are not saved and a "Use default"
+button on values that are, a footer line with the last save, Reset to default with a confirmation, and Save (the Backup settings dialog has two bordered sections, each with its last-save line and a Reset section button in its header). The
 dialog edits a copy of the group's document, where a `null` field is a default, and sends it back whole with its
 version; a field left on its default stays `null`, so a save never turns untouched defaults into saved values
 (FR-009a), and the version check stops a save from overwriting a change the dialog has not seen (FR-007). Turning the nightly backup off opens a confirmation naming the consequence (FR-014).

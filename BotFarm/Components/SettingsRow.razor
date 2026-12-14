@@ -1,0 +1,11 @@
+<div class="settings-row @(Wide ? "settings-row--wide" : null) @Class">
+    <div class="settings-row-label">
+        <label for="@InputId">@Label</label>
+        @if (!string.IsNullOrEmpty(Hint))
+        {
+            <div class="settings-row-hint">@Hint</div>
+        }
+    </div>
+    <div class="settings-row-input">@ChildContent</div>
+    <div class="settings-row-state">@State</div>
+</div>

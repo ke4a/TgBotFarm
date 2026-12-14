@@ -10,12 +10,17 @@ namespace BotFarm.Components;
 /// <param name="Value">The value to show: the saved value, or the default when none is saved.</param>
 /// <param name="ValueChanged">Raised by the input when the administrator edits the value.</param>
 /// <param name="Disabled">Whether the input is read-only.</param>
-public readonly record struct SettingsFieldInput<TValue>(TValue? Value, EventCallback<TValue?> ValueChanged, bool Disabled);
+/// <param name="InputId">The ID the input takes, so the setting's label belongs to it.</param>
+public readonly record struct SettingsFieldInput<TValue>(
+    TValue? Value,
+    EventCallback<TValue?> ValueChanged,
+    bool Disabled,
+    string InputId);
 
 /// <summary>
-/// Wraps the input of one setting in a settings dialog. A <see langword="null"/> <see cref="Value"/> means the setting
-/// is not saved: the input shows <see cref="DefaultValue"/> with a "Default" chip. A saved value has a Use default
-/// button, labelled Clear when the setting has no default, that sets it back to <see langword="null"/>.
+/// The row of one setting in a settings dialog. A <see langword="null"/> <see cref="Value"/> means the setting is not
+/// saved: the input shows <see cref="DefaultValue"/>, marked "Default". A saved value of a setting with a default has
+/// a Use default button that sets it back to <see langword="null"/>.
 /// </summary>
 /// <typeparam name="TValue">
 /// The nullable type of the setting, such as <c>int?</c> or <c>string</c>.
@@ -27,7 +32,18 @@ public readonly record struct SettingsFieldInput<TValue>(TValue? Value, EventCal
 /// </remarks>
 public partial class SettingsField<TValue>
 {
+    private readonly string _inputId = SettingsRow.NewInputId();
     private bool _startedWithoutValue;
+    private int _inputGeneration;
+
+    /// <summary>The name of the setting.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>A short hint shown under the label.</summary>
+    [Parameter] public string? Hint { get; set; }
+
+    /// <summary>Whether the input takes the full width under the label, for a long value.</summary>
+    [Parameter] public bool Wide { get; set; }
 
     /// <summary>The saved value, or <see langword="null"/> when the setting is not saved.</summary>
     [Parameter] public TValue? Value { get; set; }
@@ -50,11 +66,15 @@ public partial class SettingsField<TValue>
     [Inject] private IStringLocalizer<SettingsField<TValue>> L { get; set; } = default!;
 
     private SettingsFieldInput<TValue> Input =>
-        new(HasDefault ? Value ?? DefaultValue : Value, EventCallback.Factory.Create<TValue?>(this, SetValue), Disabled);
+        new(HasDefault ? Value ?? DefaultValue : Value, EventCallback.Factory.Create<TValue?>(this, SetValue), Disabled, _inputId);
 
     private bool ShowsDefault => HasDefault && Value is null;
 
-    private bool CanUseDefault => Value is not null;
+    private bool CanUseDefault => HasDefault && Value is not null;
+
+    // A switch shows its value itself, so its button does not name the default.
+    private string UseDefaultText =>
+        DefaultValue is bool ? L["Settings.UseDefault"].Value : L["Settings.UseDefault.Value", DefaultValue!].Value;
 
     protected override void OnInitialized() => _startedWithoutValue = Value is null;
 
@@ -64,6 +84,12 @@ public partial class SettingsField<TValue>
         if (_startedWithoutValue && HasDefault && EqualityComparer<TValue?>.Default.Equals(value, DefaultValue))
         {
             value = default;
+        }
+
+        if (HasDefault && value is null && Value is null)
+        {
+            // The value the input gets does not change, so only a new input shows the default again.
+            _inputGeneration++;
         }
 
         return ValueChanged.InvokeAsync(value);

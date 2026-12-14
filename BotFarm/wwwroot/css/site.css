@@ -642,6 +642,107 @@ body:has(.dark-theme) .mud-dialog {
     align-items: center;
 }
 
+/* ---- Settings dialogs ---- */
+
+/* A bordered group of settings; its header holds the button that resets the group. */
+.settings-section {
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.settings-section + .settings-section {
+    margin-top: 20px;
+}
+
+.settings-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    background-color: color-mix(in srgb, var(--mud-palette-text-primary) 6%, transparent);
+    border-bottom: 1px solid var(--mud-palette-lines-inputs);
+}
+
+.settings-section-title.mud-typography {
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.settings-section-header .settings-reset {
+    flex: none;
+}
+
+.settings-last-saved.mud-typography {
+    color: var(--mud-palette-text-secondary);
+}
+
+/* One setting per row: label and hint, input, and the state beside it. */
+.settings-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 230px) 100px;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 8px 0;
+}
+
+.settings-row + .settings-row {
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.settings-section .settings-row {
+    padding: 8px 16px;
+}
+
+.settings-row-hint {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.settings-row-input .mud-input-control {
+    margin: 0;
+}
+
+.settings-field-default {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.secret-field-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 4px;
+}
+
+.secret-field-stored {
+    margin-right: 8px;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* A long value gets the full width under its label. */
+.settings-row--wide .settings-row-label,
+.settings-row--wide .settings-row-input {
+    grid-column: 1 / -1;
+}
+
+.settings-row--wide .settings-row-state:empty {
+    display: none;
+}
+
+@media (max-width: 599.98px) {
+    .settings-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .settings-row-label {
+        grid-column: 1 / -1;
+    }
+}
+
 /* Bot settings dialog: the token and webhook secret are pasted values shown in a monospace font. */
 .secret-input input {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

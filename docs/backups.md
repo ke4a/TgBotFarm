@@ -2,7 +2,7 @@
 
 ## Backup settings
 
-The schedule, retention and the SFTP connection are set on the main dashboard. Choose the pencil on the Backup copies card to open the Backup settings dialog, and save to apply the changes without a restart. The card shows the nightly backup time and the retention limits. A value that is not saved uses its default and is marked "Default" in the dialog; **Use default** sets one field back, and each section has its own **Reset to default**. Saved settings are stored in MongoDB, so the dialog can only be saved while they are loaded.
+The schedule, retention and the SFTP connection are set on the main dashboard. Choose the pencil on the Backup copies card to open the Backup settings dialog, and save to apply the changes without a restart. The card shows the nightly backup time and the retention limits. A value that is not saved uses its default and is marked "Default" in the dialog; the undo button next to a saved one sets it back, and each section has its own **Reset section**. Saved settings are stored in MongoDB, so the dialog can only be saved while they are loaded.
 
 ## Scheduled backups
 
@@ -78,7 +78,7 @@ Backup copies are set up when the host, the user name, a password or a private k
 - **Secrets:** the password, the private key and its passphrase are encrypted with the app's data protection keys (see [Data folder](../README.md#data-folder)) before they are stored, and are never shown again, logged or included in backups. A stored secret shows "Stored" with **Replace** and **Clear**. If the key ring is lost, enter the connection again.
 - **Remote folder:** each bot's copies are kept in a subfolder named after the bot, each with a `.md5` file holding its checksum. Other files in these folders are ignored and never deleted.
 
-**Reset to default** in this section removes the saved connection, including the stored credentials, after a confirmation; copies are then shown as not configured.
+**Reset section** in this section removes the saved connection, including the stored credentials, after a confirmation; copies are then shown as not configured.
 
 ### Checking the connection
 

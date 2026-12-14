@@ -26,7 +26,7 @@ The memory check reports unhealthy, and warns the admin in Telegram, once the ap
 
 ## Application settings
 
-Choose the pencil on the Application card of the main dashboard to open the App settings dialog. Changes apply without a restart. A value that is not saved uses its default and is marked "Default"; **Use default** sets a field back and **Reset to default** resets both.
+Choose the pencil on the Application card of the main dashboard to open the App settings dialog. Changes apply without a restart. A value that is not saved uses its default and is marked "Default"; the undo button next to a saved one sets it back and **Reset to default** resets both.
 
 | Field                 | Default   | Allowed values                            |
 |-----------------------|-----------|-------------------------------------------|

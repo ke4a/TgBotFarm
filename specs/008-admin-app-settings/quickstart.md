@@ -52,7 +52,7 @@ dotnet test tests/BotFarm.IntegrationTests
 4. Turn the nightly backup off. Expect a confirmation naming the consequence; after confirming, expect a
    highlighted "Off" on the card and no backup at the scheduled time. Expect a manual backup from TestBot's
    dashboard to still work.
-5. In the Schedule and retention section choose Reset to default and confirm. Expect defaults again, all marked "Default", the dialog still open, and the SFTP section unchanged.
+5. In the Schedule and retention section choose Reset section and confirm. Expect defaults again, all marked "Default", the dialog still open, and the SFTP section unchanged.
 
 ## 4. SFTP connection and secrets
 
@@ -64,7 +64,7 @@ dotnet test tests/BotFarm.IntegrationTests
 5. Save with a host but no host key fingerprint. Expect the save rejected naming that field.
 6. Read the `sftp` document in `BotFarmControl.AppSettings` with `mongosh`, and search the log files for the
    password. Expect only protected values in the document, and no match in the logs.
-7. In the SFTP connection section choose Reset to default and confirm (the confirmation names the stored credentials). Expect copies shown as not configured, the dialog still open, the schedule section unchanged, and the `sftp` document gone.
+7. In the SFTP connection section choose Reset section and confirm (the confirmation names the stored credentials). Expect copies shown as not configured, the dialog still open, the schedule section unchanged, and the `sftp` document gone.
 
 ## 5. Memory threshold and restart interval
 

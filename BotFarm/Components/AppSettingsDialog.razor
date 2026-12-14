@@ -16,8 +16,10 @@
             <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-invalid-saved">@L["Settings.SavedInvalid"]</MudAlert>
         }
 
-        <MudStack Spacing="2" @key="_generation">
+        <div class="settings-rows" @key="_generation">
             <SettingsField TValue="long?"
+                           Label="@L["AppSettings.MemoryThreshold"]"
+                           Hint="@L["AppSettings.MemoryThreshold.Help"]"
                            Value="_settings.MemoryThresholdMb"
                            ValueChanged="@(v => _settings = _settings with { MemoryThresholdMb = v })"
                            DefaultValue="AppSettingsDefaults.MemoryThresholdMb"
@@ -26,14 +28,17 @@
                                  Value="context.Value"
                                  ValueChanged="context.ValueChanged"
                                  Disabled="context.Disabled"
-                                 Label="@L["AppSettings.MemoryThreshold"]"
-                                 HelperText="@L["AppSettings.MemoryThreshold.Help"]"
+                                 InputId="@context.InputId"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
                                  Error="@_fieldErrors.ContainsKey(nameof(AppGroupSettingsDocument.MemoryThresholdMb))"
                                  ErrorText="@ErrorText(nameof(AppGroupSettingsDocument.MemoryThresholdMb))"
                                  Class="memory-threshold-input" />
             </SettingsField>
 
             <SettingsField TValue="int?"
+                           Label="@L["AppSettings.RestartEveryHours"]"
+                           Hint="@L["AppSettings.RestartEveryHours.Help"]"
                            Value="_settings.RestartEveryHours"
                            ValueChanged="@(v => _settings = _settings with { RestartEveryHours = v })"
                            DefaultValue="AppSettingsDefaults.RestartEveryHours"
@@ -42,13 +47,14 @@
                                  Value="context.Value"
                                  ValueChanged="context.ValueChanged"
                                  Disabled="context.Disabled"
-                                 Label="@L["AppSettings.RestartEveryHours"]"
-                                 HelperText="@L["AppSettings.RestartEveryHours.Help"]"
+                                 InputId="@context.InputId"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
                                  Error="@_fieldErrors.ContainsKey(nameof(AppGroupSettingsDocument.RestartEveryHours))"
                                  ErrorText="@ErrorText(nameof(AppGroupSettingsDocument.RestartEveryHours))"
                                  Class="restart-hours-input" />
             </SettingsField>
-        </MudStack>
+        </div>
 
         <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-3">
             @if (_settings.UpdatedBy.Length > 0)

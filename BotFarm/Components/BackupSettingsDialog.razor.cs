@@ -325,18 +325,9 @@ public partial class BackupSettingsDialog : ComponentBase
         _ => null
     };
 
-    // The system's spelling of the time zone ID that equals the text ignoring case; the text itself when none does.
-    private static string? MatchTimeZoneId(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return text;
-        }
-
-        var trimmed = text.Trim();
-        return TimeZoneIds.Value.FirstOrDefault(id => string.Equals(id, trimmed, StringComparison.OrdinalIgnoreCase))
-               ?? text;
-    }
+    private string? LastSaved(string updatedBy, DateTime updatedAtUtc) => updatedBy.Length > 0
+        ? L["Settings.LastSaved", updatedBy, DisplayTimeZone.Format(updatedAtUtc, "dd MMM yyyy HH:mm")].Value
+        : null;
 
     private static Task<IEnumerable<string>> SearchTimeZones(string? text, CancellationToken cancellationToken)
     {

@@ -43,7 +43,8 @@ reset that affects the type. None of these types is bound to `IConfiguration`.
 
 Every dialog:
 - prefills each field with its effective value; fields without a default start empty;
-- shows a "Default" marker on each value that is not saved, and a Use default button on each field that has a value;
+- shows each setting as one row: label and hint, input, and beside it "Default" when the value is not saved or a Use
+  default icon button, whose tooltip names the default, when it is;
 - sends the edited copy of each section that has edits whole, with the version it loaded; Use default and Clear set a
   field back to not saved;
 - shows "Last saved by <user> on <time>" once saved;
@@ -58,13 +59,14 @@ Backup settings dialog specifics:
 - SFTP secret fields show "Stored" with Replace and Clear, or an empty input when nothing is stored.
 - The private key is a multi-line input.
 - The existing Check connection button on the card tests the connection currently in effect.
-- Fields without a default (host, user name, host key fingerprint) label the Use default action "Clear".
+- Fields without a default (host, user name, host key fingerprint) have a clear button inside the input.
+- The time zone is picked from the list that typing filters; leaving the field without picking restores the zone it had.
 - The host key fingerprint is trimmed, an optional `SHA256:` prefix (any case) is removed, and the rest must be
   base64, padding optional, of 32 bytes. The save is rejected otherwise (an MD5 colon form and a full
   `ssh-keygen` line are rejected). The connection to the server compares the presented fingerprint with the saved
   one using the same parsing.
-- Each section, Schedule and retention (group `backups`) and SFTP connection (group `sftp`), has its own Reset to
-  default beside its "Last saved" line, with its own confirmation; the SFTP confirmation names the stored password,
+- Each section, Schedule and retention (group `backups`) and SFTP connection (group `sftp`), has its own Reset
+  section button beside its "Last saved" line, with its own confirmation; the SFTP confirmation names the stored password,
   private key and passphrase. A section reset resets only that group, keeps the dialog open, reloads only that
   section, keeps the other section's edits, and shows a confirmation message. The dialog has no Reset in its footer.
 - Save stores each group that has edits as its own save, the schedule first, and stops at the first group that is

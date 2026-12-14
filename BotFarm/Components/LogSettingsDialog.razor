@@ -15,8 +15,10 @@
             <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3 settings-invalid-saved">@L["Settings.SavedInvalid"]</MudAlert>
         }
 
-        <MudStack Spacing="2" @key="_generation">
+        <div class="settings-rows" @key="_generation">
             <SettingsField TValue="string"
+                           Label="@L["LogSettings.MinimumLevel"]"
+                           Hint="@L["LogSettings.MinimumLevel.Help"]"
                            Value="_settings.MinimumLevel"
                            ValueChanged="@(v => _settings = _settings with { MinimumLevel = v })"
                            DefaultValue="@LogLevels.DefaultLevel.ToString()"
@@ -25,8 +27,9 @@
                            Value="context.Value"
                            ValueChanged="context.ValueChanged"
                            Disabled="context.Disabled"
-                           Label="@L["LogSettings.MinimumLevel"]"
-                           HelperText="@L["LogSettings.MinimumLevel.Help"]"
+                           InputId="@context.InputId"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
                            Class="log-level-select">
                     @foreach (var level in LoggingSettingsDocument.Levels)
                     {
@@ -34,7 +37,7 @@
                     }
                 </MudSelect>
             </SettingsField>
-        </MudStack>
+        </div>
 
         <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-3">
             @if (_settings.UpdatedBy.Length > 0)

@@ -1,0 +1,18 @@
+<section class="settings-section @Class">
+    <div class="settings-section-header">
+        <div>
+            <MudText Typo="Typo.subtitle1" Class="settings-section-title">@Title</MudText>
+            @if (!string.IsNullOrEmpty(LastSaved))
+            {
+                <MudText Typo="Typo.caption" Class="settings-last-saved">@LastSaved</MudText>
+            }
+        </div>
+        <MudButton OnClick="OnReset"
+                   Color="Color.Warning"
+                   Variant="Variant.Outlined"
+                   Size="Size.Small"
+                   Disabled="@Disabled"
+                   Class="settings-reset">@L["Settings.ResetSection"]</MudButton>
+    </div>
+    @ChildContent
+</section>

@@ -168,8 +168,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
 
         provider.Find(".keep-on-server-input input").Change("12");
         provider.Find(".keep-remote-input input").Change("90");
-        provider.Find(".backup-timezone-input input").Input("Europe/Berlin");
-        provider.Find(".backup-timezone-input input").Blur();
+        await PickTimeZoneAsync(provider, "Europe/Berlin");
         ClickButton(provider, "Save");
 
         provider.WaitForNUnitAssertion(() => Assert.That(SavedBackups, Has.Count.EqualTo(1)));
@@ -189,13 +188,24 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         Assert.That(SavedBackups[0].BackupTime, Is.Null);
     }
 
+    [TestCase(".backup-time-input input", "05:00")]
+    [TestCase(".keep-on-server-input input", "7")]
+    public async Task ADefaultField_Emptied_ShowsTheDefaultAgain(string input, string expected)
+    {
+        var provider = await OpenAsync();
+
+        provider.Find(input).Change("");
+
+        Assert.That(provider.Find(input).GetAttribute("value"), Is.EqualTo(expected));
+    }
+
     [Test]
     public async Task UseDefault_OnASavedField_ShowsTheDefaultAndSavesItAsNotSaved()
     {
         _backups = new BackupSettingsDocument { Version = 1, BackupTime = "03:30", KeepRemote = 40 };
         var provider = await OpenAsync();
 
-        provider.Find(".settings-field-use-default").Click();
+        provider.Find("button.settings-field-use-default").Click();
         var shown = provider.Find(".backup-time-input input").GetAttribute("value");
         ClickButton(provider, "Save");
 
@@ -361,7 +371,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         var provider = await OpenAsync();
         provider.Find(".sftp-user-input input").Change("typed-not-saved");
 
-        provider.Find(".settings-reset-schedule").Click();
+        provider.Find(".schedule-section .settings-reset").Click();
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Markup, Does.Contain("Reset the schedule and retention to their defaults?")));
         await _settingsService.DidNotReceiveWithAnyArgs().ResetAsync(default, default, default!, default);
@@ -396,7 +406,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         var provider = await OpenAsync();
         provider.Find(".keep-on-server-input input").Change("9");
 
-        provider.Find(".settings-reset-sftp").Click();
+        provider.Find(".sftp-section .settings-reset").Click();
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Markup, Does.Contain("along with the stored credentials: the password, the private key and its passphrase")));
         Assert.That(Resets, Is.Empty);
@@ -424,7 +434,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Find(".sftp-user-input").TextContent, Does.Contain("Enter the user name")));
 
-        ResetSection(provider, ".settings-reset-schedule", "Reset the schedule and retention to their defaults?");
+        ResetSection(provider, ".schedule-section .settings-reset", "Reset the schedule and retention to their defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Backups, 4L) })));
         using (Assert.EnterMultipleScope())
@@ -446,7 +456,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Find(".keep-remote-input").TextContent, Does.Contain("Use a whole number from 1 to 365")));
 
-        ResetSection(provider, ".settings-reset-sftp", "Reset the SFTP connection to its defaults?");
+        ResetSection(provider, ".sftp-section .settings-reset", "Reset the SFTP connection to its defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Sftp, 2L) })));
         using (Assert.EnterMultipleScope())
@@ -467,7 +477,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Find(".sftp-user-input").TextContent, Does.Contain("Enter the user name")));
 
-        ResetSection(provider, ".settings-reset-sftp", "Reset the SFTP connection to its defaults?");
+        ResetSection(provider, ".sftp-section .settings-reset", "Reset the SFTP connection to its defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Sftp, 2L) })));
         using (Assert.EnterMultipleScope())
@@ -496,7 +506,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Find(".settings-problems").TextContent, Does.Contain("The change could not be stored")));
 
-        ResetSection(provider, ".settings-reset-schedule", "Reset the schedule and retention to their defaults?");
+        ResetSection(provider, ".schedule-section .settings-reset", "Reset the schedule and retention to their defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Backups, 4L) })));
         Assert.That(provider.Find(".settings-problems").TextContent, Does.Contain("The change could not be stored"));
@@ -512,7 +522,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         ClickButton(provider, "Save");
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".settings-problems"), Has.Count.EqualTo(1)));
 
-        ResetSection(provider, ".settings-reset-sftp", "Reset the SFTP connection to its defaults?");
+        ResetSection(provider, ".sftp-section .settings-reset", "Reset the SFTP connection to its defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Sftp, 2L) })));
         Assert.That(provider.FindAll(".settings-problems"), Is.Empty);
@@ -528,7 +538,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         ClickButton(provider, "Save");
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".settings-conflict"), Has.Count.EqualTo(1)));
 
-        ResetSection(provider, ".settings-reset-schedule", "Reset the schedule and retention to their defaults?");
+        ResetSection(provider, ".schedule-section .settings-reset", "Reset the schedule and retention to their defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Backups, 4L) })));
         Assert.That(provider.FindAll(".settings-conflict"), Has.Count.EqualTo(1));
@@ -544,7 +554,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         ClickButton(provider, "Save");
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".settings-conflict"), Has.Count.EqualTo(1)));
 
-        ResetSection(provider, ".settings-reset-sftp", "Reset the SFTP connection to its defaults?");
+        ResetSection(provider, ".sftp-section .settings-reset", "Reset the SFTP connection to its defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Sftp, 2L) })));
         Assert.That(provider.FindAll(".settings-conflict"), Has.Count.EqualTo(1));
@@ -560,7 +570,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         ClickButton(provider, "Save");
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".settings-conflict"), Has.Count.EqualTo(1)));
 
-        ResetSection(provider, ".settings-reset-schedule", "Reset the schedule and retention to their defaults?");
+        ResetSection(provider, ".schedule-section .settings-reset", "Reset the schedule and retention to their defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Backups, 5L) })));
         Assert.That(provider.FindAll(".settings-conflict"), Is.Empty);
@@ -573,7 +583,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         RejectTheConnection(new AppSettingsFieldFailure(nameof(SftpSettingsDocument.UserName), "The SFTP user name is required when a host is set."));
         var provider = await OpenPartiallySavedAsync();
 
-        ResetSection(provider, ".settings-reset-schedule", "Reset the schedule and retention to their defaults?");
+        ResetSection(provider, ".schedule-section .settings-reset", "Reset the schedule and retention to their defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Has.Count.EqualTo(1)));
         Assert.That(provider.FindAll(".settings-partially-saved"), Has.Count.EqualTo(1));
@@ -587,7 +597,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         RejectTheConnection(new AppSettingsFieldFailure(nameof(SftpSettingsDocument.UserName), "The SFTP user name is required when a host is set."));
         var provider = await OpenPartiallySavedAsync();
 
-        ResetSection(provider, ".settings-reset-sftp", "Reset the SFTP connection to its defaults?");
+        ResetSection(provider, ".sftp-section .settings-reset", "Reset the SFTP connection to its defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Is.EqualTo(new[] { (AppSettingsGroup.Sftp, 2L) })));
         Assert.That(provider.FindAll(".settings-partially-saved"), Is.Empty);
@@ -602,7 +612,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
             .Returns(new AppSettingsSaveResult.Failed("The settings could not be reset."));
         var provider = await OpenPartiallySavedAsync();
 
-        ResetSection(provider, ".settings-reset-schedule", "Reset the schedule and retention to their defaults?");
+        ResetSection(provider, ".schedule-section .settings-reset", "Reset the schedule and retention to their defaults?");
 
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Find(".settings-problems").TextContent, Does.Contain("The change could not be stored")));
@@ -614,7 +624,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         _backups = new BackupSettingsDocument { Version = 4 };
         _sftp = new SftpSettingsDocument { Version = 2 };
         var provider = await OpenAsync();
-        provider.Find(".settings-reset-sftp").Click();
+        provider.Find(".sftp-section .settings-reset").Click();
         provider.WaitForNUnitAssertion(() =>
             Assert.That(provider.Markup, Does.Contain("Reset the SFTP connection to its defaults?")));
 
@@ -632,7 +642,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         provider.Find(".sftp-host-input input").Change("typed.example.com");
         provider.Find(".keep-on-server-input input").Change("9");
 
-        provider.Find(".settings-reset-sftp").Click();
+        provider.Find(".sftp-section .settings-reset").Click();
         provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain("Reset the SFTP connection")));
         ClickButton(provider, "Reset");
 
@@ -653,7 +663,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
             .Returns(new AppSettingsSaveResult.Conflict(new SftpSettingsDocument { Version = 6, Host = "other.example.com" }));
         var provider = await OpenAsync();
 
-        provider.Find(".settings-reset-sftp").Click();
+        provider.Find(".sftp-section .settings-reset").Click();
         provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain("Reset the SFTP connection")));
         ClickButton(provider, "Reset");
 
@@ -668,7 +678,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         var provider = _context.Render<MudDialogProvider>();
         var result = ShowDialog(provider);
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".backup-time-input input"), Has.Count.EqualTo(1)));
-        provider.Find(".settings-reset-sftp").Click();
+        provider.Find(".sftp-section .settings-reset").Click();
         provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain("Reset the SFTP connection")));
         ClickButton(provider, "Reset");
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Has.Count.EqualTo(1)));
@@ -685,7 +695,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         var provider = _context.Render<MudDialogProvider>();
         var result = ShowDialog(provider);
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".backup-time-input input"), Has.Count.EqualTo(1)));
-        provider.Find(".settings-reset-sftp").Click();
+        provider.Find(".sftp-section .settings-reset").Click();
         provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain("Reset the SFTP connection")));
         ClickButton(provider, "Reset");
         provider.WaitForNUnitAssertion(() => Assert.That(Resets, Has.Count.EqualTo(1)));
@@ -802,48 +812,26 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task FieldsWithoutADefault_LabelTheUseDefaultActionClearAndSaveAsNotSaved()
+    public async Task AFieldWithoutADefault_ClearedWithTheButtonInItsInput_IsSavedAsNotSaved()
     {
         _sftp = new SftpSettingsDocument
         {
             Version = 2,
             Host = "sftp.example.com",
             UserName = "botfarm",
-            HostKeyFingerprint = TestHostKeyFingerprints.Prefixed,
-            Port = 2222
+            HostKeyFingerprint = TestHostKeyFingerprints.Prefixed
         };
         var provider = await OpenAsync();
 
-        var host = FieldOf(provider, ".sftp-host-input").QuerySelector(".settings-field-use-default")!;
-        var user = FieldOf(provider, ".sftp-user-input").QuerySelector(".settings-field-use-default")!;
-        var fingerprint = FieldOf(provider, ".sftp-fingerprint-input").QuerySelector(".settings-field-use-default")!;
-        var port = FieldOf(provider, ".sftp-port-input").QuerySelector(".settings-field-use-default")!;
-        var labels = new[] { host, user, fingerprint }.Select(button => button.TextContent.Trim()).ToArray();
-        var portLabel = port.TextContent.Trim();
-        host.Click();
+        provider.Find(".sftp-host-input button").Click();
         ClickButton(provider, "Save");
 
         provider.WaitForNUnitAssertion(() => Assert.That(SavedSftp, Has.Count.EqualTo(1)));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(labels, Is.All.EqualTo("Clear"));
-            Assert.That(portLabel, Is.EqualTo("Use default"));
             Assert.That(SavedSftp[0].Settings.Host, Is.Null);
             Assert.That(SavedSftp[0].Settings.UserName, Is.EqualTo("botfarm"));
         }
-    }
-
-    [Test]
-    public async Task TheClearLabelOfFieldsWithoutADefault_FollowsTheUiLanguage()
-    {
-        using var language = new CultureScope("ru-RU");
-        _sftp = new SftpSettingsDocument { Version = 2, Host = "sftp.example.com" };
-
-        var provider = await OpenAsync();
-
-        Assert.That(
-            FieldOf(provider, ".sftp-host-input").QuerySelector(".settings-field-use-default")!.TextContent.Trim(),
-            Is.EqualTo("Очистить"));
     }
 
     [Test]
@@ -886,8 +874,8 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         {
             Assert.That(provider.Find(".settings-not-loaded").TextContent, Does.Contain("could not be read"));
             Assert.That(provider.FindAll("button").Single(button => button.TextContent.Trim() == "Save").HasAttribute("disabled"), Is.True);
-            Assert.That(provider.Find(".settings-reset-schedule").HasAttribute("disabled"), Is.True);
-            Assert.That(provider.Find(".settings-reset-sftp").HasAttribute("disabled"), Is.True);
+            Assert.That(provider.Find(".schedule-section .settings-reset").HasAttribute("disabled"), Is.True);
+            Assert.That(provider.Find(".sftp-section .settings-reset").HasAttribute("disabled"), Is.True);
             Assert.That(provider.Find(".backup-time-input input").HasAttribute("disabled"), Is.True);
             Assert.That(provider.Find(".keep-on-server-input input").HasAttribute("disabled"), Is.True);
             Assert.That(NightlySwitch(provider).HasAttribute("disabled"), Is.True);
@@ -1018,7 +1006,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         {
             Assert.That(provider.Find(".settings-invalid-sftp").TextContent, Does.Contain(InvalidSavedMessage));
             Assert.That(provider.FindAll(".settings-invalid-schedule"), Is.Empty);
-            Assert.That(provider.FindAll(".sftp-last-saved"), Is.Empty);
+            Assert.That(provider.FindAll(".sftp-section .settings-last-saved"), Is.Empty);
         }
     }
 
@@ -1031,7 +1019,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         _invalidGroups.Add(AppSettingsGroup.Sftp);
         var provider = await OpenAsync();
 
-        ResetSection(provider, ".settings-reset-sftp", "Reset the SFTP connection to its defaults?");
+        ResetSection(provider, ".sftp-section .settings-reset", "Reset the SFTP connection to its defaults?");
 
         provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".settings-invalid-sftp"), Is.Empty));
         Assert.That(provider.FindAll(".settings-invalid-schedule"), Has.Count.EqualTo(1));
@@ -1071,42 +1059,43 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task TheTimeZoneField_WithTheTypedZoneInAnotherCase_SendsTheSpellingOfTheZoneList()
+    public async Task TheTimeZoneField_EmptiedLetterByLetter_StaysEmptyWhileTyping()
     {
         var provider = await OpenAsync();
 
-        provider.Find(".backup-timezone-input input").Input("europe/berlin");
-        provider.Find(".backup-timezone-input input").Blur();
-        ClickButton(provider, "Save");
+        foreach (var text in new[] { "UT", "U", "" })
+        {
+            await TypeTimeZoneAsync(provider, text);
 
+            Assert.That(provider.Find(".backup-timezone-input input").GetAttribute("value") ?? "", Is.EqualTo(text));
+        }
+    }
+
+    [TestCase("")]
+    [TestCase("Berl")]
+    [TestCase("Nowhere")]
+    public async Task TheTimeZoneField_LeftWithoutPickingAZone_ShowsTheZoneItHadAndSavesNothing(string typed)
+    {
+        var provider = await OpenAsync();
+
+        await TypeTimeZoneAsync(provider, typed);
+        await provider.Find(".backup-timezone-input input").KeyDownAsync(Key.Tab);
+        await provider.Find(".backup-timezone-input input").BlurAsync(new());
+
+        provider.WaitForNUnitAssertion(() =>
+            Assert.That(provider.Find(".backup-timezone-input input").GetAttribute("value"), Is.EqualTo("UTC")));
+        provider.Find(".keep-on-server-input input").Change("9");
+        ClickButton(provider, "Save");
         provider.WaitForNUnitAssertion(() => Assert.That(SavedBackups, Has.Count.EqualTo(1)));
-        Assert.That(SavedBackups[0].TimeZone, Is.EqualTo("Europe/Berlin"));
+        Assert.That(SavedBackups[0].TimeZone, Is.Null);
     }
 
     [Test]
-    public async Task TheTimeZoneField_WithTheTypedZoneInAnotherCaseAsTheSavedOne_KeepsTheSavedSpelling()
-    {
-        _backups = new BackupSettingsDocument { Version = 1, TimeZone = "Europe/Berlin" };
-        var provider = await OpenAsync();
-
-        provider.Find(".backup-timezone-input input").Input("EUROPE/BERLIN");
-        provider.Find(".backup-timezone-input input").Blur();
-        provider.Find(".keep-on-server-input input").Change("9");
-        ClickButton(provider, "Save");
-
-        provider.WaitForNUnitAssertion(() => Assert.That(SavedBackups, Has.Count.EqualTo(1)));
-        Assert.That(SavedBackups[0].TimeZone, Is.EqualTo("Europe/Berlin"));
-    }
-
-    [TestCase("UTC")]
-    [TestCase("utc")]
-    public async Task TheTimeZoneField_WithTheDefaultTypedBackAfterAnEdit_StaysNotSaved(string typedBack)
+    public async Task TheTimeZoneField_WithTheDefaultPickedBackAfterAnEdit_StaysNotSaved()
     {
         var provider = await OpenAsync();
-        provider.Find(".backup-timezone-input input").Input("Europe/Berlin");
-        provider.Find(".backup-timezone-input input").Blur();
-        provider.Find(".backup-timezone-input input").Input(typedBack);
-        provider.Find(".backup-timezone-input input").Blur();
+        await PickTimeZoneAsync(provider, "Europe/Berlin");
+        await PickTimeZoneAsync(provider, "UTC");
         provider.Find(".keep-on-server-input input").Change("9");
 
         ClickButton(provider, "Save");
@@ -1557,7 +1546,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         {
             Assert.That(provider.Find(".sftp-host-input input").GetAttribute("value"), Is.EqualTo("other.example.com"));
             Assert.That(provider.FindAll(".sftp-password .secret-field-stored"), Has.Count.EqualTo(1));
-            Assert.That(provider.Find(".sftp-last-saved").TextContent, Does.Contain("bob"));
+            Assert.That(provider.Find(".sftp-section .settings-last-saved").TextContent, Does.Contain("bob"));
         }
     }
 
@@ -1575,7 +1564,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         var provider = await OpenAsync();
 
         Assert.That(
-            provider.Find(".sftp-last-saved").TextContent,
+            provider.Find(".sftp-section .settings-last-saved").TextContent,
             Is.EqualTo($"Last saved by carol on {DisplayTimeZone.ServerLocal.Format(_sftp.UpdatedAtUtc, "dd MMM yyyy HH:mm")}"));
     }
 
@@ -1683,6 +1672,18 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
 
         return provider;
     }
+
+    /// <summary>
+    /// Types into the time zone field and waits out the pause after which the field reacts to it.
+    /// </summary>
+    private static async Task TypeTimeZoneAsync(IRenderedComponent<MudDialogProvider> provider, string text)
+    {
+        await provider.Find(".backup-timezone-input input").InputAsync(new() { Value = text });
+        await Task.Delay(300);
+    }
+
+    private static Task PickTimeZoneAsync(IRenderedComponent<MudDialogProvider> provider, string timeZone) =>
+        provider.InvokeAsync(() => provider.FindComponent<MudAutocomplete<string>>().Instance.SelectOptionAsync(timeZone));
 
     private static IElement NightlySwitch(IRenderedComponent<MudDialogProvider> provider) =>
         provider.Find(".nightly-backup-switch input");

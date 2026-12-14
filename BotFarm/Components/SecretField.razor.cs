@@ -15,6 +15,7 @@ public partial class SecretField
 {
     private const int MultilineRows = 6;
 
+    private readonly string _inputId = SettingsRow.NewInputId();
     private string? _value;
     private bool _replacing;
     private bool _cleared;
@@ -24,7 +25,7 @@ public partial class SecretField
     /// <summary>The name of the secret.</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
 
-    /// <summary>A hint shown under the input.</summary>
+    /// <summary>A short hint shown under the label.</summary>
     [Parameter] public string? HelperText { get; set; }
 
     /// <summary>Whether a value of the secret is stored.</summary>
