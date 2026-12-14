@@ -76,7 +76,12 @@
                                      Margin="Margin.Dense"
                                      Error="@HasError(nameof(BackupSettingsDocument.TimeZone))"
                                      ErrorText="@ErrorText(nameof(BackupSettingsDocument.TimeZone))"
-                                     Class="backup-timezone-input" />
+                                     Class="backup-timezone-input">
+                        <ItemTemplate Context="timeZone">
+                            <div>@timeZone</div>
+                            <div class="timezone-option-name">@TimeZoneDisplayName(timeZone)</div>
+                        </ItemTemplate>
+                    </MudAutocomplete>
                 </SettingsField>
 
                 <SettingsField TValue="int?"

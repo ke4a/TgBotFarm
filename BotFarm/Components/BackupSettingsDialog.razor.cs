@@ -29,12 +29,10 @@ public partial class BackupSettingsDialog : ComponentBase
         BackdropClick = false,
     };
 
-    private static readonly Lazy<string[]> TimeZoneIds = new(() => TimeZoneInfo.GetSystemTimeZones()
-        .Select(zone => zone.Id)
-        .Append(TimeZoneInfo.Utc.Id)
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .Order(StringComparer.OrdinalIgnoreCase)
-        .ToArray());
+    private static readonly Lazy<Dictionary<string, TimeZoneInfo>> TimeZones = new(() => TimeZoneInfo.GetSystemTimeZones()
+        .Append(TimeZoneInfo.Utc)
+        .DistinctBy(zone => zone.Id, StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(zone => zone.Id, StringComparer.OrdinalIgnoreCase));
 
     private BackupSettingsDocument _backups = new();
     private BackupSettingsDocument _loadedBackups = new();
@@ -316,11 +314,25 @@ public partial class BackupSettingsDialog : ComponentBase
         ? L["Settings.LastSaved", updatedBy, DisplayTimeZone.Format(updatedAtUtc, "dd MMM yyyy HH:mm")].Value
         : null;
 
-    private static Task<IEnumerable<string>> SearchTimeZones(string? text, CancellationToken cancellationToken)
+    private static Task<IEnumerable<string>> SearchTimeZones(string? text, CancellationToken cancellationToken) =>
+        Task.FromResult(MatchTimeZones(TimeZones.Value.Values, text));
+
+    /// <summary>
+    /// The IDs of the zones whose ID or display name contains <paramref name="text"/>, those matching by ID first.
+    /// </summary>
+    /// <remarks>Windows IDs, such as "FLE Standard Time", name no city; only the display name does.</remarks>
+    internal static IEnumerable<string> MatchTimeZones(IEnumerable<TimeZoneInfo> zones, string? text)
     {
-        var matches = string.IsNullOrWhiteSpace(text)
-            ? TimeZoneIds.Value
-            : TimeZoneIds.Value.Where(id => id.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult(matches);
+        var search = text?.Trim() ?? string.Empty;
+        return zones
+            .Select(zone => (zone.Id, MatchesId: Contains(zone.Id), MatchesName: Contains(zone.DisplayName)))
+            .Where(zone => zone.MatchesId || zone.MatchesName)
+            .OrderByDescending(zone => zone.MatchesId)
+            .ThenBy(zone => zone.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(zone => zone.Id);
+
+        bool Contains(string value) => value.Contains(search, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static string? TimeZoneDisplayName(string id) => TimeZones.Value.GetValueOrDefault(id)?.DisplayName;
 }

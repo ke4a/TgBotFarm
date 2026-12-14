@@ -711,6 +711,14 @@ body:has(.dark-theme) .mud-dialog {
     white-space: nowrap;
 }
 
+/* The full name of a time zone under its ID in the dropdown. */
+.timezone-option-name {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
 .secret-field-row {
     display: flex;
     align-items: center;

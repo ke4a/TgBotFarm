@@ -244,7 +244,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         {
             Assert.That(provider.Find(".keep-remote-input").TextContent, Does.Contain("Use a whole number from 1 to 365"));
             Assert.That(provider.Find(".keep-on-server-input").TextContent, Does.Not.Contain("Use a whole number from 1 to 365"));
-            Assert.That(provider.Find(".backup-timezone-input").TextContent, Does.Not.Contain("Use an IANA time zone ID"));
+            Assert.That(provider.Find(".backup-timezone-input").TextContent, Does.Not.Contain("Choose a time zone from the list"));
             Assert.That(provider.Find(".backup-time-input input").GetAttribute("value"), Is.EqualTo("25:00"));
             Assert.That(provider.Markup, Does.Not.Contain("must be a"));
         }
@@ -265,7 +265,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         ClickButton(provider, "Сохранить");
 
         provider.WaitForNUnitAssertion(() =>
-            Assert.That(provider.Find(".backup-timezone-input").TextContent, Does.Contain("Укажите идентификатор часового пояса IANA")));
+            Assert.That(provider.Find(".backup-timezone-input").TextContent, Does.Contain("Выберите часовой пояс из списка")));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(provider.Find(".keep-on-server-input").TextContent, Does.Contain("Укажите целое число от 1 до 365"));
@@ -283,6 +283,30 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
 
         popovers.WaitForNUnitAssertion(() =>
             Assert.That(popovers.Markup, Does.Contain("Europe/Berlin")));
+        Assert.That(
+            popovers.FindAll(".timezone-option-name").Select(name => name.TextContent),
+            Does.Contain(TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin").DisplayName));
+    }
+
+    [TestCase("sofia", new[] { "FLE Standard Time" })]
+    [TestCase(" FLE ", new[] { "FLE Standard Time" })]
+    [TestCase("utc", new[] { "UTC", "FLE Standard Time", "GTB Standard Time" })]
+    [TestCase("", new[] { "FLE Standard Time", "GTB Standard Time", "UTC" })]
+    [TestCase(null, new[] { "FLE Standard Time", "GTB Standard Time", "UTC" })]
+    [TestCase("Nowhere", new string[0])]
+    public void MatchTimeZones_WithWindowsZones_FindsThemByIdOrCityWithIdMatchesFirst(string? text, string[] expected)
+    {
+        TimeZoneInfo[] zones =
+        [
+            WindowsZone("GTB Standard Time", 2, "(UTC+02:00) Athens, Bucharest"),
+            WindowsZone("FLE Standard Time", 2, "(UTC+02:00) Helsinki, Kyiv, Riga, Sofia, Tallinn, Vilnius"),
+            WindowsZone("UTC", 0, "(UTC) Coordinated Universal Time")
+        ];
+
+        Assert.That(BackupSettingsDialog.MatchTimeZones(zones, text), Is.EqualTo(expected));
+
+        static TimeZoneInfo WindowsZone(string id, int offsetHours, string displayName) =>
+            TimeZoneInfo.CreateCustomTimeZone(id, TimeSpan.FromHours(offsetHours), displayName, id);
     }
 
     [Test]

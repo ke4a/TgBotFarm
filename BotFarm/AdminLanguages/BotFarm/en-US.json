@@ -63,7 +63,7 @@
   "BackupSettings.Sftp.UserName": "User name",
   "BackupSettings.Sftp.UserName.Required": "Enter the user name; it is required when a host is set",
   "BackupSettings.TimeZone": "Time zone",
-  "BackupSettings.TimeZone.Invalid": "Use an IANA time zone ID known to this system, for example Europe/Berlin or UTC",
+  "BackupSettings.TimeZone.Invalid": "Choose a time zone from the list",
   "BackupSettings.Title": "Backup settings",
   "Common.Actions": "Actions",
   "Common.Cancel": "Cancel",

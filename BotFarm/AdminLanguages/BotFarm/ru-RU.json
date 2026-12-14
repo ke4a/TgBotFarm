@@ -63,7 +63,7 @@
   "BackupSettings.Sftp.UserName": "Имя пользователя",
   "BackupSettings.Sftp.UserName.Required": "Укажите имя пользователя: оно обязательно, если задан хост",
   "BackupSettings.TimeZone": "Часовой пояс",
-  "BackupSettings.TimeZone.Invalid": "Укажите идентификатор часового пояса IANA, известный этой системе, например Europe/Berlin или UTC",
+  "BackupSettings.TimeZone.Invalid": "Выберите часовой пояс из списка",
   "BackupSettings.Title": "Настройки резервного копирования",
   "Common.Actions": "Действия",
   "Common.Cancel": "Отмена",
