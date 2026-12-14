@@ -13,44 +13,54 @@
         }
         else
         {
-            <MudStack Spacing="2">
-                <MudTextField T="string"
-                              @bind-Value="_token"
-                              Label="@L["BotSettingsDialog.Token"]"
-                              HelperText="@TokenHelp"
-                              Required="@TokenRequired"
-                              UserAttributes="SecretInputAttributes"
-                              Disabled="@_saving"
-                              Class="token-input secret-input" />
-                <MudTextField T="long?"
-                              @bind-Value="_adminChatId"
-                              Label="@L["BotSettingsDialog.AdminChat"]"
-                              HelperText="@L["BotSettingsDialog.AdminChat.Help"]"
-                              Disabled="@_saving"
-                              Class="admin-chat-input" />
-                <MudTextField T="string"
-                              @bind-Value="_webhookSecret"
-                              Label="@L["BotSettingsDialog.WebhookSecret"]"
-                              HelperText="@WebhookSecretHelp"
-                              Required="@(WebhookSecretRequired && !_useDerivedWebhookSecret)"
-                              UserAttributes="SecretInputAttributes"
-                              Disabled="@(_saving || _useDerivedWebhookSecret)"
-                              Class="webhook-secret-input secret-input" />
-                @if (View.HasCustomWebhookSecret)
-                {
-                    <MudCheckBox T="bool"
-                                 Value="_useDerivedWebhookSecret"
-                                 ValueChanged="SetUseDerivedWebhookSecret"
-                                 Label="@L["BotSettingsDialog.UseDerivedSecret"]"
-                                 Disabled="@_saving"
-                                 Class="derived-secret-action" />
-                    @if (_useDerivedWebhookSecret)
+            <div class="settings-rows settings-rows--stateless">
+                <SecretField Label="@L["BotSettingsDialog.Token"]"
+                             HelperText="@TokenHelp"
+                             HasStoredValue="@(View.HasToken && !TokenRequired)"
+                             CanClear="false"
+                             Required="@TokenRequired"
+                             PlainText="true"
+                             Disabled="@_saving"
+                             @bind-Change="_token"
+                             Class="token-input" />
+
+                <SettingsRow Label="@L["BotSettingsDialog.AdminChat"]"
+                             Hint="@L["BotSettingsDialog.AdminChat.Help"]"
+                             InputId="@AdminChatInputId"
+                             Class="admin-chat-input">
+                    <MudTextField T="long?"
+                                  @bind-Value="_adminChatId"
+                                  InputId="@AdminChatInputId"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="@_saving" />
+                </SettingsRow>
+
+                <SecretField Label="@L["BotSettingsDialog.WebhookSecret"]"
+                             HelperText="@WebhookSecretHelp"
+                             HasStoredValue="@(View.HasCustomWebhookSecret && !WebhookSecretRequired)"
+                             CanClear="false"
+                             Required="@(WebhookSecretRequired && !_useDerivedWebhookSecret)"
+                             PlainText="true"
+                             Disabled="@(_saving || _useDerivedWebhookSecret)"
+                             @bind-Change="_webhookSecret"
+                             Class="webhook-secret-input">
+                    @if (View.HasCustomWebhookSecret)
                     {
-                        <MudText Typo="Typo.caption">@L["BotSettingsDialog.UsingDerivedSecret"]</MudText>
+                        <MudCheckBox T="bool"
+                                     @bind-Value="_useDerivedWebhookSecret"
+                                     Label="@L["BotSettingsDialog.UseDerivedSecret"]"
+                                     Dense="true"
+                                     Disabled="@_saving"
+                                     Class="derived-secret-action" />
+                        @if (_useDerivedWebhookSecret)
+                        {
+                            <div class="settings-row-hint">@L["BotSettingsDialog.UsingDerivedSecret"]</div>
+                        }
                     }
-                }
-                <div class="emoji-field">
-                    <MudText Typo="Typo.caption" Class="emoji-label">@L["BotSettingsDialog.Emoji"]</MudText>
+                </SecretField>
+
+                <SettingsRow Label="@L["BotSettingsDialog.Emoji"]" Class="emoji-field">
                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                         @if (string.IsNullOrEmpty(_emoji))
                         {
@@ -61,7 +71,7 @@
                             <span class="emoji-value">@_emoji</span>
                         }
                         <MudButton OnClick="ToggleEmojiPicker"
-                                   Variant="Variant.Outlined"
+                                   Variant="Variant.Text"
                                    Size="Size.Small"
                                    Disabled="@_saving"
                                    Class="emoji-choose">@L["BotSettingsDialog.Emoji.Choose"]</MudButton>
@@ -70,16 +80,17 @@
                             <MudButton OnClick="ClearEmoji"
                                        Variant="Variant.Text"
                                        Size="Size.Small"
+                                       Color="Color.Warning"
                                        Disabled="@_saving"
                                        Class="emoji-clear">@L["BotSettingsDialog.Emoji.Clear"]</MudButton>
                         }
                     </MudStack>
-                    @if (_emojiPickerOpen)
-                    {
-                        <div @ref="_emojiPickerHost" class="emoji-picker-host"></div>
-                    }
-                </div>
-            </MudStack>
+                </SettingsRow>
+                @if (_emojiPickerOpen)
+                {
+                    <div @ref="_emojiPickerHost" class="emoji-picker-host"></div>
+                }
+            </div>
         }
 
         @if (_problems.Count > 0)

@@ -70,6 +70,29 @@ public class BotSettingsDialogTests : AdminUiTestFixture
     }
 
     [Test]
+    public async Task StoredSecrets_AreShownAsStoredWithoutAnInputOrAClearButton()
+    {
+        var provider = await OpenAsync(StoredView);
+
+        using (Assert.EnterMultipleScope())
+        {
+            foreach (var field in new[] { ".token-input", ".webhook-secret-input" })
+            {
+                Assert.That(provider.Find($"{field} .secret-field-stored").TextContent, Is.EqualTo("Stored"));
+                Assert.That(provider.FindAll($"{field} .secret-field-input, {field} .secret-field-clear"), Is.Empty);
+            }
+        }
+    }
+
+    [Test]
+    public async Task WithoutStoredSecrets_ShowsTheirInputs()
+    {
+        var provider = await OpenAsync(StoredView with { HasToken = false, HasCustomWebhookSecret = false });
+
+        Assert.That(provider.FindAll(".token-input input, .webhook-secret-input input"), Has.Count.EqualTo(2));
+    }
+
+    [Test]
     public async Task SecretInputs_StartEmptyAsTextFieldsThatBrowsersDoNotSave()
     {
         var provider = await OpenAsync(StoredView);
@@ -159,9 +182,16 @@ public class BotSettingsDialogTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task Save_WithEmptySecretInputs_KeepsTheStoredValuesAndSendsTheCurrentValues()
+    public async Task Save_WithoutNewSecrets_KeepsTheStoredValuesAndSendsTheCurrentValues(
+        [Values] bool opensTheInputs)
     {
         var provider = await OpenAsync(StoredView);
+
+        if (opensTheInputs)
+        {
+            TokenInput(provider);
+            WebhookSecretInput(provider);
+        }
 
         ClickButton(provider, "Save");
 
@@ -267,6 +297,26 @@ public class BotSettingsDialogTests : AdminUiTestFixture
     }
 
     [Test]
+    public async Task CancelledAccountChange_ShowsTheEnteredSecretsAgain()
+    {
+        const string otherToken = "654321:OTHER-TEST-TOKEN";
+        _settingsService.SaveAsync(TestBotName, Arg.Any<BotSettingsChange>(), Arg.Any<CancellationToken>())
+            .Returns(new BotSettingsSaveResult.NeedsAccountChangeConfirmation(123456, 654321));
+        var provider = await OpenAsync(StoredView);
+        TokenInput(provider).Change(otherToken);
+        ClickButton(provider, "Save");
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".account-change"), Has.Count.EqualTo(1)));
+
+        ClickButton(provider, "Cancel");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.Find(".token-input input").GetAttribute("value") == otherToken, Is.True);
+            Assert.That(provider.FindAll(".webhook-secret-input .secret-field-stored"), Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
     public async Task SaveThatVerifiedAToken_NamesTheTelegramUsername()
     {
         _settingsService.SaveAsync(TestBotName, Arg.Any<BotSettingsChange>(), Arg.Any<CancellationToken>())
@@ -367,7 +417,7 @@ public class BotSettingsDialogTests : AdminUiTestFixture
         var card = _context.Render<DashboardBotSettings>(parameters => parameters.Add(p => p.BotName, TestBotName));
 
         card.Find("button[aria-label='Edit settings']").Click();
-        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".token-input input"), Has.Count.EqualTo(1)));
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".token-input"), Has.Count.EqualTo(1)));
         TokenInput(provider).Change(Token);
         WebhookSecretInput(provider).Change(webhookSecret);
         ClickButton(provider, "Save");
@@ -375,7 +425,7 @@ public class BotSettingsDialogTests : AdminUiTestFixture
         snackbars.WaitForNUnitAssertion(() => Assert.That(snackbars.Markup, Does.Contain("@test_bot")));
 
         card.Find("button[aria-label='Edit settings']").Click();
-        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".token-input input"), Has.Count.EqualTo(1)));
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".token-input"), Has.Count.EqualTo(1)));
 
         using (Assert.EnterMultipleScope())
         {
@@ -537,7 +587,7 @@ public class BotSettingsDialogTests : AdminUiTestFixture
             { x => x.View, view },
         };
         await provider.InvokeAsync(() => dialogService.ShowAsync<BotSettingsDialog>("Settings", parameters));
-        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".token-input input"), Has.Count.EqualTo(1)));
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".token-input"), Has.Count.EqualTo(1)));
 
         return provider;
     }
@@ -549,10 +599,19 @@ public class BotSettingsDialogTests : AdminUiTestFixture
             verifiedUsername);
 
     private static IElement TokenInput(IRenderedComponent<MudDialogProvider> provider) =>
-        provider.Find(".token-input input");
+        SecretInput(provider, ".token-input");
 
     private static IElement WebhookSecretInput(IRenderedComponent<MudDialogProvider> provider) =>
-        provider.Find(".webhook-secret-input input");
+        SecretInput(provider, ".webhook-secret-input");
+
+    /// <summary>
+    /// The input of a secret; a stored secret gets it from its Replace button.
+    /// </summary>
+    private static IElement SecretInput(IRenderedComponent<MudDialogProvider> provider, string field)
+    {
+        provider.FindAll($"{field} .secret-field-replace").SingleOrDefault()?.Click();
+        return provider.Find($"{field} .secret-field-input input");
+    }
 
     private static Task PickEmoji(IRenderedComponent<MudDialogProvider> provider, string emoji)
     {

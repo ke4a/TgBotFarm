@@ -228,7 +228,7 @@
                              Disabled="Locked"
                              Error="@HasError(nameof(SftpSecretChanges.Password))"
                              ErrorText="@ErrorText(nameof(SftpSecretChanges.Password))"
-                             ChangeChanged="@(change => _password = change)"
+                             @bind-Change="_password"
                              Class="sftp-password" />
 
                 <SecretField Label="@L["BackupSettings.Sftp.PrivateKey"]"
@@ -238,14 +238,14 @@
                              Disabled="Locked"
                              Error="@HasError(nameof(SftpSecretChanges.PrivateKey))"
                              ErrorText="@ErrorText(nameof(SftpSecretChanges.PrivateKey))"
-                             ChangeChanged="@(change => _privateKey = change)"
+                             @bind-Change="_privateKey"
                              Class="sftp-private-key" />
 
                 <SecretField Label="@L["BackupSettings.Sftp.PrivateKeyPassphrase"]"
                              HelperText="@L["BackupSettings.Sftp.PrivateKeyPassphrase.Help"]"
                              HasStoredValue="_sftp.HasPrivateKeyPassphrase"
                              Disabled="Locked"
-                             ChangeChanged="@(change => _privateKeyPassphrase = change)"
+                             @bind-Change="_privateKeyPassphrase"
                              Class="sftp-passphrase" />
             </div>
         </SettingsSection>

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
-namespace BotFarm.Components;
+namespace BotFarm.Shared.Components;
 
 /// <summary>
 /// A bordered group of settings in a dialog that has several, with the reset button of the group in its header.

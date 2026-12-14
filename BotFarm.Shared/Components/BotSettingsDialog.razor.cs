@@ -11,9 +11,9 @@ using MudBlazor;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Edits a bot's settings. The token and webhook secret inputs are write-only: they start empty, an empty input keeps
-/// the stored value, and they are cleared after a save. A token of a different Telegram bot is saved only after the
-/// administrator confirms the account change. A stored secret that could not be decrypted is required: the dialog
+/// Edits a bot's settings. The token and webhook secret are write-only: a stored one is only said to be stored and is
+/// kept unless it is replaced. A token of a different Telegram bot is saved only after the administrator confirms the
+/// account change. A stored secret that could not be decrypted is required: the dialog
 /// does not send a change without a new token, or without a new or derived webhook secret, when those are unreadable.
 /// The emoji is chosen from an emoji picker or cleared, never typed. Closes with the saved
 /// <see cref="BotSettingsView"/> as its result.
@@ -31,24 +31,11 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
         BackdropClick = false,
     };
 
-    /// <summary>
-    /// Keeps browsers and password managers from suggesting, correcting or saving the token and webhook secret, which
-    /// are plain text inputs, so no browser offers to save them as passwords.
-    /// </summary>
-    protected static Dictionary<string, object?> SecretInputAttributes => new()
-    {
-        ["autocomplete"] = "off",
-        ["spellcheck"] = "false",
-        ["autocapitalize"] = "off",
-        ["autocorrect"] = "off",
-        ["data-1p-ignore"] = "true",
-        ["data-lpignore"] = "true",
-        ["data-bwignore"] = "true"
-    };
+    private static readonly string AdminChatInputId = SettingsRow.NewInputId();
 
-    private string? _token;
+    private SecretChange _token;
     private long? _adminChatId;
-    private string? _webhookSecret;
+    private SecretChange _webhookSecret;
     private bool _useDerivedWebhookSecret;
     private string? _emoji;
     private bool _emojiPickerOpen;
@@ -116,38 +103,24 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
     protected bool WebhookSecretRequired => View.UnreadableSettings.Contains(nameof(BotConfig.WebhookSecret));
 
     /// <summary>
-    /// Help text under the token input: asks for the token again when the stored one could not be decrypted, says
-    /// an empty input keeps a stored token, and otherwise describes the token.
+    /// The hint of the token: asks for it again when the stored one could not be decrypted, and otherwise describes it.
     /// </summary>
     protected string TokenHelp => TokenRequired
         ? L["BotSettingsDialog.Token.RequiredHelp"]
-        : View.HasToken ? L["BotSettingsDialog.Token.KeepHelp"] : L["BotSettingsDialog.Token.Help"];
+        : L["BotSettingsDialog.Token.Help"];
 
     /// <summary>
-    /// Help text under the webhook secret input: asks for a new or the derived secret when the stored one could not
-    /// be decrypted, says an empty input keeps a stored custom secret, and otherwise says an empty input uses the
-    /// derived secret.
+    /// The hint of the webhook secret: asks for a new or the derived secret when the stored one could not be decrypted,
+    /// and says an empty input uses the derived secret when none is stored.
     /// </summary>
-    protected string WebhookSecretHelp => WebhookSecretRequired
-        ? L["BotSettingsDialog.WebhookSecret.RequiredHelp"]
-        : View.HasCustomWebhookSecret ? L["BotSettingsDialog.WebhookSecret.KeepHelp"] : L["BotSettingsDialog.WebhookSecret.Help"];
+    protected string? WebhookSecretHelp => WebhookSecretRequired
+        ? L["BotSettingsDialog.WebhookSecret.RequiredHelp"].Value
+        : View.HasCustomWebhookSecret ? null : L["BotSettingsDialog.WebhookSecret.Help"].Value;
 
     protected override void OnInitialized()
     {
-        _token = null;
-        _webhookSecret = null;
-        _useDerivedWebhookSecret = false;
         _adminChatId = View.AdminChatId;
         _emoji = View.Emoji;
-    }
-
-    private void SetUseDerivedWebhookSecret(bool useDerived)
-    {
-        _useDerivedWebhookSecret = useDerived;
-        if (useDerived)
-        {
-            _webhookSecret = null;
-        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -234,9 +207,9 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
             var changedBy = await AuthenticationStateProvider.GetUserNameAsync();
             var change = new BotSettingsChange
             {
-                Token = _token,
+                Token = _token.Value,
                 AdminChatId = _adminChatId,
-                WebhookSecret = _useDerivedWebhookSecret ? null : _webhookSecret,
+                WebhookSecret = _useDerivedWebhookSecret ? null : _webhookSecret.Value,
                 UseDerivedWebhookSecret = _useDerivedWebhookSecret,
                 Emoji = _emoji,
                 ConfirmAccountChange = confirmAccountChange,
@@ -279,12 +252,12 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
     private List<string> GetMissingRequiredValues()
     {
         var problems = new List<string>();
-        if (TokenRequired && string.IsNullOrEmpty(_token))
+        if (TokenRequired && _token.Value is null)
         {
             problems.Add(L["BotSettingsDialog.Required.Token"]);
         }
 
-        if (WebhookSecretRequired && !_useDerivedWebhookSecret && string.IsNullOrEmpty(_webhookSecret))
+        if (WebhookSecretRequired && !_useDerivedWebhookSecret && _webhookSecret.Value is null)
         {
             problems.Add(L["BotSettingsDialog.Required.WebhookSecret"]);
         }
@@ -314,8 +287,8 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
 
     private void ClearSecrets()
     {
-        _token = null;
-        _webhookSecret = null;
+        _token = SecretChange.Keep;
+        _webhookSecret = SecretChange.Keep;
         _useDerivedWebhookSecret = false;
     }
 

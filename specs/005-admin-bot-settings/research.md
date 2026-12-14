@@ -250,10 +250,10 @@ small.
 
 **Decision**: Add a settings card to each bot's dashboard page with an edit dialog. The card shows the
 a warning icon in its header when the settings are not configured or could not be read, admin chat, emoji, bot ID, the Telegram username while the bot runs, whether a custom webhook secret is set,
-and when and by whom settings were last changed. Token and webhook
-secret inputs are plain text fields that start empty and that browsers and password managers are told
-not to fill, correct or save; leaving them empty keeps the stored value, and
-the webhook secret has a separate "use derived secret" action. An account change opens a
+and when and by whom settings were last changed. A stored token or webhook secret is shown only as
+"Stored", with a Replace button that opens its input. The inputs are plain text fields that start empty
+and that browsers and password managers are told not to fill, correct or save; leaving them empty keeps
+the stored value, and the webhook secret has a separate "use derived secret" action. An account change opens a
 confirmation showing the old and new bot IDs. The bot enabled control shows "Not configured" for
 missing, incomplete and unreadable settings alike, disables the switch and offers an "Open settings" button that opens the settings dialog
 wherever the switch is shown; the card says "Token must be re-entered" when the settings are unreadable. All new text is added to the

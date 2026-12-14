@@ -30,9 +30,9 @@ bot failed; the existing Retry action applies.
   users. It shows the [`BotSettingsView`](../data-model.md#botsettingsview-dashboard-read-model)
   fields. When the settings are not configured or could not be read, a warning icon next to the
   card title names the problem; a configured bot shows none.
-- The edit dialog has token and webhook secret text inputs that are always empty when opened and
-  that browsers and password managers are told not to fill, correct or save;
-  an empty input keeps the stored value. A separate action switches to the derived webhook secret.
+- The edit dialog shows a stored token or webhook secret only as "Stored", with a Replace button that
+  opens its input. The inputs are text inputs that start empty and that browsers and password managers
+  are told not to fill, correct or save; an empty input keeps the stored value. A separate action switches to the derived webhook secret.
 - When the result is `NeedsAccountChangeConfirmation`, the dialog shows both bot IDs and saves again
   with `ConfirmAccountChange` only after the administrator confirms.
 - The emoji is chosen from an emoji picker or cleared; it is never typed.

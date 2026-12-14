@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
-namespace BotFarm.Components;
+namespace BotFarm.Shared.Components;
 
 /// <summary>
 /// One setting in a settings dialog: its label and hint, its input, and beside the input its state.
@@ -13,8 +13,8 @@ public partial class SettingsRow
     /// <summary>A short hint shown under the label.</summary>
     [Parameter] public string? Hint { get; set; }
 
-    /// <summary>The ID of the input the label belongs to.</summary>
-    [Parameter, EditorRequired] public string InputId { get; set; } = string.Empty;
+    /// <summary>The ID of the input the label belongs to; <see langword="null"/> for a setting without an input.</summary>
+    [Parameter] public string? InputId { get; set; }
 
     /// <summary>Whether the input takes the full width under the label, for a long value.</summary>
     [Parameter] public bool Wide { get; set; }

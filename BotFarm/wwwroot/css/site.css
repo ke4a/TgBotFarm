@@ -723,6 +723,21 @@ body:has(.dark-theme) .mud-dialog {
     color: var(--mud-palette-text-secondary);
 }
 
+/* With further controls under the input, the label stays beside the input. */
+.secret-field--extended .settings-row-label {
+    align-self: start;
+    padding-top: 4px;
+}
+
+.derived-secret-action {
+    margin-left: -4px;
+}
+
+.derived-secret-action .mud-typography {
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
 /* A long value gets the full width under its label. */
 .settings-row--wide .settings-row-label,
 .settings-row--wide .settings-row-input {
@@ -733,9 +748,24 @@ body:has(.dark-theme) .mud-dialog {
     display: none;
 }
 
+/* A dialog whose settings have no default has no state column. */
+@media (min-width: 600px) {
+    .settings-rows--stateless .settings-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    }
+}
+
+.settings-rows--stateless .settings-row-state {
+    display: none;
+}
+
 @media (max-width: 599.98px) {
     .settings-row {
         grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .settings-rows--stateless .settings-row {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .settings-row-label {
@@ -743,8 +773,8 @@ body:has(.dark-theme) .mud-dialog {
     }
 }
 
-/* Bot settings dialog: the token and webhook secret are pasted values shown in a monospace font. */
-.secret-input input {
+/* A secret whose value is readable while it is typed, such as a pasted token. */
+.secret-field-input--plain .mud-input > input.mud-input-root {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
