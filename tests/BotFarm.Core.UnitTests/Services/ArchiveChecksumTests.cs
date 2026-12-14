@@ -78,41 +78,48 @@ public class ArchiveChecksumTests
     }
 
     [Test]
-    public async Task Matches_CopyWithTheSameNameSizeAndMd5_IgnoringHexCase_ReturnsTrue()
+    public async Task HasContentOf_CopyWithTheSameSizeAndMd5_IgnoringHexCase_ReturnsTrue()
     {
         var path = WriteFile("20261128050000.zip", "hello");
 
-        var matches = await _checksum.Matches(path, Copy("20261128050000.zip", 5, HelloMd5.ToUpperInvariant()), CancellationToken.None);
+        var matches = await _checksum.HasContentOf(path, Copy("20261128050000.zip", 5, HelloMd5.ToUpperInvariant()), CancellationToken.None);
 
         Assert.That(matches, Is.True);
     }
 
     [Test]
-    public async Task Matches_CopyThatDiffersInNameSizeOrMd5_ReturnsFalse()
+    public async Task HasContentOf_CopyWithAnotherName_ReturnsTrue()
+    {
+        var path = WriteFile("20261128050000.zip.partial", "hello");
+
+        Assert.That(
+            await _checksum.HasContentOf(path, Copy("20261128050000.zip", 5, HelloMd5), CancellationToken.None),
+            Is.True);
+    }
+
+    [Test]
+    public async Task HasContentOf_CopyThatDiffersInSizeOrMd5_ReturnsFalse()
     {
         var path = WriteFile("20261128050000.zip", "hello");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                await _checksum.Matches(path, Copy("20261127050000.zip", 5, HelloMd5), CancellationToken.None),
+                await _checksum.HasContentOf(path, Copy("20261128050000.zip", 6, HelloMd5), CancellationToken.None),
                 Is.False);
             Assert.That(
-                await _checksum.Matches(path, Copy("20261128050000.zip", 6, HelloMd5), CancellationToken.None),
-                Is.False);
-            Assert.That(
-                await _checksum.Matches(path, Copy("20261128050000.zip", 5, WorldMd5), CancellationToken.None),
+                await _checksum.HasContentOf(path, Copy("20261128050000.zip", 5, WorldMd5), CancellationToken.None),
                 Is.False);
         }
     }
 
     [Test]
-    public async Task Matches_WhenTheLocalFileIsMissing_ReturnsFalse()
+    public async Task HasContentOf_WhenTheLocalFileIsMissing_ReturnsFalse()
     {
         var path = _directory.GetPath("20261128050000.zip");
 
         Assert.That(
-            await _checksum.Matches(path, Copy("20261128050000.zip", 5, HelloMd5), CancellationToken.None),
+            await _checksum.HasContentOf(path, Copy("20261128050000.zip", 5, HelloMd5), CancellationToken.None),
             Is.False);
     }
 

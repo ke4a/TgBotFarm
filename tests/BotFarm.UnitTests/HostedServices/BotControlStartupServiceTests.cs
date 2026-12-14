@@ -45,7 +45,6 @@ public class BotControlStartupServiceTests
         settings.GetState(Arg.Any<string>()).Returns(BotSettingsState.Configured);
         _coordinator = new BotControlCoordinator(
             settings,
-            Substitute.For<IBotSettingsStore>(),
             Substitute.For<ITelegramTokenVerifier>(),
             _stateStore,
             BotRegistryFactory.CreateSubstitute(bot),

@@ -231,21 +231,6 @@ public class BotProfileServiceSaveTests
     }
 
     [Test]
-    public async Task SaveTextsAsync_LanguageThatIsNotAnEntry_IsRejectedAndSendsNothing()
-    {
-        var result = await _service.SaveTextsAsync(TestBotName, Change(name: NewName, languageCode: "de"));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That((result as BotProfileSaveResult.Rejected)?.Problems, Is.EqualTo(new[]
-            {
-                new BotProfileProblem(null, BotProfileProblemKind.UnknownLanguage)
-            }));
-            Assert.That(_requests, Is.Empty);
-        }
-    }
-
-    [Test]
     public async Task SaveTextsAsync_LanguageTexts_AreSentWithTheLanguageCodeAfterTheDefaultTextsAreRead()
     {
         var result = await SaveCompleted(Change(" Ukrainian name ", "Ukrainian short text", "Ukrainian long text", "uk"));

@@ -556,42 +556,4 @@ public class LocalBackupHelperServiceTests
             Assert.That(File.ReadAllText(archivePath), Is.EqualTo("existing"));
         }
     }
-
-    [TestCase("../20261128050000.zip")]
-    [TestCase("nested/20261128050000.zip")]
-    [TestCase("..")]
-    public void AddDownloadedArchive_ForANameOutsideTheBotFolder_FailsAndMovesNothing(string name)
-    {
-        var partialPath = _service.PrepareDownloadPath(TestBotName, "20261128050000.zip")!;
-        File.WriteAllText(partialPath, "downloaded");
-        Directory.CreateDirectory(Path.Combine(_testBackupsPath, TestBotName, "nested"));
-
-        var failure = BackupAssert.FailsWith(() => _service.AddDownloadedArchive(TestBotName, partialPath, name));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(failure, Is.EqualTo(BackupOperationFailure.NotFound));
-            Assert.That(File.ReadAllText(partialPath), Is.EqualTo("downloaded"));
-            Assert.That(File.Exists(Path.Combine(_testBackupsPath, "20261128050000.zip")), Is.False);
-            Assert.That(File.Exists(Path.Combine(_testBackupsPath, TestBotName, "nested", "20261128050000.zip")), Is.False);
-        }
-    }
-
-    [Test]
-    public void AddDownloadedArchive_ForAPartialFileOutsideTheBotFolder_FailsAndMovesNothing()
-    {
-        var outsidePath = Path.Combine(_testBackupsPath, "20261128050000.zip" + BackupArchiveName.PartialExtension);
-        File.WriteAllText(outsidePath, "downloaded");
-        Directory.CreateDirectory(Path.Combine(_testBackupsPath, TestBotName));
-
-        var failure = BackupAssert.FailsWith(
-            () => _service.AddDownloadedArchive(TestBotName, outsidePath, "20261128050000.zip"));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(failure, Is.EqualTo(BackupOperationFailure.Unexpected));
-            Assert.That(File.Exists(outsidePath), Is.True);
-            Assert.That(_service.FindArchivePath(TestBotName, "20261128050000.zip"), Is.Null);
-        }
-    }
 }

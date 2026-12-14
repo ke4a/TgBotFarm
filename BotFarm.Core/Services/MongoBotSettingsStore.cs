@@ -60,24 +60,6 @@ internal sealed class MongoBotSettingsStore : IBotSettingsStore
         }
     }
 
-    public async Task<string?> FindBotNameByTelegramBotIdAsync(
-        long telegramBotId,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var collection = await GetSettingsAsync(cancellationToken);
-            return await collection
-                .Find(Builders<BotSettings>.Filter.Eq(settings => settings.TelegramBotId, telegramBotId))
-                .Project(settings => settings.BotName)
-                .FirstOrDefaultAsync(cancellationToken);
-        }
-        catch (MongoException exception)
-        {
-            throw MongoErrors.Translate(exception, "find the bot that stores a Telegram bot ID");
-        }
-    }
-
     private static FilterDefinition<BotSettings> ById(string botName) =>
         Builders<BotSettings>.Filter.Eq(settings => settings.BotName, botName);
 

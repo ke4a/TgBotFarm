@@ -135,7 +135,7 @@ public class BotProfileTests
         var removed = await _profiles.RemovePhotoAsync(BotName, Administrator);
         var photoAfterRemoval = await _profiles.LoadPhotoAsync(BotName);
 
-        var saved = new BotProfilePhotoResult.Completed(new BotProfileFieldOutcome(BotProfileField.Photo, true, null));
+        var saved = new BotProfileChangeResult.Completed(new BotProfileFieldOutcome(BotProfileField.Photo, true, null));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(photoBefore, Is.Null);
@@ -149,7 +149,7 @@ public class BotProfileTests
     [Test]
     public async Task SavedSetting_IsReadBackAndTheSettingsNotInTheChangeStayAsTheyAre()
     {
-        var saved = new BotProfileSettingsResult.Completed(
+        var saved = new BotProfileChangeResult.Completed(
             new BotProfileFieldOutcome(BotProfileField.Settings, true, null));
         var atStart = (await LoadAsync(string.Empty)).Settings;
 

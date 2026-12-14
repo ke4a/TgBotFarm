@@ -180,7 +180,7 @@ internal sealed class BotProfileService : IBotProfileService
         }
 
         var writes = GetWrites(client, change);
-        var problems = BotProfileRules.Validate(change, GetLanguages(botName));
+        var problems = BotProfileRules.Validate(change);
         if (problems.Count > 0)
         {
             _logger.LogWarning(
@@ -190,9 +190,7 @@ internal sealed class BotProfileService : IBotProfileService
                 change.ChangedBy,
                 string.Join(", ", writes.Select(write => write.Field)),
                 change.LanguageCode,
-                string.Join(", ", problems.Select(problem => problem.Field is { } field
-                    ? $"{field}: {problem.Kind}"
-                    : problem.Kind.ToString())));
+                string.Join(", ", problems.Select(problem => $"{problem.Field}: {problem.Kind}")));
             return new BotProfileSaveResult.Rejected(problems);
         }
 
@@ -326,7 +324,7 @@ internal sealed class BotProfileService : IBotProfileService
     /// The entries name the bot, the field and the administrator, never the file's bytes. A caller's cancellation
     /// is passed on and not logged.
     /// </remarks>
-    public async Task<BotProfilePhotoResult> SetPhotoAsync(
+    public async Task<BotProfileChangeResult> SetPhotoAsync(
         string botName,
         byte[] photo,
         string changedBy,
@@ -336,15 +334,15 @@ internal sealed class BotProfileService : IBotProfileService
 
         if (GetClient(botName) is not { } client)
         {
-            return new BotProfilePhotoResult.NotConfigured();
+            return new BotProfileChangeResult.NotConfigured();
         }
 
-        BotProfilePhotoProblem? problem = photo.Length > BotProfileRules.MaxPhotoBytes
-            ? BotProfilePhotoProblem.TooLarge
+        var problem = photo.Length > BotProfileRules.MaxPhotoBytes
+            ? "TooLarge"
             : !BotProfileRules.IsSupportedPhoto(photo)
-                ? BotProfilePhotoProblem.UnsupportedFormat
+                ? "UnsupportedFormat"
                 : null;
-        if (problem is { } broken)
+        if (problem is not null)
         {
             _logger.LogWarning(
                 "Rejected a change to the Telegram profile of bot '{BotName}' by '{ChangedBy}': fields {Fields}, "
@@ -352,8 +350,8 @@ internal sealed class BotProfileService : IBotProfileService
                 botName,
                 changedBy,
                 BotProfileField.Photo,
-                broken);
-            return new BotProfilePhotoResult.Rejected(broken);
+                problem);
+            return new BotProfileChangeResult.Rejected();
         }
 
         var fileName = photo[0] == 0xFF ? "photo.jpg" : "photo.png";
@@ -379,14 +377,14 @@ internal sealed class BotProfileService : IBotProfileService
     /// exception, each with the bot, the field and the administrator. A caller's cancellation is passed on and not
     /// logged.
     /// </remarks>
-    public async Task<BotProfilePhotoResult> RemovePhotoAsync(
+    public async Task<BotProfileChangeResult> RemovePhotoAsync(
         string botName,
         string changedBy,
         CancellationToken cancellationToken = default)
     {
         if (GetClient(botName) is not { } client)
         {
-            return new BotProfilePhotoResult.NotConfigured();
+            return new BotProfileChangeResult.NotConfigured();
         }
 
         return await ChangePhotoAsync(
@@ -406,7 +404,7 @@ internal sealed class BotProfileService : IBotProfileService
     /// with their new values. A change with no setting set is not logged. A caller's cancellation is passed on and
     /// not logged.
     /// </remarks>
-    public async Task<BotProfileSettingsResult> SaveSettingsAsync(
+    public async Task<BotProfileChangeResult> SaveSettingsAsync(
         string botName,
         BotProfileSettingsChange change,
         CancellationToken cancellationToken = default)
@@ -415,10 +413,10 @@ internal sealed class BotProfileService : IBotProfileService
 
         if (GetClient(botName) is not { } client)
         {
-            return new BotProfileSettingsResult.NotConfigured();
+            return new BotProfileChangeResult.NotConfigured();
         }
 
-        var saved = new BotProfileSettingsResult.Completed(
+        var saved = new BotProfileChangeResult.Completed(
             new BotProfileFieldOutcome(BotProfileField.Settings, true, null));
         var settings = Describe(change);
         if (settings.Length == 0)
@@ -451,7 +449,7 @@ internal sealed class BotProfileService : IBotProfileService
                 settings,
                 failure.Kind,
                 failure.ErrorCode);
-            return new BotProfileSettingsResult.Completed(
+            return new BotProfileChangeResult.Completed(
                 new BotProfileFieldOutcome(BotProfileField.Settings, false, failure));
         }
 
@@ -509,7 +507,7 @@ internal sealed class BotProfileService : IBotProfileService
     /// <param name="send">Sends the change to Telegram.</param>
     /// <param name="cancellationToken">The caller's token.</param>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
-    private async Task<BotProfilePhotoResult> ChangePhotoAsync(
+    private async Task<BotProfileChangeResult> ChangePhotoAsync(
         string botName,
         string changedBy,
         string change,
@@ -536,7 +534,7 @@ internal sealed class BotProfileService : IBotProfileService
                 change,
                 failure.Kind,
                 failure.ErrorCode);
-            return new BotProfilePhotoResult.Completed(
+            return new BotProfileChangeResult.Completed(
                 new BotProfileFieldOutcome(BotProfileField.Photo, false, failure));
         }
 
@@ -547,7 +545,7 @@ internal sealed class BotProfileService : IBotProfileService
             changedBy,
             BotProfileField.Photo,
             change);
-        return new BotProfilePhotoResult.Completed(new BotProfileFieldOutcome(BotProfileField.Photo, true, null));
+        return new BotProfileChangeResult.Completed(new BotProfileFieldOutcome(BotProfileField.Photo, true, null));
     }
 
     /// <summary>

@@ -40,8 +40,8 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
 
         lock (_lock)
         {
-            var accepted = GetTracked(_acceptedUpdates, botName, DuplicateWindow, MaxTrackedUpdatesPerBot, now);
-            if (accepted.Contains(updateId))
+            var accepted = GetTracked(_acceptedUpdates, botName, DuplicateWindow, MaxTrackedUpdatesPerBot);
+            if (accepted.Contains(updateId, now))
             {
                 return false;
             }
@@ -75,7 +75,7 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
 
         lock (_lock)
         {
-            var failed = GetTracked(_failedUpdates, botName, FailureWindow, MaxTrackedFailuresPerBot, now);
+            var failed = GetTracked(_failedUpdates, botName, FailureWindow, MaxTrackedFailuresPerBot);
             attempts = failed.Increment(updateId, now);
 
             if (attempts >= maxAttempts)
@@ -84,7 +84,7 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
                 return false;
             }
 
-            GetTracked(_acceptedUpdates, botName, DuplicateWindow, MaxTrackedUpdatesPerBot, now).Remove(updateId);
+            GetTracked(_acceptedUpdates, botName, DuplicateWindow, MaxTrackedUpdatesPerBot).Remove(updateId);
 
             return true;
         }
@@ -105,16 +105,13 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
         Dictionary<string, TrackedIds> perBot,
         string botName,
         TimeSpan lifetime,
-        int capacity,
-        DateTimeOffset now)
+        int capacity)
     {
         if (!perBot.TryGetValue(botName, out var tracked))
         {
             tracked = new TrackedIds(lifetime, capacity);
             perBot[botName] = tracked;
         }
-
-        tracked.RemoveExpired(now);
 
         return tracked;
     }
@@ -124,14 +121,10 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
     /// </summary>
     private sealed class TrackedIds(TimeSpan lifetime, int capacity)
     {
-        // The queue holds ids in the order they were added, so expired and excess entries are always at its head.
-        // An id that was removed and added again leaves a stale queue entry behind; the sequence number
-        // tells it apart from the current one.
-        private readonly Queue<(int Id, DateTimeOffset AddedAt, long Sequence)> _order = new();
-        private readonly Dictionary<int, (long Sequence, int Count)> _entries = new();
-        private long _nextSequence;
+        private readonly Dictionary<int, (DateTimeOffset AddedAt, int Count)> _entries = new();
 
-        public bool Contains(int updateId) => _entries.ContainsKey(updateId);
+        public bool Contains(int updateId, DateTimeOffset now) =>
+            _entries.TryGetValue(updateId, out var entry) && IsPresent(entry.AddedAt, now);
 
         /// <summary>
         /// Adds <paramref name="updateId"/> with a count of one, or increases its count when it is already present,
@@ -139,41 +132,44 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
         /// </summary>
         public int Increment(int updateId, DateTimeOffset now)
         {
-            if (_entries.TryGetValue(updateId, out var entry))
+            if (_entries.TryGetValue(updateId, out var entry) && IsPresent(entry.AddedAt, now))
             {
                 _entries[updateId] = entry with { Count = entry.Count + 1 };
                 return entry.Count + 1;
             }
 
-            var sequence = _nextSequence++;
-            _entries[updateId] = (sequence, 1);
-            _order.Enqueue((updateId, now, sequence));
-
-            while (_order.Count > capacity && _order.TryDequeue(out var oldest))
+            if (!_entries.ContainsKey(updateId))
             {
-                RemoveIfCurrent(oldest.Id, oldest.Sequence);
+                MakeRoom(now);
             }
 
+            _entries[updateId] = (now, 1);
             return 1;
         }
 
         public void Remove(int updateId) => _entries.Remove(updateId);
 
-        public void RemoveExpired(DateTimeOffset now)
-        {
-            var cutoff = now - lifetime;
-            while (_order.TryPeek(out var oldest) && oldest.AddedAt <= cutoff)
-            {
-                _order.Dequeue();
-                RemoveIfCurrent(oldest.Id, oldest.Sequence);
-            }
-        }
+        private bool IsPresent(DateTimeOffset addedAt, DateTimeOffset now) => now - addedAt < lifetime;
 
-        private void RemoveIfCurrent(int updateId, long sequence)
+        /// <summary>
+        /// When the set is full, drops the expired entries and, if it is still full, the oldest one.
+        /// </summary>
+        private void MakeRoom(DateTimeOffset now)
         {
-            if (_entries.TryGetValue(updateId, out var entry) && entry.Sequence == sequence)
+            if (_entries.Count < capacity)
             {
-                _entries.Remove(updateId);
+                return;
+            }
+
+            foreach (var expired in _entries.Where(entry => !IsPresent(entry.Value.AddedAt, now)).ToList())
+            {
+                _entries.Remove(expired.Key);
+            }
+
+            if (_entries.Count >= capacity)
+            {
+                // Update ids grow with time, so of two entries added at the same moment the lower id is older.
+                _entries.Remove(_entries.MinBy(entry => (entry.Value.AddedAt, entry.Key)).Key);
             }
         }
     }

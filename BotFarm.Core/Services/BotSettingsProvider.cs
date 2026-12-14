@@ -105,10 +105,7 @@ internal sealed class BotSettingsProvider : IBotSettingsProvider
         var unreadable = current.UnreadableSettings.ToList();
         if (!string.IsNullOrEmpty(change.Token))
         {
-            if (!BotConfigValidator.TryGetTelegramBotId(change.Token, out var newTelegramBotId))
-            {
-                throw new ArgumentException("The token is not a valid Telegram bot token.", nameof(change));
-            }
+            BotConfigValidator.TryGetTelegramBotId(change.Token, out var newTelegramBotId);
 
             token = change.Token;
             protectedToken = _protector.Protect(botName, change.Token);
@@ -169,17 +166,9 @@ internal sealed class BotSettingsProvider : IBotSettingsProvider
     internal IChangeToken GetChangeToken(string botName) =>
         _changeTokens.GetOrAdd(botName, _ => new ConfigurationReloadToken());
 
-    private void Replace(string botName, LoadedSettings? loaded)
+    private void Replace(string botName, LoadedSettings loaded)
     {
-        if (loaded is null)
-        {
-            _settings.TryRemove(botName, out _);
-        }
-        else
-        {
-            _settings[botName] = loaded;
-        }
-
+        _settings[botName] = loaded;
         _changeTokens.TryRemove(botName, out var previous);
         previous?.OnReload();
     }

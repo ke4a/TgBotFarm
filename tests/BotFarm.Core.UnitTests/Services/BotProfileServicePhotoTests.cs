@@ -114,10 +114,10 @@ public class BotProfileServicePhotoTests
 
     private static JsonElement Json(Request request) => JsonDocument.Parse(request.Body).RootElement;
 
-    private static BotProfileFieldOutcome Outcome(BotProfilePhotoResult result)
+    private static BotProfileFieldOutcome Outcome(BotProfileChangeResult result)
     {
-        Assert.That(result, Is.InstanceOf<BotProfilePhotoResult.Completed>());
-        return ((BotProfilePhotoResult.Completed)result).Outcome;
+        Assert.That(result, Is.InstanceOf<BotProfileChangeResult.Completed>());
+        return ((BotProfileChangeResult.Completed)result).Outcome;
     }
 
     private static string Everything(FakeLogRecord entry) =>
@@ -451,7 +451,7 @@ public class BotProfileServicePhotoTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.EqualTo(new BotProfilePhotoResult.Rejected(BotProfilePhotoProblem.TooLarge)));
+            Assert.That(result, Is.EqualTo(new BotProfileChangeResult.Rejected()));
             Assert.That(_requests, Is.Empty);
         }
     }
@@ -466,9 +466,20 @@ public class BotProfileServicePhotoTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.EqualTo(new BotProfilePhotoResult.Rejected(BotProfilePhotoProblem.UnsupportedFormat)));
+            Assert.That(result, Is.EqualTo(new BotProfileChangeResult.Rejected()));
             Assert.That(_requests, Is.Empty);
         }
+    }
+
+    [Test]
+    public async Task SetPhotoAsync_FileOver10Mb_LogsTheTooLargeProblem()
+    {
+        var photo = new byte[BotProfileRules.MaxPhotoBytes + 1];
+        Jpeg.CopyTo(photo, 0);
+
+        await _service.SetPhotoAsync(TestBotName, photo, Administrator);
+
+        Assert.That(_logger.Collector.GetSnapshot().Single().GetStructuredStateValue("Problems"), Is.EqualTo("TooLarge"));
     }
 
     [Test]
@@ -482,7 +493,7 @@ public class BotProfileServicePhotoTests
             Assert.That(entry.Level, Is.EqualTo(LogLevel.Warning));
             Assert.That(entry.GetStructuredStateValue("BotName"), Is.EqualTo(TestBotName));
             Assert.That(entry.GetStructuredStateValue("Fields"), Is.EqualTo(nameof(BotProfileField.Photo)));
-            Assert.That(entry.GetStructuredStateValue("Problems"), Is.EqualTo(nameof(BotProfilePhotoProblem.UnsupportedFormat)));
+            Assert.That(entry.GetStructuredStateValue("Problems"), Is.EqualTo("UnsupportedFormat"));
             Assert.That(entry.GetStructuredStateValue("ChangedBy"), Is.EqualTo(Administrator));
         }
     }
@@ -536,7 +547,7 @@ public class BotProfileServicePhotoTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.InstanceOf<BotProfilePhotoResult.NotConfigured>());
+            Assert.That(result, Is.InstanceOf<BotProfileChangeResult.NotConfigured>());
             Assert.That(_requests, Is.Empty);
         }
     }
@@ -664,7 +675,7 @@ public class BotProfileServicePhotoTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.InstanceOf<BotProfilePhotoResult.NotConfigured>());
+            Assert.That(result, Is.InstanceOf<BotProfileChangeResult.NotConfigured>());
             Assert.That(_requests, Is.Empty);
         }
     }

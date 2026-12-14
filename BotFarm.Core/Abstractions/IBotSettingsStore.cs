@@ -22,13 +22,4 @@ public interface IBotSettingsStore
     /// </exception>
     /// <exception cref="PersistenceException">The write failed or could not be confirmed.</exception>
     Task UpsertAsync(BotSettings settings, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Finds the bot whose stored token has <paramref name="telegramBotId"/>, or <see langword="null"/>
-    /// when no bot has it.
-    /// </summary>
-    /// <exception cref="PersistenceException">The settings could not be read.</exception>
-    Task<string?> FindBotNameByTelegramBotIdAsync(
-        long telegramBotId,
-        CancellationToken cancellationToken = default);
 }

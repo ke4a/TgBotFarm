@@ -37,27 +37,3 @@ public sealed record BotProfileSettingsChange
     /// <summary>User name of the authenticated administrator making the change.</summary>
     public string ChangedBy { get; init; } = string.Empty;
 }
-
-/// <summary>
-/// Outcome of saving a bot's behaviour settings.
-/// </summary>
-public abstract record BotProfileSettingsResult
-{
-    private BotProfileSettingsResult()
-    {
-    }
-
-    /// <summary>
-    /// The change was handled.
-    /// </summary>
-    /// <param name="Outcome">
-    /// Whether Telegram accepted the change, for <see cref="BotProfileField.Settings"/>, and why not when it did
-    /// not.
-    /// </param>
-    public sealed record Completed(BotProfileFieldOutcome Outcome) : BotProfileSettingsResult;
-
-    /// <summary>
-    /// The bot has no usable token; nothing was sent to Telegram.
-    /// </summary>
-    public sealed record NotConfigured : BotProfileSettingsResult;
-}

@@ -112,20 +112,6 @@ public class MongoBotSettingsStoreTests
         }
     }
 
-    [Test]
-    public async Task FindBotNameByTelegramBotIdAsync_ReturnsTheBotStoringThatId()
-    {
-        await _store.UpsertAsync(Settings("TestBot", telegramBotId: 100));
-        await _store.UpsertAsync(Settings("OtherBot", telegramBotId: 200));
-        await _store.UpsertAsync(Settings("NoTokenBot", telegramBotId: null));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(await _store.FindBotNameByTelegramBotIdAsync(200), Is.EqualTo("OtherBot"));
-            Assert.That(await _store.FindBotNameByTelegramBotIdAsync(999), Is.Null);
-        }
-    }
-
     private static BotSettings Settings(string botName, long? telegramBotId, long? adminChatId = 42)
     {
         return new BotSettings

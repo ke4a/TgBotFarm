@@ -387,7 +387,7 @@ public sealed class BackupCatalog : IBackupCatalog
 
         try
         {
-            return await _checksum.Matches(path, copy, cancellationToken);
+            return await _checksum.HasContentOf(path, copy, cancellationToken);
         }
         catch (IOException ex)
         {

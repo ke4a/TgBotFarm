@@ -48,8 +48,9 @@ sparse unique index on `telegramBotId`. The data-protection key ring stays in `<
 **Performance Goals**:
 - Reading settings stays an in-memory options lookup; the webhook path does no database or
   decryption work.
-- A save makes a bounded number of calls: one Telegram verification, one duplicate-account lookup
-  and one MongoDB write, plus deleting the old webhook after an account change and the existing
+- A save makes a bounded number of calls: one Telegram verification
+  and one MongoDB write, which the unique index on the bot ID rejects when another registered bot
+  stores the same ID, plus deleting the old webhook after an account change and the existing
   re-apply when needed.
 
 **Constraints**:

@@ -64,8 +64,8 @@ public class BotProfileDialogTests : AdminUiTestFixture
     private static readonly byte[] PngFile = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01, 0x02];
     private static readonly BotProfilePhoto Photo = new([0xFF, 0xD8, 0xFF, 0xDB, 0x01, 0x02, 0x03]);
     private static readonly BotProfilePhoto NewPhoto = new([0xFF, 0xD8, 0xFF, 0xDB, 0x0A, 0x0B, 0x0C, 0x0D]);
-    private static readonly BotProfilePhotoResult PhotoSaved =
-        new BotProfilePhotoResult.Completed(new BotProfileFieldOutcome(BotProfileField.Photo, true, null));
+    private static readonly BotProfileChangeResult PhotoSaved =
+        new BotProfileChangeResult.Completed(new BotProfileFieldOutcome(BotProfileField.Photo, true, null));
 
     private BunitContext _context = default!;
     private IRenderedComponent<MudPopoverProvider> _popover = default!;
@@ -456,8 +456,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
             .Returns(new BotProfileSaveResult.Rejected(
             [
                 new BotProfileProblem(BotProfileField.Name, BotProfileProblemKind.NameRequired),
-                new BotProfileProblem(BotProfileField.Description, BotProfileProblemKind.TooLong),
-                new BotProfileProblem(null, BotProfileProblemKind.UnknownLanguage)
+                new BotProfileProblem(BotProfileField.Description, BotProfileProblemKind.TooLong)
             ]));
         var provider = await OpenAsync();
 
@@ -471,8 +470,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
                 Is.EqualTo(new[]
                 {
                     "The name cannot be empty.",
-                    "Description: Too long: at most 512 characters.",
-                    "The bot has no such language."
+                    "Description: Too long: at most 512 characters."
                 }));
             Assert.That(provider.Find(NameInput).GetAttribute("value"), Is.EqualTo("Renamed bot"));
             Assert.That(_shown.IsCompleted, Is.False, "The dialog closed.");
@@ -1154,7 +1152,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     public async Task RefusedUpload_ShowsTheFailureMessageKeepsTheCurrentPhotoAndTheChosenFile()
     {
         GivenPhotos(Photo, NewPhoto);
-        GivenUpload(new BotProfilePhotoResult.Completed(new BotProfileFieldOutcome(
+        GivenUpload(new BotProfileChangeResult.Completed(new BotProfileFieldOutcome(
             BotProfileField.Photo,
             false,
             new BotProfileFailure(BotProfileFailureKind.RefusedByTelegram, 400, null))));
@@ -1179,7 +1177,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     [Test]
     public async Task RateLimitedUpload_NamesTheWait()
     {
-        GivenUpload(new BotProfilePhotoResult.Completed(new BotProfileFieldOutcome(
+        GivenUpload(new BotProfileChangeResult.Completed(new BotProfileFieldOutcome(
             BotProfileField.Photo,
             false,
             new BotProfileFailure(BotProfileFailureKind.RateLimited, 429, TimeSpan.FromMinutes(125)))));
@@ -1196,7 +1194,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     [Test]
     public async Task UploadTheServiceRejects_ShowsTheFormatsAndSizeMessage()
     {
-        GivenUpload(new BotProfilePhotoResult.Rejected(BotProfilePhotoProblem.UnsupportedFormat));
+        GivenUpload(new BotProfileChangeResult.Rejected());
         var provider = await OpenAsync();
 
         Choose(provider, [0x47, 0x49, 0x46, 0x38], "renamed-gif.jpg", "image/jpeg");
@@ -1212,7 +1210,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     [Test]
     public async Task Upload_BotThatIsNoLongerConfigured_SaysSo()
     {
-        GivenUpload(new BotProfilePhotoResult.NotConfigured());
+        GivenUpload(new BotProfileChangeResult.NotConfigured());
         var provider = await OpenAsync();
 
         Choose(provider, JpegFile, "avatar.jpg", "image/jpeg");
@@ -1230,7 +1228,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     {
         var failure = new InvalidOperationException("Simulated secret failure text.");
         _profileService.SetPhotoAsync(TestBotName, Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns<BotProfilePhotoResult>(_ => throw failure);
+            .Returns<BotProfileChangeResult>(_ => throw failure);
         var logger = Substitute.For<ILogger<BotProfileDialog>>();
         _context.Services.AddSingleton(logger);
         var provider = await OpenAsync();
@@ -1253,7 +1251,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     public async Task WhileThePhotoIsUploaded_TheInputsAndActionsAreDisabled()
     {
         GivenPhotos(Photo);
-        var pending = new TaskCompletionSource<BotProfilePhotoResult>();
+        var pending = new TaskCompletionSource<BotProfileChangeResult>();
         _profileService.SetPhotoAsync(TestBotName, Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => pending.Task);
         var provider = await OpenAsync();
@@ -1332,7 +1330,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     {
         GivenPhotos(Photo, null);
         _profileService.RemovePhotoAsync(TestBotName, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new BotProfilePhotoResult.Completed(new BotProfileFieldOutcome(
+            .Returns(new BotProfileChangeResult.Completed(new BotProfileFieldOutcome(
                 BotProfileField.Photo,
                 false,
                 new BotProfileFailure(BotProfileFailureKind.Unreachable, null, null))));
@@ -1715,7 +1713,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     public async Task Settings_BotThatIsNoLongerConfigured_SaysSoAndStaysOpen()
     {
         _profileService.SaveSettingsAsync(TestBotName, Arg.Any<BotProfileSettingsChange>(), Arg.Any<CancellationToken>())
-            .Returns(new BotProfileSettingsResult.NotConfigured());
+            .Returns(new BotProfileChangeResult.NotConfigured());
         var provider = await OpenAsync();
 
         await TickAsync(provider, InlineBox, true);
@@ -1757,7 +1755,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
         var failure = new InvalidOperationException("Simulated secret failure text.");
         GivenSave(Profile with { Name = new BotProfileText("Renamed bot", false) }, Saved(BotProfileField.Name));
         _profileService.SaveSettingsAsync(TestBotName, Arg.Any<BotProfileSettingsChange>(), Arg.Any<CancellationToken>())
-            .Returns<BotProfileSettingsResult>(_ => throw failure);
+            .Returns<BotProfileChangeResult>(_ => throw failure);
         var logger = Substitute.For<ILogger<BotProfileDialog>>();
         _context.Services.AddSingleton(logger);
         var provider = await OpenAsync();
@@ -1870,7 +1868,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     [Test]
     public async Task WhileSettingsAreSaved_TheCheckboxesInputsAndActionsAreDisabled()
     {
-        var pending = new TaskCompletionSource<BotProfileSettingsResult>();
+        var pending = new TaskCompletionSource<BotProfileChangeResult>();
         _profileService.SaveSettingsAsync(TestBotName, Arg.Any<BotProfileSettingsChange>(), Arg.Any<CancellationToken>())
             .Returns(_ => pending.Task);
         var provider = await OpenAsync();
@@ -1886,7 +1884,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
             Assert.That(SaveButton(provider).HasAttribute("disabled"), Is.True);
         }
 
-        pending.SetResult(new BotProfileSettingsResult.Completed(Refused(
+        pending.SetResult(new BotProfileChangeResult.Completed(Refused(
             BotProfileField.Settings,
             new BotProfileFailure(BotProfileFailureKind.Unreachable, null, null))));
         await save;
@@ -1906,7 +1904,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
         _profileService.LoadPhotoAsync(TestBotName, Arg.Any<CancellationToken>())
             .Returns(photos[0], photos.Skip(1).ToArray());
 
-    private void GivenUpload(BotProfilePhotoResult result) =>
+    private void GivenUpload(BotProfileChangeResult result) =>
         _profileService.SetPhotoAsync(TestBotName, Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(result);
 
@@ -2035,8 +2033,8 @@ public class BotProfileDialogTests : AdminUiTestFixture
     private void GivenSettingsSave(params BotProfileFieldOutcome[] outcomes) =>
         _profileService.SaveSettingsAsync(TestBotName, Arg.Any<BotProfileSettingsChange>(), Arg.Any<CancellationToken>())
             .Returns(
-                new BotProfileSettingsResult.Completed(outcomes[0]),
-                outcomes.Skip(1).Select(outcome => (BotProfileSettingsResult)new BotProfileSettingsResult.Completed(outcome)).ToArray());
+                new BotProfileChangeResult.Completed(outcomes[0]),
+                outcomes.Skip(1).Select(outcome => (BotProfileChangeResult)new BotProfileChangeResult.Completed(outcome)).ToArray());
 
     /// <summary>
     /// The names of the service calls that save texts or behaviour settings, made so far, in order.

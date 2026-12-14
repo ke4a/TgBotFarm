@@ -29,7 +29,6 @@ public class BotControlCoordinatorSettingsTests
     private const string Username = "test_bot";
 
     private FakeSettingsProvider _settings = default!;
-    private IBotSettingsStore _settingsStore = default!;
     private ITelegramTokenVerifier _verifier = default!;
     private TestStateStore _stateStore = default!;
     private IBotService _bot = default!;
@@ -42,9 +41,6 @@ public class BotControlCoordinatorSettingsTests
     public void SetUp()
     {
         _settings = new FakeSettingsProvider();
-        _settingsStore = Substitute.For<IBotSettingsStore>();
-        _settingsStore.FindBotNameByTelegramBotIdAsync(Arg.Any<long>(), Arg.Any<CancellationToken>())
-            .Returns((string?)null);
         _verifier = Substitute.For<ITelegramTokenVerifier>();
         _verifier.VerifyAsync(Token, Arg.Any<CancellationToken>())
             .Returns(new TelegramTokenVerification.Verified(TelegramBotId, Username));
@@ -61,7 +57,6 @@ public class BotControlCoordinatorSettingsTests
         _events = new MetricCollector<long>(meterFactory, UpdateMetrics.MeterName, "botfarm.bot.events");
         _sut = new BotControlCoordinator(
             _settings,
-            _settingsStore,
             _verifier,
             _stateStore,
             BotRegistryFactory.CreateSubstitute(_bot),
@@ -291,11 +286,11 @@ public class BotControlCoordinatorSettingsTests
     }
 
     [Test]
-    public async Task TokenOfAnotherRegisteredBot_IsRejectedAsDuplicate()
+    public async Task ConfirmedAccountChange_RejectedAsDuplicateOnWrite_KeepsTheCurrentTokenAndSettings()
     {
         await InitializeAsync(desiredEnabled: false, configured: true);
-        _settingsStore.FindBotNameByTelegramBotIdAsync(OtherTelegramBotId, Arg.Any<CancellationToken>())
-            .Returns("OtherBot");
+        var before = _settings.GetView(BotName);
+        _settings.PersistException = new DuplicateKeyException("Simulated duplicate Telegram bot.");
 
         var result = await _sut.SaveAsync(BotName, new BotSettingsChange
         {
@@ -303,19 +298,12 @@ public class BotControlCoordinatorSettingsTests
             ConfirmAccountChange = true
         });
 
-        AssertRejected(result, BotSettingsRejection.DuplicateAccount);
-    }
-
-    [Test]
-    public async Task TokenOfTheSameBot_IsNotADuplicate()
-    {
-        await InitializeAsync(desiredEnabled: false, configured: true);
-        _settingsStore.FindBotNameByTelegramBotIdAsync(TelegramBotId, Arg.Any<CancellationToken>())
-            .Returns(BotName);
-
-        var result = await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token });
-
-        Assert.That(result, Is.TypeOf<BotSettingsSaveResult.Saved>());
+        using (Assert.EnterMultipleScope())
+        {
+            AssertRejected(result, BotSettingsRejection.DuplicateAccount);
+            Assert.That(_settings.Persisted, Is.Empty);
+            Assert.That(_settings.GetView(BotName), Is.EqualTo(before));
+        }
     }
 
     [Test]

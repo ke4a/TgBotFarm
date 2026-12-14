@@ -25,7 +25,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     private const int MaximumTransitionAttempts = 3;
 
     private readonly IBotSettingsProvider _settingsProvider;
-    private readonly IBotSettingsStore _settingsStore;
     private readonly ITelegramTokenVerifier _tokenVerifier;
     private readonly IBotControlStateStore _stateStore;
     private readonly IBotWebhookInitializer _webhookInitializer;
@@ -39,7 +38,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
 
     public BotControlCoordinator(
         IBotSettingsProvider settingsProvider,
-        IBotSettingsStore settingsStore,
         ITelegramTokenVerifier tokenVerifier,
         IBotControlStateStore stateStore,
         IBotRegistry botRegistry,
@@ -49,7 +47,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         BotEventMetrics eventMetrics)
     {
         _settingsProvider = settingsProvider;
-        _settingsStore = settingsStore;
         _tokenVerifier = tokenVerifier;
         _stateStore = stateStore;
         _webhookInitializer = webhookInitializer;
@@ -391,22 +388,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
                     return Rejected(BotSettingsRejection.RejectedByTelegram);
                 default:
                     return Rejected(BotSettingsRejection.TelegramUnreachable);
-            }
-
-            string? owner;
-            try
-            {
-                owner = await _settingsStore.FindBotNameByTelegramBotIdAsync(newTelegramBotId, cancellationToken);
-            }
-            catch (Exception exception) when (IsPersistenceFailure(exception))
-            {
-                LogFailure(botName, exception);
-                return Rejected(BotSettingsRejection.StoreUnavailable);
-            }
-
-            if (!string.IsNullOrEmpty(owner) && !string.Equals(owner, botName, StringComparison.Ordinal))
-            {
-                return Rejected(BotSettingsRejection.DuplicateAccount);
             }
 
             if (current.TelegramBotId is { } storedTelegramBotId

@@ -48,7 +48,6 @@ public class BotControlCoordinatorTests
         _eventMetrics = new BotEventMetrics(meterFactory);
         _sut = new BotControlCoordinator(
             ConfiguredSettings(),
-            Substitute.For<IBotSettingsStore>(),
             Substitute.For<ITelegramTokenVerifier>(),
             _stateStore,
             BotRegistryFactory.CreateSubstitute(_botService),
@@ -71,7 +70,6 @@ public class BotControlCoordinatorTests
 
         var coordinator = new BotControlCoordinator(
             ConfiguredSettings(),
-            Substitute.For<IBotSettingsStore>(),
             Substitute.For<ITelegramTokenVerifier>(),
             new InMemoryBotControlStateStore(),
             registry,

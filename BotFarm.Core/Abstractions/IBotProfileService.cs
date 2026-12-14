@@ -105,12 +105,12 @@ public interface IBotProfileService
     /// <param name="changedBy">User name of the authenticated administrator making the change.</param>
     /// <param name="cancellationToken">Stops the request to Telegram.</param>
     /// <returns>
-    /// <see cref="BotProfilePhotoResult.NotConfigured"/> when the bot has no usable token,
-    /// <see cref="BotProfilePhotoResult.Rejected"/> when <paramref name="photo"/> is not a JPEG or PNG file or is
-    /// larger than 10 MB, or <see cref="BotProfilePhotoResult.Completed"/> with the outcome for
+    /// <see cref="BotProfileChangeResult.NotConfigured"/> when the bot has no usable token,
+    /// <see cref="BotProfileChangeResult.Rejected"/> when <paramref name="photo"/> is not a JPEG or PNG file or is
+    /// larger than 10 MB, or <see cref="BotProfileChangeResult.Completed"/> with the outcome for
     /// <see cref="BotProfileField.Photo"/>. Nothing is sent in the first two cases.
     /// </returns>
-    Task<BotProfilePhotoResult> SetPhotoAsync(
+    Task<BotProfileChangeResult> SetPhotoAsync(
         string botName,
         byte[] photo,
         string changedBy,
@@ -123,10 +123,10 @@ public interface IBotProfileService
     /// <param name="changedBy">User name of the authenticated administrator making the change.</param>
     /// <param name="cancellationToken">Stops the request to Telegram.</param>
     /// <returns>
-    /// <see cref="BotProfilePhotoResult.NotConfigured"/> when the bot has no usable token; otherwise
-    /// <see cref="BotProfilePhotoResult.Completed"/> with the outcome for <see cref="BotProfileField.Photo"/>.
+    /// <see cref="BotProfileChangeResult.NotConfigured"/> when the bot has no usable token; otherwise
+    /// <see cref="BotProfileChangeResult.Completed"/> with the outcome for <see cref="BotProfileField.Photo"/>.
     /// </returns>
-    Task<BotProfilePhotoResult> RemovePhotoAsync(
+    Task<BotProfileChangeResult> RemovePhotoAsync(
         string botName,
         string changedBy,
         CancellationToken cancellationToken = default);
@@ -142,12 +142,12 @@ public interface IBotProfileService
     /// </param>
     /// <param name="cancellationToken">Stops the request to Telegram.</param>
     /// <returns>
-    /// <see cref="BotProfileSettingsResult.NotConfigured"/> when the bot has no usable token; otherwise
-    /// <see cref="BotProfileSettingsResult.Completed"/> with the outcome for <see cref="BotProfileField.Settings"/>.
+    /// <see cref="BotProfileChangeResult.NotConfigured"/> when the bot has no usable token; otherwise
+    /// <see cref="BotProfileChangeResult.Completed"/> with the outcome for <see cref="BotProfileField.Settings"/>.
     /// The settings in the change are accepted or refused together. A change with no setting set is reported as
     /// saved and nothing is sent.
     /// </returns>
-    Task<BotProfileSettingsResult> SaveSettingsAsync(
+    Task<BotProfileChangeResult> SaveSettingsAsync(
         string botName,
         BotProfileSettingsChange change,
         CancellationToken cancellationToken = default);

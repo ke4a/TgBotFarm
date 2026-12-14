@@ -453,7 +453,6 @@ public class BotControlCoordinatorInitializationTests
         ILogger<BotControlCoordinator>? logger = null) =>
         new(
             settings,
-            Substitute.For<IBotSettingsStore>(),
             Substitute.For<ITelegramTokenVerifier>(),
             store,
             BotRegistryFactory.CreateSubstitute([.. bots]),

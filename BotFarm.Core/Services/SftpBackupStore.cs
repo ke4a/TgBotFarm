@@ -240,7 +240,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
             using var client = new SftpClient(connectionInfo);
             client.HostKeyReceived += (_, e) =>
             {
-                e.CanTrust = FingerprintMatches(options.HostKeyFingerprint!, e.FingerPrintSHA256);
+                e.CanTrust = SftpHostKeyFingerprint.Matches(options.HostKeyFingerprint!, e.FingerPrintSHA256);
                 hostKeyRejected = !e.CanTrust;
             };
 
@@ -324,13 +324,6 @@ public sealed class SftpBackupStore : IRemoteBackupStore
             _ => BackupOperationFailure.Unexpected
         };
     }
-
-    /// <summary>
-    /// Whether the fingerprint the server presents is the configured one; both are read by
-    /// <see cref="SftpHostKeyFingerprint"/>.
-    /// </summary>
-    internal static bool FingerprintMatches(string configured, string presented) =>
-        SftpHostKeyFingerprint.Matches(configured, presented);
 
     private static string BotFolder(string folder, string botName)
     {

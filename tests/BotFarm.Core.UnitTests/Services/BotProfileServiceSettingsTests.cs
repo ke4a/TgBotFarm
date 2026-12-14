@@ -99,10 +99,10 @@ public class BotProfileServiceSettingsTests
         return ((BotProfileLoadResult.Loaded)result).View.Settings;
     }
 
-    private static BotProfileFieldOutcome Outcome(BotProfileSettingsResult result)
+    private static BotProfileFieldOutcome Outcome(BotProfileChangeResult result)
     {
-        Assert.That(result, Is.InstanceOf<BotProfileSettingsResult.Completed>());
-        return ((BotProfileSettingsResult.Completed)result).Outcome;
+        Assert.That(result, Is.InstanceOf<BotProfileChangeResult.Completed>());
+        return ((BotProfileChangeResult.Completed)result).Outcome;
     }
 
     private static string Everything(FakeLogRecord entry) =>
@@ -276,7 +276,7 @@ public class BotProfileServiceSettingsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.InstanceOf<BotProfileSettingsResult.NotConfigured>());
+            Assert.That(result, Is.InstanceOf<BotProfileChangeResult.NotConfigured>());
             Assert.That(_requests, Is.Empty);
             Assert.That(_logger.Collector.GetSnapshot(), Is.Empty);
         }

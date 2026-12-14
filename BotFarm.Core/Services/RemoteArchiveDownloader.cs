@@ -89,7 +89,7 @@ public sealed class RemoteArchiveDownloader
         }
 
         var existingPath = _localBackups.FindArchivePath(botName, backupName);
-        if (existingPath != null && await _checksum.Matches(existingPath, copy, cancellationToken))
+        if (existingPath != null && await _checksum.HasContentOf(existingPath, copy, cancellationToken))
         {
             _logger.LogInformation(
                 "Backup '{BackupName}' of bot {BotName} is already on the server; nothing to download for {UserName}.",

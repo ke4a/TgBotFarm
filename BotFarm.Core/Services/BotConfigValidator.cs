@@ -58,13 +58,6 @@ internal static partial class BotConfigValidator
         || (emoji.Length <= BotSettingsChange.MaxEmojiLength
             && new StringInfo(emoji).LengthInTextElements <= BotSettingsChange.MaxEmojiCharacters);
 
-    /// <summary>
-    /// Returns the error shown when the named bot's webhook secret is not accepted by Telegram.
-    /// </summary>
-    public static string InvalidWebhookSecretMessage(string botName) =>
-        $"The webhook secret of bot {botName} is invalid: it must be 1-256 characters " +
-        "and contain only A-Z, a-z, 0-9, '_' and '-'.";
-
     [GeneratedRegex(@"^\d+:\S+$")]
     private static partial Regex TokenRegex();
 

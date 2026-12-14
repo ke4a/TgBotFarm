@@ -53,19 +53,6 @@ public sealed class ArchiveChecksum
     }
 
     /// <summary>
-    /// Whether <paramref name="copy"/> has the local archive's file name, size and MD5 checksum, ignoring the case of
-    /// the hex digits.
-    /// </summary>
-    /// <returns>
-    /// <see langword="false"/> also when the local archive does not exist or <paramref name="copy"/> has no checksum.
-    /// </returns>
-    /// <exception cref="IOException">The local archive could not be read.</exception>
-    public Task<bool> Matches(string localPath, RemoteBackupCopy copy, CancellationToken cancellationToken) =>
-        string.Equals(Path.GetFileName(localPath), copy.Name, StringComparison.Ordinal)
-            ? HasContentOf(localPath, copy, cancellationToken)
-            : Task.FromResult(false);
-
-    /// <summary>
     /// Whether the file at <paramref name="localPath"/> has the size and MD5 checksum of <paramref name="copy"/>,
     /// ignoring the case of the hex digits and whatever the file is named.
     /// </summary>

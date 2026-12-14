@@ -102,17 +102,14 @@ public static class BotProfileRules
     }
 
     /// <summary>
-    /// Checks <paramref name="change"/> against the limits and the entries of <paramref name="languages"/>.
+    /// Checks <paramref name="change"/> against the limits.
     /// </summary>
     /// <param name="change">The submitted texts. Texts that are not set are not checked.</param>
-    /// <param name="languages">The entries the bot's profile can be changed for.</param>
     /// <returns>
     /// One problem per broken rule, texts first in the order name, short description, description; empty when
     /// the change can be sent. Lengths are measured after <see cref="Normalize"/>.
     /// </returns>
-    public static IReadOnlyList<BotProfileProblem> Validate(
-        BotProfileTextChange change,
-        IEnumerable<BotProfileLanguage> languages)
+    public static IReadOnlyList<BotProfileProblem> Validate(BotProfileTextChange change)
     {
         var problems = new List<BotProfileProblem>();
 
@@ -131,11 +128,6 @@ public static class BotProfileRules
 
         AddIfTooLong(problems, BotProfileField.ShortDescription, change.ShortDescription, MaxShortDescriptionLength);
         AddIfTooLong(problems, BotProfileField.Description, change.Description, MaxDescriptionLength);
-
-        if (!languages.Any(language => string.Equals(language.Code, change.LanguageCode, StringComparison.Ordinal)))
-        {
-            problems.Add(new BotProfileProblem(null, BotProfileProblemKind.UnknownLanguage));
-        }
 
         return problems;
     }

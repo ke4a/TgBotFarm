@@ -43,7 +43,6 @@ public class BotSettingsAuditLogTests
     public void SetUp()
     {
         _store = Substitute.For<IBotSettingsStore>();
-        _store.FindBotNameByTelegramBotIdAsync(Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns((string?)null);
         _protector = new BotSettingsProtector(new EphemeralDataProtectionProvider());
         _store.GetAsync(BotName, Arg.Any<CancellationToken>()).Returns(new BotSettings
         {
@@ -85,7 +84,6 @@ public class BotSettingsAuditLogTests
             new FakeLogger<BotSettingsProvider>(_logs));
         _sut = new BotControlCoordinator(
             provider,
-            _store,
             verifier,
             _stateStore,
             BotRegistryFactory.CreateSubstitute(_bot),

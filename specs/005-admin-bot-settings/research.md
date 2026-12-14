@@ -158,10 +158,10 @@ reuse it. The flow is:
 
 1. Validate the submitted values with the existing rules.
 2. For a new token: verify it with `GetMe` through a temporary client from
-   `ITelegramBotClientFactory`; reject when Telegram rejects it or cannot be reached. Reject when
-   another registered bot already stores the same bot ID. When the bot ID differs from the stored
-   one, require the caller's explicit confirmation.
-3. Write the document (protected secrets, bot ID, `updatedAtUtc`, `updatedBy`).
+   `ITelegramBotClientFactory`; reject when Telegram rejects it or cannot be reached. When the bot
+   ID differs from the stored one, require the caller's explicit confirmation.
+3. Write the document (protected secrets, bot ID, `updatedAtUtc`, `updatedBy`). The unique index on
+   the bot ID rejects the write when another registered bot already stores it.
 4. Update the snapshot and signal the options change.
 5. When the token or webhook secret changed and the bot is applied enabled: delete the webhook with
    the old client (a failure is logged and ignored, since a revoked token cannot do it), recreate

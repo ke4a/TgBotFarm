@@ -5,8 +5,6 @@ namespace BotFarm.Core.UnitTests.Services;
 [TestFixture]
 public class BotConfigValidatorTests
 {
-    private const string BotName = "TestBot";
-
     [TestCase("123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
     [TestCase("123456:ABC-def_GhI")]
     [TestCase("1:x")]
@@ -129,12 +127,5 @@ public class BotConfigValidatorTests
         var emoji = "a" + new string('\u0301', 20);
 
         Assert.That(BotConfigValidator.IsValidEmoji(emoji), Is.False);
-    }
-
-    [Test]
-    public void InvalidWebhookSecretMessage_NamesTheBotAndTheRules()
-    {
-        Assert.That(BotConfigValidator.InvalidWebhookSecretMessage(BotName),
-            Does.Contain("webhook secret of bot TestBot is invalid").And.Contain("1-256 characters"));
     }
 }

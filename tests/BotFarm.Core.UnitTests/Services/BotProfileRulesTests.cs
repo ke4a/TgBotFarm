@@ -6,8 +6,6 @@ namespace BotFarm.Core.UnitTests.Services;
 [TestFixture]
 public class BotProfileRulesTests
 {
-    private static readonly BotProfileLanguage[] Languages = [new(string.Empty), new("uk")];
-
     private static BotProfileTextChange ChangeOf(BotProfileField field, string text, string languageCode = "") =>
         field switch
         {
@@ -39,7 +37,7 @@ public class BotProfileRulesTests
     [TestCase(BotProfileField.Description, 512)]
     public void Validate_TextAtItsLimit_HasNoProblems(BotProfileField field, int limit)
     {
-        var problems = BotProfileRules.Validate(ChangeOf(field, new string('a', limit)), Languages);
+        var problems = BotProfileRules.Validate(ChangeOf(field, new string('a', limit)));
 
         Assert.That(problems, Is.Empty);
     }
@@ -49,7 +47,7 @@ public class BotProfileRulesTests
     [TestCase(BotProfileField.Description, 512)]
     public void Validate_TextOneCharacterOverItsLimit_IsTooLong(BotProfileField field, int limit)
     {
-        var problems = BotProfileRules.Validate(ChangeOf(field, new string('a', limit + 1)), Languages);
+        var problems = BotProfileRules.Validate(ChangeOf(field, new string('a', limit + 1)));
 
         Assert.That(problems, Is.EqualTo(new[] { new BotProfileProblem(field, BotProfileProblemKind.TooLong) }));
     }
@@ -61,7 +59,7 @@ public class BotProfileRulesTests
     {
         var text = "  " + new string('a', limit) + " \n";
 
-        var problems = BotProfileRules.Validate(ChangeOf(field, text), Languages);
+        var problems = BotProfileRules.Validate(ChangeOf(field, text));
 
         Assert.That(problems, Is.Empty);
     }
@@ -72,7 +70,7 @@ public class BotProfileRulesTests
         // Each emoji is two code units, so 33 of them are 66.
         var name = string.Concat(Enumerable.Repeat("\U0001F916", 33));
 
-        var problems = BotProfileRules.Validate(ChangeOf(BotProfileField.Name, name), Languages);
+        var problems = BotProfileRules.Validate(ChangeOf(BotProfileField.Name, name));
 
         Assert.That(
             problems,
@@ -89,7 +87,7 @@ public class BotProfileRulesTests
             Description = new string('a', 513)
         };
 
-        var problems = BotProfileRules.Validate(change, Languages);
+        var problems = BotProfileRules.Validate(change);
 
         Assert.That(problems, Is.EqualTo(new[]
         {
@@ -104,7 +102,7 @@ public class BotProfileRulesTests
     [TestCase("\t\r\n")]
     public void Validate_EmptyOrBlankDefaultName_IsNameRequired(string name)
     {
-        var problems = BotProfileRules.Validate(ChangeOf(BotProfileField.Name, name), Languages);
+        var problems = BotProfileRules.Validate(ChangeOf(BotProfileField.Name, name));
 
         Assert.That(
             problems,
@@ -115,7 +113,7 @@ public class BotProfileRulesTests
     [TestCase("   ")]
     public void Validate_EmptyLanguageName_IsAllowed(string name)
     {
-        var problems = BotProfileRules.Validate(ChangeOf(BotProfileField.Name, name, "uk"), Languages);
+        var problems = BotProfileRules.Validate(ChangeOf(BotProfileField.Name, name, "uk"));
 
         Assert.That(problems, Is.Empty);
     }
@@ -124,42 +122,16 @@ public class BotProfileRulesTests
     [TestCase(BotProfileField.Description)]
     public void Validate_EmptyDefaultDescription_IsAllowed(BotProfileField field)
     {
-        var problems = BotProfileRules.Validate(ChangeOf(field, string.Empty), Languages);
+        var problems = BotProfileRules.Validate(ChangeOf(field, string.Empty));
 
         Assert.That(problems, Is.Empty);
-    }
-
-    [TestCase("de")]
-    [TestCase("UK")]
-    [TestCase("uk-UA")]
-    public void Validate_UnlistedLanguageCode_IsUnknownLanguageWithoutAField(string languageCode)
-    {
-        var problems = BotProfileRules.Validate(ChangeOf(BotProfileField.Name, "Bot", languageCode), Languages);
-
-        Assert.That(
-            problems,
-            Is.EqualTo(new[] { new BotProfileProblem(null, BotProfileProblemKind.UnknownLanguage) }));
-    }
-
-    [Test]
-    public void Validate_UnlistedLanguageCodeAndTooLongText_ReportsBoth()
-    {
-        var change = ChangeOf(BotProfileField.Description, new string('a', 513), "de");
-
-        var problems = BotProfileRules.Validate(change, Languages);
-
-        Assert.That(problems, Is.EqualTo(new[]
-        {
-            new BotProfileProblem(BotProfileField.Description, BotProfileProblemKind.TooLong),
-            new BotProfileProblem(null, BotProfileProblemKind.UnknownLanguage)
-        }));
     }
 
     [TestCase("")]
     [TestCase("uk")]
     public void Validate_NoTextsSet_HasNoProblems(string languageCode)
     {
-        var problems = BotProfileRules.Validate(new BotProfileTextChange { LanguageCode = languageCode }, Languages);
+        var problems = BotProfileRules.Validate(new BotProfileTextChange { LanguageCode = languageCode });
 
         Assert.That(problems, Is.Empty);
     }

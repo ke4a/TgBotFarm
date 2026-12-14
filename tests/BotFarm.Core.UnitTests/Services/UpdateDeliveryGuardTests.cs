@@ -66,6 +66,33 @@ public class UpdateDeliveryGuardTests
     }
 
     [Test]
+    public void TryAcceptUpdate_AtLimitWithExpiredIds_AcceptsNewIdAndKeepsIdsWithinWindow()
+    {
+        var half = UpdateDeliveryGuard.MaxTrackedUpdatesPerBot / 2;
+        for (var id = 0; id < half; id++)
+        {
+            _guard.TryAcceptUpdate("BotA", id);
+        }
+
+        _timeProvider.Advance(TimeSpan.FromMinutes(6));
+        for (var id = half; id < half * 2; id++)
+        {
+            _guard.TryAcceptUpdate("BotA", id);
+        }
+
+        _timeProvider.Advance(TimeSpan.FromMinutes(5));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_guard.TryAcceptUpdate("BotA", half * 2), Is.True);
+            Assert.That(
+                Enumerable.Range(half, half).Select(id => _guard.TryAcceptUpdate("BotA", id)),
+                Is.All.False,
+                "ids within the window should have been kept");
+        }
+    }
+
+    [Test]
     public void TryAcquireAlertSlot_SecondCallWithinInterval_ReturnsFalse()
     {
         Assert.That(_guard.TryAcquireAlertSlot("BotA"), Is.True);

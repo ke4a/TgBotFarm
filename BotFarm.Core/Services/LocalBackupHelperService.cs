@@ -233,30 +233,10 @@ public class LocalBackupHelperService : ILocalBackupHelperService
     /// </remarks>
     public string AddDownloadedArchive(string botName, string partialPath, string backupName)
     {
-        if (!BackupArchiveName.IsPlainName(backupName))
-        {
-            _logger.LogWarning(
-                "Downloaded archive name '{BackupName}' of bot {BotName} is not a plain file name.",
-                backupName,
-                botName);
-            throw new BackupException(BackupOperationFailure.NotFound);
-        }
-
-        var botFolder = Path.GetFullPath(GetBotFolder(botName));
-        var fullPartialPath = Path.GetFullPath(partialPath);
-        if (!string.Equals(Path.GetDirectoryName(fullPartialPath), botFolder, StringComparison.Ordinal))
-        {
-            _logger.LogWarning(
-                "Downloaded file for backup '{BackupName}' is not in the backups folder of bot {BotName}.",
-                backupName,
-                botName);
-            throw new BackupException(BackupOperationFailure.Unexpected);
-        }
-
         var archivePath = GetArchivePath(botName, backupName);
         try
         {
-            File.Move(fullPartialPath, archivePath, overwrite: false);
+            File.Move(partialPath, archivePath, overwrite: false);
         }
         catch (IOException ex)
         {

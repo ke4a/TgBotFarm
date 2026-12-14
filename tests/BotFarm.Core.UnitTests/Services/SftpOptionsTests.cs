@@ -54,7 +54,7 @@ public class SftpOptionsTests
     }
 
     [Test]
-    public void FingerprintMatches_AcceptsTheSameFormsAsTheSettingsValidator()
+    public void Matches_AcceptsTheSameFormsAsTheSettingsValidator()
     {
         var presented = TestHostKeyFingerprints.Unprefixed;
         var accepted = new[]
@@ -71,14 +71,14 @@ public class SftpOptionsTests
         {
             foreach (var configured in accepted)
             {
-                Assert.That(SftpBackupStore.FingerprintMatches(configured, presented), Is.True, configured);
+                Assert.That(SftpHostKeyFingerprint.Matches(configured, presented), Is.True, configured);
                 Assert.That(SftpHostKeyFingerprint.TryParse(configured, out _), Is.True, configured);
             }
         }
     }
 
     [Test]
-    public void FingerprintMatches_WithAnotherHashOrAnInvalidFingerprint_DoesNotMatch()
+    public void Matches_WithAnotherHashOrAnInvalidFingerprint_DoesNotMatch()
     {
         var other = "SHA256:" + Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData([9])).TrimEnd('=');
         var rejected = new[]
@@ -96,12 +96,12 @@ public class SftpOptionsTests
             foreach (var configured in rejected)
             {
                 Assert.That(
-                    SftpBackupStore.FingerprintMatches(configured, TestHostKeyFingerprints.Unprefixed),
+                    SftpHostKeyFingerprint.Matches(configured, TestHostKeyFingerprints.Unprefixed),
                     Is.False,
                     configured);
             }
 
-            Assert.That(SftpBackupStore.FingerprintMatches(TestHostKeyFingerprints.Prefixed, "not a fingerprint"), Is.False);
+            Assert.That(SftpHostKeyFingerprint.Matches(TestHostKeyFingerprints.Prefixed, "not a fingerprint"), Is.False);
         }
     }
 

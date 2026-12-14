@@ -16,10 +16,7 @@ internal sealed class AppSettingsGroupSerializer : SerializerBase<AppSettingsGro
     /// <summary>
     /// The key of <paramref name="group"/>'s stored document.
     /// </summary>
-    public static string ToId(AppSettingsGroup group) =>
-        Enum.IsDefined(group)
-            ? group.ToString().ToLowerInvariant()
-            : throw new ArgumentOutOfRangeException(nameof(group), group, "The settings group is not known.");
+    public static string ToId(AppSettingsGroup group) => group.ToString().ToLowerInvariant();
 
     public override void Serialize(BsonSerializationContext context, BsonSerializationArgs args, AppSettingsGroup value) =>
         context.Writer.WriteString(ToId(value));

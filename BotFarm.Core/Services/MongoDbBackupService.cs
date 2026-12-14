@@ -378,10 +378,9 @@ public sealed class MongoDbBackupService : IBackupService
     private async Task RestoreArchive(string backupPath, string botName)
     {
         var dbService = _botRegistry.GetService<IMongoDbDatabaseService>(botName);
-        bool restored;
         try
         {
-            restored = await _botControlService.RunWithUpdatesPausedAsync(botName, async _ =>
+            await _botControlService.RunWithUpdatesPausedAsync(botName, async _ =>
             {
                 try
                 {
@@ -424,20 +423,17 @@ public sealed class MongoDbBackupService : IBackupService
                                     await dbService.CreateCollection(stagingCollectionName);
                                 }
 
-                                if (stagingCollectionCreated)
+                                // Archives made before index definitions were saved have none, so the
+                                // collection keeps the indexes it has now.
+                                var indexes = await ReadIndexDefinitions(zipFile, collectionName)
+                                              ?? await dbService.GetIndexDefinitions(collectionName);
+                                if (indexes.Count > 0)
                                 {
-                                    // Archives made before index definitions were saved have none, so the
-                                    // collection keeps the indexes it has now.
-                                    var indexes = await ReadIndexDefinitions(zipFile, collectionName)
-                                                  ?? await dbService.GetIndexDefinitions(collectionName);
-                                    if (indexes.Count > 0)
-                                    {
-                                        await dbService.CreateIndexes(stagingCollectionName, indexes);
-                                    }
-
-                                    await dbService.RenameCollection(stagingCollectionName, collectionName, dropTarget: true);
-                                    stagingCollectionCreated = false;
+                                    await dbService.CreateIndexes(stagingCollectionName, indexes);
                                 }
+
+                                await dbService.RenameCollection(stagingCollectionName, collectionName, dropTarget: true);
+                                stagingCollectionCreated = false;
                             }
                             finally
                             {
@@ -462,7 +458,7 @@ public sealed class MongoDbBackupService : IBackupService
                     _logger.LogError(ex, "Could not restore backup.");
                     await _notificationService.SendErrorNotification(message, botName);
 
-                    return false;
+                    throw new BackupException(BackupOperationFailure.RestoreFailed, ex);
                 }
                 finally
                 {
@@ -478,11 +474,10 @@ public sealed class MongoDbBackupService : IBackupService
             _logger.LogError("Database restore finished with errors.");
             throw new BackupException(BackupOperationFailure.UpdatesNotPaused, ex);
         }
-
-        if (!restored)
+        catch (BackupException)
         {
             _logger.LogError("Database restore finished with errors.");
-            throw new BackupException(BackupOperationFailure.RestoreFailed);
+            throw;
         }
 
         _logger.LogInformation("Database restore finished successfully.");

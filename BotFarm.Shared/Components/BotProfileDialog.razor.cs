@@ -497,7 +497,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
 
         switch (await ProfileService.SaveSettingsAsync(BotName, change, _disposal.Token))
         {
-            case BotProfileSettingsResult.Completed { Outcome: var outcome }:
+            case BotProfileChangeResult.Completed { Outcome: var outcome }:
                 outcomes.Add(outcome);
                 SettingsSaved = outcome.Saved;
                 SettingsFailure = outcome.Saved ? null : outcome.Failure;
@@ -582,12 +582,11 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         _ => view.Description,
     };
 
-    private string ProblemText(BotProfileProblem problem) => problem switch
+    private string ProblemText(BotProfileProblem problem) => problem.Kind switch
     {
-        { Kind: BotProfileProblemKind.NameRequired } => L["BotProfileDialog.NameRequired"],
-        { Kind: BotProfileProblemKind.TooLong, Field: { } field } =>
-            $"{Label(field)}: {L["BotProfileDialog.TooLong", Fields.First(candidate => candidate.Field == field).MaxLength]}",
-        _ => L["BotProfileDialog.UnknownLanguage"],
+        BotProfileProblemKind.NameRequired => L["BotProfileDialog.NameRequired"],
+        _ =>
+            $"{Label(problem.Field)}: {L["BotProfileDialog.TooLong", Fields.First(candidate => candidate.Field == problem.Field).MaxLength]}",
     };
 
     /// <summary>
@@ -828,21 +827,21 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     /// <param name="doneKey">The key of the confirmation, which takes the bot name.</param>
     /// <param name="notDoneKey">The key of the message for a failed change, which takes the reason.</param>
     /// <returns>Whether Telegram accepted the change.</returns>
-    private async Task<bool> ShowPhotoResult(BotProfilePhotoResult result, string doneKey, string notDoneKey)
+    private async Task<bool> ShowPhotoResult(BotProfileChangeResult result, string doneKey, string notDoneKey)
     {
         switch (result)
         {
-            case BotProfilePhotoResult.Completed { Outcome.Saved: true }:
+            case BotProfileChangeResult.Completed { Outcome.Saved: true }:
                 Snackbar.Add(L[doneKey, BotName], Severity.Success);
                 await LoadPhoto();
                 return true;
-            case BotProfilePhotoResult.Completed { Outcome.Failure: { } failure }:
+            case BotProfileChangeResult.Completed { Outcome.Failure: { } failure }:
                 PhotoError = L[notDoneKey, L.FailureText(failure)];
                 break;
-            case BotProfilePhotoResult.Rejected:
+            case BotProfileChangeResult.Rejected:
                 PhotoError = L["BotProfileDialog.Photo.Unsupported"];
                 break;
-            case BotProfilePhotoResult.NotConfigured:
+            case BotProfileChangeResult.NotConfigured:
                 PhotoError = L["Common.NotConfigured"];
                 break;
             default:

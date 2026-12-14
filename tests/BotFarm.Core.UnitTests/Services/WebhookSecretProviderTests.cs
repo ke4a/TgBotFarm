@@ -52,30 +52,6 @@ public class WebhookSecretProviderTests
         Assert.That(second, Is.Not.EqualTo(first));
     }
 
-    [TestCase("has space")]
-    [TestCase("bad!chars")]
-    [TestCase("ünicode")]
-    public void GetSecret_InvalidStoredSecret_ThrowsWithoutExposingSecret(string configured)
-    {
-        var provider = CreateProvider(new BotConfig { Token = Token, WebhookSecret = configured });
-
-        var exception = Assert.Throws<InvalidOperationException>(() => provider.GetSecret(BotName));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(exception!.Message, Does.Contain("webhook secret of bot " + BotName));
-            Assert.That(exception.Message, Does.Not.Contain(configured));
-        }
-    }
-
-    [Test]
-    public void GetSecret_StoredSecretTooLong_Throws()
-    {
-        var provider = CreateProvider(new BotConfig { Token = Token, WebhookSecret = new string('a', 257) });
-
-        Assert.Throws<InvalidOperationException>(() => provider.GetSecret(BotName));
-    }
-
     [Test]
     public void GetSecret_NoSecretAndNoToken_Throws()
     {

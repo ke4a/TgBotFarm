@@ -100,7 +100,6 @@ Validation, applied before anything is sent:
 | Leading and trailing white space is removed. | Every text |
 | Length after trimming, counted as `string.Length`, is at most 64 / 120 / 512 characters. | Name / short description / description |
 | Must not be empty after trimming. | Name of the default entry |
-| `LanguageCode` must be in the bot's language list. | The change |
 | A text that is empty or equal to the current default text is sent as empty. | Texts of a language entry |
 
 A change that breaks a rule is rejected as a whole and nothing is sent.
@@ -126,12 +125,15 @@ A request to change behaviour settings of a bot.
 
 Only the values that are set are sent, in one request. There is nothing to validate.
 
-### BotProfileSettingsResult
+### BotProfileChangeResult
+
+The result of changing the photo or the behaviour settings.
 
 | Case | Condition | Carries |
 |---|---|---|
 | `NotConfigured` | The bot has no usable token. | Nothing |
-| `Completed` | The change was handled. | One `BotProfileFieldOutcome` for `Settings`; saved without a request when no value was set |
+| `Rejected` | The photo is not a JPEG or PNG file or exceeds 10 MB. Never given for settings. | Nothing; the reason is logged |
+| `Completed` | The change was handled. | One `BotProfileFieldOutcome` for `Photo` or `Settings`; settings are saved without a request when no value was set |
 
 ### BotProfileFieldOutcome
 
@@ -158,8 +160,8 @@ Only the values that are set are sent, in one request. There is nothing to valid
 
 The file is passed to Telegram unchanged.
 
-Setting and removing the photo each return a `BotProfileFieldOutcome` for `Photo`, or report that
-the bot is not configured or that the upload was rejected.
+Setting and removing the photo each return a `BotProfileChangeResult`: a `BotProfileFieldOutcome`
+for `Photo`, or a report that the bot is not configured or that the upload was rejected.
 
 ## Changes to Existing Models
 

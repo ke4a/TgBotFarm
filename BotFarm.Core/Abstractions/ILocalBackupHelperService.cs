@@ -22,9 +22,8 @@ public interface ILocalBackupHelperService
     /// </summary>
     /// <returns>The archive's full path.</returns>
     /// <exception cref="BackupException">
-    /// The archive was not added, and every file is left as it was: <see cref="BackupOperationFailure.NotFound"/> when
-    /// the name is not a plain file name, and <see cref="BackupOperationFailure.Unexpected"/> when
-    /// <paramref name="partialPath"/> is not in the bot's backups folder or an archive with that name already exists.
+    /// <see cref="BackupOperationFailure.Unexpected"/>: an archive with that name already exists or the file could not
+    /// be moved. Every file is left as it was.
     /// </exception>
     string AddDownloadedArchive(string botName, string partialPath, string backupName);
 

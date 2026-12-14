@@ -14,9 +14,9 @@ client. No call changes whether the bot is enabled, its webhook or any stored da
 | `LoadPhotoAsync(botName, cancellationToken)` | The current `BotProfilePhoto`, or nothing when the bot has no photo. When it could not be loaded, what `GetKnownPhoto` gives. Never throws for a Telegram failure. |
 | `GetKnownPhoto(botName)` | The `BotProfilePhoto` that `LoadPhotoAsync` last read for the bot's Telegram account, or nothing when none is known. Makes no Telegram request. |
 | `SaveTextsAsync(botName, change, cancellationToken)` | `BotProfileSaveResult`: `Rejected` with the problems and nothing sent, `NotConfigured`, or `Completed` with an outcome per changed text and the reloaded profile. |
-| `SetPhotoAsync(botName, photo, changedBy, cancellationToken)` | The outcome for `Photo`; rejected without a Telegram request when the bytes are not a JPEG or PNG or exceed 10 MB. |
-| `RemovePhotoAsync(botName, changedBy, cancellationToken)` | The outcome for `Photo`. |
-| `SaveSettingsAsync(botName, change, cancellationToken)` | `BotProfileSettingsResult`: `NotConfigured` with nothing sent, or `Completed` with the outcome for `Settings`. |
+| `SetPhotoAsync(botName, photo, changedBy, cancellationToken)` | `BotProfileChangeResult`: `Completed` with the outcome for `Photo`, `NotConfigured`, or `Rejected` without a Telegram request when the bytes are not a JPEG or PNG or exceed 10 MB. |
+| `RemovePhotoAsync(botName, changedBy, cancellationToken)` | `BotProfileChangeResult`: `Completed` with the outcome for `Photo`, or `NotConfigured`. |
+| `SaveSettingsAsync(botName, change, cancellationToken)` | `BotProfileChangeResult`: `NotConfigured` with nothing sent, or `Completed` with the outcome for `Settings`. |
 
 Behavior the callers can rely on:
 

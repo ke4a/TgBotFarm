@@ -30,11 +30,6 @@ internal sealed class WebhookSecretProvider : IWebhookSecretProvider
 
         if (!string.IsNullOrWhiteSpace(botConfig?.WebhookSecret))
         {
-            if (!BotConfigValidator.IsValidWebhookSecret(botConfig.WebhookSecret))
-            {
-                throw new InvalidOperationException(BotConfigValidator.InvalidWebhookSecretMessage(botName));
-            }
-
             return botConfig.WebhookSecret;
         }
 

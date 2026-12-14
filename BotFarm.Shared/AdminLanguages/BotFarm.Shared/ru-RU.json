@@ -134,7 +134,6 @@
   "BotProfileDialog.Texts": "Тексты",
   "BotProfileDialog.Title": "Профиль {0}",
   "BotProfileDialog.TooLong": "Слишком длинный текст: не более {0} символов.",
-  "BotProfileDialog.UnknownLanguage": "У бота нет такого языка.",
   "BotSettings.AdminChat": "Чат администратора",
   "BotSettings.Edit": "Изменить настройки",
   "BotSettings.Emoji": "Эмодзи",

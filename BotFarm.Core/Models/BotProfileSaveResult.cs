@@ -41,21 +41,15 @@ public enum BotProfileProblemKind
     TooLong,
 
     /// <summary>The name of the default entry is empty.</summary>
-    NameRequired,
-
-    /// <summary>The language code is not in the bot's language list.</summary>
-    UnknownLanguage
+    NameRequired
 }
 
 /// <summary>
 /// One rule a submitted profile change breaks.
 /// </summary>
-/// <param name="Field">
-/// The text the problem is reported for; <see langword="null"/> when the problem is about the change as
-/// a whole and not one text.
-/// </param>
+/// <param name="Field">The text the problem is reported for.</param>
 /// <param name="Kind">The rule that is broken.</param>
-public sealed record BotProfileProblem(BotProfileField? Field, BotProfileProblemKind Kind);
+public sealed record BotProfileProblem(BotProfileField Field, BotProfileProblemKind Kind);
 
 /// <summary>
 /// Outcome of saving a bot's profile texts.

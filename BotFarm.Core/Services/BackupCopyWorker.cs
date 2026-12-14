@@ -214,7 +214,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         {
             copies = await _remoteStore.List(botName, cancellationToken);
             var existing = copies.FirstOrDefault(c => string.Equals(c.Name, backupName, StringComparison.Ordinal));
-            if (existing != null && await _checksum.Matches(localPath, existing, cancellationToken))
+            if (existing != null && await _checksum.HasContentOf(localPath, existing, cancellationToken))
             {
                 uploaded = false;
                 size = existing.Size;
