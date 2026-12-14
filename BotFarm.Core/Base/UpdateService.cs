@@ -234,7 +234,7 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
                 user.Describe(),
                 message.Chat.Title,
                 message.Chat.Id);
-            await BotService.Client.AnswerCallbackQuery(callbackQueryId: callbackId);
+            await BotService.Client.TryAnswerCallbackQuery(callbackId, Logger);
             return;
         }
 
@@ -252,7 +252,7 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
             message.MessageId,
             LocalizationService.GetLocalizedString(Name, "NowISpeak", newLanguage));
 
-        await BotService.Client.AnswerCallbackQuery(callbackQueryId: callbackId);
+        await BotService.Client.TryAnswerCallbackQuery(callbackId, Logger);
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Extensions;
 using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,8 +41,9 @@ public class ClearChatDataCallbackHandler : ICallbackHandler
     {
         if (!await TgUserAuthorizationHelper.IsFromAdminOrPrivate(message, _botService, _logger, user))
         {
-            await _botService.Client.AnswerCallbackQuery(
-                callbackQueryId: callbackId,
+            await _botService.Client.TryAnswerCallbackQuery(
+                callbackId,
+                _logger,
                 text: _localizationService.GetLocalizedString(Constants.Name, "OnlyAdminsClear", language),
                 showAlert: true);
             return;
@@ -68,6 +70,6 @@ public class ClearChatDataCallbackHandler : ICallbackHandler
             await _botService.Client.DeleteMessage(message.Chat.Id, message.MessageId);
         }
 
-        await _botService.Client.AnswerCallbackQuery(callbackQueryId: callbackId);
+        await _botService.Client.TryAnswerCallbackQuery(callbackId, _logger);
     }
 }
