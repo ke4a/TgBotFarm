@@ -29,14 +29,12 @@ public class Constants
     }
 
     /// <summary>
-    /// Well-known "WebHookUrl" configuration values recognized by the built-in
-    /// <see cref="Abstractions.IWebhookUrlResolver"/> implementations for local development tunnels.
+    /// "WebHookUrl" configuration values that select a local development tunnel.
     /// </summary>
     public struct WebhookProviders
     {
         /// <summary>
-        /// Visual Studio Dev Tunnels, whose URL is read from <see cref="DevTunnelVariable"/>. See
-        /// <see cref="Services.WebhookUrlResolvers.EnvironmentTunnelWebhookUrlResolver"/>.
+        /// Visual Studio Dev Tunnels, whose URL is read from <see cref="DevTunnelVariable"/>.
         /// </summary>
         public const string DevTunnel = "devtunnel";
 
@@ -44,8 +42,7 @@ public class Constants
         public const string DevTunnelVariable = "VS_TUNNEL_URL";
 
         /// <summary>
-        /// LocalTunnel docker-compose service, whose URL is read from <see cref="LocalTunnelVariable"/>. See
-        /// <see cref="Services.WebhookUrlResolvers.EnvironmentTunnelWebhookUrlResolver"/>.
+        /// LocalTunnel docker-compose service, whose URL is read from <see cref="LocalTunnelVariable"/>.
         /// </summary>
         public const string LocalTunnel = "localtunnel";
 

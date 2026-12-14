@@ -15,9 +15,8 @@ using NSubstitute;
 namespace BotFarm.Shared.UnitTests.Components;
 
 /// <summary>
-/// Renders <see cref="DashboardBotProfile"/> over a substitute profile service and checks what it shows in each
-/// load state, for which entry it reads the profile, when it reads the texts and the photo again and that it opens
-/// the edit dialog.
+/// Renders <see cref="DashboardBotProfile"/> over a substitute profile service and checks what it shows in each load
+/// state and when it reads the profile again.
 /// </summary>
 [TestFixture]
 public class DashboardBotProfileTests : AdminUiTestFixture
@@ -1001,16 +1000,11 @@ public class DashboardBotProfileTests : AdminUiTestFixture
         pending.SetCanceled();
     }
 
-    /// <summary>
-    /// Answers the loads of the photo with <paramref name="photos"/> in order, repeating the last one.
-    /// </summary>
+    // Answers the loads in order, repeating the last photo.
     private void GivenPhotos(params BotProfilePhoto?[] photos) =>
         _profileService.LoadPhotoAsync(TestBotName, Arg.Any<CancellationToken>())
             .Returns(photos[0], photos.Skip(1).ToArray());
 
-    /// <summary>
-    /// The bots whose photo was read so far, one entry per read.
-    /// </summary>
     private List<string> PhotoLoads() => _profileService.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IBotProfileService.LoadPhotoAsync))
         .Select(call => (string)call.GetArguments()[0]!)
@@ -1022,22 +1016,14 @@ public class DashboardBotProfileTests : AdminUiTestFixture
     private IRenderedComponent<TestableProfile> Render() =>
         _context.Render<TestableProfile>(parameters => parameters.Add(p => p.BotName, TestBotName));
 
-    /// <summary>
-    /// Answers the loads of the default entry with <paramref name="results"/> in order, repeating the last one.
-    /// </summary>
+    // Answers the loads of the default entry in order, repeating the last result.
     private void GivenLoads(params BotProfileLoadResult[] results) =>
         _profileService.LoadAsync(TestBotName, string.Empty, Arg.Any<CancellationToken>())
             .Returns(results[0], results.Skip(1).ToArray());
 
-    /// <summary>
-    /// Answers the loads of the entry <paramref name="languageCode"/> with <paramref name="result"/>.
-    /// </summary>
     private void GivenLoads(string languageCode, BotProfileLoadResult result) =>
         _profileService.LoadAsync(TestBotName, languageCode, Arg.Any<CancellationToken>()).Returns(result);
 
-    /// <summary>
-    /// Gives the bot English, Russian and Ukrainian besides the default entry.
-    /// </summary>
     private void GivenLanguages() =>
         _profileService.GetLanguages(TestBotName).Returns(
         [
@@ -1047,9 +1033,6 @@ public class DashboardBotProfileTests : AdminUiTestFixture
             new BotProfileLanguage("uk")
         ]);
 
-    /// <summary>
-    /// The name the language menu gives a language code in the current UI language.
-    /// </summary>
     private static string NameOf(string code)
     {
         var name = CultureInfo.GetCultureInfo(code).DisplayName;
@@ -1059,10 +1042,7 @@ public class DashboardBotProfileTests : AdminUiTestFixture
     private static IElement LanguageButton(IRenderedComponent<TestableProfile> cut) =>
         cut.Find(".profile-language button");
 
-    /// <summary>
-    /// Opens the language menu and chooses the entry called <paramref name="name"/>. The returned task completes
-    /// when the load the choice starts has finished.
-    /// </summary>
+    // The returned task completes when the load the choice starts has finished.
     private static Task ChooseLanguage(
         IRenderedComponent<TestableProfile> cut,
         IRenderedComponent<MudPopoverProvider> popover,
@@ -1093,9 +1073,7 @@ public class DashboardBotProfileTests : AdminUiTestFixture
     private static Task ClickDialogButton(IRenderedComponent<MudDialogProvider> provider, string text) =>
         provider.FindAll("button").Single(button => button.TextContent.Trim() == text).ClickAsync(new MouseEventArgs());
 
-    /// <summary>
-    /// The card with its load exposed, to start one while the card's buttons are disabled by a load in progress.
-    /// </summary>
+    // Exposes the load, to start one while the card's buttons are disabled by a load in progress.
     private sealed class TestableProfile : DashboardBotProfile
     {
         public Task LoadForTestAsync() => LoadAsync();

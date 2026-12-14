@@ -3,13 +3,12 @@ using System.Globalization;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// The naming rules of backup archives, such as <c>20261128050000.zip</c>: makes new names, checks that a name is a
-/// plain file name, reads the time a backup was made from its name, orders backups by it, and chooses which backups
-/// retention removes.
+/// The naming rules of backup archives, such as <c>20261128050000.zip</c>, and the order and retention that follow from
+/// the names.
 /// </summary>
 /// <remarks>
 /// The name holds the server's local time when the archive was created. Names without that time count as older than
-/// every name with one. The <see cref="Extension"/> is matched in lower case only, as the app writes it.
+/// every name with one.
 /// </remarks>
 public static class BackupArchiveName
 {
@@ -26,8 +25,7 @@ public static class BackupArchiveName
     public const string PartialExtension = ".partial";
 
     /// <summary>
-    /// Orders archive names newest first by the time in the name. Names without a time come last, in descending
-    /// ordinal order.
+    /// Orders archive names newest first by the time in the name; names without a time come last.
     /// </summary>
     public static IComparer<string> NewestFirst { get; } = new NewestFirstComparer();
 
@@ -80,11 +78,8 @@ public static class BackupArchiveName
         TryParseDate(name, out var date) ? date : fallback;
 
     /// <summary>
-    /// Chooses the backups to remove so that only the newest <paramref name="keep"/> remain, ordered by
-    /// <see cref="NewestFirst"/>.
+    /// Chooses the backups to remove so that only the newest <paramref name="keep"/> remain.
     /// </summary>
-    /// <returns>The names after the newest <paramref name="keep"/>; empty when there are no more than that.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="keep"/> is negative.</exception>
     public static IReadOnlyList<string> SelectExpired(IEnumerable<string> names, int keep)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(keep);

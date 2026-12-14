@@ -10,16 +10,10 @@ using Telegram.Bot.Types.Enums;
 namespace BotFarm.Core.Base;
 
 /// <summary>
-/// Base class for bot-specific update handlers. Routes bot commands, callback queries, the bot being added to a
-/// chat, and chat upgrades to supergroups to the built-in language, welcome and migration flows or to the
-/// registered <see cref="ICommandHandler"/>/<see cref="ICallbackHandler"/> instances. All other updates go to
-/// <see cref="OnUpdate"/>, where the bot implements its own behavior.
+/// Base class for bot-specific update handlers. Routes commands, callback queries, welcomes and chat upgrades to the
+/// built-in flows or the registered handlers, and all other updates to <see cref="OnUpdate"/>.
 /// </summary>
 /// <typeparam name="TChatSettings">The bot's chat settings type, used to read and store the chat language.</typeparam>
-/// <remarks>
-/// A bot that needs different routing can override <see cref="ProcessUpdate"/> entirely and reuse the
-/// protected helpers.
-/// </remarks>
 public abstract class UpdateService<TChatSettings> : IUpdateService
     where TChatSettings : ChatSettings
 {
@@ -38,22 +32,11 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     public bool CanProcessUpdates => _botControlService.CanProcessUpdates(Name);
 
     /// <inheritdoc />
-    /// <remarks>
-    /// <c>start</c>, <c>changelanguage</c> and the keys of the registered <see cref="ICommandHandler"/> instances.
-    /// </remarks>
     public IReadOnlyCollection<string> CommandKeys { get; }
 
     /// <summary>
     /// Wires together the bot-specific services commonly needed while processing updates.
     /// </summary>
-    /// <param name="commandHandlers">
-    /// Bot-specific command handlers, keyed by <see cref="ICommandHandler.Command"/>, dispatched via
-    /// <see cref="HandleCommand"/>.
-    /// </param>
-    /// <param name="callbackHandlers">
-    /// Bot-specific callback handlers, keyed by <see cref="ICallbackHandler.CallbackKey"/>, dispatched
-    /// via <see cref="HandleCallback"/>.
-    /// </param>
     protected UpdateService(
         BotIdentity identity,
         IBotService botService,
@@ -84,9 +67,8 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
 
     /// <inheritdoc />
     /// <remarks>
-    /// Uses the routing of <see cref="ProcessUpdate"/>: a message is a command only when it is meant for this bot, so a
-    /// group command addressed to another bot is other, and a command that <see cref="ProcessUpdate"/> sends to no
-    /// built-in flow or registered handler gets the unknown key.
+    /// Must agree with the routing of <see cref="ProcessUpdate"/>, so a group command addressed to another bot is not
+    /// counted as a command.
     /// </remarks>
     public virtual UpdateDescription Describe(Update update)
     {
@@ -111,19 +93,8 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     }
 
     /// <summary>
-    /// Routes an update to the matching handler:
-    /// <list type="bullet">
-    /// <item>bot commands sent in a private chat, or ending with <c>@</c> and this bot's username in other
-    /// chats, go to <c>/start</c> (<see cref="Welcome"/>), <c>/changelanguage</c> (<see cref="ChangeLanguage"/>),
-    /// or <see cref="HandleCommand"/>;</item>
-    /// <item>callback queries go to the <c>language-set</c> flow (<see cref="SetLanguage"/>) or
-    /// <see cref="HandleCallback"/>, and are ignored when their message is unavailable or their data is
-    /// empty;</item>
-    /// <item>a message announcing that this bot joined a chat sends <see cref="Welcome"/>;</item>
-    /// <item>the message Telegram posts in a new supergroup that was upgraded from a group moves the chat's data
-    /// from the group's ID to the supergroup's ID, then goes to <see cref="OnChatMigrated"/>;</item>
-    /// <item>everything else goes to <see cref="OnUpdate"/>.</item>
-    /// </list>
+    /// Routes an update to the matching handler. In chats other than private ones, a command counts only when it ends
+    /// with <c>@</c> and this bot's username.
     /// </summary>
     public virtual async Task ProcessUpdate(Update update)
     {
@@ -207,25 +178,20 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     }
 
     /// <summary>
-    /// Reacts to a group being upgraded to a supergroup. Called once for the upgrade notice Telegram posts in the
-    /// new supergroup, after <see cref="IDatabaseService.MigrateChat"/> has moved the chat's data from
-    /// <paramref name="fromChatId"/> to <paramref name="toChatId"/>; not called when the move fails. The default
-    /// implementation does nothing; override it for one-time side effects such as a message to the upgraded chat.
+    /// Reacts to a group being upgraded to a supergroup, after the chat's data has moved to the new ID. Not called when
+    /// the move fails; does nothing by default.
     /// </summary>
     /// <remarks>
-    /// The old group no longer accepts messages, so send any message to <paramref name="toChatId"/>.
+    /// The old group does not accept messages, so send any message to <paramref name="toChatId"/>.
     /// </remarks>
-    /// <param name="fromChatId">The chat ID of the original group.</param>
-    /// <param name="toChatId">The chat ID of the supergroup.</param>
     protected virtual Task OnChatMigrated(long fromChatId, long toChatId)
     {
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// Handles the updates that make up this bot's own behavior, such as GIFs, photos, or other members
-    /// joining a chat. Commands, callback queries and the welcome message are handled before this is called.
-    /// Override it to react to the update types the bot cares about; the default implementation does nothing.
+    /// Handles the updates that make up this bot's own behavior, such as GIFs, photos, or other members joining a chat.
+    /// Does nothing by default.
     /// </summary>
     protected virtual Task OnUpdate(Update update)
     {
@@ -252,8 +218,8 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     }
 
     /// <summary>
-    /// Persists the new language, updates the original callback message, and acknowledges the callback.
-    /// A language the bot has no translation for is not saved; the callback is only acknowledged.
+    /// Saves the chat's new language, updates the original callback message and acknowledges the callback. A language
+    /// the bot has no translation for is not saved.
     /// </summary>
     protected async Task SetLanguage(string callbackId, Message message, User user, string newLanguage)
     {
@@ -290,8 +256,7 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     }
 
     /// <summary>
-    /// Splits callback data at its first ':' into a callback key and a parameter.
-    /// The parameter is empty when the data has no ':' and keeps any further ':' characters.
+    /// Splits callback data at its first ':' into a callback key and a parameter, which is empty when there is no ':'.
     /// </summary>
     /// <returns><see langword="false"/> when <paramref name="data"/> is null or empty.</returns>
     protected static bool TryParseCallbackData(string? data, out string key, out string parameter)
@@ -353,30 +318,17 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
             : Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Whether <paramref name="command"/>, as read by <see cref="TryGetCommandForThisBot"/>, goes to a built-in flow or
-    /// a registered <see cref="ICommandHandler"/>.
-    /// </summary>
     private bool IsRoutedCommand(string command)
     {
         return command is Constants.Commands.Start or Constants.Commands.ChangeLanguage
                || _commandHandlers.ContainsKey(command);
     }
 
-    /// <summary>
-    /// Turns a command such as <c>/GetLastGif</c> into its metrics key, <c>getlastgif</c>.
-    /// </summary>
     private static string ToCommandKey(string command)
     {
         return command.TrimStart('/').ToLowerInvariant();
     }
 
-    /// <summary>
-    /// Reads the bot command that starts a message when the command is meant for this bot: any command in a
-    /// private chat, or in other chats a command addressed to this bot's username (case-insensitive),
-    /// e.g. <c>/start@my_bot</c>.
-    /// </summary>
-    /// <param name="command">The command without its <c>@username</c> part, e.g. <c>/start</c>.</param>
     private bool TryGetCommandForThisBot(Message message, out string command)
     {
         command = string.Empty;

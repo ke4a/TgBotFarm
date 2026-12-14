@@ -10,49 +10,13 @@ using Microsoft.Extensions.Options;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Copies queued backup archives to remote storage in the background, verifies each copy, applies the remote retention
-/// limit and alerts the bot's admin chat when a copy fails or the storage settings must be fixed.
+/// Copies queued backup archives to remote storage one at a time, applies the remote retention limit and alerts the
+/// bot's admin chat when a copy fails.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Archives are copied one at a time, in the order they were queued. A request for an archive that is still waiting
-/// or uploading is collapsed into the pending one. Each queued archive is processed as follows:
-/// </para>
-/// <list type="number">
-/// <item>While <see cref="IRemoteBackupStore.Setup"/> says backup copies are not set up, the request is dropped.</item>
-/// <item>The archive's <see cref="BackupOperationGate"/> lock is taken, waiting for any other operation on it.</item>
-/// <item>An archive whose local file is gone is skipped, with no failure recorded and no alert.</item>
-/// <item>
-/// A remote copy with the same name, size and MD5 checksum, compared through <see cref="ArchiveChecksum"/>, counts as
-/// copied without uploading again; a copy without a checksum never matches. Otherwise the archive is uploaded with its
-/// MD5 checksum from <see cref="ArchiveChecksum"/>, replacing any same-name copy; the store keeps the copy only with
-/// the archive's size.
-/// </item>
-/// <item>
-/// A verified copy is recorded with <see cref="IRemoteCopyStatusStore.RecordCopySuccessAsync"/>, which also ends any
-/// earlier alert for the bot, and, when it was
-/// uploaded, counted as <see cref="BotEvent.BackupUploaded"/>. Then the bot's copies beyond
-/// <see cref="BackupRetentionOptions.KeepRemote"/>, chosen by <see cref="BackupArchiveName.SelectExpired"/>, are deleted;
-/// a copy whose <see cref="BackupOperationGate"/> lock another operation holds is kept until a later copy.
-/// </item>
-/// <item>
-/// A failed attempt is recorded with <see cref="IRemoteCopyStatusStore.RecordCopyFailureAsync"/>. A failure with
-/// <see cref="BackupOperationFailure.AccessRejected"/>, <see cref="BackupOperationFailure.HostKeyMismatch"/> or
-/// <see cref="BackupOperationFailure.PrivateKeyUnreadable"/> gets no
-/// alert of its own: instead the bot's admin chat is told once that the storage settings must be fixed, when
-/// <see cref="IRemoteCopyStatusStore.TryAddAlertedBotAsync"/> adds the bot, until a copy for the bot succeeds again. If
-/// the alerted bots cannot be updated, the alert is sent anyway. Any other failure is alerted with the archive and the
-/// reason's <see cref="BackupOperationFailureTexts.ToEnglishText"/>, unless the bot is listed in
-/// <see cref="RemoteCopyStatus.AlertedBots"/>: a server that has just rejected a sign-in may refuse new connections
-/// for a while, so the copies that follow fail with other reasons for a problem already reported. If the alerted bots
-/// cannot be read, the alert is sent. The archive is not copied again on its own; it stays failed until it is queued
-/// again.
-/// </item>
-/// </list>
-/// <para>
-/// Stopping the host cancels the running upload; the archive is then neither recorded as copied nor as failed.
-/// <see cref="CopyFinished"/> is raised after each processed request, once the archive no longer counts as copying.
-/// </para>
+/// A problem with the storage settings is alerted once per bot until a copy for it succeeds. Other failures are not
+/// alerted meanwhile, because a server that has just rejected a sign-in may refuse new connections for a while. A
+/// failed archive is copied again only when it is queued again.
 /// </remarks>
 public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
 {
@@ -330,10 +294,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             botName);
     }
 
-    /// <summary>
-    /// Whether the bot's admin chat has already been told that the storage settings must be fixed;
-    /// <see langword="false"/> when this cannot be read, so an alert is sent rather than lost.
-    /// </summary>
+    // An unreadable status counts as not alerted, so an alert is sent rather than lost.
     private async Task<bool> IsAlerted(string botName)
     {
         try
@@ -351,9 +312,6 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         }
     }
 
-    /// <summary>
-    /// Alerts the bot's admin chat that the storage settings must be fixed, once per bot until a copy for it succeeds.
-    /// </summary>
     private async Task AlertSettingsMustBeFixed(string botName, BackupOperationFailure reason)
     {
         try
@@ -380,10 +338,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
             botName);
     }
 
-    /// <summary>
-    /// Deletes the bot's copies beyond <see cref="BackupRetentionOptions.KeepRemote"/>. A copy whose lock another operation
-    /// holds is kept until a later run; <paramref name="heldBackupName"/> is the archive whose lock the caller holds.
-    /// </summary>
+    // The caller holds the lock of heldBackupName, so that copy is deleted without taking it again.
     private async Task ApplyRetention(
         string botName,
         string heldBackupName,

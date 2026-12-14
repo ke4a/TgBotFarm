@@ -299,9 +299,6 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
     private void GivenWebhook(WebhookInfo info) =>
         _controlService.GetWebhookInfoAsync(TestBotName, Arg.Any<CancellationToken>()).Returns(info);
 
-    /// <summary>
-    /// The value shown in the row labelled <paramref name="label"/>.
-    /// </summary>
     private static string StatValue(IRenderedComponent<DashboardWebhook> cut, string label) =>
         cut.FindAll(".stat-row")
             .Single(row => row.QuerySelector(".stat-label")?.TextContent.Trim() == label)

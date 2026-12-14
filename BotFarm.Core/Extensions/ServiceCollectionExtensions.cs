@@ -24,15 +24,7 @@ namespace BotFarm.Core.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the shared services used by the host app and bot implementations, including <see cref="UpdateMetrics"/> and
-    /// <see cref="BotEventMetrics"/>, the <see cref="TelemetryOptions"/> bound to the <c>Telemetry</c> section and
-    /// checked at startup, the <see cref="IMetricsLinks"/> built from them, the <see cref="WebhookOptions"/> read from
-    /// the root of configuration, the stored bot settings that fill each bot's <see cref="BotConfig"/>, the stored app
-    /// settings with their <see cref="AppSettingsProvider"/>, <see cref="IAppSettingsService"/> and the change tokens
-    /// of the options they fill, the <see cref="BackupRetentionOptions"/> that the saved backup settings fill, the
-    /// backup copy storage with its <see cref="SftpOptions"/> that the saved SFTP settings fill, the stored copy status
-    /// and the status service, the hosted <see cref="BackupCopyWorker"/> that copies backups to remote storage, and the
-    /// merged <see cref="IBackupCatalog"/>.
+    /// Adds the shared services used by the host app and bot implementations.
     /// </summary>
     public static IServiceCollection AddCoreServices(
         this IServiceCollection services,
@@ -139,8 +131,8 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the named bot's <see cref="BotConfig"/>, filled from the bot's stored settings and refreshed whenever
-    /// they are loaded or saved. Configuration is not bound.
+    /// Registers the named bot's <see cref="BotConfig"/>, filled from the bot's stored settings. It is not bound to
+    /// configuration.
     /// </summary>
     public static IServiceCollection AddBotConfig(this IServiceCollection services, string botName)
     {
@@ -152,11 +144,8 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds admin UI localization: the JSON-backed <see cref="IStringLocalizerFactory"/>, the
-    /// <see cref="IAdminLanguageCatalog"/>, and <see cref="RequestLocalizationOptions"/> that accept the catalog's
-    /// languages, default to en-US and read the culture from the <c>.AspNetCore.Culture</c> cookie.
+    /// Adds admin UI localization with the languages that have translation files, en-US by default.
     /// </summary>
-    /// <param name="services">The service collection.</param>
     /// <param name="root">
     /// The folder that holds the admin translation sets; <c>AdminLanguages</c> under the application base directory
     /// when null.

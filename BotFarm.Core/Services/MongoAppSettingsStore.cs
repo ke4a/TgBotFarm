@@ -11,8 +11,7 @@ namespace BotFarm.Core.Services;
 /// Stores the app settings, one document per <see cref="AppSettingsGroup"/>, in the platform control database.
 /// </summary>
 /// <remarks>
-/// The document type follows from the key. Only the keys of known groups are read, so the document of a group that a
-/// later release removed is ignored.
+/// Only the keys of known groups are read, so a document of any other group is ignored.
 /// </remarks>
 internal sealed class MongoAppSettingsStore : IAppSettingsStore
 {

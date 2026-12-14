@@ -14,10 +14,9 @@ public static class BotModuleDiscovery
     /// Creates the bot modules of the projects the host references, ordered by name.
     /// </summary>
     /// <remarks>
-    /// The build lists every referenced project with MVC controllers in <see cref="ApplicationPartAttribute"/>s
-    /// on the host assembly, so each bot project (which has an update controller) is in that list.
+    /// The build lists every referenced project with MVC controllers in <see cref="ApplicationPartAttribute"/>s on the
+    /// host assembly, so a bot project is found only when it has a controller.
     /// </remarks>
-    /// <param name="hostAssembly">The host application's assembly.</param>
     /// <exception cref="InvalidOperationException">A declared module type is invalid, or two modules share a name.</exception>
     public static IReadOnlyList<IBotModule> Discover(Assembly hostAssembly)
     {
@@ -52,7 +51,7 @@ public static class BotModuleDiscovery
     }
 
     /// <summary>
-    /// Creates an instance of <paramref name="moduleType"/>, the module declared by <paramref name="declaringAssembly"/>.
+    /// Creates an instance of the module declared by <paramref name="declaringAssembly"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The type does not implement <see cref="IBotModule"/>, cannot be instantiated or has no public parameterless constructor.

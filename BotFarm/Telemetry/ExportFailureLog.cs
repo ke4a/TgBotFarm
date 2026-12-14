@@ -3,12 +3,11 @@ using OpenTelemetry;
 namespace BotFarm.Telemetry;
 
 /// <summary>
-/// Logs metric export outages once: one warning on the first failure, after startup or after a success, and one
-/// information line on the first success after a failure. Messages name only the endpoint's host, never its path,
-/// query or headers.
+/// Logs a metric export outage once when it starts and once when it ends. Messages name only the endpoint's host, never
+/// its path, query or headers.
 /// </summary>
 /// <remarks>
-/// Not thread-safe; the metric reader calls its exporter, and so <see cref="Report"/>, one export at a time.
+/// Not thread-safe; the metric reader calls its exporter one export at a time.
 /// </remarks>
 internal sealed class ExportFailureLog
 {

@@ -28,9 +28,6 @@ public class BotSettingsDialogTests : AdminUiTestFixture
     private BunitAuthorizationContext _authorization = default!;
     private IBotSettingsService _settingsService = default!;
 
-    /// <summary>
-    /// The changes passed to <see cref="IBotSettingsService.SaveAsync"/> so far, in order.
-    /// </summary>
     private List<BotSettingsChange> SavedChanges => _settingsService.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IBotSettingsService.SaveAsync))
         .Select(call => (BotSettingsChange)call.GetArguments()[1]!)
@@ -604,9 +601,7 @@ public class BotSettingsDialogTests : AdminUiTestFixture
     private static IElement WebhookSecretInput(IRenderedComponent<MudDialogProvider> provider) =>
         SecretInput(provider, ".webhook-secret-input");
 
-    /// <summary>
-    /// The input of a secret; a stored secret gets it from its Replace button.
-    /// </summary>
+    // A stored secret gets its input from its Replace button.
     private static IElement SecretInput(IRenderedComponent<MudDialogProvider> provider, string field)
     {
         provider.FindAll($"{field} .secret-field-replace").SingleOrDefault()?.Click();

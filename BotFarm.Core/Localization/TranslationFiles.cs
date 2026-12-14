@@ -10,8 +10,8 @@ namespace BotFarm.Core.Localization;
 internal static class TranslationFiles
 {
     /// <summary>
-    /// Reads every set under <paramref name="rootPath"/>. Sets and cultures are matched ignoring case and listed in
-    /// the order their folders and files are found; keys are matched exactly. A missing folder gives no sets.
+    /// Reads every set under <paramref name="rootPath"/>. Set and culture names ignore case; a missing folder gives no
+    /// sets.
     /// </summary>
     /// <returns>The strings of each culture, by set and culture name.</returns>
     /// <exception cref="InvalidDataException">A file is not a flat JSON object of string values.</exception>

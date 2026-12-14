@@ -43,7 +43,6 @@ public class BotWebhookInitializerServiceTests
         _serviceProvider?.Dispose();
     }
 
-    /// <summary>Creates the service with the handlers in <see cref="_commandHandlers"/> registered for TestBot.</summary>
     private BotWebhookInitializerService CreateSut(IConfiguration configuration, IEnumerable<IWebhookUrlResolver> resolvers)
     {
         var services = new ServiceCollection();

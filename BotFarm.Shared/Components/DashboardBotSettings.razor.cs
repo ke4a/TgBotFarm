@@ -31,8 +31,7 @@ public partial class DashboardBotSettings : DashboardComponentBase
     protected string NotSet => L["BotSettings.NotSet"];
 
     /// <summary>
-    /// What is wrong with the bot's settings, shown as a warning icon next to the card title, or
-    /// <see langword="null"/> when the bot is configured.
+    /// What is wrong with the bot's settings, or <see langword="null"/> when the bot is configured.
     /// </summary>
     protected string? Warning => View.State switch
     {

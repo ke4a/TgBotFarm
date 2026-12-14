@@ -37,12 +37,11 @@ public enum BotEvent
 }
 
 /// <summary>
-/// Counts each bot's <see cref="BotEvent"/>s on the meter <see cref="UpdateMetrics.MeterName"/>. Measurements carry
-/// only the bot's name and the event as tags.
+/// Counts each bot's <see cref="BotEvent"/>s on the meter <see cref="UpdateMetrics.MeterName"/>.
 /// </summary>
 /// <remarks>
-/// Every method does no I/O, never throws and is safe to call concurrently. When nothing listens to the meter, the
-/// calls return almost at once.
+/// Every method does no I/O, never throws and is safe to call concurrently. Tags carry only the bot's name and the
+/// event.
 /// </remarks>
 public sealed class BotEventMetrics
 {
@@ -73,8 +72,7 @@ public sealed class BotEventMetrics
     }
 
     /// <summary>
-    /// Adds zero for every <see cref="BotEvent"/> of the bot named <paramref name="botName"/>, so each of its series
-    /// exists from the start and the first event after startup is counted.
+    /// Adds zero for every <see cref="BotEvent"/> of the bot, so the first event after startup is counted.
     /// </summary>
     public void RecordZeros(string botName)
     {

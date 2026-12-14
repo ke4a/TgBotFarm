@@ -26,8 +26,7 @@ public enum BotRuntimeState
     Error,
 
     /// <summary>
-    /// The bot's settings are incomplete or cannot be read, so it stays gated and cannot be enabled. The status
-    /// carries the saved desired state with applied enabled false.
+    /// The bot's settings are incomplete or cannot be read, so it cannot be enabled.
     /// </summary>
     NotConfigured
 }

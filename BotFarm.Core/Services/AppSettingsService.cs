@@ -6,8 +6,7 @@ namespace BotFarm.Core.Services;
 
 /// <inheritdoc cref="IAppSettingsService"/>
 /// <remarks>
-/// Saves and resets run one at a time, and change the settings in memory only after the store accepted the write. Each
-/// stored change is one information entry, plus one per SFTP secret that was replaced or cleared, never with its value.
+/// Settings in memory change only after the store accepted the write. Log entries never contain a secret's value.
 /// </remarks>
 internal sealed class AppSettingsService(
     AppSettingsProvider provider,
@@ -42,7 +41,6 @@ internal sealed class AppSettingsService(
         CancellationToken cancellationToken = default) =>
         ChangeAsync(group, null, expectedVersion, userName, null, cancellationToken);
 
-    /// <summary>Saves <paramref name="settings"/>, or resets the group when it is <see langword="null"/>.</summary>
     private async Task<AppSettingsSaveResult> ChangeAsync(
         AppSettingsGroup group,
         AppSettingsDocument? settings,
@@ -128,10 +126,7 @@ internal sealed class AppSettingsService(
         }
     }
 
-    /// <summary>
-    /// <paramref name="settings"/> with its SFTP secrets after <paramref name="changes"/>, protected, and their plain
-    /// values. A kept secret comes from the stored settings, never from <paramref name="settings"/>.
-    /// </summary>
+    // A kept secret comes from the stored settings, never from the submitted ones.
     private (AppSettingsDocument Document, SftpSecrets Plain) ApplySecrets(
         AppSettingsDocument settings,
         AppSettingsProvider.GroupState current,

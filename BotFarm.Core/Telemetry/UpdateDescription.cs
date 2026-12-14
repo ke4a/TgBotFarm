@@ -39,7 +39,6 @@ public enum UpdateOutcome
 /// <summary>
 /// How an update is counted in a bot's metrics.
 /// </summary>
-/// <param name="Kind">The update's kind.</param>
 /// <param name="CommandKey">
 /// For a command, its key in lower case without <c>/</c> and <c>@botname</c>, or
 /// <see cref="Constants.Telemetry.UnknownCommand"/> for a command that is neither built in nor registered; otherwise

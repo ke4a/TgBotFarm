@@ -5,11 +5,11 @@ using BotFarm.Core.Abstractions;
 namespace BotFarm.Core.Services.WebhookUrlResolvers;
 
 /// <summary>
-/// Resolves the webhook base URL when running docker-compose with the ngrok service.
-/// Ngrok's public URL isn't known ahead of time, so it's queried from ngrok's
-/// local inspection API, which is reachable from other containers on the same docker network.
-/// https://ngrok.com/docs/agent/#local-web-inspection-interface
+/// Resolves the webhook base URL from ngrok's local inspection API, since ngrok's public URL isn't known ahead of time.
 /// </summary>
+/// <remarks>
+/// https://ngrok.com/docs/agent/#local-web-inspection-interface
+/// </remarks>
 public class NgrokWebhookUrlResolver(
     IHttpClientFactory httpClientFactory,
     int maxAttempts = 10,

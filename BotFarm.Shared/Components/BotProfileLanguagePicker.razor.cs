@@ -6,13 +6,11 @@ using Microsoft.Extensions.Localization;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Menu that lists the entries a bot's profile texts can be set for, the default entry and the bot's languages,
-/// marks the selected one and reports the entry the administrator chooses. It shows nothing for a bot that has
-/// only the default entry.
+/// Menu of the entries a bot's profile texts can be set for. Shows nothing for a bot that has only the default entry.
 /// </summary>
 /// <remarks>
-/// The menu does not change the selection itself: the owner decides whether to follow a choice and passes the
-/// selected entry back in <see cref="Code"/>.
+/// The menu does not change the selection itself: the owner decides whether to follow a choice and passes the selected
+/// entry back in <see cref="Code"/>.
 /// </remarks>
 public partial class BotProfileLanguagePicker : ComponentBase
 {
@@ -48,11 +46,6 @@ public partial class BotProfileLanguagePicker : ComponentBase
     private bool IsSelected(BotProfileLanguage language) =>
         string.Equals(language.Code, Code, StringComparison.Ordinal);
 
-    /// <summary>
-    /// The name an entry is listed under: the localized "Default" for the default entry, otherwise the name of
-    /// the entry's language in the current UI language, starting with a capital letter and without a region, or
-    /// its code when the language is not a known culture.
-    /// </summary>
     private string Name(BotProfileLanguage language)
     {
         if (language.Code.Length == 0)

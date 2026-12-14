@@ -5,12 +5,9 @@ using BotFarm.Core.Localization;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Loads per-bot translation files from disk and serves localized strings from memory.
+/// Serves localized strings from the translation files <c>Languages/&lt;bot&gt;/&lt;culture&gt;.json</c>, loaded once
+/// at startup.
 /// </summary>
-/// <remarks>
-/// Files are read from <c>Languages/&lt;bot&gt;/&lt;culture&gt;.json</c> under the application base directory, each a
-/// flat JSON object of string values. Bot and language names are matched ignoring case; keys are matched exactly.
-/// </remarks>
 internal sealed class JsonLocalizationService : ILocalizationService
 {
     private readonly string languagesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Languages");
@@ -43,9 +40,8 @@ internal sealed class JsonLocalizationService : ILocalizationService
     }
 
     /// <summary>
-    /// Returns the localized value for <paramref name="key"/> in <paramref name="language"/>, falling back to
-    /// <see cref="Constants.DefaultLanguage"/> when that language or key is missing, and to an empty string when
-    /// the default language lacks the key too.
+    /// Returns the localized value for <paramref name="key"/>, falling back to <see cref="Constants.DefaultLanguage"/>
+    /// and then to an empty string.
     /// </summary>
     public string GetLocalizedString(string botName, string key, string language)
     {

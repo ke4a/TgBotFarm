@@ -7,8 +7,7 @@ using Microsoft.Extensions.Localization;
 namespace BotFarm.Pages.Account;
 
 /// <summary>
-/// Handles the one-time creation of the initial dashboard admin account.
-/// Creation requires the setup code announced in the startup log (or configured via <c>Setup:Code</c>).
+/// Creates the initial dashboard admin account once, for a visitor who has the setup code.
 /// </summary>
 public class SetupModel : PageModel
 {

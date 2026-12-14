@@ -10,10 +10,7 @@ namespace BotFarm.Core.Services;
 /// Stores the farm's single copy status in the platform control database.
 /// </summary>
 /// <remarks>
-/// The status is one document with the fixed key <see cref="DocumentId"/>, which every read and write filters on; the
-/// model itself has no key. Every change is a targeted update of that document, applied atomically and with upsert,
-/// so concurrent writers never overwrite each other and the first outcome creates the document. Driver errors are
-/// rethrown as <see cref="PersistenceException"/> through <see cref="MongoErrors.Translate"/>.
+/// Every change is an atomic upsert of only the fields it sets, so concurrent writers never overwrite each other.
 /// </remarks>
 internal sealed class MongoRemoteCopyStatusStore : IRemoteCopyStatusStore
 {
@@ -138,9 +135,6 @@ internal sealed class MongoRemoteCopyStatusStore : IRemoteCopyStatusStore
         }
     }
 
-    /// <summary>
-    /// The path of the bot's entry in <see cref="RemoteCopyStatus.FailedCopies"/>.
-    /// </summary>
     private static string FailuresPath(string botName) => $"{FailedCopiesField}.{botName}";
 
     private async Task UpdateAsync(

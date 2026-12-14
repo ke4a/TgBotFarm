@@ -1,12 +1,9 @@
 namespace BotFarm.TestKit;
 
 /// <summary>
-/// A <see cref="TimeProvider"/> whose current time only changes when a test advances it.
+/// A <see cref="TimeProvider"/> whose current time only changes when a test advances it, which also fires the timers
+/// created through it.
 /// </summary>
-/// <remarks>
-/// Timers created through this provider (including those behind <c>Task.Delay</c> and <c>PeriodicTimer</c>)
-/// fire only when <see cref="Advance"/> moves the clock past their due time.
-/// </remarks>
 public sealed class ManualTimeProvider : TimeProvider
 {
     private readonly object _sync = new();

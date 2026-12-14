@@ -3,8 +3,7 @@ using BotFarm.Core.Abstractions;
 namespace BotFarm.Core.Services.WebhookUrlResolvers;
 
 /// <summary>
-/// Fallback resolver used when "WebHookUrl" is a literal base URL (e.g. a production domain).
-/// Must be registered last, since it matches any value not handled by a more specific resolver.
+/// Fallback resolver for a literal "WebHookUrl" base URL. Must be registered last, since it matches any value.
 /// </summary>
 public class StaticWebhookUrlResolver : IWebhookUrlResolver
 {

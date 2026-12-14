@@ -330,9 +330,7 @@ public class LogSettingsDialogTests : AdminUiTestFixture
         Assert.That(provider.FindAll(".log-level-select input"), Has.Count.EqualTo(1));
     }
 
-    /// <summary>
-    /// Renders the dialog provider and, for the select's list, the popover provider.
-    /// </summary>
+    // The select's list needs the popover provider.
     private IRenderedComponent<MudDialogProvider> RenderDialogProvider()
     {
         _popover = _context.Render<MudPopoverProvider>();
@@ -348,9 +346,6 @@ public class LogSettingsDialogTests : AdminUiTestFixture
         return provider;
     }
 
-    /// <summary>
-    /// Opens the dialog the way the dashboard does and returns the task that reports whether anything changed.
-    /// </summary>
     private Task<bool> ShowDialog(IRenderedComponent<MudDialogProvider> provider)
     {
         var dialogService = _context.Services.GetRequiredService<IDialogService>();

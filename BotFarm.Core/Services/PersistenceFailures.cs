@@ -6,8 +6,8 @@ namespace BotFarm.Core.Services;
 internal static class PersistenceFailures
 {
     /// <summary>
-    /// Whether <paramref name="exception"/> is a <see cref="Exceptions.PersistenceException"/>, or a timeout,
-    /// invalid-operation or I/O error that storage engines raise when they cannot be reached.
+    /// Whether <paramref name="exception"/> is a <see cref="Exceptions.PersistenceException"/> or an error storage
+    /// engines raise when they cannot be reached.
     /// </summary>
     public static bool Is(Exception exception) =>
         exception is Exceptions.PersistenceException

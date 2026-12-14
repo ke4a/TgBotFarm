@@ -14,8 +14,8 @@ using Renci.SshNet;
 namespace BotFarm.IntegrationTests.Backups;
 
 /// <summary>
-/// Runs <see cref="SftpBackupStore"/> against a real SFTP server in a Docker container. The server's host key
-/// fingerprint is read from the container during setup and pinned like an operator would.
+/// Runs <see cref="SftpBackupStore"/> against a real SFTP server in a Docker container, with its host key fingerprint
+/// pinned like an operator would.
 /// </summary>
 [TestFixture]
 public class SftpBackupStoreTests
@@ -362,10 +362,7 @@ public class SftpBackupStoreTests
         return path;
     }
 
-    /// <summary>
-    /// Reads the fingerprint of the host key the server presents, and checks it is one of the container's own keys
-    /// as <c>ssh-keygen -lf</c> prints them.
-    /// </summary>
+    // Also checks that the key is one of the container's own, as ssh-keygen -lf prints them.
     private async Task<string> ReadHostKeyFingerprint()
     {
         var known = await Exec("for key in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf \"$key\"; done");

@@ -12,20 +12,12 @@ namespace BotFarm.Core.Services;
 
 /// <inheritdoc cref="IBotProfileService"/>
 /// <remarks>
-/// Every request goes through the bot's own client, resolved by name from <see cref="IBotRegistry"/>. The requests
-/// of one load are started together; the texts of one save are sent one after another. Nothing is kept between
-/// calls, so each load asks Telegram again. A bot's languages are the language files
-/// <see cref="ILocalizationService"/> has for it. The photo is read and changed apart from the texts, and a
-/// change to it has no deadline of its own. The last photo read for each bot is kept in memory with Telegram's
-/// identifier of its file, so a read downloads the file only when Telegram reports another one, and the photo can
-/// be shown before Telegram answers. The behaviour settings are read with the texts, from the answer that
-/// also gives the bot's ID and username, and changed apart from them with one request and no deadline of its own.
+/// The last photo read for each bot is kept in memory, so it can be shown before Telegram answers and is downloaded
+/// again only when its file changed. Log entries never contain a profile text or the photo's bytes.
 /// </remarks>
 internal sealed class BotProfileService : IBotProfileService
 {
-    /// <summary>
-    /// How long the requests that change the texts of one save may take together.
-    /// </summary>
+    // For all the requests of one save that change a text, together.
     private static readonly TimeSpan WriteDeadline = TimeSpan.FromSeconds(30);
 
     private readonly IBotRegistry _botRegistry;
@@ -34,9 +26,6 @@ internal sealed class BotProfileService : IBotProfileService
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<BotProfileService> _logger;
 
-    /// <summary>
-    /// The photo last read for each bot, by bot name.
-    /// </summary>
     private readonly ConcurrentDictionary<string, KnownPhoto> _knownPhotos = new(StringComparer.Ordinal);
 
     public BotProfileService(
@@ -54,9 +43,6 @@ internal sealed class BotProfileService : IBotProfileService
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// A bot without language files has only the default entry.
-    /// </remarks>
     public IReadOnlyList<BotProfileLanguage> GetLanguages(string botName)
     {
         IEnumerable<string> locales;
@@ -74,12 +60,6 @@ internal sealed class BotProfileService : IBotProfileService
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// For a language entry the default texts are read together with the language's texts, and each text is
-    /// built with <see cref="BotProfileRules.ToText"/>, so a text the language does not have of its own carries
-    /// the default text and is marked as a fallback. The behaviour settings come from the same answer as the bot's
-    /// ID and username; a setting that answer does not carry counts as off.
-    /// </remarks>
     public async Task<BotProfileLoadResult> LoadAsync(
         string botName,
         string languageCode,
@@ -145,27 +125,9 @@ internal sealed class BotProfileService : IBotProfileService
 
     /// <inheritdoc />
     /// <remarks>
-    /// <para>
-    /// The deadline is a timer on the service's <see cref="TimeProvider"/>, started before the first text is sent.
-    /// It also ends the client's own waiting when Telegram asks it to slow down for a short time. A request that
-    /// fails for another reason before the deadline is reported with that reason, and the texts after it are
-    /// still sent.
-    /// </para>
-    /// <para>
-    /// For a language entry the default entry's value of each text in the change is read first, with
-    /// <paramref name="cancellationToken"/> only, and each text is sent as
-    /// <see cref="BotProfileRules.ToStoredValue"/> gives it. When one of those values cannot be read, no text is
-    /// sent and every text in the change is reported with that failure.
-    /// </para>
-    /// <para>
-    /// The profile is read again with <paramref name="cancellationToken"/> only. When the caller cancels during
-    /// the save, the cancellation is passed on after the texts Telegram already accepted are logged.
-    /// </para>
-    /// <para>
-    /// Accepted texts are logged together as information. Each refused or unsent text is logged as a warning with
-    /// its failure and exception, and a rejected change as a warning with its problems. The entries name the bot,
-    /// the fields, the language code and the administrator, never a text.
-    /// </para>
+    /// One deadline covers all the requests that change a text; a text not answered in time is reported as
+    /// <see cref="BotProfileFailureKind.TimedOut"/>. For a language, the default texts are read first, and when they
+    /// cannot be read nothing is sent.
     /// </remarks>
     public async Task<BotProfileSaveResult> SaveTextsAsync(
         string botName,
@@ -256,13 +218,6 @@ internal sealed class BotProfileService : IBotProfileService
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Asks Telegram for the newest photo of the bot's own account and takes the size
-    /// <see cref="BotProfileRules.PickPhotoSize"/> chooses. Its file is downloaded unless it is the file of the
-    /// photo kept for the bot, which is then returned as it is. The photo read is kept for
-    /// <see cref="GetKnownPhoto"/>, and a bot found without a photo has none kept. A failed request is logged as
-    /// a warning with its exception. A caller's cancellation is passed on and not logged.
-    /// </remarks>
     public async Task<BotProfilePhoto?> LoadPhotoAsync(string botName, CancellationToken cancellationToken = default)
     {
         if (GetClient(botName) is not { } client)
@@ -308,8 +263,7 @@ internal sealed class BotProfileService : IBotProfileService
 
     /// <inheritdoc />
     /// <remarks>
-    /// The photo is the one kept in memory by the last <see cref="LoadPhotoAsync"/> for the bot. It is not given
-    /// when it was read for another Telegram account than the one the bot's token belongs to now.
+    /// A photo read for another Telegram account than the one the bot's token belongs to now is not given.
     /// </remarks>
     public BotProfilePhoto? GetKnownPhoto(string botName)
     {
@@ -317,13 +271,6 @@ internal sealed class BotProfileService : IBotProfileService
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// The size is checked before the signature. The file is sent under the name <c>photo.jpg</c> or
-    /// <c>photo.png</c>, whichever its signature says. An accepted change is logged as information, a refused or
-    /// unsent one as a warning with its failure and exception, and a rejected file as a warning with its problem.
-    /// The entries name the bot, the field and the administrator, never the file's bytes. A caller's cancellation
-    /// is passed on and not logged.
-    /// </remarks>
     public async Task<BotProfileChangeResult> SetPhotoAsync(
         string botName,
         byte[] photo,
@@ -372,11 +319,6 @@ internal sealed class BotProfileService : IBotProfileService
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// An accepted removal is logged as information and a refused or unsent one as a warning with its failure and
-    /// exception, each with the bot, the field and the administrator. A caller's cancellation is passed on and not
-    /// logged.
-    /// </remarks>
     public async Task<BotProfileChangeResult> RemovePhotoAsync(
         string botName,
         string changedBy,
@@ -398,11 +340,7 @@ internal sealed class BotProfileService : IBotProfileService
 
     /// <inheritdoc />
     /// <remarks>
-    /// The settings in the change go to Telegram in one request that carries only them, so Telegram leaves the
-    /// other settings as they are. An accepted change is logged as information and a refused or unsent one as a
-    /// warning with its failure and exception, each with the bot, the administrator and the settings in the change
-    /// with their new values. A change with no setting set is not logged. A caller's cancellation is passed on and
-    /// not logged.
+    /// Only the settings in the change are sent, so Telegram leaves the others as they are.
     /// </remarks>
     public async Task<BotProfileChangeResult> SaveSettingsAsync(
         string botName,
@@ -462,9 +400,6 @@ internal sealed class BotProfileService : IBotProfileService
         return saved;
     }
 
-    /// <summary>
-    /// The settings set in <paramref name="change"/> with their new values, for the log; empty when none is set.
-    /// </summary>
     private static string Describe(BotProfileSettingsChange change)
     {
         var settings = new List<string>(3);
@@ -486,10 +421,6 @@ internal sealed class BotProfileService : IBotProfileService
         return string.Join(", ", settings);
     }
 
-    /// <summary>
-    /// The photo kept for the bot, when it was read for the Telegram account <paramref name="client"/> signs in
-    /// as.
-    /// </summary>
     private KnownPhoto? GetKnown(string botName, TelegramBotClient client)
     {
         return _knownPhotos.TryGetValue(botName, out var known) && known.TelegramBotId == client.BotId
@@ -497,16 +428,7 @@ internal sealed class BotProfileService : IBotProfileService
             : null;
     }
 
-    /// <summary>
-    /// Sends one change of the photo and logs whether Telegram accepted it. A change Telegram accepted leaves no
-    /// photo kept for the bot, so the next read downloads the new one.
-    /// </summary>
-    /// <param name="botName">The bot whose photo is changed.</param>
-    /// <param name="changedBy">The administrator making the change.</param>
-    /// <param name="change">What the change does to the photo, for the log: <c>set</c> or <c>removed</c>.</param>
-    /// <param name="send">Sends the change to Telegram.</param>
-    /// <param name="cancellationToken">The caller's token.</param>
-    /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
+    // A change Telegram accepted leaves no photo kept for the bot, so the next read downloads the new one.
     private async Task<BotProfileChangeResult> ChangePhotoAsync(
         string botName,
         string changedBy,
@@ -548,9 +470,6 @@ internal sealed class BotProfileService : IBotProfileService
         return new BotProfileChangeResult.Completed(new BotProfileFieldOutcome(BotProfileField.Photo, true, null));
     }
 
-    /// <summary>
-    /// The bot's Telegram client, or <see langword="null"/> when the bot has no usable token.
-    /// </summary>
     private TelegramBotClient? GetClient(string botName)
     {
         try
@@ -563,10 +482,6 @@ internal sealed class BotProfileService : IBotProfileService
         }
     }
 
-    /// <summary>
-    /// One write per text set in <paramref name="change"/>, in the order they are sent, each with the text
-    /// without leading and trailing white space as its value.
-    /// </summary>
     private static List<TextWrite> GetWrites(TelegramBotClient client, BotProfileTextChange change)
     {
         var languageCode = change.LanguageCode;
@@ -602,15 +517,6 @@ internal sealed class BotProfileService : IBotProfileService
         return writes;
     }
 
-    /// <summary>
-    /// Sends one text unless the deadline has passed, and logs it when Telegram did not accept it.
-    /// </summary>
-    /// <param name="botName">The bot whose profile is changed.</param>
-    /// <param name="change">The change the text belongs to.</param>
-    /// <param name="write">The text to send.</param>
-    /// <param name="deadline">Cancelled when the deadline passes or the caller cancels.</param>
-    /// <param name="cancellationToken">The caller's own token.</param>
-    /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     private async Task<BotProfileFieldOutcome> SendAsync(
         string botName,
         BotProfileTextChange change,
@@ -646,9 +552,6 @@ internal sealed class BotProfileService : IBotProfileService
         return new BotProfileFieldOutcome(write.Field, false, failure);
     }
 
-    /// <summary>
-    /// Logs that one text of <paramref name="change"/> was refused or not sent.
-    /// </summary>
     private void LogNotSaved(
         string botName,
         BotProfileTextChange change,
@@ -668,9 +571,6 @@ internal sealed class BotProfileService : IBotProfileService
             failure.ErrorCode);
     }
 
-    /// <summary>
-    /// One text of an entry: the default entry's text as it is, or a language's text with its fallback.
-    /// </summary>
     private static BotProfileText ToText(bool isLanguage, string? own, string? defaultText)
     {
         return isLanguage
@@ -692,21 +592,9 @@ internal sealed class BotProfileService : IBotProfileService
         };
     }
 
-    /// <summary>
-    /// A photo read from Telegram.
-    /// </summary>
-    /// <param name="TelegramBotId">The Telegram account the photo was read for.</param>
-    /// <param name="FileUniqueId">Telegram's identifier of the photo's file, which stays the same for one file.</param>
-    /// <param name="Photo">The photo.</param>
+    // FileUniqueId stays the same for one file, so it tells whether the photo changed.
     private sealed record KnownPhoto(long TelegramBotId, string FileUniqueId, BotProfilePhoto Photo);
 
-    /// <summary>
-    /// The change of one text of a profile entry.
-    /// </summary>
-    /// <param name="Field">The text that is changed.</param>
-    /// <param name="Value">The value to send.</param>
-    /// <param name="Send">Sends a value for the text to Telegram.</param>
-    /// <param name="ReadDefault">Reads the default entry's value of the text from Telegram.</param>
     private sealed record TextWrite(
         BotProfileField Field,
         string Value,

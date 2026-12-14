@@ -4,13 +4,12 @@ using System.Diagnostics.Metrics;
 namespace BotFarm.Core.Telemetry;
 
 /// <summary>
-/// Records how each bot's webhook deliveries are handled: throughput by update kind, handling time, outcomes and
-/// command usage, on the meter <see cref="MeterName"/>. Measurements carry only the bot's name, the update kind, the
-/// outcome and the command key as tags.
+/// Records how each bot's webhook deliveries are handled on the meter <see cref="MeterName"/>: throughput, handling
+/// time, outcomes and command usage.
 /// </summary>
 /// <remarks>
-/// Every method does no I/O, never throws and is safe to call concurrently. When nothing listens to the meter, the
-/// calls return almost at once.
+/// Every method does no I/O, never throws and is safe to call concurrently. Tags carry only the bot's name, the update
+/// kind, the outcome and the command key.
 /// </remarks>
 public sealed class UpdateMetrics
 {
@@ -58,8 +57,7 @@ public sealed class UpdateMetrics
     }
 
     /// <summary>
-    /// Records one processed delivery of the bot named <paramref name="botName"/>: its kind, its handling time and,
-    /// for a command, its key (<see cref="Constants.Telemetry.UnknownCommand"/> when it has none).
+    /// Records one processed delivery of the bot: its kind, its handling time and, for a command, its key.
     /// </summary>
     public void RecordProcessed(string botName, UpdateDescription description, TimeSpan duration)
     {
@@ -107,9 +105,8 @@ public sealed class UpdateMetrics
     }
 
     /// <summary>
-    /// Adds zero for every update kind, every outcome, every key in <paramref name="commandKeys"/> and
-    /// <see cref="Constants.Telemetry.UnknownCommand"/> of the bot named <paramref name="botName"/>, so each of its
-    /// series exists from the start.
+    /// Adds zero for every update kind, outcome and command key of the bot, so each of its series exists from the
+    /// start.
     /// </summary>
     public void RecordZeros(string botName, IReadOnlyCollection<string> commandKeys)
     {

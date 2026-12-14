@@ -326,9 +326,6 @@ public class SendMessageDialogRenderTests : AdminUiTestFixture
         return await _provider.InvokeAsync(() => dialogService.ShowAsync<SendMessageDialog>(null, parameters));
     }
 
-    /// <summary>
-    /// Checks that the dialog is still shown and its send button is enabled again.
-    /// </summary>
     private void AssertDialogOpenAndIdle()
     {
         using (Assert.EnterMultipleScope())
@@ -339,10 +336,7 @@ public class SendMessageDialogRenderTests : AdminUiTestFixture
         }
     }
 
-    /// <summary>
-    /// Checks that one error names the bot and the error code and carries the exception, and that no snackbar holds
-    /// the exception text.
-    /// </summary>
+    // Also checks that no snackbar holds the exception text.
     private void AssertTelegramFailureLogged(string failureType, int? errorCode)
     {
         var failure = _logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Error).ToList();

@@ -5,7 +5,6 @@ namespace BotFarm.TestKit;
 /// <summary>
 /// An <see cref="IOptionsMonitor{TOptions}"/> whose value a test sets; setting it calls the registered listeners.
 /// </summary>
-/// <typeparam name="TOptions">The options type.</typeparam>
 public sealed class TestOptionsMonitor<TOptions> : IOptionsMonitor<TOptions>
 {
     private readonly object _sync = new();

@@ -586,9 +586,6 @@ public class ChatInfoDialogTests : AdminUiTestFixture
     private static string Normalize(string text) =>
         string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
-    /// <summary>
-    /// The label and value pairs of the first-level list in the section matching <paramref name="section"/>.
-    /// </summary>
     private static Dictionary<string, string> Fields(IRenderedComponent<MudDialogProvider> provider, string section)
     {
         var list = provider.Find($"{section} .chat-info-list");
@@ -597,9 +594,6 @@ public class ChatInfoDialogTests : AdminUiTestFixture
         return labels.Zip(values).ToDictionary(pair => Normalize(pair.First.TextContent), pair => Normalize(pair.Second.TextContent));
     }
 
-    /// <summary>
-    /// The yes or no facts listed in the section matching <paramref name="section"/>, by label.
-    /// </summary>
     private static Dictionary<string, bool> FlagStates(IRenderedComponent<MudDialogProvider> provider, string section) =>
         provider.FindAll($"{section} .chat-info-flag").ToDictionary(
             flag => Normalize(flag.QuerySelector("span")!.TextContent),

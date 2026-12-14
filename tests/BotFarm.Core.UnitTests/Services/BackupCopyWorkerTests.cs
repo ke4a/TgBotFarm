@@ -24,13 +24,13 @@ public class BackupCopyWorkerTests
     private const string OlderArchive = "20261127050000.zip";
     private const string OldestArchive = "20261126050000.zip";
 
-    /// <summary>An archive that is not on the server, queued to mark the end of the requests before it.</summary>
+    // Not on the server; queued to mark the end of the requests before it.
     private const string LastArchive = "20261125050000.zip";
     private const int KeepRemote = 3;
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 5, 1, 0, TimeSpan.Zero);
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
 
-    /// <summary>The time a worker that has reached a lock is given to take it, when the test expects it to wait.</summary>
+    // The time a worker that has reached a lock is given to take it, when the test expects it to wait.
     private static readonly TimeSpan WaitSettleTime = TimeSpan.FromMilliseconds(100);
 
     private TempDirectoryScope _directory = null!;
@@ -753,9 +753,6 @@ public class BackupCopyWorkerTests
         return path;
     }
 
-    /// <summary>
-    /// Makes the upload of <paramref name="backupName"/> wait until the returned source is completed.
-    /// </summary>
     private TaskCompletionSource BlockUpload(string backupName, out Task uploadStarted)
     {
         var path = _directory.GetPath(BotName, backupName);
@@ -779,16 +776,10 @@ public class BackupCopyWorkerTests
     private Task WaitForFinishedAsync(int count) =>
         WaitUntilAsync(() => _finished.Count >= count, $"{count} copy attempts finish");
 
-    /// <summary>
-    /// How many times the worker has read the remote store's setup. It does so once per request, just before it asks
-    /// for the archive's gate.
-    /// </summary>
+    // The worker reads the setup once per request, just before it asks for the archive's gate.
     private int SetupReads() =>
         _remoteStore.ReceivedCalls().Count(call => call.GetMethodInfo().Name == $"get_{nameof(IRemoteBackupStore.Setup)}");
 
-    /// <summary>
-    /// Polls <paramref name="condition"/> until it is true, failing the test after <see cref="WaitLimit"/>.
-    /// </summary>
     private static async Task WaitUntilAsync(Func<bool> condition, string description)
     {
         var deadline = DateTime.UtcNow + WaitLimit;

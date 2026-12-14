@@ -8,9 +8,6 @@ namespace BotFarm.Core.Services;
 /// <summary>
 /// Handles retention, lookup, and archive paths for on-disk backups.
 /// </summary>
-/// <remarks>
-/// Failures are logged and thrown as <see cref="BackupException"/>; none is sent as an alert.
-/// </remarks>
 public class LocalBackupHelperService : ILocalBackupHelperService
 {
     private readonly ILogger<LocalBackupHelperService> _logger;
@@ -38,15 +35,10 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         backupsPath = dataPaths.Backups;
     }
 
-    /// <summary>
-    /// Deletes the bot's archives beyond the newest <paramref name="maxBackupsToKeep"/>, ordered by
-    /// <see cref="BackupArchiveName.NewestFirst"/>, and stale partial downloads.
-    /// </summary>
+    /// <inheritdoc />
     /// <remarks>
-    /// An archive is deleted only while its <see cref="BackupOperationGate"/> lock is free, taken without waiting;
-    /// an archive another operation holds is kept until a later cleanup. A partial download counts as stale when it
-    /// has not been written to for <see cref="StalePartialAge"/>, so a download that is still running keeps its file.
-    /// A failed deletion is returned with the archives removed before it and is not logged here.
+    /// A partial download is removed only when it has not been written to for <see cref="StalePartialAge"/>, so a
+    /// running download keeps its file.
     /// </remarks>
     public BackupCleanupResult CleanupBackups(string botName, int maxBackupsToKeep)
     {
@@ -103,28 +95,19 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
     }
 
-    /// <summary>
-    /// The bot folder's backup archives, leaving out partial downloads and other files.
-    /// </summary>
     private static IEnumerable<FileInfo> GetArchiveFiles(string botBackupPath) =>
         new DirectoryInfo(botBackupPath)
             .EnumerateFiles($"*{BackupArchiveName.Extension}")
             .Where(file => BackupArchiveName.HasExtension(file.Name));
 
-    /// <summary>
-    /// The path of a new archive in the bot's backups folder, named with <see cref="BackupArchiveName.Create"/> after
-    /// the server's local time from the <see cref="TimeProvider"/>.
-    /// </summary>
+    /// <inheritdoc />
     public string CreateArchivePath(string botName)
     {
         Directory.CreateDirectory(GetBotFolder(botName));
         return GetArchivePath(botName, BackupArchiveName.Create(_timeProvider.GetLocalNow().DateTime));
     }
 
-    /// <summary>
-    /// Returns metadata for all backup archives currently stored for a bot, newest first. Each date comes from the
-    /// archive name, or from the file's last write time when the name holds none.
-    /// </summary>
+    /// <inheritdoc />
     public IEnumerable<BackupInfo> GetBackupsList(string botName)
     {
         try
@@ -157,12 +140,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
     }
 
-    /// <summary>
-    /// Deletes a single backup archive from disk.
-    /// </summary>
-    /// <remarks>
-    /// The archive is looked up with <see cref="FindArchivePath"/>.
-    /// </remarks>
+    /// <inheritdoc />
     public void RemoveBackup(string fileName, string botName)
     {
         try
@@ -193,10 +171,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         }
     }
 
-    /// <summary>
-    /// The full path of the bot's archive <paramref name="backupName"/> in the backups folder, or
-    /// <see langword="null"/> when the name is not a plain file name or the file does not exist.
-    /// </summary>
+    /// <inheritdoc />
     public string? FindArchivePath(string botName, string backupName)
     {
         if (!BackupArchiveName.IsPlainName(backupName))
@@ -208,10 +183,7 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         return File.Exists(path) ? path : null;
     }
 
-    /// <summary>
-    /// The bot's archive <paramref name="backupName"/> with <see cref="BackupArchiveName.PartialExtension"/> added, in
-    /// the bot's backups folder, which is created when missing.
-    /// </summary>
+    /// <inheritdoc />
     public string? PrepareDownloadPath(string botName, string backupName)
     {
         if (!BackupArchiveName.IsPlainName(backupName))
@@ -223,13 +195,9 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         return GetArchivePath(botName, backupName + BackupArchiveName.PartialExtension);
     }
 
-    /// <summary>
-    /// Renames the verified partial download at <paramref name="partialPath"/> to the bot's archive
-    /// <paramref name="backupName"/>.
-    /// </summary>
+    /// <inheritdoc />
     /// <remarks>
-    /// The rename never replaces an existing file, so an archive that appears meanwhile is kept and the rename
-    /// fails. Failures are logged as warnings.
+    /// The rename never replaces an existing file, so an archive that appears meanwhile is kept.
     /// </remarks>
     public string AddDownloadedArchive(string botName, string partialPath, string backupName)
     {
@@ -255,14 +223,8 @@ public class LocalBackupHelperService : ILocalBackupHelperService
         return archivePath;
     }
 
-    /// <summary>
-    /// The bot's folder in the backups folder.
-    /// </summary>
     private string GetBotFolder(string botName) => Path.Combine(backupsPath, botName);
 
-    /// <summary>
-    /// Where the bot's archive <paramref name="backupName"/> is stored, whether or not it exists.
-    /// </summary>
     private string GetArchivePath(string botName, string backupName) =>
         Path.Combine(GetBotFolder(botName), backupName);
 }

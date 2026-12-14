@@ -14,10 +14,12 @@ public static class AdminLanguageEndpoints
     public const string SetCulturePath = "/culture/set";
 
     /// <summary>
-    /// Maps anonymous <c>GET /culture/set?culture=&lt;name&gt;&amp;returnUrl=&lt;local url&gt;</c>. A supported
-    /// <c>culture</c>, matched ignoring case, is stored in the language cookie; any other value is ignored. The
-    /// response always redirects: to <c>returnUrl</c> when it is a local URL, and to <c>/</c> otherwise.
+    /// Maps anonymous <c>GET /culture/set</c>, which stores a supported <c>culture</c> in the language cookie and
+    /// redirects to <c>returnUrl</c>.
     /// </summary>
+    /// <remarks>
+    /// Only a local <c>returnUrl</c> is followed, so the endpoint cannot be used as an open redirect.
+    /// </remarks>
     public static IEndpointRouteBuilder MapAdminLanguageEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet(SetCulturePath, SetCulture).AllowAnonymous();

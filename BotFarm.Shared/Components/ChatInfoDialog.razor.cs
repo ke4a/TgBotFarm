@@ -34,16 +34,16 @@ public enum ChatInfoAction
 /// <summary>
 /// The result <see cref="ChatInfoDialog"/> closes with when an action button is used.
 /// </summary>
-/// <param name="Action">The action the operator chose.</param>
 /// <param name="ChatName">The chat name the dialog knows, or <see langword="null"/> when it has none.</param>
 public sealed record ChatInfoResult(ChatInfoAction Action, string? ChatName);
 
 /// <summary>
-/// Dialog showing what is known about one chat of a bot: the chat's Telegram details, the bot's own membership and
-/// permissions in it, its administrators, and the settings the bot stores for it. Each part loads on its own, so a slow
-/// or failed request leaves the other parts usable. For a chat the bot cannot reach, the reason is shown together
-/// with the stored settings. Closes with a <see cref="ChatInfoResult"/> when the operator picks an action.
+/// Shows what is known about one chat of a bot: its Telegram details, the bot's permissions in it, its administrators
+/// and its stored settings. Closes with a <see cref="ChatInfoResult"/> when the operator picks an action.
 /// </summary>
+/// <remarks>
+/// Each part loads on its own, so a slow or failed request leaves the other parts usable.
+/// </remarks>
 public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
@@ -145,9 +145,6 @@ public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
         await Task.WhenAll(tasks);
     }
 
-    /// <summary>
-    /// Runs one Telegram request and stores its result or a localized failure message in <paramref name="part"/>.
-    /// </summary>
     private async Task Load<T>(
         Part<T> part,
         Func<TelegramBotClient, CancellationToken, Task<T>> fetch,
@@ -188,10 +185,7 @@ public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
         Refresh();
     }
 
-    /// <summary>
-    /// Downloads the chat's small photo through the bot and keeps it as a data URL, so the browser never needs the
-    /// bot token. A failed download leaves the placeholder avatar.
-    /// </summary>
+    // Downloaded through the bot and kept as a data URL, so the browser never needs the bot token.
     private async Task LoadPhoto(ChatPhoto photo)
     {
         try
@@ -213,9 +207,6 @@ public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
         Refresh();
     }
 
-    /// <summary>
-    /// The localized reason the bot cannot reach the chat, chosen from Telegram's error description.
-    /// </summary>
     private string DescribeUnreachable(ApiRequestException exception)
     {
         var description = exception.Message;
@@ -269,10 +260,8 @@ public partial class ChatInfoDialog : DashboardComponentBase, IDisposable
     };
 
     /// <summary>
-    /// What the bot may do in the chat: its administrator permissions when it is an administrator, its own
-    /// restrictions when it is restricted, and the chat's default member permissions when it is an ordinary member
-    /// of a group. <see langword="null"/> when no permissions apply or are known, such as for the owner or a bot
-    /// that is not in the chat.
+    /// What the bot may do in the chat, or <see langword="null"/> when no permissions apply or are known, such as for
+    /// the owner or a bot that is not in the chat.
     /// </summary>
     protected IReadOnlyList<Flag>? BotPermissions(ChatMember bot, ChatFullInfo chat) => bot switch
     {

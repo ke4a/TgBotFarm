@@ -5,9 +5,7 @@ using Telegram.Bot;
 namespace BotFarm.TestKit;
 
 /// <summary>
-/// Shared helpers for asserting on the outgoing Telegram Bot API requests recorded by a
-/// substituted <see cref="TelegramBotClient"/>, since the SDK itself does not expose sent
-/// requests as first-class objects.
+/// Asserts on the Telegram Bot API requests recorded by a substituted <see cref="TelegramBotClient"/>.
 /// </summary>
 public static class TelegramRequestAssertHelpers
 {

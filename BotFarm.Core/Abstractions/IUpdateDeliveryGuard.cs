@@ -18,12 +18,10 @@ public interface IUpdateDeliveryGuard
     bool TryAcquireAlertSlot(string botName);
 
     /// <summary>
-    /// Records a temporary processing failure of <paramref name="updateId"/> for <paramref name="botName"/>
-    /// and sets <paramref name="attempts"/> to the number of failed attempts so far, including this one.
-    /// While that number is below <paramref name="maxAttempts"/>, the update is released so its next delivery
-    /// is processed again, and the method returns <see langword="true"/>. Otherwise the update stays accepted,
-    /// its failure count is cleared, and the method returns <see langword="false"/>.
+    /// Records a temporary processing failure of <paramref name="updateId"/> and returns whether its next delivery is
+    /// processed again, which is until it has failed <paramref name="maxAttempts"/> times.
     /// </summary>
+    /// <param name="attempts">The number of failed attempts so far, including this one.</param>
     bool TryReleaseForRetry(string botName, int updateId, int maxAttempts, out int attempts);
 
     /// <summary>

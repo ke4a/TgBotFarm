@@ -9,27 +9,23 @@ namespace BotFarm.Core.Abstractions;
 public interface ILocalBackupHelperService
 {
     /// <summary>
-    /// Removes the bot's archives beyond the newest <paramref name="maxBackupsToKeep"/>, ordered by archive date, and
-    /// partial downloads left over from interrupted transfers. An archive another backup operation is working on is
-    /// kept until a later cleanup. Stops at the first file that cannot be removed.
+    /// Removes the bot's archives beyond the newest <paramref name="maxBackupsToKeep"/>, and partial downloads left
+    /// over from interrupted transfers. An archive another backup operation is working on is kept.
     /// </summary>
-    /// <returns>The archives that were removed, and the error that stopped the cleanup, if any.</returns>
     BackupCleanupResult CleanupBackups(string botName, int maxBackupsToKeep);
 
     /// <summary>
-    /// Adds a verified download as the bot's archive <paramref name="backupName"/>, moving the file at
-    /// <paramref name="partialPath"/> from <see cref="PrepareDownloadPath"/> into place.
+    /// Adds a verified download at <paramref name="partialPath"/> as the bot's archive <paramref name="backupName"/>,
+    /// moving the file into place.
     /// </summary>
     /// <returns>The archive's full path.</returns>
-    /// <exception cref="BackupException">
-    /// <see cref="BackupOperationFailure.Unexpected"/>: an archive with that name already exists or the file could not
-    /// be moved. Every file is left as it was.
-    /// </exception>
+    /// <exception cref="BackupException">An archive with that name already exists or the file could not be moved. Every
+    /// file is left as it was.</exception>
     string AddDownloadedArchive(string botName, string partialPath, string backupName);
 
     /// <summary>
-    /// The full path for a new archive of the bot, named after the current time, creating the bot's backups folder
-    /// when needed. Nothing is written to the path.
+    /// The full path for a new archive of the bot, named after the current time. Creates the bot's backups folder when
+    /// needed, but not the file.
     /// </summary>
     /// <exception cref="IOException">The backups folder could not be created.</exception>
     /// <exception cref="UnauthorizedAccessException">The backups folder could not be created.</exception>
@@ -50,8 +46,8 @@ public interface ILocalBackupHelperService
     IEnumerable<BackupInfo> GetBackupsList(string botName);
 
     /// <summary>
-    /// Where a download of the bot's archive <paramref name="backupName"/> is written until it is verified, creating
-    /// the bot's backups folder when needed. A file there is never listed as a backup.
+    /// Where a download of the bot's archive <paramref name="backupName"/> is written until it is verified. A file
+    /// there is never listed as a backup.
     /// </summary>
     /// <returns>The path, or <see langword="null"/> when the name is not a plain file name.</returns>
     string? PrepareDownloadPath(string botName, string backupName);
@@ -59,9 +55,7 @@ public interface ILocalBackupHelperService
     /// <summary>
     /// Deletes a stored backup archive.
     /// </summary>
-    /// <exception cref="BackupException">
-    /// <see cref="BackupOperationFailure.NotFound"/> when the name is not a plain file name or no such archive exists,
-    /// and <see cref="BackupOperationFailure.Unexpected"/> when the file could not be deleted.
-    /// </exception>
+    /// <exception cref="BackupException">There is no such archive (<see cref="BackupOperationFailure.NotFound"/>), or
+    /// the file could not be deleted (<see cref="BackupOperationFailure.Unexpected"/>).</exception>
     void RemoveBackup(string fileName, string botName);
 }

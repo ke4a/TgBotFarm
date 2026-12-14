@@ -63,8 +63,7 @@ internal sealed class TelegramNotificationService : INotificationService
     }
 
     /// <summary>
-    /// Builds the alert as Telegram HTML. Chat titles, user names and the alert text are escaped, so any
-    /// characters they contain are shown as-is.
+    /// Builds the alert as Telegram HTML, with chat titles, user names and the alert text escaped.
     /// </summary>
     internal static string BuildAlert(string alertText, Message? message, LogLevel alertType)
     {
@@ -110,11 +109,7 @@ internal sealed class TelegramNotificationService : INotificationService
         return WebUtility.HtmlEncode(text ?? string.Empty);
     }
 
-    /// <summary>
-    /// Sends an alert to the bot's admin chat. Alerts are best-effort: a failure is logged instead of thrown,
-    /// so it never replaces the error the caller is reporting. A bot without a usable token or admin chat only logs
-    /// a warning, which says whether its settings are missing or could not be read from the store.
-    /// </summary>
+    // Alerts are best-effort: a failure is logged, not thrown, so it never replaces the error the caller is reporting.
     private async Task DoSend(string botName, string message)
     {
         try

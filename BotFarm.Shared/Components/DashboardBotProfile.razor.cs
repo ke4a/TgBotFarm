@@ -9,27 +9,12 @@ using Microsoft.Extensions.Logging;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Shows the selected bot's Telegram profile as Telegram reports it: its photo, ID, username, name, short
-/// description and description. A language menu chooses the entry the
-/// texts are shown for, the default one or one of the bot's languages, and a text a language does not have of its
-/// own is shown as the default text with a mark. Opens <see cref="BotProfileDialog"/> to change the photo and the
-/// texts of the selected entry.
+/// Shows the selected bot's profile as Telegram reports it, with the texts of one language entry at a time, and opens
+/// <see cref="BotProfileDialog"/> to change it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The texts are read from Telegram when the card is created, when another entry is chosen, on refresh, on retry
-/// and after the edit dialog closes. While they are being read the card shows no texts but placeholders of the
-/// size the loaded profile usually takes, so the cards below it stay where they are. Starting a load cancels the
-/// one in progress, and disposing the card cancels its requests. The language menu is shown only for a configured
-/// bot that has at least one language besides the default entry.
-/// </para>
-/// <para>
-/// The photo is read apart from the texts, when the card is created, on refresh, on retry and after the edit
-/// dialog closes, and not when another entry is chosen, because it is the same for every entry. The texts are
-/// shown as soon as they arrive. While the photo is being read the avatar shows the photo the service already
-/// knows for the bot, and the one Telegram reports once it arrives; when there is none to show, it shows the
-/// first letter of the name.
-/// </para>
+/// The photo is the same for every entry, so it loads apart from the texts and not when another entry is chosen. Until
+/// Telegram answers, the avatar shows the photo the service already knows.
 /// </remarks>
 public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
 {
@@ -38,9 +23,6 @@ public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
     /// </summary>
     internal const int DescriptionPreviewLength = 140;
 
-    /// <summary>
-    /// The number of lines the shortened description shows.
-    /// </summary>
     private const int DescriptionPreviewLines = 3;
 
     private readonly CancellationTokenSource _disposal = new();
@@ -87,8 +69,7 @@ public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
     protected bool HasActions => !NotConfigured;
 
     /// <summary>
-    /// The message shown while the profile could not be loaded: that it could not be loaded and, when Telegram
-    /// was asked, the kind of failure with its error code and wait.
+    /// Why the profile could not be loaded.
     /// </summary>
     protected string UnavailableMessage => _result is BotProfileLoadResult.Unavailable unavailable
         ? $"{L["BotProfile.LoadError"]} {L.FailureText(unavailable.Failure)}"
@@ -122,14 +103,13 @@ public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
     protected string Initial => InitialOf(View?.Name.Value);
 
     /// <summary>
-    /// The bot's photo as a data URL, or <see langword="null"/> while the card has none to show: the bot has no
-    /// photo, or none is known while it is being read or after it could not be read.
+    /// The bot's photo as a data URL, or <see langword="null"/> when there is none to show.
     /// </summary>
     protected string? PhotoUrl { get; private set; }
 
     /// <summary>
-    /// The text an avatar shows in place of a photo: the first letter of <paramref name="name"/> in upper case,
-    /// or a question mark when there is no name.
+    /// The text an avatar shows in place of a photo: the first letter of <paramref name="name"/>, or a question mark
+    /// when there is no name.
     /// </summary>
     internal static string InitialOf(string? name)
     {
@@ -139,8 +119,7 @@ public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// <paramref name="photo"/> as a data URL an image can show, so the browser needs no address at Telegram and
-    /// never sees the bot token.
+    /// <paramref name="photo"/> as a data URL, so the browser never sees the bot token in an address at Telegram.
     /// </summary>
     internal static string PhotoUrlOf(BotProfilePhoto photo)
     {
@@ -154,8 +133,7 @@ public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Reads the selected entry's texts and the photo from Telegram, each on its own, so neither waits for the
-    /// other.
+    /// Reads the selected entry's texts and the photo from Telegram, each on its own.
     /// </summary>
     protected Task RefreshAsync()
     {
@@ -163,7 +141,7 @@ public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Shows the texts of another entry: reads them from Telegram in place of a load that is still in progress.
+    /// Shows the texts of another entry.
     /// </summary>
     /// <param name="languageCode">The code of the chosen entry; empty for the default entry.</param>
     protected Task SelectLanguage(string languageCode)
@@ -173,8 +151,8 @@ public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Reads the selected entry of the profile from Telegram, replacing a load that is still in progress. An
-    /// answer to a replaced load is ignored. The card is drawn again as soon as the load ends.
+    /// Reads the selected entry of the profile from Telegram. Replaces a load still in progress, whose answer is
+    /// ignored.
     /// </summary>
     protected async Task LoadAsync()
     {
@@ -217,9 +195,7 @@ public partial class DashboardBotProfile : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Reads the bot's photo from Telegram, replacing a load of it that is still in progress. An answer to a
-    /// replaced load is ignored. Until the photo arrives the card shows the one the service already knows for
-    /// the bot, if any, and it is drawn again as soon as the load ends.
+    /// Reads the bot's photo from Telegram. Replaces a load still in progress, whose answer is ignored.
     /// </summary>
     protected async Task LoadPhotoAsync()
     {

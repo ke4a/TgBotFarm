@@ -28,10 +28,6 @@ public abstract class UpdateControllerBase : ControllerBase
     private readonly INotificationService _notificationService;
     private readonly ILogger _logger;
 
-    /// <summary>
-    /// Creates the controller with the bot-specific update service, the webhook secret provider,
-    /// the guard that tracks accepted updates and alerts, and the service used to alert admins.
-    /// </summary>
     protected UpdateControllerBase(
         IUpdateService updateService,
         IWebhookSecretProvider webhookSecretProvider,
@@ -47,23 +43,13 @@ public abstract class UpdateControllerBase : ControllerBase
     }
 
     /// <summary>
-    /// Forwards a Telegram webhook update when the request carries the bot's webhook secret
-    /// and the bot is ready to process it. A bot without a token answers 503 Service Unavailable, like a disabled bot.
+    /// Processes a Telegram webhook update when the request carries the bot's webhook secret and the bot is ready.
     /// </summary>
     /// <remarks>
-    /// An update that was already accepted for this bot recently is acknowledged without being processed again.
-    /// When processing fails, the error is logged and admins are alerted (at most once a minute per bot).
-    /// After a temporary failure, such as an unreachable database or network, the request answers
-    /// 503 Service Unavailable so Telegram delivers the update again later; after
-    /// <see cref="MaxTransientAttempts"/> such failures the update is dropped. Any other failure is
-    /// acknowledged so Telegram moves on to the next update.
-    /// Every processed update, whether its handling succeeds or fails, is counted in <paramref name="metrics"/> by
-    /// its kind, with the time from just after the duplicate check until handling ended. Each delivery that is
-    /// rejected, skipped as a duplicate, fails, is retried or is dropped is also counted by that outcome. Recording
-    /// never changes the response.
+    /// Answers 503 after a temporary failure so that Telegram delivers the update again, up to
+    /// <see cref="MaxTransientAttempts"/> times. Any other failure is acknowledged, because Telegram would otherwise
+    /// keep resending the update and hold back the ones behind it.
     /// </remarks>
-    /// <param name="update">The update Telegram delivered.</param>
-    /// <param name="metrics">Records the bot's update metrics.</param>
     [HttpPost]
     public async Task<IActionResult> Post(
         [FromBody] Update update,

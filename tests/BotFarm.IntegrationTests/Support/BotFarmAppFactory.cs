@@ -24,18 +24,12 @@ namespace BotFarm.IntegrationTests.Support;
 
 /// <summary>
 /// Runs the whole BotFarm app in memory, configured as in production, against the test MongoDB server and a fake
-/// Telegram Bot API. By default every bot the app references is enabled, with a fake token and admin chat stored as
-/// its settings before the app applies bot states.
+/// Telegram Bot API.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The app runs in the <c>IntegrationTest</c> environment, so it also reads <c>BotFarm/appsettings.IntegrationTest.json</c>
-/// when that file exists. A bot that needs settings besides its <c>BotConfig</c> gets them there.
-/// </para>
-/// <para>
 /// The app keeps its data in fixed databases, so <see cref="CreateAsync"/> drops every database on the test server
-/// first. Only one app may run at a time.
-/// </para>
+/// first and only one app may run at a time. A bot that needs settings besides its <c>BotConfig</c> gets them in
+/// <c>BotFarm/appsettings.IntegrationTest.json</c>.
 /// </remarks>
 public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
 {
@@ -53,9 +47,7 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
     /// </summary>
     public const string SignInCookieName = ".AspNetCore.Identity.Application";
 
-    /// <summary>
-    /// The databases MongoDB keeps for itself, which are never dropped.
-    /// </summary>
+    // The databases MongoDB keeps for itself, which are never dropped.
     private static readonly string[] ServerDatabases = ["admin", "config", "local"];
 
     private readonly TempDirectoryScope _dataDirectory = new("BotFarmIntegrationTests");
@@ -87,16 +79,13 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
     public FakeLogCollector Logs => Services.GetFakeLogCollector();
 
     /// <summary>
-    /// Drops every database on the test server, starts the app and waits until every bot accepts updates, or, without
-    /// seeded settings, until every bot's state is applied, not configured or failed.
+    /// Drops every database on the test server, starts the app and waits until every bot's state is applied.
     /// </summary>
     /// <param name="settings">
     /// Configuration values the app reads on top of the test defaults, such as <c>Telemetry:OtlpEndpoint</c>.
     /// </param>
-    /// <param name="seedBotSettings">
-    /// Whether every bot gets stored settings and is enabled before the app applies bot states. Without them, the bots
-    /// start without stored settings; <see cref="TokenOf"/> still names a token the fake Telegram Bot API accepts.
-    /// </param>
+    /// <param name="seedBotSettings">Whether every bot gets stored settings and is enabled before the app applies bot
+    /// states. Without them, <see cref="TokenOf"/> still names a token the fake Telegram Bot API accepts.</param>
     /// <param name="enabledBots">
     /// Bots whose saved state is enabled before the app starts, for runs without seeded settings.
     /// </param>
@@ -135,8 +124,6 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
     /// Saves app settings through the dashboard's settings service, as an administrator would, once the app has read
     /// the saved settings.
     /// </summary>
-    /// <param name="settings">The settings to save; it is saved at the version the app holds.</param>
-    /// <param name="secrets">What to do with each SFTP secret.</param>
     public async Task SaveSettingsAsync(AppSettingsDocument settings, SftpSecretChanges? secrets = null)
     {
         var service = Services.GetRequiredService<IAppSettingsService>();
@@ -337,10 +324,7 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
         }
     }
 
-    /// <summary>
-    /// Stores each bot's settings and enables it while the app starts, before bot states are applied once the app
-    /// has started.
-    /// </summary>
+    // Runs while the app starts, before bot states are applied.
     private sealed class EnabledBotsSeeder(
         IBotSettingsProvider settings,
         IBotControlStateStore states,
@@ -369,11 +353,8 @@ public sealed partial class BotFarmAppFactory : WebApplicationFactory<Program>
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Completes <see cref="Disposed"/> when the app's service container disposes it. As a log provider it is created
-    /// when the host is built, before any service the host starts, and the container disposes singletons in the reverse
-    /// order of their creation, so it is disposed after those services. It logs nothing.
-    /// </summary>
+    // As a log provider it is created before any service the host starts, and the container disposes singletons in the
+    // reverse order of their creation, so its disposal means those services are disposed.
     private sealed class ServicesDisposalSignal : ILoggerProvider
     {
         private readonly TaskCompletionSource _disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);

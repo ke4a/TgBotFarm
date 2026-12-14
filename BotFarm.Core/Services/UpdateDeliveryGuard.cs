@@ -3,14 +3,11 @@ using BotFarm.Core.Abstractions;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Keeps per-bot, in-memory records of accepted update ids, of temporary processing failures
-/// and of the last error alert time.
+/// Keeps per-bot, in-memory records of accepted update ids, temporary processing failures and the last error alert
+/// time.
 /// </summary>
 /// <remarks>
-/// Update ids are remembered for <see cref="DuplicateWindow"/>, and at most
-/// <see cref="MaxTrackedUpdatesPerBot"/> ids are kept per bot. Failure counts are remembered for
-/// <see cref="FailureWindow"/> after an update first fails, and at most <see cref="MaxTrackedFailuresPerBot"/>
-/// are kept per bot. In both cases the oldest entries are dropped first.
+/// The records are bounded in age and number; the oldest entries are dropped first.
 /// </remarks>
 internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
 {
@@ -116,9 +113,6 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
         return tracked;
     }
 
-    /// <summary>
-    /// A bounded set of update ids, each with the time it was added and a counter.
-    /// </summary>
     private sealed class TrackedIds(TimeSpan lifetime, int capacity)
     {
         private readonly Dictionary<int, (DateTimeOffset AddedAt, int Count)> _entries = new();
@@ -126,10 +120,6 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
         public bool Contains(int updateId, DateTimeOffset now) =>
             _entries.TryGetValue(updateId, out var entry) && IsPresent(entry.AddedAt, now);
 
-        /// <summary>
-        /// Adds <paramref name="updateId"/> with a count of one, or increases its count when it is already present,
-        /// and returns the new count.
-        /// </summary>
         public int Increment(int updateId, DateTimeOffset now)
         {
             if (_entries.TryGetValue(updateId, out var entry) && IsPresent(entry.AddedAt, now))
@@ -151,9 +141,6 @@ internal sealed class UpdateDeliveryGuard : IUpdateDeliveryGuard
 
         private bool IsPresent(DateTimeOffset addedAt, DateTimeOffset now) => now - addedAt < lifetime;
 
-        /// <summary>
-        /// When the set is full, drops the expired entries and, if it is still full, the oldest one.
-        /// </summary>
         private void MakeRoom(DateTimeOffset now)
         {
             if (_entries.Count < capacity)

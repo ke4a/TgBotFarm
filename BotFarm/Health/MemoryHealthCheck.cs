@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 namespace BotFarm.Health;
 
 /// <summary>
-/// Monitors the process's working set (the physical memory it uses) and emits Telegram warnings when the
-/// configured threshold is exceeded.
+/// Monitors the process's working set (the physical memory it uses) and sends Telegram warnings when it exceeds the
+/// configured threshold.
 /// </summary>
 public class MemoryHealthCheck : IHealthCheck
 {
@@ -32,10 +32,7 @@ public class MemoryHealthCheck : IHealthCheck
         _botName = botModules.First().Name; // send to any bot
     }
 
-    /// <summary>
-    /// Reports the working set, the configured threshold and the GC heap size, and reports unhealthy once the
-    /// working set reaches the threshold.
-    /// </summary>
+    /// <inheritdoc />
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
         CancellationToken cancellationToken = default)

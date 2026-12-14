@@ -85,19 +85,12 @@ public class BotProfileServiceLoadTests
             : TelegramError(404, "Not Found");
     }
 
-    /// <summary>
-    /// The language code a request was sent for; empty when it names none.
-    /// </summary>
     private static string LanguageCode(string body) =>
         !string.IsNullOrEmpty(body)
         && JsonDocument.Parse(body).RootElement.TryGetProperty("language_code", out var value)
             ? value.GetString() ?? string.Empty
             : string.Empty;
 
-    /// <summary>
-    /// Answers the requests for the texts of <paramref name="languageCode"/> with these values. Requests for
-    /// other entries keep their answers.
-    /// </summary>
     private void AnswerLanguage(string languageCode, string name, string shortDescription, string description)
     {
         _languageAnswers[("getMyName", languageCode)] = () => Result(JsonSerializer.Serialize(new { name }));

@@ -12,7 +12,6 @@ public abstract record BotProfileLoadResult
     /// <summary>
     /// Telegram answered every request.
     /// </summary>
-    /// <param name="View">The profile for the requested entry.</param>
     public sealed record Loaded(BotProfileView View) : BotProfileLoadResult;
 
     /// <summary>
@@ -26,6 +25,5 @@ public abstract record BotProfileLoadResult
     /// <param name="TelegramBotId">
     /// Numeric Telegram bot ID of the stored token; <see langword="null"/> when none is stored.
     /// </param>
-    /// <param name="Failure">Why the profile could not be read.</param>
     public sealed record Unavailable(long? TelegramBotId, BotProfileFailure Failure) : BotProfileLoadResult;
 }

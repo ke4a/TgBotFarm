@@ -42,8 +42,7 @@ internal sealed class WebhookSecretProvider : IWebhookSecretProvider
     }
 
     /// <summary>
-    /// Derives a stable secret as unpadded base64url(HMAC-SHA256(key: token, data: purpose)),
-    /// which is 43 characters from Telegram's allowed charset.
+    /// Derives a stable secret from the token that uses only characters Telegram allows.
     /// </summary>
     internal static string DeriveSecret(string token)
     {

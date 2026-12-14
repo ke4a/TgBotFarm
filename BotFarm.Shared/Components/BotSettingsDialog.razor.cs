@@ -11,13 +11,12 @@ using MudBlazor;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Edits a bot's settings. The token and webhook secret are write-only: a stored one is only said to be stored and is
-/// kept unless it is replaced. A token of a different Telegram bot is saved only after the administrator confirms the
-/// account change. A stored secret that could not be decrypted is required: the dialog
-/// does not send a change without a new token, or without a new or derived webhook secret, when those are unreadable.
-/// The emoji is chosen from an emoji picker or cleared, never typed. Closes with the saved
-/// <see cref="BotSettingsView"/> as its result.
+/// Edits a bot's settings and closes with the saved <see cref="BotSettingsView"/> as its result.
 /// </summary>
+/// <remarks>
+/// The token and webhook secret are write-only: the dialog says only whether one is stored. A token of a different
+/// Telegram bot is saved only after the administrator confirms the account change.
+/// </remarks>
 public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposable
 {
     private const string ModulePath = "./_content/BotFarm.Shared/Components/BotSettingsDialog.razor.js";
@@ -61,10 +60,6 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
     /// <summary>
     /// Opens the dialog for the bot's current settings.
     /// </summary>
-    /// <param name="dialogService">Shows the dialog.</param>
-    /// <param name="settingsService">Supplies the bot's current settings.</param>
-    /// <param name="localizer">A localizer of the BotFarm.Shared texts, for the dialog title.</param>
-    /// <param name="botName">The bot whose settings are edited.</param>
     /// <returns><see langword="true"/> when the settings were saved.</returns>
     public static async Task<bool> ShowAsync(
         IDialogService dialogService,
@@ -110,8 +105,7 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
         : L["BotSettingsDialog.Token.Help"];
 
     /// <summary>
-    /// The hint of the webhook secret: asks for a new or the derived secret when the stored one could not be decrypted,
-    /// and says an empty input uses the derived secret when none is stored.
+    /// The hint of the webhook secret, which depends on whether one is stored and readable.
     /// </summary>
     protected string? WebhookSecretHelp => WebhookSecretRequired
         ? L["BotSettingsDialog.WebhookSecret.RequiredHelp"].Value
@@ -246,9 +240,6 @@ public partial class BotSettingsDialog : DashboardComponentBase, IAsyncDisposabl
         }
     }
 
-    /// <summary>
-    /// One message per unreadable secret the inputs do not replace.
-    /// </summary>
     private List<string> GetMissingRequiredValues()
     {
         var problems = new List<string>();

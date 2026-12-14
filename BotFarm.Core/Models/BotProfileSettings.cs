@@ -3,11 +3,8 @@ namespace BotFarm.Core.Models;
 /// <summary>
 /// A bot's behaviour settings as Telegram reports them.
 /// </summary>
-/// <param name="CanJoinGroups">Whether the bot can be added to groups.</param>
-/// <param name="CanReadAllGroupMessages">
-/// Whether the bot receives every message of the groups it is in. <see langword="false"/> means group privacy
-/// mode is on: the bot receives only commands, replies to its messages and messages that mention it.
-/// </param>
+/// <param name="CanReadAllGroupMessages"><see langword="false"/> means group privacy mode is on: the bot receives only
+/// commands, replies to its messages and messages that mention it.</param>
 /// <param name="SupportsInlineQueries">
 /// Whether the bot can be called from any chat by typing its username.
 /// </param>

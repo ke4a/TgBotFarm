@@ -10,8 +10,8 @@ using Telegram.Bot.Exceptions;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Dialog with a rich-text editor for composing a Telegram HTML message. By default the message is sent to one
-/// chat; with <see cref="SubmitHandler"/> set, the message is handed to the caller instead.
+/// Rich-text editor for composing a Telegram HTML message, which is sent to one chat or handed to
+/// <see cref="SubmitHandler"/>.
 /// </summary>
 public partial class SendMessageDialog : DashboardComponentBase, IAsyncDisposable
 {
@@ -50,9 +50,8 @@ public partial class SendMessageDialog : DashboardComponentBase, IAsyncDisposabl
     public string? SendText { get; set; }
 
     /// <summary>
-    /// When set, the composed message is passed to this handler instead of being sent to <see cref="ChatId"/>.
-    /// The dialog closes with the message as its result when the handler returns <see langword="true"/>, and
-    /// stays open with the message kept otherwise.
+    /// When set, receives the composed message in place of sending it to <see cref="ChatId"/>. The dialog closes with
+    /// the message as its result only when the handler returns <see langword="true"/>.
     /// </summary>
     [Parameter]
     public Func<string, Task<bool>>? SubmitHandler { get; set; }
@@ -84,8 +83,8 @@ public partial class SendMessageDialog : DashboardComponentBase, IAsyncDisposabl
     }
 
     /// <summary>
-    /// Sends the editor content to the chat, or passes it to <see cref="SubmitHandler"/>, and closes the dialog on
-    /// success. Ignored while a previous send is still in flight.
+    /// Sends the message or passes it to <see cref="SubmitHandler"/>, and closes the dialog on success. Ignored while a
+    /// previous send is still in flight.
     /// </summary>
     protected internal async Task Send()
     {

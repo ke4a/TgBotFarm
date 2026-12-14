@@ -13,8 +13,7 @@ using MudBlazor;
 namespace BotFarm.Components;
 
 /// <summary>
-/// Shows whether backups are copied to the SFTP server, the nightly backup schedule and the retention limits. A pencil
-/// button opens the dialog that edits them and the SFTP connection.
+/// Shows whether backups are copied to the SFTP server, the nightly backup schedule and the retention limits.
 /// </summary>
 public partial class BackupCopiesCard
 {

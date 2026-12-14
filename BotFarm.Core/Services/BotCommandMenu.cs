@@ -6,20 +6,13 @@ using Telegram.Bot.Types;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Builds the command menus a bot registers with Telegram's <c>setMyCommands</c>, from the shared <c>/start</c> and
-/// <c>/changelanguage</c> commands and the bot's <see cref="ICommandHandler"/> instances.
+/// Builds the command menus a bot registers with Telegram's <c>setMyCommands</c>, for the default language and each
+/// language the bot has a language file for.
 /// </summary>
 /// <remarks>
-/// For the default language and each language the bot has a language file for, there are three lists:
-/// <list type="bullet">
-/// <item><see cref="BotCommandScopeDefault"/>, seen in private chats: every command;</item>
-/// <item><see cref="BotCommandScopeAllGroupChats"/>, seen by group members: <see cref="CommandVisibility.Everyone"/>
-/// commands;</item>
-/// <item><see cref="BotCommandScopeAllChatAdministrators"/>, seen by group administrators:
-/// <see cref="CommandVisibility.Everyone"/> and <see cref="CommandVisibility.GroupAdmins"/> commands, since
-/// Telegram shows administrators only this list.</item>
-/// </list>
-/// A command whose description is missing in a language is left out of that language's lists.
+/// Telegram shows group administrators only the <see cref="BotCommandScopeAllChatAdministrators"/> list, so it repeats
+/// the <see cref="CommandVisibility.Everyone"/> commands. A command without a description in a language is left out of
+/// that language's lists.
 /// </remarks>
 public static partial class BotCommandMenu
 {
@@ -42,21 +35,17 @@ public static partial class BotCommandMenu
     ];
 
     /// <summary>
-    /// One <c>setMyCommands</c> call: the commands shown in <paramref name="Scope"/> to users whose Telegram
-    /// language is <paramref name="LanguageCode"/>, or to users of any other language when it is null.
+    /// One <c>setMyCommands</c> call: the commands shown in <paramref name="Scope"/> to users of
+    /// <paramref name="LanguageCode"/>, or of any language without its own list when it is null.
     /// </summary>
     public sealed record CommandList(BotCommandScope Scope, string? LanguageCode, IReadOnlyList<BotCommand> Commands);
 
     /// <summary>
-    /// Builds every command list of the bot named <paramref name="botName"/>. The list without a language code uses
-    /// <see cref="Constants.DefaultLanguage"/> texts; each other language is registered under its two-letter code,
-    /// e.g. <c>uk</c> for <c>uk-UA</c>.
+    /// Builds every command list of the bot. Languages are registered under their two-letter code, e.g. <c>uk</c> for
+    /// <c>uk-UA</c>.
     /// </summary>
-    /// <exception cref="InvalidOperationException">
-    /// A command in the menu breaks a Telegram limit: its name is not 1-32 lowercase letters, digits or underscores
-    /// after the <c>/</c>, its description is longer than <see cref="MaxDescriptionLength"/>, it appears twice, or
-    /// a list has more than <see cref="MaxCommands"/> commands.
-    /// </exception>
+    /// <exception cref="InvalidOperationException">The menu breaks a Telegram limit on command names, descriptions or
+    /// the number of commands, or lists a command twice.</exception>
     public static IReadOnlyList<CommandList> Build(
         string botName,
         IEnumerable<ICommandHandler> handlers,

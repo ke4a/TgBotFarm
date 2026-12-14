@@ -35,16 +35,12 @@ public abstract class DashboardComponentBase : ComponentBase
     protected abstract IStringLocalizer Localizer { get; }
 
     /// <summary>
-    /// Runs <paramref name="work"/> on the component's renderer, as <see cref="ComponentBase.InvokeAsync(Func{Task})"/>
-    /// does, in the culture and UI culture of the page the component belongs to. Use it to update the component from
-    /// a change raised outside the page, such as an event of a background service, so numbers, dates and texts keep
-    /// the page's language.
+    /// Runs <paramref name="work"/> on the component's renderer in the culture of the page the component belongs to.
+    /// Use it to update the component from a change raised outside the page, such as an event of a background service.
     /// </summary>
     /// <remarks>
-    /// <see cref="ComponentBase.InvokeAsync(Func{Task})"/> runs the work in the execution context of its caller, so
-    /// a caller on a background thread brings the server's default culture with it. The cultures current when the
-    /// component was created are set for the duration of <paramref name="work"/> and anything it renders; the
-    /// caller's cultures are unchanged afterwards.
+    /// <see cref="ComponentBase.InvokeAsync(Func{Task})"/> alone would keep the caller's culture, which on a background
+    /// thread is the server's default.
     /// </remarks>
     protected Task InvokeInPageCultureAsync(Func<Task> work)
     {
@@ -61,9 +57,7 @@ public abstract class DashboardComponentBase : ComponentBase
     /// <summary>
     /// Copies <paramref name="text"/> to the user's clipboard and confirms with a snackbar.
     /// </summary>
-    /// <param name="text">The text to copy.</param>
     /// <param name="label">The operator-visible name of what is copied, shown in the snackbar.</param>
-    /// <param name="logger">Logs a failed copy.</param>
     protected async Task CopyToClipboard(string text, string label, ILogger logger)
     {
         try
@@ -82,8 +76,6 @@ public abstract class DashboardComponentBase : ComponentBase
     /// Logs a failed Telegram request as an error with the bot name, the exception and, when Telegram answered, its
     /// error code.
     /// </summary>
-    /// <param name="logger">The component's logger.</param>
-    /// <param name="exception">The Telegram client failure.</param>
     /// <param name="operation">What the component asked Telegram to do, for example <c>sending a message</c>.</param>
     /// <param name="chatId">The chat the request was about, when there is one.</param>
     protected void LogTelegramFailure(ILogger logger, RequestException exception, string operation, long? chatId = null)
@@ -109,8 +101,7 @@ public abstract class DashboardComponentBase : ComponentBase
     }
 
     /// <summary>
-    /// The localized message for a failed Telegram request: the Telegram error code when Telegram answered, otherwise
-    /// that Telegram could not be reached. It never contains the exception text.
+    /// The localized message for a failed Telegram request. It never contains the exception text.
     /// </summary>
     protected string GetTelegramFailureMessage(RequestException exception) =>
         exception is ApiRequestException apiException

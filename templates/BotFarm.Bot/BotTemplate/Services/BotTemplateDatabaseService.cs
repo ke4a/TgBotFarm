@@ -15,9 +15,6 @@ namespace BotTemplate.Services;
 /// </summary>
 public class BotTemplateDatabaseService : MongoDbDatabaseService, IBotTemplateDatabaseService
 {
-    /// <summary>
-    /// Creates the BotTemplate database service bound to the bot's database.
-    /// </summary>
     public BotTemplateDatabaseService(
         [FromKeyedServices(Constants.Name)] BotIdentity identity,
         IMongoClient client,

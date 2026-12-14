@@ -41,16 +41,14 @@ public interface IDatabaseService : INamedService
     Task SetChatLanguage<TSettings>(long chatId, string language) where TSettings : ChatSettings;
 
     /// <summary>
-    /// Returns the settings this bot stores for <paramref name="chatId"/>, including bot-specific ones, as
-    /// name and value pairs in stored order, or <see langword="null"/> when the chat has no stored settings.
-    /// Never creates settings for the chat.
+    /// Returns the settings this bot stores for <paramref name="chatId"/>, including bot-specific ones, or
+    /// <see langword="null"/> when the chat has none. Never creates settings for the chat.
     /// </summary>
     Task<IReadOnlyList<ChatSettingValue>?> GetChatSettingValues(long chatId);
 
     /// <summary>
-    /// Moves all data this bot holds for <paramref name="fromChatId"/> to <paramref name="toChatId"/>.
-    /// Data already stored under <paramref name="toChatId"/> wins conflicts. Safe to call repeatedly for the
-    /// same pair.
+    /// Moves all data this bot holds for <paramref name="fromChatId"/> to <paramref name="toChatId"/>, keeping what is
+    /// already stored there on conflict. Safe to call repeatedly for the same pair.
     /// </summary>
     Task MigrateChat(long fromChatId, long toChatId);
 

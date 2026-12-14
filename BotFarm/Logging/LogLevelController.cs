@@ -8,8 +8,8 @@ using LogLevel = Microsoft.Extensions.Logging.LogLevel;
 namespace BotFarm.Logging;
 
 /// <summary>
-/// Holds the minimum log level and applies it to the NLog console and file rules and to the filter of the logging
-/// factory, which decides what the OpenTelemetry log export receives.
+/// Holds the minimum log level and applies it to the NLog rules and to the filter of the logging factory, which decides
+/// what the OpenTelemetry log export receives.
 /// </summary>
 /// <remarks>
 /// The saved level is also kept in a local copy, so it can apply before the database is reachable. NLog reads the level
@@ -31,8 +31,8 @@ public sealed class LogLevelController
     private int _saved = NotSaved;
 
     /// <summary>
-    /// Reads the default level from <c>Logging:LogLevel:Default</c> in <paramref name="configuration"/> and the saved
-    /// level from the local copy, then applies the level to NLog.
+    /// Takes the default level from configuration and the saved level from the local copy, and applies the level to
+    /// NLog.
     /// </summary>
     public LogLevelController(IConfiguration configuration, IAppDataPaths dataPaths)
     {
@@ -74,8 +74,7 @@ public sealed class LogLevelController
     public LogLevel Level => Volatile.Read(ref _saved) is var saved && saved != NotSaved ? (LogLevel)saved : DefaultLevel;
 
     /// <summary>
-    /// Reports a local copy that could not be used, then follows the logging settings of <paramref name="provider"/>:
-    /// every load, save and reset puts the level it holds in effect and brings the local copy in line.
+    /// Follows the logging settings of <paramref name="provider"/>, and reports a local copy that could not be used.
     /// </summary>
     public void Attach(AppSettingsProvider provider, ILogger<LogLevelController> logger)
     {
@@ -107,10 +106,7 @@ public sealed class LogLevelController
         NLog.LogManager.ReconfigExistingLoggers();
     }
 
-    /// <summary>
-    /// Writes the local copy through a temporary file, so a crash cannot leave a partial file, or deletes it when no
-    /// level is saved.
-    /// </summary>
+    // Written through a temporary file, so a crash cannot leave a partial copy.
     private void WriteCopy(LogLevel? saved)
     {
         if (saved is null)

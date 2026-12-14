@@ -10,12 +10,9 @@ namespace BotFarm.Shared.Utilities;
 public static class BotProfileFailureText
 {
     /// <summary>
-    /// The localized message for <paramref name="failure"/>: that the profile was changed too often, with the wait
-    /// when Telegram gave one; that Telegram refused, with its error code; or that Telegram could not be reached.
-    /// It is built from the failure's kind, error code and wait only.
+    /// The localized message for <paramref name="failure"/>, built from its kind, error code and wait only.
     /// </summary>
     /// <param name="localizer">The translation set that holds the <c>BotProfile.Failure.*</c> texts.</param>
-    /// <param name="failure">Why the request did not succeed.</param>
     public static string FailureText(this IStringLocalizer localizer, BotProfileFailure failure)
     {
         ArgumentNullException.ThrowIfNull(localizer);
@@ -32,10 +29,7 @@ public static class BotProfileFailureText
         };
     }
 
-    /// <summary>
-    /// <paramref name="wait"/> as whole hours and minutes, rounded up to the next minute so the text never names a
-    /// time before the wait is over.
-    /// </summary>
+    // Rounded up to the next minute, so the text never names a time before the wait is over.
     private static string WaitText(IStringLocalizer localizer, TimeSpan wait)
     {
         var totalMinutes = (long)Math.Ceiling(wait.TotalMinutes);

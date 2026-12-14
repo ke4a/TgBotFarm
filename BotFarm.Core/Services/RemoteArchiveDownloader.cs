@@ -6,24 +6,11 @@ using Microsoft.Extensions.Logging;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Downloads a bot's remote backup copy to the server as a verified local archive. Used by the operations that need a
-/// backup that is only in remote storage on the server: downloading it to the dashboard and restoring it.
+/// Downloads a bot's remote backup copy to the server as a verified local archive.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The caller holds the backup's lock from <see cref="BackupOperationGate"/> for the whole call, so one operation
-/// can download and then use the archive under a single hold. This class never takes the lock itself.
-/// </para>
-/// <para>
-/// A copy without a stored checksum cannot be verified and fails with
-/// <see cref="BackupOperationFailure.ChecksumMismatch"/> before anything is transferred. When the server already has
-/// an archive of that name with the copy's size and MD5 checksum, it is returned without
-/// a transfer. Otherwise the download needs free space for the copy's size plus <see cref="FreeSpaceMargin"/>, is
-/// written to the path from <see cref="ILocalBackupHelperService.PrepareDownloadPath"/>, is compared with the copy's
-/// size and MD5 checksum through <see cref="ArchiveChecksum"/>, and only then is moved into place with
-/// <see cref="ILocalBackupHelperService.AddDownloadedArchive"/>. The partial file is deleted on any failure and on
-/// cancellation.
-/// </para>
+/// The caller must hold the backup's lock from <see cref="BackupOperationGate"/>; this class never takes it, so one
+/// operation can download and then use the archive under a single hold.
 /// </remarks>
 public sealed class RemoteArchiveDownloader
 {
@@ -52,15 +39,10 @@ public sealed class RemoteArchiveDownloader
     }
 
     /// <summary>
-    /// Ensures the server has a verified archive of the bot's remote copy <paramref name="backupName"/>. The caller
-    /// must hold the backup's lock from <see cref="BackupOperationGate"/>.
+    /// Ensures the server has a verified archive of the bot's remote copy <paramref name="backupName"/> and returns its
+    /// path. A copy without a stored checksum cannot be verified and fails.
     /// </summary>
-    /// <param name="userName">The administrator who requested the operation.</param>
-    /// <returns>The local archive's path.</returns>
-    /// <exception cref="BackupException">
-    /// The download failed; <see cref="BackupException.Reason"/> says why.
-    /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    /// <exception cref="BackupException">The download failed; no partial file is left.</exception>
     public async Task<string> Download(
         string botName,
         string backupName,
@@ -155,9 +137,6 @@ public sealed class RemoteArchiveDownloader
         return archivePath;
     }
 
-    /// <summary>
-    /// Logs the failed download and returns the exception to throw for it.
-    /// </summary>
     private BackupException Fail(
         BackupOperationFailure reason,
         string botName,

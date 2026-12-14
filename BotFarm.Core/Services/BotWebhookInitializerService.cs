@@ -19,8 +19,8 @@ public class BotWebhookInitializerService(
     ILogger<BotWebhookInitializerService> logger) : IBotWebhookInitializer
 {
     /// <summary>
-    /// Initializes the bot, sets its webhook, then registers its command menus (see <see cref="BotCommandMenu"/>).
-    /// A failed command menu registration is logged and reported to the bot's admin chat but doesn't fail enabling.
+    /// Initializes the bot, sets its webhook and registers its command menus. A failed menu registration is reported to
+    /// the bot's admin chat but doesn't fail enabling.
     /// </summary>
     public async Task EnableAsync(IBotService botService, CancellationToken cancellationToken = default)
     {

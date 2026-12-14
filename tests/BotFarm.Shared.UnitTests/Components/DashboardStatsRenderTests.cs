@@ -24,9 +24,6 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
     private IBotRegistry _botRegistry = default!;
     private IDatabaseService _databaseService = default!;
 
-    /// <summary>
-    /// A stats card that adds the stats passed in <see cref="ExtraStats"/>, as a bot's own card does.
-    /// </summary>
     private sealed class StatsWithAdditional : DashboardStats
     {
         [Parameter] public Dictionary<string, string> ExtraStats { get; set; } = [];
@@ -299,10 +296,7 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
         _databaseService.GetChatCountsByLanguage(Arg.Any<bool>()).Returns(counts);
     }
 
-    /// <summary>
-    /// Creates <paramref name="count"/> languages named <c>l01</c>, <c>l02</c>, ... with <paramref name="count"/>,
-    /// <paramref name="count"/> - 1, ... 1 chats.
-    /// </summary>
+    // Languages named l01, l02, ... with count, count - 1, ... 1 chats.
     private static ChatLanguageCount[] Languages(int count)
     {
         return Enumerable.Range(1, count)
@@ -310,9 +304,7 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
             .ToArray();
     }
 
-    /// <summary>
-    /// Reads each breakdown row's text with whitespace collapsed, e.g. <c>en-US 6 · 60%</c>.
-    /// </summary>
+    // Whitespace is collapsed, e.g. "en-US 6 · 60%".
     private static List<string> Rows<TComponent>(IRenderedComponent<TComponent> cut)
         where TComponent : IComponent
     {
@@ -321,9 +313,6 @@ public class DashboardStatsRenderTests : AdminUiTestFixture
             .ToList();
     }
 
-    /// <summary>
-    /// Reads the value of the stat row labelled <paramref name="label"/>.
-    /// </summary>
     private static string StatValue<TComponent>(IRenderedComponent<TComponent> cut, string label)
         where TComponent : IComponent
     {

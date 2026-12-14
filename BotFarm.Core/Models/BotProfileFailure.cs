@@ -21,7 +21,6 @@ public enum BotProfileFailureKind
 /// <summary>
 /// Why a Telegram request for a bot's profile did not succeed.
 /// </summary>
-/// <param name="Kind">The category of the failure.</param>
 /// <param name="ErrorCode">Telegram's error code when Telegram answered; otherwise <see langword="null"/>.</param>
 /// <param name="RetryAfter">The wait Telegram gave when it gave one; otherwise <see langword="null"/>.</param>
 public sealed record BotProfileFailure(BotProfileFailureKind Kind, int? ErrorCode, TimeSpan? RetryAfter);
@@ -48,12 +47,6 @@ public enum BotProfileField
 }
 
 /// <summary>
-/// Whether Telegram accepted a change to one part of a bot's profile.
+/// Whether Telegram accepted a change to one part of a bot's profile, and why not when it did not.
 /// </summary>
-/// <param name="Field">The part of the profile the change was for.</param>
-/// <param name="Saved">Whether Telegram accepted the value.</param>
-/// <param name="Failure">
-/// Why the value was not accepted when <paramref name="Saved"/> is <see langword="false"/>; otherwise
-/// <see langword="null"/>.
-/// </param>
 public sealed record BotProfileFieldOutcome(BotProfileField Field, bool Saved, BotProfileFailure? Failure);

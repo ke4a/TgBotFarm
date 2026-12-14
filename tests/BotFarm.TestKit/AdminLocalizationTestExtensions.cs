@@ -17,17 +17,15 @@ public static class AdminLocalizationTestExtensions
         new(() => new ServiceCollection().AddAdminLocalizationForTests().BuildServiceProvider());
 
     /// <summary>
-    /// Returns a localizer over the shipped translation set of <typeparamref name="T"/>'s assembly, for tests that
-    /// construct components or call helpers without a service provider. It reads the current UI culture on every
-    /// lookup.
+    /// A localizer over the shipped translation set of <typeparamref name="T"/>'s assembly, for tests without a service
+    /// provider. It reads the current UI culture on every lookup.
     /// </summary>
     public static IStringLocalizer<T> CreateAdminLocalizer<T>() =>
         ShippedLocalization.Value.GetRequiredService<IStringLocalizer<T>>();
 
     /// <summary>
-    /// Adds admin localization over the translation sets in <paramref name="root"/>, or in <c>AdminLanguages</c>
-    /// under the test output folder when null. Adds a <see cref="NullLoggerFactory"/> unless logging is already
-    /// registered.
+    /// Adds admin localization over the translation sets in <paramref name="root"/>, or in <c>AdminLanguages</c> under
+    /// the test output folder when null.
     /// </summary>
     public static IServiceCollection AddAdminLocalizationForTests(this IServiceCollection services, string? root = null)
     {

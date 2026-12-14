@@ -6,11 +6,11 @@ using MudBlazor;
 namespace BotFarm.Shared.Localization;
 
 /// <summary>
-/// Supplies MudBlazor's built-in texts from the current UI culture's <c>BotFarm.Shared</c> translation file.
+/// Supplies MudBlazor's built-in texts from the current UI culture's <c>BotFarm.Shared</c> translation file, under
+/// MudBlazor's own key names.
 /// </summary>
 /// <remarks>
-/// Keys use MudBlazor's own names, such as <c>MudTablePager_NextPage</c>. A key missing from the current culture's
-/// file is reported as not found, without falling back to <c>en-US</c>, so MudBlazor shows its built-in English text.
+/// A key missing from the file is reported as not found, so MudBlazor shows its built-in English text.
 /// </remarks>
 internal sealed class AdminMudLocalizer(JsonAdminStringLocalizerFactory factory) : MudLocalizer
 {

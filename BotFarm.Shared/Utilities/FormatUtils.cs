@@ -15,15 +15,12 @@ public static class FormatUtils
     ];
 
     /// <summary>
-    /// Formats a byte count into a human-readable IEC size string, such as <c>1.5 KiB</c>. The number is formatted
-    /// with <see cref="CultureInfo.CurrentCulture"/>, and the unit labels come from <paramref name="units"/>.
+    /// Formats a byte count as an IEC size in the current culture, such as <c>1.5 KiB</c>.
     /// </summary>
     /// <param name="bytes">The byte count, or null when it is unknown.</param>
     /// <param name="decimals">The number of decimal places to round to; negative values mean none.</param>
-    /// <param name="units">
-    /// A localizer over the <c>BotFarm.Shared</c> set, which holds the <c>Units.*</c> labels and
-    /// <c>Units.NotAvailable</c>, the text returned for a null count.
-    /// </param>
+    /// <param name="units">A localizer over the <c>BotFarm.Shared</c> set, which holds the <c>Units.*</c>
+    /// labels.</param>
     public static string FormatBytes(double? bytes, int decimals, IStringLocalizer units)
     {
         ArgumentNullException.ThrowIfNull(units);
@@ -49,9 +46,8 @@ public static class FormatUtils
 
     /// <summary>
     /// Shortens <paramref name="text"/> to at most <paramref name="maxLength"/> characters followed by an ellipsis.
-    /// Counts user-perceived characters, so emoji and other multi-part characters are never split.
+    /// Counts user-perceived characters, so emoji are never split.
     /// </summary>
-    /// <returns>The original text when it fits; otherwise the shortened text ending in "…".</returns>
     public static string Truncate(string text, int maxLength)
     {
         var info = new StringInfo(text);

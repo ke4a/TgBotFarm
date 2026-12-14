@@ -19,7 +19,6 @@ public enum SetupCompletionStatus
 /// <summary>
 /// Result of <see cref="SetupCodeService.CompleteSetupAsync"/>.
 /// </summary>
-/// <param name="Status">What happened.</param>
 /// <param name="User">The created user when <paramref name="Status"/> is <see cref="SetupCompletionStatus.Succeeded"/>.</param>
 /// <param name="Errors">Identity errors when <paramref name="Status"/> is <see cref="SetupCompletionStatus.Failed"/>.</param>
 public sealed record SetupCompletionResult(
@@ -83,8 +82,8 @@ public class SetupCodeService
     public bool IsPending => _code is not null;
 
     /// <summary>
-    /// The generated code, for announcing it in the startup log. Null when the code is configured
-    /// (its value must never be logged) or setup has already been completed.
+    /// The generated code, for announcing it in the startup log. Null once setup is completed, or when the code is
+    /// configured, since a configured code must never be logged.
     /// </summary>
     public string? GeneratedCode => IsConfigured ? null : _code;
 
@@ -105,8 +104,8 @@ public class SetupCodeService
     }
 
     /// <summary>
-    /// Creates the initial admin account if <paramref name="code"/> is valid and no users exist yet.
-    /// Attempts are serialized so concurrent requests cannot both create an admin; on success the code is erased.
+    /// Creates the initial admin account if <paramref name="code"/> is valid and no users exist yet. Attempts are
+    /// serialized so concurrent requests cannot both create an admin.
     /// </summary>
     public async Task<SetupCompletionResult> CompleteSetupAsync(
         UserManager<ApplicationUser> userManager,

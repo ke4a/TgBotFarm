@@ -10,21 +10,7 @@ namespace BotFarm.Core.Services;
 /// A bot's backups across the server and remote storage.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The list merges the server's archives from <see cref="ILocalBackupHelperService.GetBackupsList"/>, the remote
-/// copies from <see cref="IRemoteBackupStore.List"/>, the stored failed copies and the archives
-/// <see cref="IBackupCopyQueue"/> is copying. A server archive and a remote copy are the same backup when they share a
-/// name, size and MD5 checksum, compared through <see cref="ArchiveChecksum"/>. Reading remote storage never creates
-/// anything there. When the server's archives cannot be read, the list fails with the reason from
-/// <see cref="ILocalBackupHelperService.GetBackupsList"/> and remote storage is not read.
-/// </para>
-/// <para>
-/// Remote storage is read only while <see cref="IRemoteBackupStore.Setup"/> says backup copies are set up; the stored
-/// failures come
-/// from <see cref="IRemoteCopyStatusStore"/>. A read that fails, or that
-/// takes longer than <see cref="RemoteReadTimeout"/>, gives <see cref="RemoteListStatus.Unavailable"/>; the server's
-/// archives are then listed with their stored failures and running copies, and a copy can still be requested.
-/// </para>
+/// A server archive and a remote copy are the same backup only when they share a name, size and MD5 checksum.
 /// </remarks>
 public sealed class BackupCatalog : IBackupCatalog
 {
@@ -148,12 +134,8 @@ public sealed class BackupCatalog : IBackupCatalog
 
     /// <inheritdoc />
     /// <remarks>
-    /// Runs under the backup's lock from <see cref="BackupOperationGate"/>, taken once for the whole delete. The
-    /// local archive is deleted with <see cref="ILocalBackupHelperService.RemoveBackup"/> and the remote copy with
-    /// <see cref="IRemoteBackupStore.Delete"/>, whose <see cref="BackupException.Reason"/> is reported as is.
-    /// When at least one requested place no longer holds the backup, because it was deleted there or was already
-    /// missing, the archive's stored copy failure is removed, once per delete; if that fails, the error is logged and
-    /// the outcomes are reported unchanged. Nothing is queued for copying.
+    /// A requested place that turns out not to hold the backup still clears its stored copy failure. If clearing fails,
+    /// the error is logged and the outcomes are reported unchanged.
     /// </remarks>
     public async Task<BackupDeleteResult> Delete(
         string botName,
@@ -211,11 +193,6 @@ public sealed class BackupCatalog : IBackupCatalog
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Runs under the backup's lock from <see cref="BackupOperationGate"/> and fails with
-    /// <see cref="BackupOperationFailure.Busy"/> while another action holds it. The transfer and its checks are
-    /// <see cref="RemoteArchiveDownloader.Download"/>.
-    /// </remarks>
     public async Task<string> DownloadFromRemote(
         string botName,
         string backupName,
@@ -343,9 +320,6 @@ public sealed class BackupCatalog : IBackupCatalog
             userName,
             reason.ToEnglishText());
 
-    /// <summary>
-    /// The bot's remote copies, or <see langword="null"/> when remote storage could not be read in time.
-    /// </summary>
     private async Task<IReadOnlyList<RemoteBackupCopy>?> ReadCopies(string botName, CancellationToken cancellationToken)
     {
         using var timeout = new CancellationTokenSource(RemoteReadTimeout, _timeProvider);
@@ -400,11 +374,7 @@ public sealed class BackupCatalog : IBackupCatalog
         }
     }
 
-    /// <summary>
-    /// Sets <see cref="BackupEntry.CanCopyToRemote"/> for a server backup while backup copies are set up. With
-    /// <paramref name="copies"/> known, a copy is not offered when the bot already has
-    /// <see cref="BackupRetentionOptions.KeepRemote"/> copies and the backup is older than the oldest of them.
-    /// </summary>
+    // A copy older than the oldest of a full set is not offered: remote retention would remove it right away.
     private BackupEntry WithCopyAllowed(BackupEntry entry, IReadOnlyList<RemoteBackupCopy>? copies)
     {
         if (entry.Location is not (BackupLocation.ServerOnly or BackupLocation.CopyFailed))

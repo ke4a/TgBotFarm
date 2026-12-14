@@ -14,14 +14,11 @@ namespace BotFarm.Core.Helpers;
 public static class TransientErrors
 {
     /// <summary>
-    /// Returns <see langword="true"/> when <paramref name="exception"/> or any exception it wraps
-    /// is a temporary connection, timeout or server-side failure that may succeed when tried later.
+    /// Whether <paramref name="exception"/> or any exception it wraps is a temporary failure that may succeed when
+    /// tried later.
     /// </summary>
     /// <remarks>
-    /// Temporary failures are timeouts, HTTP request, socket and I/O errors, Telegram API errors with code 429
-    /// (too many requests) or 500 and above, MongoDB connection and execution timeout errors, and SSH.NET connection,
-    /// timeout and proxy errors and SFTP errors reporting a lost connection. A cancellation counts only when it was
-    /// caused by a timeout.
+    /// A cancellation counts only when it was caused by a timeout.
     /// </remarks>
     public static bool IsTransient(Exception exception)
     {

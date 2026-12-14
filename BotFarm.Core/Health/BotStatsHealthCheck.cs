@@ -11,11 +11,6 @@ public sealed class BotStatsHealthCheck : IHealthCheck
     private readonly IDatabaseService _databaseService;
     private readonly string _botName;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="BotStatsHealthCheck"/> class.
-    /// </summary>
-    /// <param name="databaseService">The database service to query.</param>
-    /// <param name="botName">The name to include in the health-check description.</param>
     public BotStatsHealthCheck(IDatabaseService databaseService, string botName)
     {
         _databaseService = databaseService;

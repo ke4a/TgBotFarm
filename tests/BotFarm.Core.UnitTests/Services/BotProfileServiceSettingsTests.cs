@@ -62,10 +62,7 @@ public class BotProfileServiceSettingsTests
     private void Answer(string method, Func<HttpResponseMessage> answer) =>
         _answers[method] = _ => Task.FromResult(answer());
 
-    /// <summary>
-    /// Makes <c>getMe</c> answer with the bot's ID, name and username followed by <paramref name="settingsJson"/>,
-    /// the settings as JSON members with a leading comma, or nothing.
-    /// </summary>
+    // settingsJson holds the settings as JSON members with a leading comma, or nothing.
     private void AnswerGetMe(string settingsJson) =>
         Answer("getMe", () => Result(
             $$"""{"id":987654321,"is_bot":true,"first_name":"My bot","username":"my_test_bot"{{settingsJson}}}"""));
@@ -85,9 +82,6 @@ public class BotProfileServiceSettingsTests
         };
     }
 
-    /// <summary>
-    /// The bodies of the <c>setMySettings</c> requests sent so far, in order.
-    /// </summary>
     private List<string> SettingsRequests =>
         _requests.Where(request => request.Method == "setMySettings").Select(request => request.Body).ToList();
 
@@ -400,9 +394,6 @@ public class BotProfileServiceSettingsTests
 
     private static string Json(bool value) => value ? "true" : "false";
 
-    /// <summary>
-    /// Records each request and answers it with the fixture's answer for its method.
-    /// </summary>
     private sealed class RecordingHandler(BotProfileServiceSettingsTests fixture) : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(

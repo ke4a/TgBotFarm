@@ -16,9 +16,6 @@ namespace BotTemplate.Services;
 /// </summary>
 public class BotTemplateUpdateService : UpdateService<BotTemplateChatSettings>
 {
-    /// <summary>
-    /// Creates the BotTemplate update handler and wires in its bot-specific collaborators.
-    /// </summary>
     public BotTemplateUpdateService(
         [FromKeyedServices(Constants.Name)] BotIdentity identity,
         [FromKeyedServices(Constants.Name)] IBotService botService,

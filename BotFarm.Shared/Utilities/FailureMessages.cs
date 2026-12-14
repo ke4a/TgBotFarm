@@ -15,7 +15,6 @@ public static class FailureMessages
     /// there is no reason or its text is missing.
     /// </summary>
     /// <param name="localizer">The translation set that holds the <c>BackupFailure.*</c> texts.</param>
-    /// <param name="reason">Why the operation failed.</param>
     public static string ReasonText(this IStringLocalizer localizer, BackupOperationFailure? reason)
     {
         ArgumentNullException.ThrowIfNull(localizer);

@@ -10,10 +10,8 @@ using ContentDispositionHeaderValue = System.Net.Http.Headers.ContentDisposition
 namespace BotFarm.IntegrationTests.Support;
 
 /// <summary>
-/// Stands in for the Telegram Bot API: creates bot clients whose requests are recorded and answered here instead of
-/// being sent to Telegram. It keeps a profile per bot: a name, a short description and a description for the default
-/// entry and for each language code, a profile photo, and the behaviour settings <c>getMe</c> reports and
-/// <c>setMySettings</c> changes.
+/// Stands in for the Telegram Bot API: creates bot clients whose requests are recorded and answered here. Keeps a
+/// profile per bot, so profile changes can be read back.
 /// </summary>
 public sealed class FakeTelegramApi : ITelegramBotClientFactory
 {
@@ -27,9 +25,8 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
     public IReadOnlyList<TelegramApiCall> Calls => _calls.ToArray();
 
     /// <summary>
-    /// Adds the bot that signs its requests with <paramref name="token"/>. Its Telegram user ID is the number before
-    /// the token's colon. Its profile has the bot's name as the default name, no other text and no photo. It can be
-    /// added to groups, group privacy mode is on and inline mode is off.
+    /// Adds the bot that signs its requests with <paramref name="token"/>, whose Telegram user ID is the number before
+    /// the token's colon. Its profile has only a name, the bot's.
     /// </summary>
     public void AddBot(string botName, string token)
     {
@@ -219,10 +216,7 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
         return new JsonObject { ["ok"] = true, ["result"] = result }.ToJsonString();
     }
 
-    /// <summary>
-    /// Makes <paramref name="content"/> the bot's profile photo, a file the bot can fetch with <c>getFile</c> and then
-    /// download. The photo it replaces can no longer be fetched.
-    /// </summary>
+    // Fetching the photo it replaces fails from then on.
     private void SetProfilePhoto(FakeBot bot, byte[] content)
     {
         RemoveProfilePhoto(bot);
@@ -239,10 +233,7 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
         }
     }
 
-    /// <summary>
-    /// The Bot API methods that read or set a profile text, each with the name the text has in the method's
-    /// parameters and result.
-    /// </summary>
+    // Each Bot API method with the name its text has in the method's parameters and result.
     private static readonly Dictionary<string, string> ProfileTextFields = new(StringComparer.Ordinal)
     {
         ["getMyName"] = "name",
@@ -253,17 +244,11 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
         ["setMyDescription"] = "description"
     };
 
-    /// <summary>
-    /// The width and height, in pixels, <c>getUserProfilePhotos</c> reports for a profile photo, which comes in one
-    /// size.
-    /// </summary>
     private const int ProfilePhotoWidth = 160;
 
     private int _profilePhotoCount;
 
-    /// <summary>
-    /// Starts the file path <c>getFile</c> returns; the rest is the file ID.
-    /// </summary>
+    // Starts the file path getFile returns; the rest is the file ID.
     private const string FilePathPrefix = "file-";
 
     private sealed class FakeBot
@@ -347,10 +332,6 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
             };
         }
 
-        /// <summary>
-        /// Reads a request that uploads a file: its other parameters, each as text, and the bytes of the first file
-        /// it carries.
-        /// </summary>
         private static async Task<(JsonObject Parameters, byte[]? File)> ReadFormAsync(
             HttpContent content,
             CancellationToken cancellationToken)

@@ -29,9 +29,6 @@ public class MainLayoutTests : AdminUiTestFixture
 
     private BunitContext _context = default!;
 
-    /// <summary>
-    /// Renders the display time zone the layout cascades to its body.
-    /// </summary>
     private sealed class TimeZoneProbe : ComponentBase
     {
         [CascadingParameter] public DisplayTimeZone? TimeZone { get; set; }
@@ -280,11 +277,6 @@ public class MainLayoutTests : AdminUiTestFixture
         }
     }
 
-    /// <summary>
-    /// Renders the layout with the dark-mode and time-zone cookie values it receives as cascading parameters, or
-    /// without them when <see langword="null"/>, and a body that shows the cascaded display time zone followed by
-    /// <paramref name="body"/>.
-    /// </summary>
     private IRenderedComponent<MainLayout> RenderLayout(
         bool? darkModePreference = null,
         string? timeZoneId = null,
@@ -311,9 +303,6 @@ public class MainLayoutTests : AdminUiTestFixture
         });
     }
 
-    /// <summary>
-    /// What a page writes into the layout's section named <paramref name="sectionName"/>.
-    /// </summary>
     private static RenderFragment PageSection(string sectionName, string markup) => builder =>
     {
         builder.OpenComponent<SectionContent>(0);
@@ -329,10 +318,7 @@ public class MainLayoutTests : AdminUiTestFixture
     private int InvocationCount(string identifier) =>
         _context.JSInterop.Invocations.Count(invocation => invocation.Identifier == identifier);
 
-    /// <summary>
-    /// Checks that the page is styled with the dashboard's dark palette when <paramref name="darkMode"/> is set, and
-    /// with its light palette otherwise, by the background colour in the theme's CSS variables.
-    /// </summary>
+    // Tells the palettes apart by the background colour in the theme's CSS variables.
     private static void AssertPalette(IRenderedComponent<MainLayout> cut, bool darkMode)
     {
         var themeStyle = cut.FindAll("style")

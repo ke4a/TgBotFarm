@@ -6,13 +6,11 @@ using Microsoft.Extensions.Logging;
 namespace BotFarm.Core.Localization;
 
 /// <summary>
-/// Serves admin UI strings from the JSON translation files under <c>AdminLanguages/&lt;set&gt;/&lt;culture&gt;.json</c>.
-/// Every set is loaded once, when the factory is created.
+/// Serves admin UI strings from the JSON translation files under
+/// <c>AdminLanguages/&lt;set&gt;/&lt;culture&gt;.json</c>, loaded once when the factory is created.
 /// </summary>
 /// <remarks>
-/// A set is named after the assembly whose components use it. <see cref="Create(Type)"/> picks the set named after
-/// the type's assembly, and <see cref="Create(string, string)"/> picks the set named by its location.
-/// Set and culture names are compared ignoring case; keys are compared exactly.
+/// A set is named after the assembly whose components use it.
 /// </remarks>
 public sealed class JsonAdminStringLocalizerFactory : IStringLocalizerFactory
 {
@@ -31,11 +29,8 @@ public sealed class JsonAdminStringLocalizerFactory : IStringLocalizerFactory
     /// <summary>
     /// Loads every translation set under <paramref name="rootPath"/>.
     /// </summary>
-    /// <param name="loggerFactory">Creates the logger that reports missing keys.</param>
-    /// <param name="rootPath">
-    /// The folder that holds one sub-folder per set; <c>AdminLanguages</c> under the application base directory
-    /// when null. A missing folder gives a factory with no sets.
-    /// </param>
+    /// <param name="rootPath">The folder that holds one sub-folder per set; <c>AdminLanguages</c> under the application
+    /// base directory when null.</param>
     /// <exception cref="InvalidDataException">A file is not a flat JSON object of string values.</exception>
     public JsonAdminStringLocalizerFactory(ILoggerFactory loggerFactory, string? rootPath = null)
     {

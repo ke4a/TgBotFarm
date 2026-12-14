@@ -3,11 +3,9 @@ using System.Text;
 namespace BotFarm.Core.Models;
 
 /// <summary>
-/// The plain SFTP secrets that go with a stored <see cref="SftpSettingsDocument"/>, for rules that need their values.
+/// The plain SFTP secrets that go with a stored <see cref="SftpSettingsDocument"/>; <see langword="null"/> for each one
+/// that is not stored.
 /// </summary>
-/// <param name="Password">The password, or <see langword="null"/> when none is stored.</param>
-/// <param name="PrivateKey">The text of the private key, or <see langword="null"/> when none is stored.</param>
-/// <param name="PrivateKeyPassphrase">The passphrase of the private key, or <see langword="null"/> when none is stored.</param>
 public sealed record SftpSecrets(string? Password, string? PrivateKey, string? PrivateKeyPassphrase)
 {
     /// <summary>No secret is stored.</summary>

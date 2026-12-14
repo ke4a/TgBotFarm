@@ -6,9 +6,7 @@ namespace BotFarm.Core.Telemetry;
 
 /// <inheritdoc cref="IMetricsLinks"/>
 /// <remarks>
-/// Adds Grafana's URL parameters to <see cref="TelemetryOptions.DashboardUrl"/>: <c>var-bot</c> to select the bot
-/// and <c>viewPanel=panel-{id}</c> to open one panel. Query parameters already in the address are kept. The
-/// address is read on every call, so a changed setting applies without a restart.
+/// The address is read on every call, so a changed setting applies without a restart.
 /// </remarks>
 internal sealed class MetricsLinks : IMetricsLinks
 {

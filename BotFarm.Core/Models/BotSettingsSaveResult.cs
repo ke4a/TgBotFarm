@@ -12,8 +12,6 @@ public abstract record BotSettingsSaveResult
     /// <summary>
     /// The settings were stored.
     /// </summary>
-    /// <param name="View">The updated settings view.</param>
-    /// <param name="Status">The bot's runtime status after the save.</param>
     /// <param name="VerifiedTelegramUsername">
     /// The username Telegram reported when a new token was verified; otherwise <see langword="null"/>.
     /// </param>

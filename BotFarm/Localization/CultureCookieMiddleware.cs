@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Localization;
 namespace BotFarm.Localization;
 
 /// <summary>
-/// Stores the culture each admin UI page was served in, so the language cookie records the first-visit choice,
-/// replaces an unsupported value and stays valid for a year after the operator's last visit.
+/// Stores the culture each admin UI page was served in, so the language cookie records the first-visit choice and stays
+/// valid for a year after the last visit.
 /// </summary>
 public sealed class CultureCookieMiddleware
 {
@@ -20,9 +20,7 @@ public sealed class CultureCookieMiddleware
     }
 
     /// <summary>
-    /// For <c>GET</c> requests whose <c>Accept</c> header includes <c>text/html</c>, writes the language cookie
-    /// with the request's resolved UI culture, then calls the next middleware. Other requests pass through
-    /// unchanged.
+    /// Writes the language cookie for page requests, then calls the next middleware.
     /// </summary>
     public Task InvokeAsync(HttpContext context)
     {

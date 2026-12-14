@@ -11,11 +11,8 @@ public static class BotStatsHealthCheckBuilderExtensions
 {
     /// <summary>
     /// Adds a health check named <c>{botName}Stats</c> and tagged with <paramref name="botName"/> that reports the
-    /// chat count of the bot's <see cref="IDatabaseService"/>, registered keyed by <paramref name="botName"/>.
+    /// bot's chat count.
     /// </summary>
-    /// <param name="builder">The health-check builder.</param>
-    /// <param name="botName">The bot name used for the service key, the check name, tag, and description.</param>
-    /// <returns>The health-check builder.</returns>
     public static IHealthChecksBuilder AddBotStatsHealthCheck(this IHealthChecksBuilder builder, string botName)
     {
         builder.Add(new HealthCheckRegistration(

@@ -25,9 +25,8 @@ public interface IUpdateService : INamedService
     Task ProcessUpdate(Update update);
 
     /// <summary>
-    /// Tells how <paramref name="update"/> is counted in the bot's metrics: its kind and, for a command, its key, or
-    /// <see cref="Constants.Telemetry.UnknownCommand"/> for a command that is neither built in nor registered. Keys
-    /// are lower case, without <c>/</c> and without <c>@botname</c>. Does no I/O, changes no state and never throws.
+    /// Tells how <paramref name="update"/> is counted in the bot's metrics: its kind and, for a command, its key or
+    /// <see cref="Constants.Telemetry.UnknownCommand"/>. Does no I/O, changes no state and never throws.
     /// </summary>
     UpdateDescription Describe(Update update);
 }

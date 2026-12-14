@@ -4,20 +4,12 @@ using BotFarm.Core.Telemetry;
 namespace BotFarm.Telemetry;
 
 /// <summary>
-/// Starts every registered bot's update, outcome, command and event counts at zero when the app starts, so an idle bot
-/// reports zero rather than no data and the first update after startup is counted. It also creates the
-/// <see cref="AppMemoryMetrics"/> gauges, so app memory is reported from the start.
+/// Starts every registered bot's counts at zero when the app starts, so an idle bot reports zero rather than no data
+/// and the first update is counted. Also creates the <see cref="AppMemoryMetrics"/> gauges.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Registered only when metrics export is on. Every registered bot is covered, enabled or not, with the command
-/// keys from its <see cref="IUpdateService.CommandKeys"/>, resolved through the bot's keyed registration in a scope
-/// of its own.
-/// </para>
-/// <para>
-/// It is registered after the OpenTelemetry services, whose hosted service starts the meter provider, so the zeros
-/// are recorded while the provider listens. A bot whose update service cannot be resolved is logged and skipped.
-/// </para>
+/// Must be registered after the OpenTelemetry services, whose hosted service starts the meter provider, so the zeros
+/// are recorded while the provider listens.
 /// </remarks>
 internal sealed class TelemetryStartupService : IHostedService
 {
@@ -27,14 +19,8 @@ internal sealed class TelemetryStartupService : IHostedService
     private readonly BotEventMetrics _eventMetrics;
     private readonly ILogger<TelemetryStartupService> _logger;
 
-    /// <param name="botModules">The registered bots.</param>
-    /// <param name="scopeFactory">Creates the scope each bot's update service is resolved in.</param>
-    /// <param name="metrics">Records the update, outcome and command zeros.</param>
-    /// <param name="eventMetrics">Records the event zeros.</param>
-    /// <param name="memoryMetrics">
-    /// The memory gauges; taking them creates them with this service, so they exist once the host has started.
-    /// </param>
-    /// <param name="logger">Receives a warning for each bot whose commands could not be read.</param>
+    /// <param name="memoryMetrics">Not used further: taking the gauges creates them with this service, so they exist
+    /// once the host has started.</param>
     public TelemetryStartupService(
         IEnumerable<IBotModule> botModules,
         IServiceScopeFactory scopeFactory,

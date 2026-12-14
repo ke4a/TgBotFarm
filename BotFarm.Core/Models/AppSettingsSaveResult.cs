@@ -22,13 +22,11 @@ public abstract record AppSettingsSaveResult
     /// <summary>
     /// The settings were stored and are in effect.
     /// </summary>
-    /// <param name="Settings">The settings now saved, without protected values.</param>
     public sealed record Saved(AppSettingsDocument Settings) : AppSettingsSaveResult;
 
     /// <summary>
     /// The settings were not stored; one failure is listed per invalid setting.
     /// </summary>
-    /// <param name="Failures">One failure per invalid setting.</param>
     public sealed record Invalid(IReadOnlyList<AppSettingsFieldFailure> Failures) : AppSettingsSaveResult;
 
     /// <summary>

@@ -35,9 +35,7 @@ public class WaitForNUnitAssertionTests
             TimeSpan.FromMilliseconds(200)));
     }
 
-    /// <summary>
-    /// Shows its content only after a short asynchronous delay, so the first render never has it.
-    /// </summary>
+    // Delayed, so the first render never has the content.
     private sealed class DelayedContent : ComponentBase
     {
         private bool loaded;

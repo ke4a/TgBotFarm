@@ -36,9 +36,6 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
 
     private static AppSettingsDocument ConnectionDocument => Arg.Is<AppSettingsDocument>(document => document.Group == AppSettingsGroup.Sftp);
 
-    /// <summary>
-    /// The saves received so far, in order, with the secret changes passed along.
-    /// </summary>
     private List<(AppSettingsDocument Settings, SftpSecretChanges? Secrets)> AllSaves => _settingsService.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IAppSettingsService.SaveAsync))
         .Select(call => ((AppSettingsDocument)call.GetArguments()[0]!, (SftpSecretChanges?)call.GetArguments()[2]))
@@ -51,9 +48,6 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         .Select(save => ((SftpSettingsDocument)save.Settings, save.Secrets!))
         .ToList();
 
-    /// <summary>
-    /// The groups passed to <see cref="IAppSettingsService.ResetAsync"/> so far, with the version, in order.
-    /// </summary>
     private List<(AppSettingsGroup Group, long Version)> Resets => _settingsService.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IAppSettingsService.ResetAsync))
         .Select(call => ((AppSettingsGroup)call.GetArguments()[0]!, (long)call.GetArguments()[1]!))
@@ -1647,19 +1641,13 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
             ProtectedPrivateKeyPassphrase = string.Empty
         };
 
-    /// <summary>
-    /// Configures the substitute's answer to a save of the documents <paramref name="matching"/> matches.
-    /// </summary>
     private Task<AppSettingsSaveResult> WhenSaving(AppSettingsDocument matching) =>
         _settingsService.SaveAsync(matching, Arg.Any<string>(), Arg.Any<SftpSecretChanges?>(), Arg.Any<CancellationToken>());
 
     private void RejectTheConnection(AppSettingsFieldFailure failure) =>
         WhenSaving(ConnectionDocument).Returns(new AppSettingsSaveResult.Invalid([failure]));
 
-    /// <summary>
-    /// Opens the dialog and saves an edited schedule together with an edited connection, so the connection is rejected
-    /// after the schedule was saved.
-    /// </summary>
+    // The connection is rejected after the schedule was saved.
     private async Task<IRenderedComponent<MudDialogProvider>> OpenPartiallySavedAsync()
     {
         var provider = await OpenAsync();
@@ -1677,9 +1665,6 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         ClickButton(provider, "Reset");
     }
 
-    /// <summary>
-    /// The settings field that wraps the input with the CSS class <paramref name="inputClass"/>.
-    /// </summary>
     private static IElement FieldOf(IRenderedComponent<MudDialogProvider> provider, string inputClass) =>
         provider.FindAll(".settings-field").Single(field => field.QuerySelector(inputClass) is not null);
 
@@ -1693,9 +1678,7 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
         return provider;
     }
 
-    /// <summary>
-    /// Types into the time zone field and waits out the pause after which the field reacts to it.
-    /// </summary>
+    // Waits out the pause after which the field reacts to typing.
     private static async Task TypeTimeZoneAsync(IRenderedComponent<MudDialogProvider> provider, string text)
     {
         await provider.Find(".backup-timezone-input input").InputAsync(new() { Value = text });
@@ -1711,9 +1694,6 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
     private static void SetNightly(IRenderedComponent<MudDialogProvider> provider, bool on) =>
         NightlySwitch(provider).Change(on);
 
-    /// <summary>
-    /// Opens the dialog the way the card does and returns the task that reports whether the card should reload.
-    /// </summary>
     private Task<bool> ShowDialog(IRenderedComponent<MudDialogProvider> provider)
     {
         var dialogService = _context.Services.GetRequiredService<IDialogService>();

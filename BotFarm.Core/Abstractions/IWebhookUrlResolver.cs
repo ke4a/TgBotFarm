@@ -1,9 +1,8 @@
 namespace BotFarm.Core.Abstractions;
 
 /// <summary>
-/// Resolves the public base URL that Telegram webhooks should point to, for a given
-/// "WebHookUrl" configuration value (e.g. a literal production URL, or a
-/// keyword such as "devtunnel", "localtunnel" or "ngrok").
+/// Resolves the public base URL for Telegram webhooks from a "WebHookUrl" configuration value: a literal URL or a
+/// keyword such as "ngrok".
 /// </summary>
 public interface IWebhookUrlResolver
 {

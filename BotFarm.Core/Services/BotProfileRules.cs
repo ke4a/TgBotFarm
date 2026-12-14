@@ -4,9 +4,7 @@ using Telegram.Bot.Types;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// The rules of a bot's profile: the limits its texts must meet before they are sent to Telegram, the entries
-/// the texts can be set for, how a language's text falls back to the default text, which files can become the
-/// profile photo, and which size of the current photo is shown.
+/// The rules of a bot's profile: text limits, languages and their fallback, and which photos can be uploaded and shown.
 /// </summary>
 public static class BotProfileRules
 {
@@ -38,10 +36,9 @@ public static class BotProfileRules
     }
 
     /// <summary>
-    /// The entries a bot with the language files <paramref name="locales"/> has: the default entry, then one
-    /// entry per distinct two-letter language code in the order of <paramref name="locales"/>.
+    /// The entries a bot with the language files <paramref name="locales"/> has: the default entry, then one per
+    /// distinct two-letter language code.
     /// </summary>
-    /// <param name="locales">The locales of the bot's language files, such as <c>uk-UA</c>.</param>
     public static IReadOnlyList<BotProfileLanguage> GetLanguages(IEnumerable<string> locales)
     {
         return locales
@@ -54,11 +51,9 @@ public static class BotProfileRules
     }
 
     /// <summary>
-    /// A language's text as its users see it. The text is the language's own only when it is not empty and
-    /// differs from the default text; otherwise the result is the default text, marked as a fallback.
+    /// A language's text as its users see it: its own text, or the default text marked as a fallback when its own is
+    /// empty or equal to the default.
     /// </summary>
-    /// <param name="own">The text Telegram reports for the language.</param>
-    /// <param name="defaultText">The text Telegram reports for the default entry.</param>
     public static BotProfileText ToText(string? own, string? defaultText)
     {
         defaultText ??= string.Empty;
@@ -68,12 +63,9 @@ public static class BotProfileRules
     }
 
     /// <summary>
-    /// The value sent to Telegram for a language's text: <paramref name="text"/> after <see cref="Normalize"/>,
-    /// or an empty string, which removes the language's own text, when that is empty or equal to the default
-    /// text.
+    /// The value sent to Telegram for a language's text. An empty string removes the language's own text, and is used
+    /// when the text is empty or equal to the default.
     /// </summary>
-    /// <param name="text">The text submitted for the language.</param>
-    /// <param name="defaultText">The text Telegram reports for the default entry.</param>
     public static string ToStoredValue(string text, string? defaultText)
     {
         var value = Normalize(text);
@@ -81,8 +73,7 @@ public static class BotProfileRules
     }
 
     /// <summary>
-    /// Whether <paramref name="bytes"/> are a file that can be uploaded as the profile photo: they start with the
-    /// signature of a JPEG or of a PNG image. The size is not checked.
+    /// Whether <paramref name="bytes"/> start with the signature of a JPEG or PNG image. The size is not checked.
     /// </summary>
     public static bool IsSupportedPhoto(ReadOnlySpan<byte> bytes)
     {
@@ -90,11 +81,9 @@ public static class BotProfileRules
     }
 
     /// <summary>
-    /// The size of a profile photo to show: the smallest one that is at least <see cref="PreferredPhotoWidth"/>
-    /// pixels wide, or the largest one when none is that wide.
+    /// The size of a profile photo to show: the smallest one that is at least <see cref="PreferredPhotoWidth"/> pixels
+    /// wide, or the largest one when none is that wide.
     /// </summary>
-    /// <param name="sizes">The sizes Telegram offers for one photo.</param>
-    /// <returns>The chosen size, or <see langword="null"/> when <paramref name="sizes"/> is empty.</returns>
     public static PhotoSize? PickPhotoSize(IEnumerable<PhotoSize> sizes)
     {
         var byWidth = sizes.OrderBy(size => size.Width).ToList();
@@ -102,13 +91,9 @@ public static class BotProfileRules
     }
 
     /// <summary>
-    /// Checks <paramref name="change"/> against the limits.
+    /// Checks the texts set in <paramref name="change"/> against the limits, measured after <see cref="Normalize"/>.
     /// </summary>
-    /// <param name="change">The submitted texts. Texts that are not set are not checked.</param>
-    /// <returns>
-    /// One problem per broken rule, texts first in the order name, short description, description; empty when
-    /// the change can be sent. Lengths are measured after <see cref="Normalize"/>.
-    /// </returns>
+    /// <returns>One problem per broken rule; empty when the change can be sent.</returns>
     public static IReadOnlyList<BotProfileProblem> Validate(BotProfileTextChange change)
     {
         var problems = new List<BotProfileProblem>();

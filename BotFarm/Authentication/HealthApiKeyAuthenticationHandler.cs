@@ -62,8 +62,8 @@ public class HealthApiKeyAuthenticationOptionsValidator : IValidateOptions<Healt
 /// Signs in a request that sends the configured health API key as <c>Authorization: Bearer &lt;key&gt;</c>.
 /// </summary>
 /// <remarks>
-/// The resulting identity satisfies only the policy for the <c>/health</c> endpoint. Admin pages accept only the
-/// admin sign-in, so the key gives no access to them.
+/// The resulting identity satisfies only the policy for the <c>/health</c> endpoint, so the key gives no access to
+/// admin pages.
 /// </remarks>
 public class HealthApiKeyAuthenticationHandler : AuthenticationHandler<HealthApiKeyAuthenticationOptions>
 {
@@ -80,10 +80,6 @@ public class HealthApiKeyAuthenticationHandler : AuthenticationHandler<HealthApi
     {
     }
 
-    /// <summary>
-    /// Returns no result when no key is configured or the request has no bearer token, fails on a wrong key, and
-    /// succeeds on the configured key. Keys are compared in constant time.
-    /// </summary>
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (string.IsNullOrEmpty(Options.ApiKey))

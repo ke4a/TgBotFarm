@@ -3,12 +3,10 @@ using MongoDB.Driver;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// The platform control database, which holds control data about each bot and platform-wide data such as the status
-/// of backup copies.
+/// The platform control database, which holds control data about each bot and platform-wide data.
 /// </summary>
 /// <remarks>
-/// The database is resolved on first use, so the host starts without a MongoDB connection string until a store reads
-/// or writes. A failed resolution is not cached: the next use tries again.
+/// Resolved on first use, so the host starts without a MongoDB connection string. A failed resolution is not cached.
 /// </remarks>
 internal sealed class ControlDatabase
 {

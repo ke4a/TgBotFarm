@@ -4,15 +4,11 @@ using BotFarm.Core.Models;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// The per-backup lock that keeps copying, restoring, downloading, deleting and retention from working on one backup
-/// at the same time.
+/// The per-backup lock that keeps copying, restoring, downloading, deleting and retention from working on one backup at
+/// the same time.
 /// </summary>
 /// <remarks>
-/// Copying waits for the lock. Restoring, downloading and deleting take it only when it is free and otherwise fail
-/// with <see cref="BackupOperationFailure.Busy"/>. Server and remote retention skip a backup whose lock is held until
-/// their next run. A backup is identified by its bot name and its archive name, both compared exactly. Each backup's
-/// lock is created on first use and kept for the life of the gate. Disposing a returned hold releases the lock;
-/// disposing it again does nothing. Safe to use from several threads.
+/// Safe to use from several threads. Disposing a returned hold releases the lock; disposing it again does nothing.
 /// </remarks>
 public sealed class BackupOperationGate
 {
@@ -32,7 +28,6 @@ public sealed class BackupOperationGate
     /// Takes the lock of the backup, waiting until any other operation on it has released it.
     /// </summary>
     /// <returns>The hold, to dispose when the operation ends.</returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled while waiting.</exception>
     public async Task<IDisposable> AcquireAsync(string botName, string backupName, CancellationToken cancellationToken)
     {
         var semaphore = LockOf(botName, backupName);

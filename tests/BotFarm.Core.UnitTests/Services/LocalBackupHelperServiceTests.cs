@@ -440,9 +440,7 @@ public class LocalBackupHelperServiceTests
         }
     }
 
-    /// <summary>
-    /// Creates <paramref name="count"/> archives named a day apart, oldest first.
-    /// </summary>
+    // The archives are named a day apart, oldest first.
     private static List<FileInfo> CreateTestBackupFiles(string directory, int count)
     {
         var files = new List<FileInfo>();

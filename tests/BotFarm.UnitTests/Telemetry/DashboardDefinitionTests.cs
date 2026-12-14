@@ -11,17 +11,14 @@ using System.Text.RegularExpressions;
 namespace BotFarm.UnitTests.Telemetry;
 
 /// <summary>
-/// Reads the Grafana dashboard committed in <c>monitoring/grafana/dashboards/botfarm-dashboard.json</c> and checks that it
-/// has the BotFarm UID, queries only the metrics the app exports and reaches them through the datasource variable.
+/// Checks that the committed Grafana dashboard has the BotFarm UID, queries only the metrics the app exports and
+/// reaches them through the datasource variable.
 /// </summary>
 [TestFixture]
 public partial class DashboardDefinitionTests
 {
     private const string DatasourceUid = "${datasource}";
 
-    /// <summary>
-    /// The metric names as the monitoring service stores them, from the app's instruments.
-    /// </summary>
     private static readonly IReadOnlyList<string> StoredMetricNames = ReadStoredMetricNames();
 
     private JsonObject _dashboard = null!;
@@ -34,9 +31,6 @@ public partial class DashboardDefinitionTests
         _dashboard = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
     }
 
-    /// <summary>
-    /// Creates the app's instruments on a meter factory of its own and names each as the monitoring service stores it.
-    /// </summary>
     private static List<string> ReadStoredMetricNames()
     {
         using var provider = new ServiceCollection().AddMetrics().BuildServiceProvider();
@@ -61,10 +55,8 @@ public partial class DashboardDefinitionTests
         return instruments.SelectMany(StoredNames).ToList();
     }
 
-    /// <summary>
-    /// The names under which the monitoring service stores <paramref name="instrument"/>: dots become underscores,
-    /// the unit and the kind are appended, and a histogram is stored as its buckets, sum and count.
-    /// </summary>
+    // Dots become underscores, the unit and the kind are appended, and a histogram is stored as its buckets, sum and
+    // count.
     private static IEnumerable<string> StoredNames(Instrument instrument)
     {
         var unit = instrument.Unit switch

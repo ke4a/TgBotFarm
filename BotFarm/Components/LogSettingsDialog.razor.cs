@@ -11,12 +11,8 @@ using MudBlazor;
 namespace BotFarm.Components;
 
 /// <summary>
-/// Edits the minimum log level.
+/// Edits the minimum log level. Closes with <see langword="true"/> after a successful save or reset.
 /// </summary>
-/// <remarks>
-/// The dialog edits a copy of the saved settings and sends it whole with the version it read. A successful save or
-/// reset closes the dialog with a result of <see langword="true"/>.
-/// </remarks>
 public partial class LogSettingsDialog : ComponentBase
 {
     private static readonly DialogOptions DialogOptions = new()
@@ -58,8 +54,6 @@ public partial class LogSettingsDialog : ComponentBase
     /// <summary>
     /// Opens the dialog.
     /// </summary>
-    /// <param name="dialogService">Shows the dialog.</param>
-    /// <param name="localizer">A localizer of the BotFarm texts, for the dialog title.</param>
     /// <param name="displayTimeZone">The time zone the time of the last save is shown in.</param>
     /// <returns><see langword="true"/> when the settings were saved or reset.</returns>
     public static async Task<bool> ShowAsync(
@@ -102,10 +96,6 @@ public partial class LogSettingsDialog : ComponentBase
         }
     }
 
-    /// <summary>
-    /// Runs a save or reset as the signed-in administrator. A stored change closes the dialog, and a conflict reloads
-    /// the current settings.
-    /// </summary>
     private async Task Apply(Func<string, Task<AppSettingsSaveResult>> request, string successMessage)
     {
         _busy = true;

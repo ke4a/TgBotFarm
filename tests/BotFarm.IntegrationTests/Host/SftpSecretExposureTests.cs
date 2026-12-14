@@ -20,10 +20,8 @@ using OpenTelemetry.Metrics;
 namespace BotFarm.IntegrationTests.Host;
 
 /// <summary>
-/// Saves an SFTP server that cannot be reached through the settings service, creates a backup that fails to copy and
-/// checks the connection, then checks that neither the password, the private key text nor the key passphrase reaches
-/// the status view, the health report, the exported metrics and logs, the app's own logs, the admin chat alert or the
-/// Backup copies card and the Backup settings dialog rendered over the app's own services.
+/// Checks that no SFTP secret saved through the settings service reaches the dashboard, the health report, the exported
+/// metrics and logs, the app's own logs or the admin chat alert, even when copying and connecting fail.
 /// </summary>
 [TestFixture]
 public class SftpSecretExposureTests
@@ -119,10 +117,6 @@ public class SftpSecretExposureTests
         }
     }
 
-    /// <summary>
-    /// Renders the Backup copies card and the Backup settings dialog over the app's own settings, status and retention
-    /// services, and returns the markup of each.
-    /// </summary>
     private static async Task<(string Card, string Dialog)> RenderBackupPagesAsync(BotFarmAppFactory app)
     {
         await using var context = new BunitContext();

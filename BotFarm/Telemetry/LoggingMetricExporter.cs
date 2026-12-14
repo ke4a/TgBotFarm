@@ -5,12 +5,10 @@ using OpenTelemetry.Metrics;
 namespace BotFarm.Telemetry;
 
 /// <summary>
-/// The OTLP metric exporter, with export outages logged once through <see cref="ExportFailureLog"/>: a warning on
-/// the first failure and an information line on the recovery, naming only the endpoint's host.
+/// The OTLP metric exporter, with export outages logged through <see cref="ExportFailureLog"/>.
 /// </summary>
 /// <remarks>
-/// The OpenTelemetry SDK reports exporter failures only through its own event source, which the app's log does not
-/// see, so each export result is passed to <see cref="ExportFailureLog"/>.
+/// The OpenTelemetry SDK reports exporter failures only through its own event source, which the app's log does not see.
 /// </remarks>
 internal sealed class LoggingMetricExporter : OtlpMetricExporter
 {

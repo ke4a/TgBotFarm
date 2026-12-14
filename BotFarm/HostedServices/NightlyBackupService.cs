@@ -8,14 +8,12 @@ using Microsoft.Extensions.Options;
 namespace BotFarm.HostedServices;
 
 /// <summary>
-/// Backs up every bot's database once a day at <see cref="ScheduledJobsOptions.BackupTime"/>, read in
-/// <see cref="ScheduledJobsOptions.TimeZone"/>, while <see cref="ScheduledJobsOptions.NightlyBackupEnabled"/> is on.
+/// Backs up every bot's database once a day at the time set in <see cref="ScheduledJobsOptions"/>, while
+/// <see cref="ScheduledJobsOptions.NightlyBackupEnabled"/> is on.
 /// </summary>
 /// <remarks>
-/// The next run is planned from the current options and replanned whenever they change, so a new time, time zone or
-/// on/off switch applies without a restart, including settings that are loaded after the service started. A change
-/// never cancels a backup that is running: the backup finishes and the next run is planned from the options as they
-/// are then. While the nightly backup is off, the service waits only for the options to change.
+/// The next run is replanned whenever the options change, so a change applies without a restart. A change never cancels
+/// a backup that is running.
 /// </remarks>
 public class NightlyBackupService : BackgroundService
 {
@@ -45,10 +43,6 @@ public class NightlyBackupService : BackgroundService
         _logger = logger;
     }
 
-    /// <summary>
-    /// Waits for each scheduled time or a change of the options and backs up all bots at each scheduled time, until
-    /// the application stops.
-    /// </summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -104,10 +98,7 @@ public class NightlyBackupService : BackgroundService
         }
     }
 
-    /// <summary>
-    /// Waits for <paramref name="delay"/> or until <paramref name="changed"/> completes, whichever comes first.
-    /// </summary>
-    /// <returns><see langword="true"/> when the delay elapsed; <see langword="false"/> when the options changed.</returns>
+    // Returns true when the delay elapsed and false when the options changed first.
     private async Task<bool> WaitForRunAsync(TimeSpan delay, Task changed, CancellationToken stoppingToken)
     {
         using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
@@ -136,9 +127,8 @@ public class NightlyBackupService : BackgroundService
     /// shows <paramref name="time"/>.
     /// </summary>
     /// <remarks>
-    /// On the day clocks move forward, a time that does not exist runs right after the jump, shifted
-    /// forward by the length of the jump. On the day clocks move back, a time that occurs twice runs only
-    /// at its first occurrence.
+    /// On the day clocks move forward, a time that does not exist runs right after the jump. On the day clocks move
+    /// back, a time that occurs twice runs only at its first occurrence.
     /// </remarks>
     internal static DateTimeOffset GetNextRun(DateTimeOffset utcNow, TimeOnly time, TimeZoneInfo timeZone)
     {

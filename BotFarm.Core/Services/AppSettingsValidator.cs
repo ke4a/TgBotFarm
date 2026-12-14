@@ -124,10 +124,7 @@ internal sealed class AppSettingsValidator : IAppSettingsValidator
         }
     }
 
-    /// <summary>
-    /// Whether SSH.NET can read <paramref name="privateKey"/> with <paramref name="passphrase"/>. The reason it cannot
-    /// is not reported, since the exception messages may quote the key.
-    /// </summary>
+    // The reason a key cannot be read is not reported, since the exception messages may quote the key.
     private static bool CanReadPrivateKey(string privateKey, string? passphrase)
     {
         try

@@ -24,34 +24,13 @@ public static class TelemetryExtensions
     internal static readonly TimeSpan ExportInterval = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// Turns on the export of the <see cref="UpdateMetrics.MeterName"/> and <see cref="RuntimeMeterName"/> meters,
-    /// and of the app's logs, when an endpoint is set in <c>Telemetry:OtlpEndpoint</c> or
-    /// <c>OTEL_EXPORTER_OTLP_ENDPOINT</c>, with the app's setting taking precedence. When neither is set, nothing is
-    /// registered.
+    /// Turns on the OTLP export of metrics and logs when an endpoint is set in <c>Telemetry:OtlpEndpoint</c> or
+    /// <c>OTEL_EXPORTER_OTLP_ENDPOINT</c>. When neither is set, nothing is registered.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// With export on, metrics are sent over OTLP HTTP/protobuf once every <see cref="ExportInterval"/> and when the
-    /// host stops, and logs are sent in batches as they are written, both with the resource <c>service.name</c>
-    /// <see cref="ServiceName"/> and <c>service.version</c> the host's informational version.
-    /// </para>
-    /// <para>
-    /// The endpoint is <c>Telemetry:OtlpEndpoint</c> plus <see cref="Core.Constants.Telemetry.MetricsPath"/> or
-    /// <see cref="Core.Constants.Telemetry.LogsPath"/> when set, otherwise the exporter's own handling of
-    /// <c>OTEL_EXPORTER_OTLP_ENDPOINT</c>. The headers are <c>Telemetry:OtlpHeaders</c> when set, otherwise
-    /// <c>OTEL_EXPORTER_OTLP_HEADERS</c>. Metric export failures are logged once per outage, naming only the
-    /// endpoint's host; headers are never logged. Log export failures are not logged, since those lines would go to
-    /// the failing export too; a metric export outage reports the same endpoint being down.
-    /// </para>
-    /// <para>
-    /// Exported logs follow the <c>Logging</c> configuration like the other log providers, under the provider alias
-    /// <c>OpenTelemetry</c>, so <c>Logging:OpenTelemetry:LogLevel</c> sets levels for the export alone. Each record
-    /// carries its formatted message and its structured values.
-    /// </para>
-    /// <para>
-    /// At startup, <see cref="TelemetryStartupService"/> creates the <see cref="AppMemoryMetrics"/> gauges and starts
-    /// every registered bot's counts at zero.
-    /// </para>
+    /// Export headers are never logged. Log export failures are not logged either, since those lines would go to the
+    /// failing export too; a metric export outage reports the same endpoint being down.
+    /// <c>Logging:OpenTelemetry:LogLevel</c> sets levels for the log export alone.
     /// </remarks>
     public static IServiceCollection AddBotFarmTelemetry(this IServiceCollection services, IConfiguration configuration)
     {

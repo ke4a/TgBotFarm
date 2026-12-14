@@ -23,9 +23,7 @@ public class BotProfileServicePhotoTests
     private const string Token = "123456:TEST-TOKEN-SECRET-PART-abcdefghijklmnop";
     private const string SecretPart = "TEST-TOKEN-SECRET-PART";
 
-    /// <summary>
-    /// The name requests that download a file are recorded and answered under.
-    /// </summary>
+    // The name requests that download a file are recorded and answered under.
     private const string Download = "download";
 
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x01, 0x02];
@@ -69,9 +67,6 @@ public class BotProfileServicePhotoTests
     private void Answer(string method, Func<HttpResponseMessage> answer) =>
         _answers[method] = _ => Task.FromResult(answer());
 
-    /// <summary>
-    /// Makes Telegram report one photo in the given sizes, in the given order.
-    /// </summary>
     private void AnswerPhotoSizes(params (string FileId, int Width)[] sizes)
     {
         var json = string.Join(',', sizes.Select(size =>
@@ -79,10 +74,7 @@ public class BotProfileServicePhotoTests
         Answer("getUserProfilePhotos", () => Result($$"""{"total_count":1,"photos":[[{{json}}]]}"""));
     }
 
-    /// <summary>
-    /// Leaves requests for <paramref name="method"/> unanswered until they are cancelled.
-    /// </summary>
-    /// <returns>A task that completes when the first such request arrives.</returns>
+    // The returned task completes when the first such request arrives.
     private Task NeverAnswer(string method)
     {
         var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -713,22 +705,12 @@ public class BotProfileServicePhotoTests
         }
     }
 
-    /// <summary>
-    /// One request the service sent.
-    /// </summary>
-    /// <param name="Method">The Telegram method, or <see cref="Download"/> for a file download.</param>
-    /// <param name="Path">The path of the request URL.</param>
-    /// <param name="Body">The body, or its parts without files for a multipart body, as text.</param>
-    /// <param name="Files">The files of a multipart body.</param>
     private sealed record Request(
         string Method,
         string Path,
         string Body,
         IReadOnlyList<(string? FileName, byte[] Bytes)> Files);
 
-    /// <summary>
-    /// Records each request and answers it with the fixture's answer for its method.
-    /// </summary>
     private sealed class RecordingHandler(BotProfileServicePhotoTests fixture) : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(

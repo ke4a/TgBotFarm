@@ -11,9 +11,6 @@ namespace BotFarm.Shared.Components;
 /// <summary>
 /// Displays aggregate database and bot statistics for the selected bot.
 /// </summary>
-/// <remarks>
-/// Until the statistics have been read for the first time the card shows a placeholder in place of each value.
-/// </remarks>
 public partial class DashboardStats : DashboardComponentBase
 {
     private bool _loadingStats;
@@ -24,16 +21,12 @@ public partial class DashboardStats : DashboardComponentBase
     private IReadOnlyList<LanguageRow> _languageRows = [];
 
     /// <summary>
-    /// The most languages listed by name. When a bot has more, the smallest are folded into one "other" row so
-    /// the list never grows past this many rows plus one.
+    /// The most languages listed by name; the smallest of any more are folded into one "other" row.
     /// </summary>
     internal const int MaxNamedLanguages = 5;
 
     protected IDatabaseService _databaseService = default!;
 
-    /// <summary>
-    /// Whether the statistics are being read and none have been read yet, so the card shows placeholders for them.
-    /// </summary>
     private bool FirstLoad => _loadingStats && _chatsCount is null && _dbStats is null;
 
     [Inject] protected IBotRegistry BotRegistry { get; set; } = default!;
@@ -50,8 +43,7 @@ public partial class DashboardStats : DashboardComponentBase
     }
 
     /// <summary>
-    /// Loads the statistics shown on the card. The language breakdown and the database statistics come from a
-    /// short-lived cache unless <paramref name="refresh"/> is true; the chat count and additional stats are always read.
+    /// Loads the statistics shown on the card.
     /// </summary>
     /// <param name="refresh">When true, reads the cached statistics from the database again.</param>
     protected async Task LoadStats(bool refresh = false)
@@ -88,11 +80,7 @@ public partial class DashboardStats : DashboardComponentBase
     /// </summary>
     protected Task RefreshStats() => LoadStats(refresh: true);
 
-    /// <summary>
-    /// Turns the per-language counts, largest first, into the rows shown on the card: up to
-    /// <see cref="MaxNamedLanguages"/> named rows, then one row for all other languages when there are more than
-    /// one of them. Each row's share is of all chats counted.
-    /// </summary>
+    // A single language over the limit is named too, since an "other" row for it would save nothing.
     private List<LanguageRow> BuildLanguageRows(IReadOnlyList<ChatLanguageCount> counts)
     {
         var total = counts.Sum(item => item.Count);
@@ -124,10 +112,6 @@ public partial class DashboardStats : DashboardComponentBase
         return new LanguageRow(name, count, percent, percentText);
     }
 
-    /// <summary>
-    /// One row of the language breakdown: a language (or the other languages together), its chat count, and that
-    /// count as a percentage of all chats.
-    /// </summary>
     private sealed record LanguageRow(string Name, long Count, double Percent, string PercentText);
 
     /// <summary>

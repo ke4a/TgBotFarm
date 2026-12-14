@@ -5,24 +5,20 @@ namespace BotFarm.Core.Services;
 
 /// <inheritdoc cref="ITelegramBotClientFactory"/>
 /// <remarks>
-/// All clients share one <see cref="SocketsHttpHandler"/>, so they share a connection pool and a client that is
-/// replaced or dropped leaves no handler behind. Each client gets its own <see cref="HttpClient"/> for its timeout.
-/// The clients do not come from <see cref="IHttpClientFactory"/>, because that factory's request logging writes the
-/// full request URL, and Bot API URLs contain the token.
+/// All clients share one <see cref="SocketsHttpHandler"/>, so a client that is dropped leaves no handler behind. They
+/// do not come from <see cref="IHttpClientFactory"/>, because its request logging writes the full URL, and Bot API URLs
+/// contain the token.
 /// </remarks>
 internal sealed class TelegramBotClientFactory : ITelegramBotClientFactory, IDisposable
 {
     /// <summary>
-    /// How long a Bot API request may take by default. It is kept well under
-    /// <see cref="Constants.TelegramWebhookTimeout"/>, so an update whose request stalls fails, and the webhook
-    /// answers, before Telegram gives up.
+    /// How long a Bot API request may take by default. Kept well under <see cref="Constants.TelegramWebhookTimeout"/>,
+    /// so the webhook answers before Telegram gives up.
     /// </summary>
     internal static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(25);
 
     /// <summary>
-    /// The handler every client sends through. Pooled connections are replaced regularly, so a connection that was
-    /// silently dropped somewhere on the network is less likely to be reused. Cookies are off, so no state passes
-    /// from one bot's responses to another bot's requests.
+    /// The handler every client sends through. Cookies are off, so no state passes between bots.
     /// </summary>
     internal SocketsHttpHandler Handler { get; } = new()
     {

@@ -15,7 +15,7 @@ public interface IAppSettingsStore
     Task<IReadOnlyList<AppSettingsDocument>> GetAllAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stores <paramref name="document"/> as its group's document, replacing the one stored before.
+    /// Stores <paramref name="document"/> as its group's document, replacing any stored one.
     /// </summary>
     /// <exception cref="PersistenceException">The write failed or could not be confirmed.</exception>
     Task ReplaceAsync(AppSettingsDocument document, CancellationToken cancellationToken = default);

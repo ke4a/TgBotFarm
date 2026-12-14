@@ -10,9 +10,8 @@ using System.Runtime.CompilerServices;
 namespace BotFarm.Core.Base;
 
 /// <summary>
-/// Base class for bot-specific MongoDB database services. It holds the bot's database handle and the
-/// collection operations used by <see cref="MongoDbBackupService"/>, and delegates chat-settings
-/// caching/persistence to <see cref="MongoChatSettingsRepository"/>.
+/// Base class for bot-specific MongoDB database services: the bot's chat settings, statistics and the collection
+/// operations used for backups.
 /// </summary>
 public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
 {
@@ -61,9 +60,7 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
 
     /// <inheritdoc />
     /// <remarks>
-    /// Statistics are cached for <see cref="StatsCache.Duration"/>, and <paramref name="refresh"/> reads them again
-    /// and replaces the cached ones. A <see langword="null"/> result, from a failed read, is not cached, so the next
-    /// call tries again.
+    /// A <see langword="null"/> result is not cached, so the next call tries again.
     /// </remarks>
     public virtual async Task<DatabaseStats?> GetDatabaseStats(bool refresh = false)
     {
@@ -186,7 +183,7 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
 
     /// <inheritdoc />
     /// <remarks>
-    /// Uses the collection's estimated document count, which reads collection metadata instead of counting documents.
+    /// The count is an estimate from collection metadata.
     /// </remarks>
     public Task<long> GetChatCount()
     {
@@ -194,10 +191,6 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// The counts are cached for <see cref="StatsCache.Duration"/>, and <paramref name="refresh"/> reads them again
-    /// and replaces the cached ones.
-    /// </remarks>
     public Task<IReadOnlyList<ChatLanguageCount>> GetChatCountsByLanguage(bool refresh = false)
     {
         return _chatSettings.GetChatCountsByLanguage(refresh);
@@ -216,9 +209,6 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Reads the chat's settings document from the database on every call, without the settings cache.
-    /// </remarks>
     public Task<IReadOnlyList<ChatSettingValue>?> GetChatSettingValues(long chatId)
     {
         return _chatSettings.GetChatSettingValues(chatId);
@@ -242,9 +232,7 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
 
     /// <inheritdoc />
     /// <remarks>
-    /// Moves the chat settings first, then calls <see cref="MigrateBotChatData"/> for the bot's own per-chat
-    /// data. A failure in <see cref="MigrateBotChatData"/> propagates and leaves the moved settings in place.
-    /// Does nothing when both chat IDs are equal.
+    /// A failure in <see cref="MigrateBotChatData"/> propagates and leaves the moved settings in place.
     /// </remarks>
     public async Task MigrateChat(long fromChatId, long toChatId)
     {
@@ -272,14 +260,12 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <summary>
-    /// Moves the bot's own per-chat data, stored outside the chat settings, from <paramref name="fromChatId"/>
-    /// to <paramref name="toChatId"/>. Called by <see cref="MigrateChat"/> after the chat settings have moved.
-    /// The default implementation does nothing.
+    /// Moves the bot's own per-chat data, stored outside the chat settings. Called by <see cref="MigrateChat"/> after
+    /// the chat settings have moved; does nothing by default.
     /// </summary>
     /// <remarks>
-    /// An override must touch only this bot's database, keep data already stored under
-    /// <paramref name="toChatId"/> on conflict, and be safe to repeat: completing it after a partial run must
-    /// give the same end state.
+    /// An override must touch only this bot's database, keep data already stored under <paramref name="toChatId"/> on
+    /// conflict, and be safe to repeat after a partial run.
     /// </remarks>
     protected virtual Task MigrateBotChatData(long fromChatId, long toChatId)
     {
@@ -288,9 +274,8 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
 
     /// <inheritdoc />
     /// <remarks>
-    /// Calls <see cref="DeleteBotChatData"/> for the bot's own per-chat data first, then deletes the chat
-    /// settings. A failure in <see cref="DeleteBotChatData"/> propagates and keeps the settings, so the chat stays
-    /// listed and the deletion can be retried.
+    /// The settings go last: when <see cref="DeleteBotChatData"/> fails, the chat stays listed and the deletion can be
+    /// retried.
     /// </remarks>
     public async Task DeleteChat(long chatId)
     {
@@ -306,23 +291,17 @@ public abstract class MongoDbDatabaseService : IMongoDbDatabaseService
     }
 
     /// <summary>
-    /// Deletes the bot's own per-chat data, stored outside the chat settings, for <paramref name="chatId"/>.
-    /// Called by <see cref="DeleteChat"/> before the chat settings are deleted. The default implementation does
-    /// nothing.
+    /// Deletes the bot's own per-chat data, stored outside the chat settings. Called by <see cref="DeleteChat"/> before
+    /// the chat settings are deleted; does nothing by default.
     /// </summary>
     /// <remarks>
-    /// A bot that stores per-chat data outside the chat settings should override this. An override must touch
-    /// only this bot's database and be safe to repeat, including when the chat has no data.
+    /// An override must touch only this bot's database and be safe to repeat, including when the chat has no data.
     /// </remarks>
     protected virtual Task DeleteBotChatData(long chatId)
     {
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Reads the database's size statistics, or returns <see langword="null"/> after logging the error when they
-    /// cannot be read.
-    /// </summary>
     private async Task<DatabaseStats?> ReadDatabaseStats()
     {
         try

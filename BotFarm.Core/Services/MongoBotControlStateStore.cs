@@ -8,9 +8,6 @@ namespace BotFarm.Core.Services;
 /// <summary>
 /// Stores platform bot-control records in the dedicated control database.
 /// </summary>
-/// <remarks>
-/// Driver errors are rethrown as <see cref="PersistenceException"/>.
-/// </remarks>
 internal sealed class MongoBotControlStateStore : IBotControlStateStore
 {
     public const string StateCollectionName = "BotControlStates";

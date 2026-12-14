@@ -179,9 +179,6 @@ public class BotProfileTests
         }
     }
 
-    /// <summary>
-    /// The requests TestBot has made so far that set or delete its webhook, in the order they were made.
-    /// </summary>
     private List<string> WebhookCalls()
     {
         return _app.Telegram.Calls
@@ -198,9 +195,6 @@ public class BotProfileTests
         return ((BotProfileLoadResult.Loaded)result).View;
     }
 
-    /// <summary>
-    /// Saves <paramref name="change"/> and fails the test unless Telegram accepted every text in it.
-    /// </summary>
     private async Task SaveAsync(BotProfileTextChange change)
     {
         var result = await _profiles.SaveTextsAsync(BotName, change);

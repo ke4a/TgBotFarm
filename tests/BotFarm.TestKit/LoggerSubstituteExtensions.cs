@@ -6,10 +6,7 @@ namespace BotFarm.TestKit;
 /// <summary>
 /// One entry written through a substitute <see cref="ILogger"/>.
 /// </summary>
-/// <param name="Level">The entry's level.</param>
-/// <param name="Exception">The exception passed to the logger, if any.</param>
 /// <param name="State">The entry's structured values, including the message template.</param>
-/// <param name="Message">The formatted message.</param>
 public sealed record LoggedEntry(
     LogLevel Level,
     Exception? Exception,

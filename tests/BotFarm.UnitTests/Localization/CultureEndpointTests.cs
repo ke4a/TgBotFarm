@@ -204,9 +204,6 @@ public class CultureEndpointTests
         SetCookieHeaderValue.ParseList(context.Response.Headers.SetCookie.OfType<string>().ToList())
             .SingleOrDefault(cookie => cookie.Name.Value == CultureCookieName);
 
-    /// <summary>
-    /// Authenticates nobody, so every endpoint without <c>AllowAnonymous</c> is challenged with 401.
-    /// </summary>
     private sealed class RejectingAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger,

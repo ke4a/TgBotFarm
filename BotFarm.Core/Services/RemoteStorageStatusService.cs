@@ -7,13 +7,8 @@ namespace BotFarm.Core.Services;
 
 /// <summary>
 /// Reports whether backup copies are set up and how they went, and checks the connection to remote storage on request.
+/// Secrets are never logged.
 /// </summary>
-/// <remarks>
-/// The setup is <see cref="IRemoteBackupStore.Setup"/> as the store reports it; the latest outcomes come from
-/// <see cref="IRemoteCopyStatusStore"/>. The latest failure is the newest stored failure when it is later than the
-/// latest success. The connection check is <see cref="IRemoteBackupStore.CheckAccess"/>, logged with the target and the
-/// administrator, never with a secret.
-/// </remarks>
 public sealed class RemoteStorageStatusService : IRemoteStorageStatusService
 {
 

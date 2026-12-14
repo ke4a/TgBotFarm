@@ -5,9 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace BotFarm.Core.Abstractions;
 
 /// <summary>
-/// A bot's entry point into the host: registers the bot's services and health checks
-/// and tells the host where the bot's pages live. Each bot project has exactly one,
-/// declared with <c>[assembly: BotModule(typeof(...))]</c>; the host creates it at startup.
+/// A bot's entry point into the host: registers the bot's services and tells the host where its pages live. Each bot
+/// project has exactly one, declared with <c>[assembly: BotModule(typeof(...))]</c>.
 /// </summary>
 /// <remarks>
 /// Implementations need a public parameterless constructor.
@@ -15,8 +14,7 @@ namespace BotFarm.Core.Abstractions;
 public interface IBotModule
 {
     /// <summary>
-    /// The bot's name. It must be unique: it is the key of the bot's stored settings, its routes and its keyed
-    /// services.
+    /// The bot's unique name: the key of its stored settings, routes and keyed services.
     /// </summary>
     string Name { get; }
 

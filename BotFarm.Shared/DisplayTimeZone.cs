@@ -55,8 +55,8 @@ public sealed class DisplayTimeZone
         Convert(value).ToString(format, CultureInfo.CurrentCulture);
 
     /// <summary>
-    /// Converts <paramref name="value"/> to this time zone and formats it as the dashboard's date and time to the
-    /// second, such as <c>28 Nov 2026 05:00:00</c>, in the current culture.
+    /// Converts <paramref name="value"/> to this time zone and formats it to the second in the current culture, such as
+    /// <c>28 Nov 2026 05:00:00</c>.
     /// </summary>
     public string FormatDateTime(DateTime value) => Format(value, DateTimeFormat);
 }

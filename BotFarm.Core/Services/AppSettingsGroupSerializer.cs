@@ -5,8 +5,7 @@ using MongoDB.Bson.Serialization.Serializers;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Stores an <see cref="AppSettingsGroup"/> as its lowercase name, such as <c>backups</c>, which is the key of the
-/// group's stored document.
+/// Stores an <see cref="AppSettingsGroup"/> as its lowercase name, which is the key of the group's stored document.
 /// </summary>
 /// <remarks>
 /// It only writes: a document that is read gets its group from its type.

@@ -14,11 +14,7 @@ namespace BotFarm.Core.Services;
 /// settings.
 /// </summary>
 /// <remarks>
-/// A bot whose settings are incomplete or unreadable is reported as <see cref="BotRuntimeState.NotConfigured"/>
-/// with its saved desired state and stays gated; a bot whose settings cannot be read stays
-/// <see cref="BotRuntimeState.Unknown"/>. Until <see cref="InitializeAsync"/> reaches a bot it is
-/// <see cref="BotRuntimeState.Pending"/>. Settings are saved under the same per-bot operation lock as commands, so a
-/// save never interleaves with an enable, disable, retry or maintenance pause.
+/// Commands, saves and maintenance pauses of one bot run under a single lock, so they never interleave.
 /// </remarks>
 public sealed class BotControlCoordinator : IBotControlService, IBotSettingsService
 {
@@ -176,39 +172,21 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         return status;
     }
 
-    /// <summary>
-    /// Takes the bot's operation lock without waiting.
-    /// </summary>
-    /// <returns>
-    /// A handle that releases the lock when disposed, or <see langword="null"/> when another operation holds it.
-    /// </returns>
+    // Null when another operation holds the lock.
     private async Task<OperationLock?> TryEnterAsync(string botName, CancellationToken cancellationToken)
     {
         var operationLock = _botOperationLocks[botName];
         return await operationLock.WaitAsync(TimeSpan.Zero, cancellationToken) ? new OperationLock(operationLock) : null;
     }
 
-    /// <summary>
-    /// Takes the bot's operation lock without waiting.
-    /// </summary>
-    /// <returns>A handle that releases the lock when disposed.</returns>
-    /// <exception cref="BotControlBusyException">Another operation holds the lock.</exception>
     private async Task<OperationLock> EnterOrThrowBusyAsync(string botName, CancellationToken cancellationToken) =>
         await TryEnterAsync(botName, cancellationToken) ?? throw new BotControlBusyException(botName);
 
-    /// <summary>
-    /// A held bot operation lock, released when disposed.
-    /// </summary>
     private sealed class OperationLock(SemaphoreSlim semaphore) : IDisposable
     {
         public void Dispose() => semaphore.Release();
     }
 
-    /// <summary>
-    /// Counts an operator's on/off change once it is applied: <see cref="BotEvent.BotEnabled"/> or
-    /// <see cref="BotEvent.BotDisabled"/> when <paramref name="status"/> is applied in a different state from
-    /// <paramref name="wasEnabled"/>.
-    /// </summary>
     private void RecordOnOffChange(bool? wasEnabled, BotRuntimeStatus status)
     {
         if (status.Status != BotRuntimeState.Applied || status.AppliedEnabled is not { } enabled || enabled == wasEnabled)
@@ -229,9 +207,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Holds the bot's operation lock so the webhook is not changed while an enable or disable is applied.
-    /// </remarks>
     public async Task DropPendingUpdatesAsync(
         string botName,
         CancellationToken cancellationToken = default)
@@ -252,31 +227,9 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
 
     /// <inheritdoc />
     /// <remarks>
-    /// <para>
-    /// Leading and trailing white space is removed from the submitted token and webhook secret.
-    /// Runs under the bot's operation lock and is rejected with <see cref="BotSettingsRejection.BotBusy"/> while
-    /// another operation holds it. Settings that could not be read are read again first, so a save never writes over
-    /// settings that are not loaded. A token or webhook secret change is rejected as busy while the bot is
-    /// <see cref="BotRuntimeState.Unknown"/> or <see cref="BotRuntimeState.Pending"/>, since its on/off state is not
-    /// known. A stored secret that could not be unprotected must be replaced in the change: a new token, and a new or
-    /// cleared webhook secret.
-    /// </para>
-    /// <para>
-    /// A new token is verified with Telegram and checked against the bot IDs other bots store before anything is
-    /// written. A running bot is gated as <see cref="BotRuntimeState.Pending"/> before a new token or webhook secret is
-    /// written, and gets its previous status back if the write fails. After the write, a token change on an enabled bot
-    /// deletes the webhook with the old client (a failure is ignored, since a revoked token cannot do it), recreates
-    /// the client and re-applies the bot; on a disabled bot it only recreates the client. A webhook secret change re-applies an enabled bot. A token or webhook secret
-    /// change on a bot in <see cref="BotRuntimeState.Error"/> applies its desired on/off state again with the new
-    /// settings, so a bot that failed because of its token can be repaired. A not configured bot whose settings become
-    /// usable gets its saved desired state applied. If bringing the bot in line fails, the save is still reported as
-    /// stored, with the bot in <see cref="BotRuntimeState.Error"/>.
-    /// </para>
-    /// <para>
-    /// A stored change is logged as information with the names of the changed settings and the administrator, a
-    /// rejection as a warning with the names of the submitted settings, the categories and the administrator. Setting
+    /// A running bot is gated before a new token or webhook secret is written. If the bot cannot be brought in line
+    /// afterwards, the save is still reported as stored, with the bot in <see cref="BotRuntimeState.Error"/>. Setting
     /// values are never logged.
-    /// </para>
     /// </remarks>
     public async Task<BotSettingsSaveResult> SaveAsync(
         string botName,
@@ -434,9 +387,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         return new BotSettingsSaveResult.Saved(GetView(botName), status, verifiedUsername);
     }
 
-    /// <summary>
-    /// Puts back the status a bot had before it was gated for a settings change that was not stored.
-    /// </summary>
     private void RestoreUngated(bool gated, BotRuntimeStatus previous)
     {
         if (gated)
@@ -445,9 +395,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         }
     }
 
-    /// <summary>
-    /// Brings the bot in line with settings that were just stored; see <see cref="SaveAsync"/>.
-    /// </summary>
     private async Task<BotRuntimeStatus> ApplySettingsChangeAsync(
         IBotService bot,
         BotRuntimeStatus previous,
@@ -514,12 +461,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         return await ApplyDesiredStateWithRetriesAsync(bot, reapplied, cancellationToken);
     }
 
-    /// <summary>
-    /// Checks the submitted values against the format rules and returns one rejection per broken setting. A stored
-    /// secret that could not be unprotected must be replaced: a missing new token is rejected as
-    /// <see cref="BotSettingsRejection.InvalidToken"/>, and a missing new or cleared webhook secret as
-    /// <see cref="BotSettingsRejection.InvalidWebhookSecret"/>.
-    /// </summary>
+    // A stored secret that could not be unprotected must be replaced by the change.
     private static List<BotSettingsRejection> Validate(BotSettingsChange change, BotSettingsView current)
     {
         var rejections = new List<BotSettingsRejection>();
@@ -552,10 +494,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
 
     private static BotSettingsSaveResult.Rejected Rejected(BotSettingsRejection rejection) => new([rejection]);
 
-    /// <summary>
-    /// Logs a save that was not stored: a rejection as a warning, a pending account change as information. Only
-    /// setting names, categories and bot IDs are logged, never a value.
-    /// </summary>
+    // Logs only setting names, categories and bot IDs, never a value.
     private void LogSaveOutcome(string botName, BotSettingsChange change, BotSettingsSaveResult result)
     {
         switch (result)
@@ -579,10 +518,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         }
     }
 
-    /// <summary>
-    /// Names of the settings <paramref name="change"/> sets to a value other than the stored one. A submitted token
-    /// always counts as changed, since secrets are not compared.
-    /// </summary>
+    // A submitted token always counts as changed, since secrets are not compared.
     private static List<string> GetChangedSettingNames(BotSettingsChange change, BotSettingsView current)
     {
         var names = new List<string>();
@@ -613,22 +549,14 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     private static string FormatSettingNames(IReadOnlyCollection<string> names) =>
         names.Count == 0 ? "none" : string.Join(", ", names);
 
-    /// <summary>
-    /// Whether the bot's current settings give it a Telegram client.
-    /// </summary>
     private bool HasUsableSettings(string botName) =>
         _settingsProvider.GetState(botName) == BotSettingsState.Configured;
 
     /// <inheritdoc />
     /// <remarks>
-    /// If the bot is running, its updates are paused before <paramref name="action"/> and turned back on
-    /// afterwards, retrying on failure. If they still can't be turned back on, the bot goes to
-    /// <see cref="BotRuntimeState.Error"/> and an admin alert is sent.
-    /// If the bot is turned off, its webhook is left alone and only <paramref name="action"/> runs.
-    /// If the bot's on/off state hasn't been confirmed (<see cref="BotRuntimeState.Unknown"/>,
-    /// <see cref="BotRuntimeState.Error"/> or <see cref="BotRuntimeState.Pending"/>), updates are paused if
-    /// possible and stay off afterwards; use <see cref="RetryAsync"/> to bring the bot back. A bot without usable
-    /// settings has no webhook to pause, so only <paramref name="action"/> runs.
+    /// A bot whose on/off state is not confirmed has its updates paused if possible, and they stay off afterwards; use
+    /// <see cref="RetryAsync"/> to bring it back. A bot that cannot be resumed goes to
+    /// <see cref="BotRuntimeState.Error"/> and its admin is alerted.
     /// </remarks>
     public async Task<T> RunWithUpdatesPausedAsync<T>(
         string botName,
@@ -723,11 +651,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
             bot.Name);
     }
 
-    /// <summary>
-    /// Loads the bot's settings, then its desired state (seeded disabled when missing), and applies the desired
-    /// state when the settings are usable. A bot whose settings or state cannot be loaded, or whose load is cancelled,
-    /// becomes <see cref="BotRuntimeState.Unknown"/>, so it stays gated and can be retried.
-    /// </summary>
+    // A bot that could not be loaded becomes Unknown, so it stays gated and can be retried.
     private async Task<BotRuntimeStatus> LoadAndApplyAsync(
         IBotService bot,
         CancellationToken cancellationToken)
@@ -764,14 +688,8 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         }
     }
 
-    /// <summary>
-    /// Stores the state an administrator requested, with the bot gated as <see cref="BotRuntimeState.Pending"/>.
-    /// </summary>
-    /// <remarks>
-    /// When the write fails or is cancelled, the bot becomes <see cref="BotRuntimeState.Unknown"/> with the requested
-    /// state, which is how <see cref="RetryAsync"/> knows to store it again. Writing the same state twice is harmless,
-    /// so it does not matter whether the failed write arrived.
-    /// </remarks>
+    // A failed write leaves the bot Unknown with the requested state, which is how RetryAsync knows to store it again.
+    // Writing the same state twice is harmless, so it does not matter whether the failed write arrived.
     private async Task<BotControlState> PersistRequestedStateAsync(
         string botName,
         bool enabled,
@@ -819,10 +737,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         return initialState;
     }
 
-    /// <summary>
-    /// Enables or disables the bot's webhook. A bot that still fails after the last attempt becomes
-    /// <see cref="BotRuntimeState.Error"/>; a cancelled one becomes <see cref="BotRuntimeState.Unknown"/>.
-    /// </summary>
     private async Task<BotRuntimeStatus> ApplyDesiredStateWithRetriesAsync(
         IBotService bot,
         BotControlState desired,
@@ -939,9 +853,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         _statuses[botName] = UnknownStatus(botName);
     }
 
-    /// <summary>
-    /// Marks a requested state that was not confirmed as stored.
-    /// </summary>
     private void SetUnconfirmed(string botName, bool desiredEnabled, bool? appliedEnabled)
     {
         _statuses[botName] = new BotRuntimeStatus(
@@ -953,10 +864,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
             "The requested state has not been confirmed.");
     }
 
-    /// <summary>
-    /// Logs a failed operation as a warning with the bot name and the exception, adding the Telegram error code when
-    /// Telegram answered.
-    /// </summary>
     private void LogFailure(string botName, Exception exception)
     {
         if (exception is Telegram.Bot.Exceptions.ApiRequestException apiException)
@@ -975,10 +882,6 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     private static BotRuntimeStatus UnknownStatus(string botName) =>
         new(botName, null, null, BotRuntimeState.Unknown, null, null);
 
-    /// <summary>
-    /// The status of a bot that <see cref="InitializeAsync"/> has not reached yet: its saved state is still to be
-    /// loaded and applied, so it is gated without being reported as a failure.
-    /// </summary>
     private static BotRuntimeStatus InitialStatus(string botName) =>
         new(botName, null, null, BotRuntimeState.Pending, null, null);
 

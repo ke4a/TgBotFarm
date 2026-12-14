@@ -4,8 +4,7 @@ using Microsoft.Extensions.Localization;
 namespace BotFarm.Localization;
 
 /// <summary>
-/// Describes the Identity errors the admin password and user-name policy can produce in the admin UI language,
-/// using the <c>Identity.*</c> keys of the <c>BotFarm</c> translation set. Error codes are Identity's own.
+/// Describes the Identity errors of the admin password and user-name policy in the admin UI language.
 /// </summary>
 public class LocalizedIdentityErrorDescriber : IdentityErrorDescriber
 {

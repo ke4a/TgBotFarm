@@ -236,10 +236,8 @@ public class SftpOptionsTests
         Assert.That(exception!.InnerException?.Message, Is.EqualTo("Backup copies are not set up."));
     }
 
-    /// <summary>
-    /// An unencrypted OpenSSH ed25519 key whose private section declares a key type as long as the type, the public
-    /// key and the private bytes together, so a reader that quotes the type quotes the private bytes.
-    /// </summary>
+    // The private section declares a key type as long as the type, the public key and the private bytes together, so a
+    // reader that quotes the type quotes the private bytes.
     private static string DamagedOpenSshKey(byte[] privateBytes)
     {
         var publicKey = new byte[32];

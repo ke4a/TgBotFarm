@@ -1,8 +1,7 @@
 namespace BotFarm.Core.Models;
 
 /// <summary>
-/// Identifies a single bot instance by name. Passed as a constructor parameter to
-/// relevant services so <c>Name</c> is a known value at construction time.
+/// Identifies a single bot instance by name, so services can know it at construction time.
 /// </summary>
 public sealed record BotIdentity(string Name)
 {

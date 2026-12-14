@@ -128,8 +128,8 @@ public sealed record SftpSettingsDocument : AppSettingsDocument
     public bool HasPrivateKeyPassphrase => ProtectedPrivateKeyPassphrase is not null;
 
     /// <summary>
-    /// This document with each stored secret replaced by an empty string, which is the form that reaches the dashboard:
-    /// it shows only whether a secret is stored.
+    /// This document with each stored secret replaced by an empty string, so the dashboard learns only whether one is
+    /// stored.
     /// </summary>
     internal SftpSettingsDocument WithoutSecrets() => this with
     {

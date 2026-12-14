@@ -4,11 +4,11 @@ using Microsoft.Extensions.Configuration;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Resolves the runtime data folders from the <c>DataPath</c> setting.
+/// Resolves the runtime data folders from the <c>DataPath</c> setting, which is relative to the app folder and defaults
+/// to it.
 /// </summary>
 /// <remarks>
-/// When <c>DataPath</c> is empty, the app folder is used. A relative <c>DataPath</c> is resolved against the app folder.
-/// Folders are not created here; each consumer creates its folder when it first needs it.
+/// Folders are not created here; each consumer creates its own when it first needs it.
 /// </remarks>
 public sealed class AppDataPaths : IAppDataPaths
 {

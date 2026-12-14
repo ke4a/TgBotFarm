@@ -324,9 +324,6 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         _context.Render<BackupCopiesCard>(parameters =>
             parameters.AddCascadingValue(DisplayTimeZone.ServerLocal));
 
-    /// <summary>
-    /// The value shown in the row labelled <paramref name="label"/>.
-    /// </summary>
     private static string StatValue(IRenderedComponent<BackupCopiesCard> cut, string label) =>
         cut.FindAll(".stat-row")
             .Single(row => row.QuerySelector(".stat-label")?.TextContent.Trim() == label)

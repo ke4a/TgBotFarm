@@ -6,9 +6,8 @@ using MudBlazor;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Asks which places to delete a backup from. For a backup on the server and on the SFTP server it offers both places,
-/// both ticked, and cannot be confirmed with neither ticked; for a backup in one place it asks a plain confirmation
-/// naming that place. Closes with the chosen <see cref="BackupLocations"/> as its result.
+/// Asks which of the places holding a backup to delete it from. Closes with the chosen <see cref="BackupLocations"/> as
+/// its result.
 /// </summary>
 public partial class DeleteBackupDialog : ComponentBase
 {
@@ -42,10 +41,6 @@ public partial class DeleteBackupDialog : ComponentBase
     /// <summary>
     /// Opens the dialog for the backup <paramref name="backupName"/>, stored in <paramref name="stored"/>.
     /// </summary>
-    /// <param name="dialogService">Shows the dialog.</param>
-    /// <param name="localizer">A localizer of the BotFarm.Shared texts, for the dialog title.</param>
-    /// <param name="backupName">The backup to delete.</param>
-    /// <param name="stored">Where the backup is stored.</param>
     /// <returns>The places chosen, or <see cref="BackupLocations.None"/> when the dialog was cancelled.</returns>
     public static async Task<BackupLocations> ShowAsync(
         IDialogService dialogService,
@@ -69,9 +64,6 @@ public partial class DeleteBackupDialog : ComponentBase
 
     private bool StoredInBothPlaces => Stored == (BackupLocations.Server | BackupLocations.Remote);
 
-    /// <summary>
-    /// The places that will be deleted when the dialog is confirmed.
-    /// </summary>
     private BackupLocations Chosen => StoredInBothPlaces
         ? (_fromServer ? BackupLocations.Server : BackupLocations.None) | (_fromRemote ? BackupLocations.Remote : BackupLocations.None)
         : Stored;

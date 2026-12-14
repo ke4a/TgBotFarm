@@ -117,7 +117,6 @@ public class BotControlCoordinatorTests
         _metricsProvider.Dispose();
     }
 
-    /// <summary>The bot events counted so far, by their <c>event</c> tag.</summary>
     private IEnumerable<object?> RecordedEvents() =>
         _events.GetMeasurementSnapshot().Where(m => m.Value > 0).Select(m => m.Tags["event"]);
 

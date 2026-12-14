@@ -31,9 +31,6 @@ public class TestBotDatabaseService : MongoDbDatabaseService, ITestBotDatabaseSe
         _logger = logger;
     }
 
-    /// <summary>
-    /// The collection holding every GIF record of the bot, keyed by chat and user.
-    /// </summary>
     private IMongoCollection<GifData> Collection => Instance.GetCollection<GifData>(GifCollectionName);
 
     /// <summary>
@@ -45,10 +42,12 @@ public class TestBotDatabaseService : MongoDbDatabaseService, ITestBotDatabaseSe
     }
 
     /// <summary>
-    /// Upserts the last GIF sent by a user in the specified chat. A concurrent save for the same chat and user
-    /// can make the upsert's insert fail with a duplicate key; the replace is then retried once, since the
-    /// record exists by that point. The last write wins.
+    /// Saves the last GIF sent by a user in the chat.
     /// </summary>
+    /// <remarks>
+    /// A concurrent save for the same chat and user can make the upsert fail with a duplicate key; it is then retried
+    /// once, since the record exists by that point.
+    /// </remarks>
     public async Task SaveGifData(long chatId, long userId, string fileId)
     {
         var filter = KeyFilter(chatId, userId);
@@ -77,12 +76,11 @@ public class TestBotDatabaseService : MongoDbDatabaseService, ITestBotDatabaseSe
         return Collection.DeleteManyAsync(ChatRangeFilter(chatId));
     }
 
-    /// <summary>
-    /// Moves every GIF record of <paramref name="fromChatId"/> to <paramref name="toChatId"/>. Each record is
-    /// upserted under the new chat ID with <c>$setOnInsert</c>, so a record already stored for the same user
-    /// under <paramref name="toChatId"/> wins. The records under <paramref name="fromChatId"/> are deleted
-    /// afterwards. Safe to repeat: a rerun after a partial move only repeats no-op upserts and the delete.
-    /// </summary>
+    /// <inheritdoc />
+    /// <remarks>
+    /// A record already stored under <paramref name="toChatId"/> wins. The old records are deleted last, so a rerun
+    /// after a partial move is safe.
+    /// </remarks>
     protected override async Task MigrateBotChatData(long fromChatId, long toChatId)
     {
         var records = await Collection.Find(ChatRangeFilter(fromChatId)).ToListAsync();
@@ -117,23 +115,15 @@ public class TestBotDatabaseService : MongoDbDatabaseService, ITestBotDatabaseSe
         return ClearChatData(chatId);
     }
 
-    /// <summary>
-    /// Matches the single record of a chat and user by its <c>_id</c>.
-    /// </summary>
     private static FilterDefinition<GifData> KeyFilter(long chatId, long userId)
     {
         var key = new GifDataKey { ChatId = chatId, UserId = userId };
         return Builders<GifData>.Filter.Eq(x => x.Id, key);
     }
 
-    /// <summary>
-    /// Matches every record of a chat with the <c>_id</c> range
-    /// <c>{ ChatId: chatId, UserId: MinKey }</c> to <c>{ ChatId: chatId, UserId: MaxKey }</c>.
-    /// MongoDB compares embedded documents field by field in order, and <c>MinKey</c>/<c>MaxKey</c> sort
-    /// below and above every value, so the range covers exactly this chat's records. It relies on
-    /// <see cref="GifDataKey"/> serializing <c>ChatId</c> first. The query is served by the <c>_id</c> index,
-    /// which MongoDB always maintains and which a restore rebuilds, so no secondary index is needed.
-    /// </summary>
+    // MongoDB compares embedded documents field by field, and MinKey/MaxKey sort below and above every value, so this
+    // _id
+    // range covers exactly the chat's records. It relies on GifDataKey serializing ChatId first.
     private static FilterDefinition<GifData> ChatRangeFilter(long chatId)
     {
         return new BsonDocument("_id", new BsonDocument

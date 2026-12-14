@@ -100,9 +100,6 @@ public partial class Dashboard : IAsyncDisposable
         await DisposeUptimeAsync(ticker, module);
     }
 
-    /// <summary>
-    /// Stops the browser-side uptime ticker and releases its JS references.
-    /// </summary>
     private static async Task DisposeUptimeAsync(IJSObjectReference? ticker, IJSObjectReference? module)
     {
         try
@@ -130,8 +127,8 @@ public partial class Dashboard : IAsyncDisposable
     protected virtual TimeSpan PendingBotStatusPollInterval => TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// Reads the bot statuses. While any bot is <see cref="BotRuntimeState.Pending"/>, they are read again every
-    /// <see cref="PendingBotStatusPollInterval"/> until none is, so the card settles without a manual refresh.
+    /// Reads the bot statuses. They are read again while any bot is <see cref="BotRuntimeState.Pending"/>, so the card
+    /// settles without a manual refresh.
     /// </summary>
     protected void LoadBotStatuses()
     {
@@ -351,32 +348,19 @@ public partial class Dashboard : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// The working set as a percentage of the memory threshold, capped at 100, or <see langword="null"/> when
-    /// either value is unknown or the threshold is not positive.
-    /// </summary>
     private double? MemoryPercent =>
         _workingSetBytes is { } workingSet && _memoryThresholdBytes is > 0 and var threshold
             ? Math.Min(100d, workingSet * 100d / threshold)
             : null;
 
-    /// <summary>
-    /// The gauge color: success below 75% of the threshold, a warning up to it, and an error once it is reached.
-    /// </summary>
     private Color MemoryColor => _workingSetBytes >= _memoryThresholdBytes
         ? Color.Error
         : MemoryPercent >= 75 ? Color.Warning : Color.Success;
 
-    /// <summary>
-    /// The working set, or <see langword="null"/> until it is loaded.
-    /// </summary>
     private string? MemoryText => _workingSetBytes is { } workingSet
         ? FormatUtils.FormatBytes(workingSet, 0, Units)
         : null;
 
-    /// <summary>
-    /// The working set as a whole percentage of the threshold, with the threshold itself, shown under the gauge.
-    /// </summary>
     private string MemoryCaption => _workingSetBytes is { } workingSet && _memoryThresholdBytes is > 0 and var threshold
         ? L["Dashboard.App.MemoryOfThreshold",
             Math.Round(workingSet * 100d / threshold, MidpointRounding.AwayFromZero),

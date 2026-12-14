@@ -10,11 +10,8 @@ public abstract record BotProfileChangeResult
     }
 
     /// <summary>
-    /// The change was handled.
+    /// The change was handled; the outcome tells whether Telegram accepted it.
     /// </summary>
-    /// <param name="Outcome">
-    /// Whether Telegram accepted the change, for the field that was changed, and why not when it did not.
-    /// </param>
     public sealed record Completed(BotProfileFieldOutcome Outcome) : BotProfileChangeResult;
 
     /// <summary>

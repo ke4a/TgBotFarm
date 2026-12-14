@@ -77,10 +77,7 @@ public class BotProfileServiceSaveTests
     private void Answer(string method, Func<HttpResponseMessage> answer) =>
         _answers[method] = _ => Task.FromResult(answer());
 
-    /// <summary>
-    /// Leaves requests for <paramref name="method"/> unanswered until they are cancelled.
-    /// </summary>
-    /// <returns>A task that completes when the first such request arrives.</returns>
+    // The returned task completes when the first such request arrives.
     private Task NeverAnswer(string method)
     {
         var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -704,9 +701,6 @@ public class BotProfileServiceSaveTests
         }
     }
 
-    /// <summary>
-    /// Records each request and answers it with the fixture's answer for its method.
-    /// </summary>
     private sealed class RecordingHandler(BotProfileServiceSaveTests fixture) : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(

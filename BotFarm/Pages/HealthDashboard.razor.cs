@@ -9,8 +9,7 @@ using MudBlazor;
 namespace BotFarm.Pages;
 
 /// <summary>
-/// Code-behind for the health page, which runs every registered health check on demand, lists the results and links
-/// to the monitoring dashboard's app memory panel.
+/// Health page, which runs every registered health check on demand and lists the results.
 /// </summary>
 public partial class HealthDashboard
 {
@@ -72,8 +71,5 @@ public partial class HealthDashboard
     private static string FormatValue(object? value) =>
         Convert.ToString(value, CultureInfo.CurrentCulture) ?? string.Empty;
 
-    /// <summary>
-    /// One row of the health table: a check's registered name and its latest result.
-    /// </summary>
     private sealed record HealthEntry(string Name, HealthReportEntry Entry);
 }

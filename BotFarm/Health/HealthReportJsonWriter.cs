@@ -6,10 +6,6 @@ namespace BotFarm.Health;
 /// <summary>
 /// Writes a <see cref="HealthReport"/> as JSON for the <c>/health</c> endpoint.
 /// </summary>
-/// <remarks>
-/// The body holds the overall status and total duration, and for each check its status, description, duration,
-/// data, tags and the message of any exception it reported.
-/// </remarks>
 public static class HealthReportJsonWriter
 {
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)

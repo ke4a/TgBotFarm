@@ -8,8 +8,7 @@ namespace BotFarm.Core.Services;
 /// Computes the MD5 checksum of local backup archives and compares archives with their remote copies.
 /// </summary>
 /// <remarks>
-/// Checksums are cached by full path, size and last write time, so an unchanged archive is read only once. The cache
-/// is safe to use from several threads.
+/// Checksums are cached until the file's size or last write time changes. Safe to use from several threads.
 /// </remarks>
 public sealed class ArchiveChecksum
 {
@@ -18,8 +17,6 @@ public sealed class ArchiveChecksum
     /// <summary>
     /// The MD5 checksum of the file at <paramref name="path"/>, as lowercase hex.
     /// </summary>
-    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
-    /// <exception cref="IOException">The file could not be read.</exception>
     public async Task<string> GetMd5Async(string path, CancellationToken cancellationToken)
     {
         var fullPath = Path.GetFullPath(path);
@@ -54,12 +51,11 @@ public sealed class ArchiveChecksum
 
     /// <summary>
     /// Whether the file at <paramref name="localPath"/> has the size and MD5 checksum of <paramref name="copy"/>,
-    /// ignoring the case of the hex digits and whatever the file is named.
+    /// whatever the file is named.
     /// </summary>
     /// <returns>
     /// <see langword="false"/> also when the file does not exist or <paramref name="copy"/> has no checksum.
     /// </returns>
-    /// <exception cref="IOException">The file could not be read.</exception>
     public async Task<bool> HasContentOf(string localPath, RemoteBackupCopy copy, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(copy.Md5))

@@ -11,40 +11,14 @@ using Renci.SshNet.Common;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Stores backup copies on the SFTP server configured in <see cref="SftpOptions"/>.
+/// Stores backup copies on the SFTP server configured in <see cref="SftpOptions"/>, as
+/// <c>&lt;RemoteFolder&gt;/&lt;BotName&gt;/&lt;archive&gt;.zip</c> with an <c>.md5</c> file next to each.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Every operation opens its own connection and closes it when done. It takes the current <see cref="SftpOptions"/>
-/// once, when it starts, so a change to the connection settings applies to the next operation and an operation in
-/// progress keeps the connection it started with. During the handshake the server's host key is compared with
-/// <see cref="SftpOptions.HostKeyFingerprint"/>, and any other key is rejected before anything is sent. The sign-in
-/// uses the key text in <see cref="SftpOptions.PrivateKey"/> when it is set, otherwise the password.
-/// </para>
-/// <para>
-/// Copies are kept as <c>&lt;RemoteFolder&gt;/&lt;BotName&gt;/&lt;archive&gt;.zip</c>, each with
-/// <c>&lt;archive&gt;.zip.md5</c> next to it holding the archive's MD5 as lowercase hex. An upload is written to
-/// <c>&lt;archive&gt;.zip.partial</c> and its size is compared with the local archive's; a mismatch deletes it and
-/// fails with <see cref="BackupOperationFailure.ChecksumMismatch"/>. Otherwise the checksum file is written, and the
-/// partial file is renamed over the copy with the OpenSSH <c>posix-rename</c> extension, or deleted-then-renamed when
-/// the server lacks it. A copy therefore exists under its final name only once its checksum file exists.
-/// </para>
-/// <para>
-/// Listing reads the <c>.zip</c> files of the bot's folder with their checksum files; a copy without a checksum file
-/// is listed with an empty <see cref="RemoteBackupCopy.Md5"/>, and partial and other files are ignored. A missing bot
-/// folder lists as empty, and only uploads and the access check create folders. A copy's date is the time in its name,
-/// or the remote file's modification time. Deleting removes the copy and its checksum file only.
-/// </para>
-/// <para>
-/// This is the single place where SSH.NET errors are turned into <see cref="BackupException"/>: a rejected host
-/// key gives <see cref="BackupOperationFailure.HostKeyMismatch"/>; a rejected sign-in or denied permission
-/// <see cref="BackupOperationFailure.AccessRejected"/>; a missing file or folder
-/// <see cref="BackupOperationFailure.NotFound"/>; a failure <see cref="TransientErrors"/> recognizes
-/// <see cref="BackupOperationFailure.Network"/>; a failure whose message contains <c>No space left on device</c>
-/// <see cref="BackupOperationFailure.StorageFull"/>; anything else <see cref="BackupOperationFailure.Unexpected"/>.
-/// A private key that cannot be read or decrypted gives <see cref="BackupOperationFailure.PrivateKeyUnreadable"/> before
-/// anything is sent. Cancellation is never translated.
-/// </para>
+/// Every operation opens its own connection with the options current at its start. A host key that does not match
+/// <see cref="SftpOptions.HostKeyFingerprint"/> is rejected before anything is sent. An upload is renamed to its final
+/// name only after its size is checked and its checksum file is written, so a copy under its final name is always
+/// complete.
 /// </remarks>
 public sealed class SftpBackupStore : IRemoteBackupStore
 {
@@ -64,10 +38,6 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Read from the current <see cref="SftpOptions"/>: <see cref="SftpOptions.IsConfigured"/> and
-    /// <see cref="SftpOptions.Target"/>.
-    /// </remarks>
     public RemoteStorageSetup Setup
     {
         get
@@ -218,9 +188,6 @@ public sealed class SftpBackupStore : IRemoteBackupStore
             return null;
         }, cancellationToken);
 
-    /// <summary>
-    /// Connects, runs <paramref name="operation"/> with the configured folder, and translates any SSH.NET error.
-    /// </summary>
     private async Task<T> Run<T>(Func<SftpClient, string, Task<T>> operation, CancellationToken cancellationToken)
     {
         var options = _options.CurrentValue;
@@ -347,9 +314,6 @@ public sealed class SftpBackupStore : IRemoteBackupStore
         }
     }
 
-    /// <summary>
-    /// Creates <paramref name="folder"/> and each missing folder above it.
-    /// </summary>
     private static async Task EnsureFolder(SftpClient client, string folder, CancellationToken cancellationToken)
     {
         var current = folder.StartsWith('/') ? "/" : string.Empty;
@@ -374,9 +338,6 @@ public sealed class SftpBackupStore : IRemoteBackupStore
         await stream.WriteAsync(bytes, cancellationToken);
     }
 
-    /// <summary>
-    /// Reads a checksum file, or returns <see cref="string.Empty"/> when it does not hold an MD5 checksum.
-    /// </summary>
     private static async Task<string> ReadChecksum(SftpClient client, string path, CancellationToken cancellationToken)
     {
         var buffer = new byte[Md5HexLength * 2];

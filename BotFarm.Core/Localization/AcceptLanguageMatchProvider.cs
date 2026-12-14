@@ -23,12 +23,7 @@ public sealed class AcceptLanguageMatchProvider : RequestCultureProvider
         _catalog = catalog;
     }
 
-    /// <summary>
-    /// Parses <c>Accept-Language</c>, orders its entries by quality (descending, header order on ties) and skips
-    /// <c>*</c> and zero-quality entries. For each entry it returns the supported culture with the same name
-    /// (ignoring case), else the first supported culture with the same two-letter language. Returns no result
-    /// when the header is missing, malformed or matches nothing.
-    /// </summary>
+    /// <inheritdoc />
     public override Task<ProviderCultureResult?> DetermineProviderCultureResult(HttpContext httpContext)
     {
         ArgumentNullException.ThrowIfNull(httpContext);

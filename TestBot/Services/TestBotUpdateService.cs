@@ -13,11 +13,12 @@ using TestBot.Models;
 namespace TestBot.Services;
 
 /// <summary>
-/// Bot-specific update handler that demonstrates command, callback, and GIF-processing flows.
-/// Bot-specific commands/callbacks are implemented as separate <see cref="ICommandHandler"/>/
-/// <see cref="ICallbackHandler"/> classes under <c>TestBot/Handlers/</c> and dispatched via the
-/// base class's handler registry, so this file only handles the GIF messages the base class does not route.
+/// Update handler that demonstrates command, callback and GIF-processing flows.
 /// </summary>
+/// <remarks>
+/// Commands and callbacks live in their own classes under <c>TestBot/Handlers/</c>, so this class only handles the GIF
+/// messages the base class does not route.
+/// </remarks>
 public class TestBotUpdateService : UpdateService<TestBotChatSettings>
 {
     private readonly ITestBotDatabaseService _databaseService;

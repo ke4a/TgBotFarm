@@ -20,8 +20,8 @@ using Telegram.Bot.Types;
 namespace BotFarm.Shared.UnitTests.Components;
 
 /// <summary>
-/// Renders <see cref="DashboardChats"/> over substitute bot services and a substitute dialog service, and drives
-/// the chat table, its row actions and the card's clean-up, broadcast and refresh buttons.
+/// Renders <see cref="DashboardChats"/> over substitute services and drives the chat table, its row actions and the
+/// card's buttons.
 /// </summary>
 [TestFixture]
 public class DashboardChatsTests : AdminUiTestFixture
@@ -914,9 +914,6 @@ public class DashboardChatsTests : AdminUiTestFixture
             .Add(x => x.Title, "Chats"));
     }
 
-    /// <summary>
-    /// Renders the card and waits until the table shows <paramref name="count"/> rows.
-    /// </summary>
     private IRenderedComponent<DashboardChats> RenderWithRows(int count)
     {
         var cut = Render();
@@ -924,10 +921,7 @@ public class DashboardChatsTests : AdminUiTestFixture
         return cut;
     }
 
-    /// <summary>
-    /// Reads the table rows: the row number, the chat ID, the shown name, and whether the chat is available, which
-    /// the row shows with a copy-name button.
-    /// </summary>
+    // A row shows that its chat is available with a copy-name button.
     private static List<Row> Rows(IRenderedComponent<DashboardChats> cut)
     {
         return cut.FindAll("tbody tr")
@@ -940,17 +934,11 @@ public class DashboardChatsTests : AdminUiTestFixture
             .ToList();
     }
 
-    /// <summary>
-    /// The chat IDs the table rows show, top to bottom.
-    /// </summary>
     private static List<long> ShownIds(IRenderedComponent<DashboardChats> cut)
     {
         return cut.FindAll("td[data-label='ID']").Select(cell => long.Parse(cell.TextContent.Trim())).ToList();
     }
 
-    /// <summary>
-    /// Whether each table row shows a placeholder in place of the chat's name, top to bottom.
-    /// </summary>
     private static List<bool> NamesLoading(IRenderedComponent<DashboardChats> cut)
     {
         return cut.FindAll("td[data-label='Name']")
@@ -973,9 +961,7 @@ public class DashboardChatsTests : AdminUiTestFixture
         return cut.Find($".card-header button[aria-label='{label}']");
     }
 
-    /// <summary>
-    /// Whether each of the card's broadcast, clean-up and refresh buttons is disabled, in that order.
-    /// </summary>
+    // The broadcast, clean-up and refresh buttons, in that order.
     private static List<bool> HeaderButtonsDisabled(IRenderedComponent<DashboardChats> cut)
     {
         return cut.FindAll(".card-header button").Select(button => button.HasAttribute("disabled")).ToList();
@@ -991,9 +977,6 @@ public class DashboardChatsTests : AdminUiTestFixture
         return cut.Find(".mud-table-page-number-information").TextContent.Trim();
     }
 
-    /// <summary>
-    /// The chat IDs requested from Telegram so far, once per request.
-    /// </summary>
     private List<long> RequestedChatIds()
     {
         return _botService.Client.ReceivedCalls()
@@ -1006,9 +989,6 @@ public class DashboardChatsTests : AdminUiTestFixture
     private IEnumerable<Snackbar> Snackbars() =>
         _context.Services.GetRequiredService<ISnackbar>().ShownSnackbars;
 
-    /// <summary>
-    /// Checks that one error names the bot, the error code and the chat, and carries the exception.
-    /// </summary>
     private void AssertTelegramFailureLogged(string failureType, int? errorCode, long? chatId = null)
     {
         var failure = _logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Error).ToList();

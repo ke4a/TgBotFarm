@@ -9,8 +9,8 @@ namespace BotFarm.Pages.Account;
 /// Signs the current dashboard user out and returns them to the login page.
 /// </summary>
 /// <remarks>
-/// Sign-out runs only on an antiforgery-validated POST so that links or embedded resources
-/// pointing at this page cannot end the session.
+/// Sign-out runs only on an antiforgery-validated POST, so links or embedded resources pointing at this page cannot end
+/// the session.
 /// </remarks>
 public class LogoutModel : PageModel
 {
@@ -22,8 +22,7 @@ public class LogoutModel : PageModel
     }
 
     /// <summary>
-    /// Sends visitors to the dashboard home without touching the session; anonymous visitors
-    /// are then challenged to the login page.
+    /// Sends visitors to the dashboard home without touching the session.
     /// </summary>
     public IActionResult OnGet()
     {

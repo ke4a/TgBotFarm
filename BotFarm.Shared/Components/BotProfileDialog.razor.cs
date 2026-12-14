@@ -12,39 +12,12 @@ using MudBlazor;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Edits a bot's Telegram profile: its photo, the name, short description and description of one entry, the
-/// default entry or one of the bot's languages, chosen in a language menu, and three behaviour settings: whether the
-/// bot can be added to groups, group privacy mode and inline mode. Each text shows its length against its limit, and
-/// only the texts and settings the administrator changed are sent, the texts first. After a save every changed text
-/// and the settings are reported as saved or not saved: a text Telegram did not accept keeps the administrator's
-/// input with the reason, the other texts show what Telegram reports, and settings Telegram did not accept keep the
-/// administrator's ticks with the reason. The dialog closes when every changed text and the changed settings were
-/// saved, and asks before it is closed with changes that were not saved or switched to another entry with texts
-/// that were not saved. The photo is changed apart from the texts and settings: a chosen JPEG or PNG file of up to
-/// 10 MB is uploaded, or the current photo is removed after a confirmation, and the dialog stays open and shows the
-/// photo Telegram reports afterwards.
+/// Edits a bot's Telegram profile: its photo, the texts of one language entry at a time, and its behaviour settings.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The dialog draws its own title with a close button. That button and Cancel are the only ways to close it without
-/// saving, and both ask first; neither the Escape key nor a click outside closes it.
-/// </para>
-/// <para>
-/// An input holds the entry's own text. For a language, a text that falls back to the default one has an empty
-/// input with the default text as its placeholder, and leaving it empty changes nothing. Choosing another entry
-/// reads it from Telegram; when that fails the dialog stays on the entry it shows and says why.
-/// </para>
-/// <para>
-/// The behaviour settings are the same for every entry. Their checkboxes start from the profile the dialog opens
-/// for and keep what the administrator ticked when another entry is chosen. The settings that changed are sent
-/// together, so they are saved or not saved as one item.
-/// </para>
-/// <para>
-/// The photo is the same for every entry. It is read when the dialog opens and after each accepted change of it,
-/// and not when another entry is chosen; until it is read, and when the bot has none, the first letter of the name
-/// stands in for it. A chosen file is checked by its content type and size before it is read, and read into memory
-/// only when the administrator uploads it. Removing is offered only while a photo is shown.
-/// </para>
+/// Only the texts and settings the administrator changed are sent. The photo and the behaviour settings are the same
+/// for every entry, so choosing another entry leaves them as they are. The dialog draws its own title, because its
+/// close button and Cancel must ask before changes are lost.
 /// </remarks>
 public partial class BotProfileDialog : DashboardComponentBase, IDisposable
 {
@@ -63,9 +36,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         BackdropClick = false,
     };
 
-    /// <summary>
-    /// The content types of the files that can be uploaded as the photo.
-    /// </summary>
     private static readonly string[] PhotoContentTypes = ["image/jpeg", "image/png"];
 
     private readonly CancellationTokenSource _disposal = new();
@@ -81,8 +51,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     protected IMudDialogInstance MudDialog { get; set; } = default!;
 
     /// <summary>
-    /// The profile entry the dialog opens for, as last read from Telegram; its texts prefill the inputs and its
-    /// behaviour settings the checkboxes.
+    /// The profile entry the dialog opens for, as last read from Telegram.
     /// </summary>
     [Parameter, EditorRequired]
     public BotProfileView InitialProfile { get; set; } = default!;
@@ -121,8 +90,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     protected bool SettingsSaved { get; private set; }
 
     /// <summary>
-    /// Why the last save did not change the behaviour settings, or <see langword="null"/> when it did or did not
-    /// try.
+    /// Why the last save did not change the behaviour settings, if it tried and failed.
     /// </summary>
     protected BotProfileFailure? SettingsFailure { get; private set; }
 
@@ -162,20 +130,18 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     protected string Initial => DashboardBotProfile.InitialOf(Profile.Name.Value);
 
     /// <summary>
-    /// The file chosen to become the photo, or <see langword="null"/> when none is chosen or the chosen one was
-    /// not accepted.
+    /// The accepted file chosen to become the photo, if any.
     /// </summary>
     protected IBrowserFile? ChosenPhoto { get; private set; }
 
     /// <summary>
-    /// Why the chosen file was not accepted or the last change of the photo was not made, or
-    /// <see langword="null"/> when there is nothing to report.
+    /// Why the chosen file was not accepted or the last change of the photo was not made.
     /// </summary>
     protected string? PhotoError { get; private set; }
 
     /// <summary>
-    /// Identifies the file input. It changes after an upload, which gives the dialog an empty input, so the same
-    /// file can be chosen again.
+    /// Identifies the file input. It changes after an upload to give the dialog an empty input, so the same file can be
+    /// chosen again.
     /// </summary>
     protected int PhotoInputKey { get; private set; }
 
@@ -192,14 +158,12 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         + (Busy ? "profile-photo-choose profile-photo-choose--disabled" : "profile-photo-choose");
 
     /// <summary>
-    /// The names of the texts the last save changed, with the behaviour settings as one name when it changed them,
-    /// or <see langword="null"/> when it changed nothing or the dialog has nothing to report.
+    /// The names of what the last save changed, or <see langword="null"/> when it changed nothing.
     /// </summary>
     protected string? SavedTexts { get; private set; }
 
     /// <summary>
-    /// The names of the texts the last save could not change, with the behaviour settings as one name when it could
-    /// not change them, or <see langword="null"/> when there are none.
+    /// The names of what the last save could not change, or <see langword="null"/> when there are none.
     /// </summary>
     protected string? NotSavedTexts { get; private set; }
 
@@ -219,8 +183,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     protected bool HasSettingChanges => Toggles.Any(toggle => toggle.IsChanged);
 
     /// <summary>
-    /// Whether the dialog can be saved: a text or a behaviour setting changed, every text fits its limit and the
-    /// default entry has a name.
+    /// Whether something changed, every text fits its limit and the default entry has a name.
     /// </summary>
     protected bool CanSave =>
         !Busy
@@ -230,17 +193,9 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     /// <summary>
     /// Opens the dialog for one entry of a bot's profile.
     /// </summary>
-    /// <param name="dialogService">Shows the dialog.</param>
-    /// <param name="localizer">A localizer of the BotFarm.Shared texts, for the dialog title.</param>
-    /// <param name="botName">The bot whose profile is edited.</param>
-    /// <param name="profile">
-    /// The entry the dialog opens for, as last read from Telegram. The administrator can switch to another entry
-    /// of the bot inside the dialog.
-    /// </param>
     /// <returns>
-    /// <see langword="true"/> when the dialog closed because every changed text and the changed behaviour settings
-    /// were saved; <see langword="false"/> when the administrator closed it, which can be after some of them were
-    /// saved.
+    /// <see langword="true"/> when every change was saved; <see langword="false"/> when the administrator closed the
+    /// dialog, which can be after some changes were saved.
     /// </returns>
     public static async Task<bool> ShowAsync(
         IDialogService dialogService,
@@ -285,9 +240,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         return LoadPhoto();
     }
 
-    /// <summary>
-    /// Makes <paramref name="profile"/> the entry the dialog edits and fills the inputs with its own texts.
-    /// </summary>
     private void Show(BotProfileView profile)
     {
         Profile = profile;
@@ -338,8 +290,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     protected static bool IsTooLong(TextField field) => Length(field) > field.MaxLength;
 
     /// <summary>
-    /// What is wrong with a text: it is too long, it is the default entry's empty name, or Telegram did not accept
-    /// it in the last save. <see langword="null"/> when nothing is.
+    /// What is wrong with a text, or <see langword="null"/> when nothing is.
     /// </summary>
     protected string? ErrorText(TextField field)
     {
@@ -359,8 +310,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Takes what the administrator typed and drops the text's result of the last save, which was about another
-    /// input.
+    /// Takes what the administrator typed and drops the text's result of the last save, which was about another input.
     /// </summary>
     protected void SetInput(TextField field, string? value)
     {
@@ -389,8 +339,8 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// What is wrong with the behaviour settings: Telegram did not accept them in the last save.
-    /// <see langword="null"/> when nothing is.
+    /// Why Telegram did not accept the behaviour settings in the last save, or <see langword="null"/> when nothing is
+    /// wrong.
     /// </summary>
     protected string? SettingsErrorText => SettingsFailure is { } failure
         ? L["BotProfileDialog.Field.NotSaved", L.FailureText(failure)].Value
@@ -402,8 +352,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     protected static bool UsesDefault(TextField field) => field.DefaultText is not null && Length(field) == 0;
 
     /// <summary>
-    /// Sends the changed texts and then the changed behaviour settings, and shows the result of each. The settings
-    /// are not sent when the texts were not handled at all.
+    /// Sends the changed texts and then the changed behaviour settings, and shows the result of each.
     /// </summary>
     protected async Task Save()
     {
@@ -443,12 +392,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         ShowSummary(outcomes);
     }
 
-    /// <summary>
-    /// Sends the changed texts and shows what Telegram has afterwards.
-    /// </summary>
-    /// <param name="changedBy">The administrator making the change.</param>
-    /// <param name="outcomes">Takes the outcome of each text that was sent.</param>
-    /// <returns>Whether the texts were handled; otherwise the reason is in <see cref="Problems"/>.</returns>
+    // Returns whether the texts were handled; when they were not, the reason is in Problems.
     private async Task<bool> SaveTexts(string changedBy, List<BotProfileFieldOutcome> outcomes)
     {
         var change = new BotProfileTextChange
@@ -475,12 +419,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         }
     }
 
-    /// <summary>
-    /// Sends the behaviour settings whose checkboxes changed, in one change. Accepted settings become what the
-    /// checkboxes are compared with; refused ones leave the ticks and get their reason.
-    /// </summary>
-    /// <param name="changedBy">The administrator making the change.</param>
-    /// <param name="outcomes">Takes the outcome of the settings when they were sent.</param>
     private async Task SaveSettings(string changedBy, List<BotProfileFieldOutcome> outcomes)
     {
         SettingsSaved = false;
@@ -516,10 +454,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         }
     }
 
-    /// <summary>
-    /// Shows what Telegram has after a save of the texts. A text that was not saved keeps its input and gets its
-    /// reason; every other input becomes the entry's own text as Telegram reports it.
-    /// </summary>
+    // A text that was not saved keeps the administrator's input.
     private void ShowOutcomes(BotProfileSaveResult.Completed completed)
     {
         var reported = (completed.Profile as BotProfileLoadResult.Loaded)?.View;
@@ -545,11 +480,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         }
     }
 
-    /// <summary>
-    /// Ends a save. Closes the dialog with a confirmation that names what was saved when every changed text and the
-    /// changed settings were saved; otherwise names what was saved and what was not and leaves the dialog open.
-    /// </summary>
-    /// <param name="outcomes">The outcomes of the texts and the settings that were sent.</param>
     private void ShowSummary(List<BotProfileFieldOutcome> outcomes)
     {
         var saved = Names(outcomes.Where(outcome => outcome.Saved));
@@ -565,10 +495,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         NotSavedTexts = notSaved;
     }
 
-    /// <summary>
-    /// The localized names of the texts of <paramref name="outcomes"/>, and of the behaviour settings as one name,
-    /// or <see langword="null"/> when there are none.
-    /// </summary>
     private string? Names(IEnumerable<BotProfileFieldOutcome> outcomes)
     {
         var names = outcomes.Select(outcome => Label(outcome.Field)).ToList();
@@ -590,9 +516,8 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     };
 
     /// <summary>
-    /// Switches the dialog to another entry, after asking when it holds texts that were not saved, and reads
-    /// that entry from Telegram. The dialog keeps the entry and the inputs it shows when the administrator
-    /// declines or the entry cannot be read. The checkboxes of the behaviour settings stay as they are.
+    /// Switches the dialog to another entry, after asking when it holds texts that were not saved. Stays on the current
+    /// entry when the new one cannot be read.
     /// </summary>
     /// <param name="languageCode">The code of the chosen entry; empty for the default entry.</param>
     protected async Task SelectLanguage(string languageCode)
@@ -655,14 +580,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         MudDialog.Cancel();
     }
 
-    /// <summary>
-    /// Asks whether to discard the changes that were not saved.
-    /// </summary>
-    /// <param name="hasChanges">Whether there are changes the administrator would lose.</param>
-    /// <param name="messageKey">The key of the question to ask.</param>
-    /// <returns>
-    /// <see langword="true"/> when there are no such changes or the administrator agreed to discard them.
-    /// </returns>
     private async Task<bool> ConfirmDiscard(bool hasChanges, string messageKey)
     {
         if (!hasChanges)
@@ -679,10 +596,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         return discard == true;
     }
 
-    /// <summary>
-    /// Reads the bot's current photo from Telegram and shows it, or the placeholder when there is none or it
-    /// could not be read.
-    /// </summary>
     private async Task LoadPhoto()
     {
         try
@@ -702,8 +615,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Takes the file the administrator chose. A file that is not a JPEG or PNG image by its content type, or is
-    /// larger than the size limit, is not taken and the accepted formats and size are shown instead.
+    /// Takes the file the administrator chose, unless its content type or size is not accepted.
     /// </summary>
     protected void ChoosePhoto(InputFileChangeEventArgs args)
     {
@@ -726,8 +638,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Reads the chosen file into memory, sends it as the bot's new photo and shows the result. After an accepted
-    /// upload the dialog shows the photo Telegram reports and has no chosen file.
+    /// Sends the chosen file as the bot's new photo and shows the result.
     /// </summary>
     protected async Task UploadPhoto()
     {
@@ -773,8 +684,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Removes the bot's photo after the administrator confirms, having been told that the dashboard cannot bring
-    /// it back, and shows the result.
+    /// Removes the bot's photo after a confirmation, because the dashboard cannot bring it back.
     /// </summary>
     protected async Task RemovePhoto()
     {
@@ -819,14 +729,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         }
     }
 
-    /// <summary>
-    /// Shows the result of a change of the photo: a confirmation and the photo Telegram reports now when Telegram
-    /// accepted it, and otherwise why it was not made.
-    /// </summary>
-    /// <param name="result">The result of the change.</param>
-    /// <param name="doneKey">The key of the confirmation, which takes the bot name.</param>
-    /// <param name="notDoneKey">The key of the message for a failed change, which takes the reason.</param>
-    /// <returns>Whether Telegram accepted the change.</returns>
     private async Task<bool> ShowPhotoResult(BotProfileChangeResult result, string doneKey, string notDoneKey)
     {
         switch (result)
@@ -866,9 +768,7 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     /// <summary>
     /// One behaviour setting while it is edited, as its checkbox shows it.
     /// </summary>
-    /// <param name="cssClass">The class that marks its checkbox in the dialog.</param>
     /// <param name="labelKey">The key of its label; the key of its note is the same with <c>.Note</c> added.</param>
-    /// <param name="current">The setting as Telegram reports it.</param>
     protected sealed class SettingToggle(string cssClass, string labelKey, bool current)
     {
         public string CssClass { get; } = cssClass;
@@ -895,8 +795,8 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         public bool? Changed => IsChanged ? Checked : null;
 
         /// <summary>
-        /// Turns Telegram's "the bot receives every message of its groups" into "group privacy mode is on", and
-        /// back: each is the opposite of the other.
+        /// Converts between "the bot receives every message of its groups" and "group privacy mode is on", which are
+        /// opposites.
         /// </summary>
         public static bool PrivacyMode(bool value) => !value;
     }
@@ -904,11 +804,6 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
     /// <summary>
     /// One text of the profile while it is edited.
     /// </summary>
-    /// <param name="text">The text.</param>
-    /// <param name="maxLength">The longest value Telegram accepts for it.</param>
-    /// <param name="lines">The number of lines its input shows.</param>
-    /// <param name="cssClass">The class that marks its input in the dialog.</param>
-    /// <param name="current">The text as Telegram reports it for the entry.</param>
     protected sealed class TextField(BotProfileField text, int maxLength, int lines, string cssClass, BotProfileText current)
     {
         public BotProfileField Field { get; } = text;
@@ -920,14 +815,12 @@ public partial class BotProfileDialog : DashboardComponentBase, IDisposable
         public string CssClass { get; } = cssClass;
 
         /// <summary>
-        /// The entry's own text as Telegram has it, which the input is compared with; empty for a text that
-        /// falls back to the default one.
+        /// The entry's own text as Telegram has it; empty for a text that falls back to the default one.
         /// </summary>
         public string Current { get; set; } = Own(current);
 
         /// <summary>
-        /// The default text a language's text falls back to, shown while the input is empty; <see langword="null"/>
-        /// when the entry has its own text.
+        /// The default text a language's text falls back to, or <see langword="null"/> when the entry has its own text.
         /// </summary>
         public string? DefaultText { get; private set; } = current.IsFallback ? current.Value : null;
 

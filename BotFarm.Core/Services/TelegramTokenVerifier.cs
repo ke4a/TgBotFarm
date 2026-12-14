@@ -7,9 +7,8 @@ namespace BotFarm.Core.Services;
 
 /// <inheritdoc cref="ITelegramTokenVerifier"/>
 /// <remarks>
-/// Calls <c>getMe</c> through a temporary client from <see cref="ITelegramBotClientFactory"/>. Telegram answering
-/// 401 or 404 means it does not accept the token; any other failure means it could not be verified. Failures are
-/// logged as warnings with the exception and, when Telegram answered, its error code.
+/// Telegram answers 401 or 404 when it does not accept the token; after any other failure the token is unverified, not
+/// invalid.
 /// </remarks>
 internal sealed class TelegramTokenVerifier : ITelegramTokenVerifier
 {

@@ -5,13 +5,11 @@ using System.Text.RegularExpressions;
 namespace BotFarm.UnitTests.Localization;
 
 /// <summary>
-/// Reads the repository's sources and checks that every admin UI text they ask a localizer for by a literal key is
-/// defined in the English file of the translation set that localizer reads.
+/// Checks that every admin UI text the sources ask a localizer for by a literal key is defined in the English file of
+/// the translation set that localizer reads.
 /// </summary>
 /// <remarks>
-/// A localizer reads the set named after the project of its type argument. A component's markup and code-behind are
-/// read together, so a localizer injected in one covers the keys read in the other. Keys built at run time are not
-/// checked.
+/// Keys built at run time are not checked.
 /// </remarks>
 [TestFixture]
 public partial class AdminLanguageKeyUsageTests
@@ -74,9 +72,6 @@ public partial class AdminLanguageKeyUsageTests
         }
     }
 
-    /// <summary>
-    /// The source files of the project in <paramref name="projectFolder"/>, without its build output.
-    /// </summary>
     private static List<string> SourceFiles(string projectFolder) =>
         Directory.EnumerateFiles(projectFolder, "*", SearchOption.AllDirectories)
             .Where(file => SourceExtensions.Contains(Path.GetExtension(file)))
@@ -84,24 +79,17 @@ public partial class AdminLanguageKeyUsageTests
                 .Any(part => part is "bin" or "obj"))
             .ToList();
 
-    /// <summary>
-    /// The names of the types <paramref name="file"/> declares: a component is named after its file.
-    /// </summary>
+    // A component is named after its file.
     private static IEnumerable<string> DeclaredTypes(string file) =>
         Path.GetExtension(file) == ".razor"
             ? [Path.GetFileNameWithoutExtension(file)]
             : TypeDeclaration().Matches(File.ReadAllText(file)).Select(match => match.Groups["type"].Value);
 
-    /// <summary>
-    /// The markup file and its code-behind share a unit: the file's path up to the first dot of its name.
-    /// </summary>
+    // Markup and code-behind share a unit, so a localizer injected in one covers the keys read in the other.
     private static string UnitOf(string file) =>
         Path.Combine(Path.GetDirectoryName(file)!, Path.GetFileName(file).Split('.')[0]);
 
-    /// <summary>
-    /// The keys of the English file of the admin translation set of <paramref name="project"/>, or none when the
-    /// project has no such set.
-    /// </summary>
+    // Empty when the project has no admin translation set.
     private static HashSet<string> ReadKeys(string root, string project)
     {
         var file = Path.Combine(root, project, "AdminLanguages", project, $"{DefaultCulture}.json");

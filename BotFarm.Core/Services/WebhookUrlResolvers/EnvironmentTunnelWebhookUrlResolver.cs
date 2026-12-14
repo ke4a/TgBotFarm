@@ -4,8 +4,7 @@ namespace BotFarm.Core.Services.WebhookUrlResolvers;
 
 /// <summary>
 /// Resolves the webhook base URL of a local development tunnel whose public URL is published in an environment
-/// variable, such as Visual Studio Dev Tunnels (<c>VS_TUNNEL_URL</c>) or the docker-compose localtunnel service
-/// (<c>LOCALTUNNEL_URL</c>).
+/// variable.
 /// </summary>
 /// <param name="keyword">The "WebHookUrl" value this resolver handles.</param>
 /// <param name="variable">The environment variable that holds the tunnel's public URL.</param>

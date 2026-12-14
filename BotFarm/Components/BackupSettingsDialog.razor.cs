@@ -15,8 +15,8 @@ namespace BotFarm.Components;
 /// reset.
 /// </summary>
 /// <remarks>
-/// A save sends a section's edited copy whole and stops at the first section that is not accepted. The dialog result
-/// is <see langword="true"/> when something was saved or reset, so the card that opened it reads the settings again.
+/// A save stops at the first section that is not accepted, so one section can be stored and the other not. The dialog
+/// result is then still <see langword="true"/>, so the card that opened it reads the settings again.
 /// </remarks>
 public partial class BackupSettingsDialog : ComponentBase
 {
@@ -76,8 +76,6 @@ public partial class BackupSettingsDialog : ComponentBase
     /// <summary>
     /// Opens the dialog.
     /// </summary>
-    /// <param name="dialogService">Shows the dialog.</param>
-    /// <param name="localizer">A localizer of the BotFarm texts, for the dialog title.</param>
     /// <param name="displayTimeZone">The time zone the time of the last save is shown in.</param>
     /// <returns><see langword="true"/> when the settings were saved or reset.</returns>
     public static async Task<bool> ShowAsync(
@@ -216,11 +214,7 @@ public partial class BackupSettingsDialog : ComponentBase
             noText: L["Common.Cancel"],
             options: new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small }) == true;
 
-    /// <summary>
-    /// Runs a save or reset as the signed-in administrator and, when <paramref name="request"/> reports success, says
-    /// so and closes the dialog if <paramref name="closeWhenSaved"/> is set. The messages of an earlier request are
-    /// cleared for <paramref name="section"/>, or for both sections when it is <see langword="null"/>.
-    /// </summary>
+    // Clears the messages of an earlier request for the given section, or for both when it is null.
     private async Task Apply(Func<string, Task<bool>> request, string successMessage, bool closeWhenSaved, AppSettingsGroup? section)
     {
         _busy = true;
@@ -248,11 +242,6 @@ public partial class BackupSettingsDialog : ComponentBase
         }
     }
 
-    /// <summary>
-    /// Shows the outcome of a save or reset of <paramref name="group"/>: a success reloads the group's fields, a
-    /// rejection shows its reasons under the fields, and a conflict reloads the current settings.
-    /// </summary>
-    /// <returns><see langword="true"/> when the settings were stored.</returns>
     private async Task<bool> Run(AppSettingsGroup group, Func<Task<AppSettingsSaveResult>> request)
     {
         try
@@ -286,10 +275,8 @@ public partial class BackupSettingsDialog : ComponentBase
         }
     }
 
-    /// <summary>
-    /// Says the change could not be stored, unless the schedule was saved before the connection failed, which the
-    /// partial-save line already reports.
-    /// </summary>
+    // Says nothing when the schedule was saved before the connection failed, which the partial-save line already
+    // reports.
     private void ShowFailed(AppSettingsGroup group)
     {
         if (!_partiallySaved || group != AppSettingsGroup.Sftp)

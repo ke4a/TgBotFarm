@@ -195,10 +195,7 @@ public class DeleteBackupDialogTests : AdminUiTestFixture
     private static IElement RemoteBox(IRenderedComponent<MudDialogProvider> provider) =>
         provider.Find(".delete-from-remote input");
 
-    /// <summary>
-    /// The accessible name of <paramref name="input"/>: its <c>aria-label</c>, the text of the elements named by its
-    /// <c>aria-labelledby</c>, or the text of the <c>label</c> that is associated with it, in that order.
-    /// </summary>
+    // Its aria-label, the text its aria-labelledby names, or the text of its label, in that order.
     private static string? AccessibleName(IElement input)
     {
         if (input.GetAttribute("aria-label") is { Length: > 0 } ariaLabel)

@@ -14,8 +14,8 @@ public interface ICommandHandler
     string Command { get; }
 
     /// <summary>
-    /// The key of the command's description in the bot's language files, shown next to the command in the
-    /// Telegram command menu. The command is left out of the menu when this is null or the key has no text.
+    /// The key of the command's description in the bot's language files, shown in the Telegram command menu. The
+    /// command is left out of the menu when this is null or the key has no text.
     /// </summary>
     string? DescriptionKey => null;
 

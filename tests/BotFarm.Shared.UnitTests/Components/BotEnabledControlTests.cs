@@ -285,7 +285,6 @@ public class BotEnabledControlTests : AdminUiTestFixture
     private static IElement RetryButton(IRenderedComponent<StatusHost> cut) =>
         cut.FindAll(".mud-alert button").Single(button => button.TextContent.Trim() == "Retry");
 
-    /// <summary>Owns the bot's status and reloads it from the control service when the control asks.</summary>
     private sealed class StatusHost : ComponentBase
     {
         private BotRuntimeStatus _status = default!;

@@ -9,9 +9,8 @@ namespace BotFarm.Core.Services;
 /// Stores each bot's settings in the platform control database.
 /// </summary>
 /// <remarks>
-/// The sparse unique index on <see cref="BotSettings.TelegramBotId"/> is created on first use, so no two bots store
-/// the same Telegram bot while any number of bots store no token. Driver errors are rethrown as
-/// <see cref="PersistenceException"/>, or <see cref="DuplicateKeyException"/> when that index rejects a write.
+/// A sparse unique index on <see cref="BotSettings.TelegramBotId"/> keeps two bots from storing the same Telegram bot
+/// while any number of bots store no token.
 /// </remarks>
 internal sealed class MongoBotSettingsStore : IBotSettingsStore
 {

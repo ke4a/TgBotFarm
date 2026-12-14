@@ -4,8 +4,7 @@ using BotFarm.Core.Models;
 namespace BotFarm.Core.Abstractions;
 
 /// <summary>
-/// The off-server store for backup copies, called remote storage throughout the code whatever the provider behind
-/// it. Callers address copies by bot name and backup name only.
+/// The off-server store for backup copies, addressed by bot name and backup name.
 /// </summary>
 /// <remarks>
 /// Every method throws <see cref="BackupException"/> naming the <see cref="BackupOperationFailure"/> when a
@@ -19,20 +18,13 @@ public interface IRemoteBackupStore
     RemoteStorageSetup Setup { get; }
 
     /// <summary>
-    /// Lists the bot's backup copies. Never creates anything.
+    /// Lists the bot's backup copies, each with the checksum stored for it.
     /// </summary>
-    /// <returns>
-    /// The copies, each with the checksum stored for it, or <see cref="string.Empty"/> as
-    /// <see cref="RemoteBackupCopy.Md5"/> when none is stored; an empty list when the bot has none yet.
-    /// </returns>
-    /// <exception cref="BackupException">The request failed.</exception>
     Task<IReadOnlyList<RemoteBackupCopy>> List(string botName, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Stores the archive at <paramref name="localPath"/> as a copy of <paramref name="botName"/>, named after the
-    /// archive's file name, with <paramref name="md5"/> as its checksum, replacing a copy with the same name. The copy
-    /// appears complete in one step and only with the archive's size, so an interrupted or incomplete upload never
-    /// looks like a copy.
+    /// Stores the archive at <paramref name="localPath"/> as the bot's copy, replacing a copy with the same name. An
+    /// interrupted or incomplete upload never looks like a copy.
     /// </summary>
     /// <param name="md5">The archive's MD5 checksum as 32 lowercase hex digits.</param>
     /// <exception cref="BackupException">
@@ -42,12 +34,11 @@ public interface IRemoteBackupStore
     Task Upload(string botName, string localPath, string md5, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Downloads the bot's copy <paramref name="backupName"/> to <paramref name="destinationPath"/>, replacing any
-    /// file there.
+    /// Downloads the bot's copy <paramref name="backupName"/> to <paramref name="destinationPath"/>, replacing any file
+    /// there.
     /// </summary>
-    /// <exception cref="BackupException">
-    /// The download failed, or there is no such copy (<see cref="BackupOperationFailure.NotFound"/>).
-    /// </exception>
+    /// <exception cref="BackupException">The download failed, or there is no such copy
+    /// (<see cref="BackupOperationFailure.NotFound"/>).</exception>
     Task Download(string botName, string backupName, string destinationPath, CancellationToken cancellationToken);
 
     /// <summary>
@@ -60,9 +51,7 @@ public interface IRemoteBackupStore
     Task Delete(string botName, string backupName, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Signs in, creates the folder that holds the copies if it is missing, and confirms it can be written, leaving no
-    /// test file behind.
+    /// Signs in, creates the folder that holds the copies if it is missing, and confirms it can be written.
     /// </summary>
-    /// <exception cref="BackupException">The check failed.</exception>
     Task CheckAccess(CancellationToken cancellationToken);
 }

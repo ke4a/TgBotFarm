@@ -35,8 +35,6 @@ public enum LogLevelFilter
 /// One log entry: a timestamped line plus any continuation lines that follow it, such as an exception stack trace.
 /// </summary>
 /// <param name="Id">Position of the entry in the file, used as a stable render key.</param>
-/// <param name="Level">Severity read from the entry's first line.</param>
-/// <param name="Text">Full text of the entry, lines joined with <c>\n</c>.</param>
 public sealed record LogEntry(int Id, LogEntryLevel Level, string Text)
 {
     /// <summary>
@@ -54,9 +52,8 @@ public sealed record LogEntry(int Id, LogEntryLevel Level, string Text)
 /// Reads a log file into <see cref="LogEntry"/> items and picks up lines appended to it later.
 /// </summary>
 /// <remarks>
-/// Only complete lines are consumed while tailing, so an entry that is half written is read on a later call.
-/// When the file becomes shorter than what was already read (the logger rolled it over), reading starts again
-/// from the beginning and <see cref="ReadResult.Reset"/> is reported.
+/// When the file becomes shorter than what was already read, because the logger rolled it over, reading starts again
+/// from the beginning.
 /// </remarks>
 public sealed partial class LogFileTail
 {
@@ -93,11 +90,8 @@ public sealed partial class LogFileTail
     /// <summary>
     /// Reads everything written since the previous call.
     /// </summary>
-    /// <param name="includePartialLine">
-    /// Also consume a last line that has no line break yet. Use it for files nobody writes to anymore;
-    /// while tailing, leave it off so the line is read once it is complete.
-    /// </param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="includePartialLine">Also consume a last line that has no line break yet. Leave it off while
+    /// tailing, so a half-written line is read once it is complete.</param>
     public async Task<ReadResult> ReadAsync(bool includePartialLine = false, CancellationToken cancellationToken = default)
     {
         await using var stream = new FileStream(
@@ -163,8 +157,8 @@ public sealed partial class LogFileTail
     }
 
     /// <summary>
-    /// Reads the level from a <c>date|...|LEVEL|...</c> line. The file layouts put it in the third field
-    /// (after the event id), the console layout in the second, so both are checked.
+    /// Reads the level from a <c>date|...|LEVEL|...</c> line. File layouts put it in the third field and the console
+    /// layout in the second, so both are checked.
     /// </summary>
     internal static LogEntryLevel ParseLevel(string line)
     {
@@ -187,9 +181,6 @@ public sealed partial class LogFileTail
         return LogEntryLevel.Unknown;
     }
 
-    /// <summary>
-    /// Matches the start of a new entry: NLog's <c>${longdate}</c> followed by the field separator.
-    /// </summary>
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+\|")]
     private static partial Regex EntryStart();
 }

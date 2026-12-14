@@ -211,9 +211,7 @@ public class TelemetryRegistrationTests
         return services;
     }
 
-    /// <summary>
-    /// The handler <paramref name="client"/> sends through, which <see cref="HttpClient"/> does not expose.
-    /// </summary>
+    // HttpClient does not expose its handler.
     private static HttpMessageHandler? HandlerOf(HttpClient client) =>
         typeof(HttpMessageInvoker)
             .GetFields(BindingFlags.Instance | BindingFlags.NonPublic)

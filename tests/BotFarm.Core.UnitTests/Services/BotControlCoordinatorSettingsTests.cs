@@ -964,12 +964,7 @@ public class BotControlCoordinatorSettingsTests
         Assert.ThrowsAsync<ArgumentException>(() => _sut.SaveAsync("Unknown", new BotSettingsChange()));
     }
 
-    /// <summary>
-    /// Seeds the bot's settings and control state, then initializes the coordinator and forgets the calls it made.
-    /// </summary>
-    /// <param name="desiredEnabled">The stored desired state, or null for none.</param>
-    /// <param name="configured">Whether a token and admin chat are stored.</param>
-    /// <param name="customWebhookSecret">Whether a custom webhook secret is stored.</param>
+    // Forgets the calls made during initialization, so tests see only their own.
     private async Task InitializeAsync(bool? desiredEnabled, bool configured = false, bool customWebhookSecret = false)
     {
         if (configured)
@@ -1001,10 +996,7 @@ public class BotControlCoordinatorSettingsTests
         _verifier.ClearReceivedCalls();
     }
 
-    /// <summary>
-    /// Seeds settings with a stored token and admin chat whose named secrets could not be unprotected, then
-    /// initializes the coordinator and forgets the calls it made.
-    /// </summary>
+    // Seeds a stored token and admin chat whose named secrets could not be unprotected.
     private async Task InitializeUnreadableAsync(bool? desiredEnabled, params string[] unreadableSettings)
     {
         _settings.Stored = new BotSettingsView
@@ -1040,9 +1032,6 @@ public class BotControlCoordinatorSettingsTests
     }
 
 
-    /// <summary>
-    /// Keeps one bot's settings view in memory and applies persisted changes to it the way the real provider does.
-    /// </summary>
     private sealed class FakeSettingsProvider : IBotSettingsProvider
     {
         private bool _loaded;

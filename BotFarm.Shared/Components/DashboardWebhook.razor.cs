@@ -10,8 +10,8 @@ using Telegram.Bot.Types;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Shows the selected bot's Telegram webhook registration and delivery health, and lets the operator
-/// discard the updates Telegram has queued for it.
+/// Shows the selected bot's Telegram webhook registration and delivery health, and lets the operator discard queued
+/// updates.
 /// </summary>
 public partial class DashboardWebhook : DashboardComponentBase, IDisposable
 {
@@ -55,10 +55,7 @@ public partial class DashboardWebhook : DashboardComponentBase, IDisposable
     /// </summary>
     protected virtual TimeSpan PendingStatusPollInterval => TimeSpan.FromSeconds(3);
 
-    /// <summary>
-    /// Reads the bot's on/off status. While it is <see cref="BotRuntimeState.Pending"/>, it is read again every
-    /// <see cref="PendingStatusPollInterval"/> until it is not, so the card settles without a manual refresh.
-    /// </summary>
+    // A pending status is read again until it settles, so the card needs no manual refresh.
     private void LoadStatus()
     {
         ReadStatus();
@@ -116,10 +113,7 @@ public partial class DashboardWebhook : DashboardComponentBase, IDisposable
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>
-    /// Reloads the on/off status, and the webhook info once a command has finished, since turning the bot
-    /// on or off registers or removes its webhook.
-    /// </summary>
+    // Turning the bot on or off registers or removes its webhook, so the webhook info is stale afterwards.
     private async Task HandleStatusChanged(bool commandFinished)
     {
         LoadStatus();
@@ -130,8 +124,7 @@ public partial class DashboardWebhook : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Reads the webhook info from Telegram. If it can't be read, the card shows it as unavailable, or says that the bot
-    /// is not configured.
+    /// Reads the webhook info from Telegram.
     /// </summary>
     protected async Task LoadWebhookInfo()
     {

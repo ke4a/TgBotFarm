@@ -11,15 +11,17 @@ using Telegram.Bot.Types.Enums;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Sends one message to many chats through a registered Telegram bot, one chat at a time with a pause between
-/// sends, and waits as long as Telegram asks when it answers with "too many requests". Runs at most one broadcast
-/// per bot at a time; it is registered as a singleton so that this holds across dashboard sessions.
+/// Sends one message to many chats with a pause between sends, waiting as long as Telegram asks when it answers "too
+/// many requests".
 /// </summary>
+/// <remarks>
+/// Must be registered as a singleton, so that at most one broadcast per bot runs across all dashboard sessions.
+/// </remarks>
 internal sealed class TelegramBroadcastService : IBroadcastService
 {
     /// <summary>
-    /// Pause between two sends. Telegram allows about 30 messages per second to different chats; 20 per second
-    /// leaves headroom for the bot's regular traffic.
+    /// Pause between two sends. Telegram allows about 30 messages per second; 20 leaves headroom for the bot's regular
+    /// traffic.
     /// </summary>
     internal static readonly TimeSpan DefaultSendInterval = TimeSpan.FromMilliseconds(50);
 

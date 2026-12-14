@@ -12,8 +12,7 @@ namespace BotFarm.Core.Services;
 /// Holds the app settings that administrators manage from the dashboard and tells readers when they change.
 /// </summary>
 /// <remarks>
-/// A group whose document fails validation is invalid as a whole: its values are dropped so the defaults apply, and its
-/// version and last save are kept.
+/// A group whose document fails validation is invalid as a whole: the defaults apply to every setting in it.
 /// </remarks>
 public sealed class AppSettingsProvider(
     IAppSettingsStore store,
@@ -80,9 +79,11 @@ public sealed class AppSettingsProvider(
     internal GroupState Get(AppSettingsGroup group) => _groups[(int)group];
 
     /// <summary>
-    /// Puts <paramref name="document"/> in effect for its group and fires the group's change token. Calls must not
-    /// overlap, and the settings must have been loaded.
+    /// Puts <paramref name="document"/> in effect for its group and fires the group's change token.
     /// </summary>
+    /// <remarks>
+    /// Calls must not overlap, and the settings must have been loaded.
+    /// </remarks>
     internal void Apply(AppSettingsDocument document, SftpSecrets secrets)
     {
         var groups = (GroupState[])_groups.Clone();

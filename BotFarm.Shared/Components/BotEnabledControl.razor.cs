@@ -9,10 +9,11 @@ using MudBlazor;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// On/off switch for one bot, with its applying state and a retryable problem message. A bot without usable settings
-/// shows "Not configured" with a button that opens its settings dialog, and its switch is disabled.
-/// The parent owns the bot's status and reloads it whenever <see cref="OnStatusChanged"/> fires.
+/// On/off switch for one bot, with its applying state and a retryable problem message.
 /// </summary>
+/// <remarks>
+/// The parent owns the bot's status and must reload it whenever <see cref="OnStatusChanged"/> fires.
+/// </remarks>
 public partial class BotEnabledControl : ComponentBase
 {
     private bool _working;

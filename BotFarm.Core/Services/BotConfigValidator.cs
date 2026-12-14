@@ -5,14 +5,12 @@ using System.Text.RegularExpressions;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Rules for each bot setting value: the token, the Telegram bot ID inside it, the admin chat, the webhook secret
-/// and the emoji. Messages name the setting and never contain the token or secret.
+/// Rules for each bot setting value. Messages name the setting and never contain the token or secret.
 /// </summary>
 internal static partial class BotConfigValidator
 {
     /// <summary>
-    /// Returns whether <paramref name="token"/> has the form of a Telegram bot token: the bot ID (digits), a colon,
-    /// then the secret part without spaces.
+    /// Whether <paramref name="token"/> has the form <c>&lt;bot id&gt;:&lt;secret&gt;</c>.
     /// </summary>
     public static bool IsValidToken(string? token) => TryGetTelegramBotId(token, out _);
 
@@ -41,17 +39,15 @@ internal static partial class BotConfigValidator
     public static bool IsValidAdminChatId(long? adminChatId) => adminChatId is not null and not 0;
 
     /// <summary>
-    /// Returns whether <paramref name="secret"/> is a webhook secret Telegram accepts:
-    /// 1-256 characters from A-Z, a-z, 0-9, '_' and '-'.
+    /// Whether <paramref name="secret"/> is a webhook secret Telegram accepts: 1-256 characters from A-Z, a-z, 0-9, '_'
+    /// and '-'.
     /// </summary>
     public static bool IsValidWebhookSecret(string? secret) =>
         !string.IsNullOrEmpty(secret) && WebhookSecretRegex().IsMatch(secret);
 
     /// <summary>
-    /// Returns whether <paramref name="emoji"/> is absent or has at most
-    /// <see cref="BotSettingsChange.MaxEmojiCharacters"/> visible characters and
-    /// <see cref="BotSettingsChange.MaxEmojiLength"/> UTF-16 code units. A visible character is a text element, so an
-    /// emoji with a skin tone, a flag or a joined sequence counts as one.
+    /// Whether <paramref name="emoji"/> is absent or within the length limits. A visible character is a text element,
+    /// so an emoji with a skin tone, a flag or a joined sequence counts as one.
     /// </summary>
     public static bool IsValidEmoji(string? emoji) =>
         string.IsNullOrEmpty(emoji)

@@ -676,10 +676,7 @@ public class UpdateControllerTests
     private Task<IActionResult> Post(IUpdateService updateService, int updateId, Message message) =>
         CreateController(WebhookSecret, updateService).Post(TelegramMessageFactory.CreateUpdate(updateId, message), _metrics);
 
-    /// <summary>
-    /// Creates TestBot's real update service with its GetLastGif command registered, signed in as
-    /// <see cref="BotUsername"/>, so commands are described by the same routing that processes them.
-    /// </summary>
+    // The real service, so commands are described by the same routing that processes them.
     private TestBotUpdateService CreateTestBotUpdateService()
     {
         var botService = Substitute.For<IBotService>();
@@ -712,9 +709,6 @@ public class UpdateControllerTests
             []);
     }
 
-    /// <summary>
-    /// Creates a message in a chat of <paramref name="chatType"/> that is the bot command <paramref name="text"/>.
-    /// </summary>
     private static Message CommandMessage(string text, ChatType chatType) => TelegramMessageFactory.CreateMessage(
         ChatId,
         UserId,
@@ -722,19 +716,13 @@ public class UpdateControllerTests
         chatType: chatType,
         entities: [new MessageEntity { Type = MessageEntityType.BotCommand, Offset = 0, Length = text.Length }]);
 
-    /// <summary>
-    /// Returns the recorded command counts by their <c>command</c> tag, leaving out commands counted zero times.
-    /// </summary>
+    // Leaves out commands counted zero times.
     private Dictionary<string, long> CommandCounts() => _commands.GetMeasurementSnapshot()
         .GroupBy(m => (string)m.Tags["command"]!)
         .ToDictionary(group => group.Key, group => group.Sum(m => m.Value))
         .Where(pair => pair.Value != 0)
         .ToDictionary();
 
-    /// <summary>
-    /// Starts listening to every instrument of the test's <c>BotFarm</c> meter and adds the value of each tag of
-    /// each measurement to <paramref name="tagValues"/>.
-    /// </summary>
     private MeterListener ListenToBotFarmTags(List<string?> tagValues)
     {
         var listener = new MeterListener
@@ -761,9 +749,7 @@ public class UpdateControllerTests
         }
     }
 
-    /// <summary>
-    /// Returns the recorded outcome counts by their <c>outcome</c> tag, leaving out outcomes counted zero times.
-    /// </summary>
+    // Leaves out outcomes counted zero times.
     private Dictionary<string, long> OutcomeCounts() => _outcomes.GetMeasurementSnapshot()
         .GroupBy(m => (string)m.Tags["outcome"]!)
         .ToDictionary(group => group.Key, group => group.Sum(m => m.Value))

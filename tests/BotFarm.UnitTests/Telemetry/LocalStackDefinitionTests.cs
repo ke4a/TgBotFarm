@@ -6,13 +6,9 @@ using System.Text.RegularExpressions;
 namespace BotFarm.UnitTests.Telemetry;
 
 /// <summary>
-/// Reads the local monitoring stack in <c>monitoring/</c> and the app settings in the repository's <c>BotFarm</c>
-/// project, and checks that the stack is pinned and reachable only from the developer's machine, and that the
+/// Checks that the local monitoring stack is pinned and reachable only from the developer's machine, and that the
 /// production settings leave export and the Metrics links off.
 /// </summary>
-/// <remarks>
-/// The compose file is read as text with line patterns, so no YAML parser is needed.
-/// </remarks>
 [TestFixture]
 public partial class LocalStackDefinitionTests
 {
@@ -75,10 +71,6 @@ public partial class LocalStackDefinitionTests
     private static string PathOf(params string[] parts) =>
         Path.Combine([TestContext.CurrentContext.TestDirectory, .. parts]);
 
-    /// <summary>
-    /// Returns the <c>Telemetry</c> section of the app settings file <paramref name="fileName"/> in the repository's
-    /// <c>BotFarm</c> project, and nothing else of it.
-    /// </summary>
     private static JsonObject? TelemetryOf(string fileName)
     {
         var path = Path.Combine(RepositoryRoot.Find(), "BotFarm", fileName);
@@ -89,9 +81,6 @@ public partial class LocalStackDefinitionTests
     private static string? StringOf(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
-    /// <summary>
-    /// Returns the port mappings listed under every <c>ports:</c> key of the compose file.
-    /// </summary>
     private IEnumerable<(string? Address, int ContainerPort)> PublishedPorts()
     {
         for (var i = 0; i < _compose.Length; i++)

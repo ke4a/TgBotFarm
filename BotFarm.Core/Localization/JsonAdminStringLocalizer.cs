@@ -5,12 +5,9 @@ using Microsoft.Extensions.Localization;
 namespace BotFarm.Core.Localization;
 
 /// <summary>
-/// Looks up admin UI strings in one translation set for the UI culture current at the time of the call.
+/// Looks up admin UI strings in one translation set, falling back from the current UI culture to
+/// <see cref="JsonAdminStringLocalizerFactory.FallbackCulture"/> and then to the key itself.
 /// </summary>
-/// <remarks>
-/// A key resolves to the current UI culture's value, then the <see cref="JsonAdminStringLocalizerFactory.FallbackCulture"/>
-/// value, then the key itself marked as not found.
-/// </remarks>
 internal sealed class JsonAdminStringLocalizer : IStringLocalizer
 {
     private readonly JsonAdminStringLocalizerFactory factory;

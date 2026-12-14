@@ -4,8 +4,7 @@ using BotFarm.Core.Abstractions;
 namespace BotFarm.Core.Localization;
 
 /// <summary>
-/// Lists the admin UI languages: the cultures that have a file in the <c>BotFarm.Shared</c> translation set,
-/// each named by that file's <c>LanguageName</c> value.
+/// Lists the admin UI languages: the cultures that have a file in the <c>BotFarm.Shared</c> translation set.
 /// </summary>
 internal sealed class AdminLanguageCatalog : IAdminLanguageCatalog
 {

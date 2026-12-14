@@ -28,10 +28,8 @@ public interface IBotSettingsProvider
     BotSettingsView GetView(string botName);
 
     /// <summary>
-    /// Stores <paramref name="change"/> on top of the bot's current settings and makes the result the
-    /// bot's current settings. The change must already be validated and verified. A stored secret that
-    /// could not be unprotected is kept as stored unless the change replaces it, or, for the webhook
-    /// secret, clears it.
+    /// Stores <paramref name="change"/> on top of the bot's current settings and makes the result the bot's current
+    /// settings. The change must already be validated and verified.
     /// </summary>
     /// <returns>The bot's settings state after the change.</returns>
     /// <exception cref="InvalidOperationException">
@@ -43,6 +41,9 @@ public interface IBotSettingsProvider
     /// <exception cref="PersistenceException">
     /// The write failed or could not be confirmed; the current settings are unchanged.
     /// </exception>
+    /// <remarks>
+    /// A stored secret that could not be unprotected is kept as stored unless the change replaces or clears it.
+    /// </remarks>
     Task<BotSettingsState> PersistAsync(
         string botName,
         BotSettingsChange change,

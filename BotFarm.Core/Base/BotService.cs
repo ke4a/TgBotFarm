@@ -42,10 +42,6 @@ public abstract class BotService : IBotService
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// The client is created from the token in the bot's <see cref="BotConfig"/> on first use and kept until
-    /// <see cref="ReloadClient"/>.
-    /// </remarks>
     public TelegramBotClient Client
     {
         get
@@ -105,8 +101,7 @@ public abstract class BotService : IBotService
     }
 
     /// <summary>
-    /// Discards queued updates. A registered webhook is set again at the same URL with the bot's secret;
-    /// without one, the queue is cleared and the bot stays without a webhook.
+    /// Discards queued updates and leaves the webhook registration, or its absence, as it was.
     /// </summary>
     public virtual async Task DropPendingUpdates(CancellationToken cancellationToken = default)
     {

@@ -11,9 +11,6 @@ namespace BotTemplate.Services;
 /// </summary>
 public class BotTemplateMarkupService : MarkupService, IBotTemplateMarkupService
 {
-    /// <summary>
-    /// Creates the markup service that reuses the shared localization infrastructure.
-    /// </summary>
     public BotTemplateMarkupService(
         [FromKeyedServices(Constants.Name)] BotIdentity identity,
         ILocalizationService localizationService)

@@ -5,11 +5,8 @@ using Microsoft.Extensions.Options;
 namespace BotFarm.HostedServices;
 
 /// <summary>
-/// When the nightly backup runs and how often the app stops itself.
+/// When the nightly backup runs and how often the app stops itself, from the settings saved on the dashboard.
 /// </summary>
-/// <remarks>
-/// The fields come from the backup and app settings saved on the dashboard.
-/// </remarks>
 public sealed class ScheduledJobsOptions
 {
     /// <summary>Whether the nightly backup runs.</summary>
@@ -31,8 +28,7 @@ public sealed class ScheduledJobsOptions
 }
 
 /// <summary>
-/// Fills <see cref="ScheduledJobsOptions"/> from the backup and app settings the <see cref="AppSettingsProvider"/>
-/// holds.
+/// Fills <see cref="ScheduledJobsOptions"/> from the saved backup and app settings.
 /// </summary>
 internal sealed class ScheduledJobsOptionsSetup : IConfigureOptions<ScheduledJobsOptions>
 {

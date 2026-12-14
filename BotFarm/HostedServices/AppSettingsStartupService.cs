@@ -7,7 +7,7 @@ namespace BotFarm.HostedServices;
 /// </summary>
 /// <remarks>
 /// The host does not wait for the load: readers start on the defaults and read their options again once the saved
-/// settings are in effect. A failed load is retried with a delay that doubles up to <see cref="MaximumRetryDelay"/>.
+/// settings are in effect. A failed load is retried.
 /// </remarks>
 public class AppSettingsStartupService : BackgroundService
 {

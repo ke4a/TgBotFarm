@@ -111,7 +111,6 @@ public class MongoDbBackupServiceTests
         return new BotEventMetrics(meterFactory);
     }
 
-    /// <summary>The events counted so far, by their <c>event</c> tag.</summary>
     private IEnumerable<object?> RecordedEvents() =>
         _events.GetMeasurementSnapshot().Where(m => m.Value > 0).Select(m => m.Tags["event"]);
 
@@ -361,10 +360,6 @@ public class MongoDbBackupServiceTests
         }
     }
 
-    /// <summary>
-    /// Makes the next backup of the test bot succeed with one collection.
-    /// </summary>
-    /// <returns>The new archive's file name.</returns>
     private string SetupSuccessfulBackup()
     {
         var fileName = "20240101120000.zip";
@@ -1116,11 +1111,7 @@ public class MongoDbBackupServiceTests
         Assert.That(entry.Message, Does.Contain(TestBotName).And.Contain(backupName).And.Contain("admin"));
     }
 
-    /// <summary>
-    /// Puts a restorable copy of <paramref name="backupName"/> in the substitute remote store and lets the substitute
-    /// local helper place downloads in a test folder.
-    /// </summary>
-    /// <returns>Where the downloaded archive ends up.</returns>
+    // Returns where the downloaded archive ends up.
     private string SetupRemoteCopy(string backupName)
     {
         var sourcePath = Path.Combine(_testTempPath, "remote-" + backupName);

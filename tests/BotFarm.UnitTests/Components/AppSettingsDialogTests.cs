@@ -396,9 +396,6 @@ public class AppSettingsDialogTests : AdminUiTestFixture
         return provider;
     }
 
-    /// <summary>
-    /// Opens the dialog the way the dashboard does and returns the task that reports whether anything changed.
-    /// </summary>
     private Task<bool> ShowDialog(IRenderedComponent<MudDialogProvider> provider)
     {
         var dialogService = _context.Services.GetRequiredService<IDialogService>();

@@ -33,19 +33,11 @@ namespace BotFarm.Extensions;
 public static class WebApplicationExtensions
 {
     /// <summary>
-    /// Registers BotFarm's services: forwarded headers from the TLS proxy, data protection, MVC, Razor Pages and
-    /// components, an HTML encoder that leaves
-    /// Cyrillic text unescaped, MudBlazor and its translations, hosted services, core and bot services, admin UI
-    /// localization, metrics export when an OTLP endpoint is configured, health checks, MongoDB Identity, authorization
-    /// and authentication.
+    /// Registers BotFarm's services and those of every bot project the host references.
     /// </summary>
     /// <remarks>
-    /// Bots are found through the <see cref="IBotModule"/> each referenced bot project declares with
+    /// Bots are found through the <see cref="IBotModule"/> each bot project declares with
     /// <see cref="Core.Base.BotModuleAttribute"/>.
-    /// Each module is registered as an <see cref="IBotModule"/> singleton and adds its own services and health checks.
-    /// For each bot, the host also registers its <see cref="BotIdentity"/> as a singleton keyed by the bot name, its
-    /// named <see cref="BotConfig"/>, and a <c>{Name}Stats</c> health check that reads the chat count of the bot's keyed
-    /// <see cref="IDatabaseService"/>.
     /// </remarks>
     public static WebApplicationBuilder AddBotFarm(this WebApplicationBuilder builder)
     {
@@ -179,8 +171,8 @@ public static class WebApplicationExtensions
     }
 
     /// <summary>
-    /// Configures BotFarm's middleware pipeline and maps its pages, controllers, health endpoints, the admin UI language
-    /// switch and Razor components, including the pages of every registered bot module.
+    /// Configures BotFarm's middleware pipeline and maps its endpoints and pages, including the pages of every
+    /// registered bot module.
     /// </summary>
     public static WebApplication UseBotFarm(this WebApplication app)
     {
@@ -231,8 +223,7 @@ public static class WebApplicationExtensions
     }
 
     /// <summary>
-    /// Adds the nightly backup and periodic shutdown services with their <see cref="ScheduledJobsOptions"/>, which
-    /// follow the backup and app settings saved on the dashboard.
+    /// Adds the nightly backup and periodic shutdown services with their <see cref="ScheduledJobsOptions"/>.
     /// </summary>
     internal static IServiceCollection AddScheduledJobs(this IServiceCollection services)
     {

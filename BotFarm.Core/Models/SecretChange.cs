@@ -20,7 +20,6 @@ public enum SecretChangeKind
 /// <summary>
 /// A change to one stored secret. The default value keeps the secret as it is.
 /// </summary>
-/// <param name="Kind">What the change does.</param>
 /// <param name="Value">The new secret; only meaningful when <paramref name="Kind"/> is <see cref="SecretChangeKind.Replace"/>.</param>
 public readonly record struct SecretChange(SecretChangeKind Kind, string? Value = null)
 {

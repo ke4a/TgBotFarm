@@ -306,10 +306,7 @@ public class BotSettingsAuditLogTests
         }
     }
 
-    /// <summary>
-    /// Checks every log entry, its structured values and any exception attached to it, without echoing a secret
-    /// in the failure message.
-    /// </summary>
+    // Must not echo a secret in the failure message.
     private void AssertNoSecretInLogs()
     {
         using (Assert.EnterMultipleScope())
@@ -321,9 +318,6 @@ public class BotSettingsAuditLogTests
         }
     }
 
-    /// <summary>
-    /// Checks that a warning carries an exception of type <typeparamref name="TException"/>.
-    /// </summary>
     private void AssertExceptionLogged<TException>()
         where TException : Exception
     {

@@ -69,10 +69,8 @@ public class LogLevelStartupTests
         Assert.That(log, Does.Not.Contain(DebugLine));
     }
 
-    /// <summary>
-    /// Reads the log file until it holds <paramref name="expectedLine"/>. NLog is shared by every app a test run starts and
-    /// keeps the log folder of the first one, so the file is found through NLog's target.
-    /// </summary>
+    // NLog is shared by every app a test run starts and keeps the log folder of the first one, so the file is found
+    // through NLog's target.
     private static async Task<string> ReadLogOnceAsync(string expectedLine)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -95,10 +93,6 @@ public class LogLevelStartupTests
         }
     }
 
-    /// <summary>
-    /// The app with a data folder of its own and a MongoDB address that refuses connections, whose first hosted service
-    /// logs one Information and one Debug entry.
-    /// </summary>
     private sealed class UnreachableDatabaseApp(string dataPath, string informationLine, string debugLine) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -13,14 +13,9 @@ using MudBlazor;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Lists the selected bot's backups on the server and on the SFTP server a page at a time, shows where each one is
-/// stored, and manages backup creation, copying to the SFTP server, restore, deletion and download.
+/// Lists the selected bot's backups on the server and on the SFTP server, and manages their creation, copying, restore,
+/// deletion and download.
 /// </summary>
-/// <remarks>
-/// The list is reloaded, in the page's culture, whenever a copy of one of the bot's backups finishes. Until the list
-/// has been read for the first time, the table shows as many placeholder rows as the server keeps backups, up to one
-/// page.
-/// </remarks>
 public partial class DashboardBackups : DashboardComponentBase, IDisposable
 {
     /// <summary>
@@ -161,8 +156,8 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Asks which of the places holding <paramref name="backup"/> to delete it from, deletes it from those places as
-    /// the signed-in administrator, and reports any copy that remains with its reason.
+    /// Asks which places to delete <paramref name="backup"/> from, deletes it there and reports any copy that remains
+    /// with its reason.
     /// </summary>
     protected async Task DeleteBackup(BackupEntry backup)
     {
@@ -242,8 +237,8 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Asks for confirmation naming the SFTP server, then downloads the "SFTP only" backup
-    /// <paramref name="fileName"/> to the server and restores it as the signed-in administrator.
+    /// Asks for confirmation, then downloads the "SFTP only" backup <paramref name="fileName"/> to the server and
+    /// restores it.
     /// </summary>
     protected Task RestoreFromRemote(string fileName) =>
         Restore(
@@ -254,10 +249,6 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
                 BotName,
                 await AuthenticationStateProvider.GetUserNameAsync()));
 
-    /// <summary>
-    /// Asks the confirmation <paramref name="confirmKey"/> for <paramref name="fileName"/>, then runs
-    /// <paramref name="restore"/>, reports its outcome and reloads the list.
-    /// </summary>
     private async Task Restore(string fileName, string confirmKey, Func<Task> restore)
     {
         var dialog = await DialogService.ShowMessageBoxAsync(
@@ -296,8 +287,8 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Downloads the "SFTP only" backup <paramref name="fileName"/> to the server as the signed-in
-    /// administrator, then sends it to the browser. The archive stays on the server.
+    /// Downloads the "SFTP only" backup <paramref name="fileName"/> to the server, where it stays, then sends it to the
+    /// browser.
     /// </summary>
     protected async Task DownloadFromRemote(string fileName)
     {
@@ -327,9 +318,6 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         }
     }
 
-    /// <summary>
-    /// The "Stored in" text of <paramref name="backup"/>, with the failure reason for a failed copy.
-    /// </summary>
     private string LocationText(BackupEntry backup) => backup.Location switch
     {
         BackupLocation.ServerAndRemote => L["Backups.Location.ServerAndRemote"],

@@ -14,8 +14,8 @@ using Telegram.Bot.Types;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Lists known chats for the selected bot, supports sending ad-hoc messages to one chat or to all of them, and
-/// deletes the data of single chats or of every chat the bot can no longer reach.
+/// Lists the selected bot's known chats, sends messages to one chat or to all of them, and deletes the data of single
+/// or unreachable chats.
 /// </summary>
 public partial class DashboardChats : DashboardComponentBase, IDisposable
 {
@@ -132,10 +132,8 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Builds the requested table page at once from the chat IDs and the names read before, with a placeholder for
-    /// every name still to be read. Those names are then read from Telegram in parallel, and each row is completed as
-    /// its answer arrives. Chats that could not be fetched are shown as unavailable and retried on the next load. For
-    /// a bot that is not configured, every chat is shown as unavailable together with a "not configured" message.
+    /// Builds the requested table page at once, with a placeholder for every name that is still to be read from
+    /// Telegram. Chats that could not be fetched are retried on the next load.
     /// </summary>
     protected async Task<TableData<ChatRow>> LoadPage(TableState state, CancellationToken cancellationToken)
     {
@@ -157,10 +155,6 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         return new TableData<ChatRow> { Items = rows, TotalItems = chatIds.Count };
     }
 
-    /// <summary>
-    /// Reads the names the rows are still waiting for and completes each row as its name arrives. Stops when the
-    /// table asks for another page.
-    /// </summary>
     private async Task LoadNames(List<ChatRow> rows, CancellationToken cancellationToken)
     {
         var missing = rows
@@ -225,9 +219,6 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         }
     }
 
-    /// <summary>
-    /// Puts the name into its row, or marks the chat as unavailable when <paramref name="name"/> is null.
-    /// </summary>
     private void ShowName(List<ChatRow> rows, int index, string? name)
     {
         if (_isDisposed)
@@ -265,8 +256,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Opens the chat info dialog and, when the operator picks one of its actions, opens the message dialog for the
-    /// chat or starts deleting it.
+    /// Opens the chat info dialog and carries out the action the operator picks in it.
     /// </summary>
     protected async Task ShowInfo(ChatRow chat)
     {
@@ -333,9 +323,8 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Checks every known chat with Telegram, then, after confirmation, deletes the chats the bot can no longer
-    /// reach (see <see cref="ChatReachability.IsUnreachable"/>) together with all their data. Chats whose check
-    /// failed for another reason are kept.
+    /// Checks every known chat with Telegram, then, after confirmation, deletes the unreachable ones with all their
+    /// data. Chats whose check failed for another reason are kept.
     /// </summary>
     protected async Task CleanUpUnreachableChats()
     {
@@ -414,10 +403,6 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         await ReloadChats(true);
     }
 
-    /// <summary>
-    /// Requests every chat from Telegram, a few at a time, and returns the chats the bot can no longer reach, the
-    /// number of chats whose check failed for another reason, and whether the bot is not configured.
-    /// </summary>
     private async Task<(List<long> Unreachable, int Failed, bool NotConfigured)> FindUnreachableChats(List<long> chatIds)
     {
         var unreachable = new System.Collections.Concurrent.ConcurrentBag<long>();
@@ -463,11 +448,11 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Opens the message editor for all known chats and, after confirmation, sends the message to every chat with
-    /// Telegram-friendly pacing. Chats that cannot receive it are counted and skipped, so they never stop the
-    /// broadcast. Once started, the broadcast runs to the end even if the page is closed; only the progress and
-    /// result display are dropped then, and the outcome is still logged.
+    /// Opens the message editor for all known chats and, after confirmation, sends the message to every chat.
     /// </summary>
+    /// <remarks>
+    /// Once started, the broadcast runs to the end and logs its outcome even if the page is closed.
+    /// </remarks>
     protected async Task BroadcastMessage()
     {
         List<long> chatIds;
@@ -623,9 +608,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         _isDisposed = true;
     }
 
-    /// <summary>
-    /// Reports progress on the calling thread, unlike <see cref="Progress{T}"/>, which posts to a captured context.
-    /// </summary>
+    // Reports on the calling thread, unlike Progress<T>, which posts to a captured context.
     private sealed class SyncProgress(Action<int> report) : IProgress<int>
     {
         public void Report(int value) => report(value);
@@ -639,8 +622,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     }
 
     /// <summary>
-    /// A table row for one chat. <paramref name="Available"/> is false when Telegram could not return the chat, and
-    /// while its name is still being read.
+    /// A table row for one chat. <paramref name="Available"/> is also false while the name is still being read.
     /// </summary>
     protected sealed record ChatRow(int Number, long Id, string Name, bool Available)
     {

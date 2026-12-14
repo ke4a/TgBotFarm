@@ -36,9 +36,8 @@ public static class HealthCheckExtensions
     public const string MemoryCheckName = "MemoryCheck";
 
     /// <summary>
-    /// Adds the BotFarm memory and app stats checks, and a publisher that runs all registered checks every
-    /// <see cref="PublishPeriod"/> and logs the result. The memory threshold follows the app settings saved on the
-    /// dashboard.
+    /// Adds the memory and app stats checks, and a publisher that runs all registered checks every
+    /// <see cref="PublishPeriod"/> and logs the result.
     /// </summary>
     public static IServiceCollection ConfigureHealthChecks(this IServiceCollection services)
     {
@@ -63,12 +62,9 @@ public static class HealthCheckExtensions
     }
 
     /// <summary>
-    /// Adds the health API key scheme, reading its key from <c>HealthChecks:ApiKey</c> and checking it at startup,
-    /// and the <see cref="HealthReaderPolicy"/> that accepts either <paramref name="userScheme"/> or that key.
+    /// Adds the health API key scheme, with its key from <c>HealthChecks:ApiKey</c>, and the
+    /// <see cref="HealthReaderPolicy"/> that accepts either <paramref name="userScheme"/> or that key.
     /// </summary>
-    /// <param name="authentication">The app's authentication builder.</param>
-    /// <param name="configuration">Configuration that holds the key.</param>
-    /// <param name="userScheme">The scheme admins sign in with.</param>
     public static AuthenticationBuilder AddHealthApiKey(
         this AuthenticationBuilder authentication,
         IConfiguration configuration,
@@ -92,9 +88,8 @@ public static class HealthCheckExtensions
     }
 
     /// <summary>
-    /// Makes the admin cookie answer a signed-out request to <see cref="HealthPath"/> with 401 instead of a redirect
-    /// to the sign-in page, so an uptime monitor with a missing or wrong key sees a failure, not the sign-in page.
-    /// Other paths still redirect.
+    /// Makes the admin cookie answer a signed-out request to <see cref="HealthPath"/> with 401, so an uptime monitor
+    /// with a missing or wrong key sees a failure and not the sign-in page.
     /// </summary>
     public static void AnswerHealthWithUnauthorized(this CookieAuthenticationOptions options)
     {

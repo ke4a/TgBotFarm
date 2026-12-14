@@ -7,8 +7,7 @@ namespace BotFarm.HostedServices;
 /// can restart it. Does nothing while the setting is zero.
 /// </summary>
 /// <remarks>
-/// A new interval counts from the moment the options change, so shortening it never stops the application at once.
-/// A change that leaves the interval as it is does not restart the count.
+/// A new interval counts from the moment it changes, so shortening it never stops the application at once.
 /// </remarks>
 public class PeriodicShutdownService : BackgroundService
 {
@@ -32,10 +31,6 @@ public class PeriodicShutdownService : BackgroundService
         _logger = logger;
     }
 
-    /// <summary>
-    /// Waits for the interval to pass, or for the options to change, and asks the application to stop once it has
-    /// passed.
-    /// </summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var hours = 0;

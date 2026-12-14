@@ -27,9 +27,8 @@ public static class TgUserAuthorizationHelper
     }
 
     /// <summary>
-    /// Checks whether the message sender (or the supplied callback user) is an administrator
-    /// in the message's group or supergroup. A message sent on behalf of the group itself comes from an
-    /// anonymous administrator and counts as sent by an administrator.
+    /// Checks whether the message sender (or the supplied callback user) is an administrator of the message's group. A
+    /// message sent on behalf of the group itself comes from an anonymous administrator and counts as one.
     /// </summary>
     public static async Task<bool> IsFromAdmin(
         Message message,

@@ -6,7 +6,7 @@ namespace BotFarm.Shared.Components;
 
 /// <summary>
 /// The input of one write-only secret in a settings dialog. It never receives the stored value, only whether one is
-/// stored, and edits a <see cref="SecretChange"/> that says what to do with it.
+/// stored.
 /// </summary>
 /// <remarks>
 /// A dialog that reloads its settings sets <see cref="Change"/> back to <see cref="SecretChange.Keep"/> and gives the

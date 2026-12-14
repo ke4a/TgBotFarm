@@ -68,9 +68,8 @@ public sealed record BackupEntry : BackupInfo
     public BackupOperationFailure? FailureReason { get; init; }
 
     /// <summary>
-    /// Whether a copy to remote storage can be requested for this backup: true for a
-    /// <see cref="BackupLocation.ServerOnly"/> or <see cref="BackupLocation.CopyFailed"/> backup while backup copies
-    /// are set up, unless remote retention would remove the copy right away.
+    /// Whether a copy to remote storage can be requested for this backup. False when remote retention would remove the
+    /// copy right away.
     /// </summary>
     public bool CanCopyToRemote { get; init; }
 }

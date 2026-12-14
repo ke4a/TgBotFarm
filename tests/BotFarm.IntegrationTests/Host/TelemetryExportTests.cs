@@ -11,10 +11,8 @@ using OpenTelemetry.Metrics;
 namespace BotFarm.IntegrationTests.Host;
 
 /// <summary>
-/// Runs the app with export pointed at a fake OTLP endpoint, a Kestrel listener on a free local port, and checks what
-/// reaches it: metrics on the metrics path and logs on the logs path, with the configured headers and a protobuf
-/// body, on a flush and when the app stops. Also checks that metric export failures are logged once and that no
-/// export runs without an endpoint.
+/// Runs the app with export pointed at a fake OTLP endpoint and checks what reaches it, how export failures are logged
+/// and that no export runs without an endpoint.
 /// </summary>
 [TestFixture]
 public class TelemetryExportTests
@@ -22,7 +20,6 @@ public class TelemetryExportTests
     private const string HeaderName = "X-Test-Token";
     private const string HeaderValue = "integration-test-token-value";
 
-    /// <summary>The log category of the host's exporter, which logs export outages.</summary>
     private const string ExporterLogCategory = "BotFarm.Telemetry.LoggingMetricExporter";
 
     private const string MetricsPath = "/v1/metrics";

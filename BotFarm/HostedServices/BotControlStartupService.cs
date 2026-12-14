@@ -19,10 +19,6 @@ public class BotControlStartupService : BackgroundService
         _appLifetime = appLifetime;
     }
 
-    /// <summary>
-    /// Waits for the application to finish starting, then initializes every bot.
-    /// Stopping the application during initialization ends it quietly.
-    /// </summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try

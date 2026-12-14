@@ -446,10 +446,6 @@ public class MongoChatSettingsRepositoryTests
         Assert.That(_documentCollection.ReceivedCalls().Select(call => call.GetMethodInfo().Name), Is.All.EqualTo("FindAsync"));
     }
 
-    /// <summary>
-    /// Checks that the only update sent to the settings collection sets the language of the chat
-    /// <paramref name="chatId"/> to <paramref name="language"/>.
-    /// </summary>
     private void AssertSetsLanguage(long chatId, string language)
     {
         var (filter, update) = MongoRender.SingleFindOneAndUpdate(_settingsCollection);

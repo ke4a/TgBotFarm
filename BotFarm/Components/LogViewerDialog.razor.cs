@@ -6,8 +6,8 @@ using Microsoft.JSInterop;
 namespace BotFarm.Components;
 
 /// <summary>
-/// Shows a log file with a level filter and per-level highlighting. For a log file that is still being
-/// written to, it also follows new entries as they are appended (live tail).
+/// Shows a log file with a level filter and per-level highlighting, and follows new entries while the file is still
+/// being written to.
 /// </summary>
 public partial class LogViewerDialog : IAsyncDisposable
 {

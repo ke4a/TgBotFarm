@@ -73,18 +73,10 @@ public sealed class MongoDbBackupService : IBackupService
         Directory.CreateDirectory(tempPath);
     }
 
-    /// <summary>
-    /// Pauses incoming webhook deliveries while writing every collection and its index definitions from the bot
-    /// database into a new zip archive.
-    /// </summary>
+    /// <inheritdoc />
     /// <remarks>
-    /// After a successful backup, the bot's archives beyond <see cref="BackupRetentionOptions.KeepOnServer"/> are removed
-    /// along with their stored copy failures, then the new archive, and only that one, is queued for copying to remote
-    /// storage. When the copy failures cannot be removed, this is logged and the backup still succeeds. A failed
-    /// backup, and a failed removal of old archives, are each logged with their exception and sent as one alert.
-    /// Cancelling stops the backup, removes the partial archive and resumes the bot's updates. A finished backup is
-    /// counted as <see cref="BotEvent.BackupCreated"/> or <see cref="BotEvent.BackupFailed"/>; a cancelled one is not
-    /// counted.
+    /// The bot's updates are paused while the archive is written. A failed removal of old archives or of their copy
+    /// failures does not fail the backup.
     /// </remarks>
     public async Task<string> BackupDatabase(string botName, CancellationToken cancellationToken = default)
     {
@@ -160,9 +152,6 @@ public sealed class MongoDbBackupService : IBackupService
         return fileName;
     }
 
-    /// <summary>
-    /// Removes the stored copy failures of the archives <paramref name="removed"/> by server retention.
-    /// </summary>
     private async Task RemoveCopyFailures(string botName, IReadOnlyList<string> removed)
     {
         if (removed.Count == 0)
@@ -183,10 +172,7 @@ public sealed class MongoDbBackupService : IBackupService
         }
     }
 
-    /// <summary>
-    /// Writes every collection of the bot's database and its indexes to a new archive and returns its path. A
-    /// partially written archive is removed before the exception propagates.
-    /// </summary>
+    // A partially written archive is removed before the exception propagates.
     private async Task<string> CreateBackupArchive(string botName, CancellationToken cancellationToken)
     {
         var archivePath = _localBackupHelperService.CreateArchivePath(botName);
@@ -243,9 +229,6 @@ public sealed class MongoDbBackupService : IBackupService
         }
     }
 
-    /// <summary>
-    /// The archive entry that holds the index definitions of <paramref name="collectionName"/>.
-    /// </summary>
     private static string IndexEntryName(string collectionName) => $"{IndexesFolder}{collectionName}.bson";
 
     private static void WriteDocument(Stream stream, BsonDocument document)
@@ -268,35 +251,18 @@ public sealed class MongoDbBackupService : IBackupService
         }
     }
 
-    /// <summary>
-    /// Pauses the bot, restores each collection and its indexes from the selected archive, clears the bot's cached
-    /// chat settings, and re-applies the bot's desired state.
-    /// </summary>
-    /// <remarks>
-    /// The backup's lock from <see cref="BackupOperationGate"/> is held for the whole restore; while another action
-    /// holds it, the request fails with <see cref="BackupOperationFailure.Busy"/>. The result is counted as
-    /// <see cref="BotEvent.BackupRestored"/> or <see cref="BotEvent.RestoreFailed"/>.
-    /// </remarks>
+    /// <inheritdoc />
     public Task RestoreBackup(string backupName, string botName) =>
         CountRestore(botName, () => Restore(backupName, botName));
 
-    /// <summary>
-    /// Downloads the remote copy through <see cref="RemoteArchiveDownloader"/>, then restores the downloaded archive
-    /// the same way as <see cref="RestoreBackup"/>.
-    /// </summary>
+    /// <inheritdoc />
     /// <remarks>
-    /// The backup's lock from <see cref="BackupOperationGate"/> is held once, across the download and the restore;
-    /// while another action holds it, the request fails with <see cref="BackupOperationFailure.Busy"/>. A failed
-    /// download restores nothing. The result is counted as <see cref="BotEvent.BackupRestored"/> or
-    /// <see cref="BotEvent.RestoreFailed"/>, a failed download included.
+    /// The backup's lock is held once across the download and the restore, so nothing can change the archive in
+    /// between.
     /// </remarks>
     public Task RestoreFromRemote(string backupName, string botName, string userName) =>
         CountRestore(botName, () => RestoreFromRemoteHeld(backupName, botName, userName));
 
-    /// <summary>
-    /// Runs <paramref name="restore"/> and counts it as <see cref="BotEvent.BackupRestored"/> or, when it throws a
-    /// <see cref="BackupException"/>, as <see cref="BotEvent.RestoreFailed"/>.
-    /// </summary>
     private async Task CountRestore(string botName, Func<Task> restore)
     {
         try
@@ -483,10 +449,7 @@ public sealed class MongoDbBackupService : IBackupService
         _logger.LogInformation("Database restore finished successfully.");
     }
 
-    /// <summary>
-    /// Removes a staging collection left by a failed restore step. A failure is logged and does not replace the
-    /// error that ended the step.
-    /// </summary>
+    // A failure is logged and does not replace the error that ended the step.
     private async Task DropStagingCollection(IMongoDbDatabaseService dbService, string stagingCollectionName)
     {
         try
@@ -502,10 +465,6 @@ public sealed class MongoDbBackupService : IBackupService
         }
     }
 
-    /// <summary>
-    /// Reads the index definitions the archive holds for <paramref name="collectionName"/>, or returns
-    /// <see langword="null"/> when the archive has none for it.
-    /// </summary>
     private static async Task<IReadOnlyList<BsonDocument>?> ReadIndexDefinitions(ZipFile zipFile, string collectionName)
     {
         var entry = zipFile.GetEntry(IndexEntryName(collectionName));

@@ -9,8 +9,6 @@ namespace BotFarm.Components;
 /// </summary>
 /// <typeparam name="TValue">The nullable type of the setting.</typeparam>
 /// <param name="Value">The value to show: the saved value, or the default when none is saved.</param>
-/// <param name="ValueChanged">Raised by the input when the administrator edits the value.</param>
-/// <param name="Disabled">Whether the input is read-only.</param>
 /// <param name="InputId">The ID the input takes, so the setting's label belongs to it.</param>
 public readonly record struct SettingsFieldInput<TValue>(
     TValue? Value,
@@ -20,16 +18,15 @@ public readonly record struct SettingsFieldInput<TValue>(
 
 /// <summary>
 /// The row of one setting in a settings dialog. A <see langword="null"/> <see cref="Value"/> means the setting is not
-/// saved: the input shows <see cref="DefaultValue"/>, marked "Default". A saved value of a setting with a default has
-/// a Use default button that sets it back to <see langword="null"/>.
+/// saved, so the input shows <see cref="DefaultValue"/>.
 /// </summary>
 /// <typeparam name="TValue">
 /// The nullable type of the setting, such as <c>int?</c> or <c>string</c>.
 /// </typeparam>
 /// <remarks>
-/// An empty or white-space text counts as no value, and a value typed into a field that started without one becomes
-/// <see langword="null"/> again when it equals the default, so a save never turns an untouched default into a saved
-/// value. A dialog that reloads its settings gives the field a new <c>@key</c>.
+/// A value typed into a field that started without one becomes <see langword="null"/> again when it equals the default,
+/// so a save never turns an untouched default into a saved value. A dialog that reloads its settings must give the
+/// field a new <c>@key</c>.
 /// </remarks>
 public partial class SettingsField<TValue>
 {

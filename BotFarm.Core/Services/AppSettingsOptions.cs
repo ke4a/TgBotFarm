@@ -5,8 +5,8 @@ using Microsoft.Extensions.Primitives;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Fills <see cref="BackupRetentionOptions"/> from the backup settings the <see cref="AppSettingsProvider"/> holds,
-/// with the defaults for settings that are not saved.
+/// Fills <see cref="BackupRetentionOptions"/> from the saved backup settings, with the defaults for settings that are
+/// not saved.
 /// </summary>
 internal sealed class BackupRetentionOptionsSetup : IConfigureOptions<BackupRetentionOptions>
 {
@@ -26,8 +26,8 @@ internal sealed class BackupRetentionOptionsSetup : IConfigureOptions<BackupRete
 }
 
 /// <summary>
-/// Fills <see cref="SftpOptions"/> from the SFTP settings the <see cref="AppSettingsProvider"/> holds, secrets
-/// included, with the defaults for settings that are not saved.
+/// Fills <see cref="SftpOptions"/> from the saved SFTP settings, secrets included, with the defaults for settings that
+/// are not saved.
 /// </summary>
 internal sealed class SftpOptionsSetup : IConfigureOptions<SftpOptions>
 {
@@ -66,9 +66,9 @@ internal sealed class SftpOptionsSetup : IConfigureOptions<SftpOptions>
 }
 
 /// <summary>
-/// Tells <see cref="IOptionsMonitor{TOptions}"/> that options filled from the <see cref="AppSettingsProvider"/> changed.
+/// Tells <see cref="IOptionsMonitor{TOptions}"/> that options filled from the <see cref="AppSettingsProvider"/>
+/// changed.
 /// </summary>
-/// <typeparam name="TOptions">The options type.</typeparam>
 public sealed class AppSettingsChangeTokenSource<TOptions> : IOptionsChangeTokenSource<TOptions>
 {
     private readonly AppSettingsProvider _provider;

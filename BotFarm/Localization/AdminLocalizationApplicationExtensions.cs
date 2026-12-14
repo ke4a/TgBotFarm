@@ -7,8 +7,7 @@ public static class AdminLocalizationApplicationExtensions
 {
     /// <summary>
     /// Runs request localization and <see cref="CultureCookieMiddleware"/> for admin UI requests only, as decided by
-    /// <see cref="AdminLocalizationScope.Applies"/>. Other requests keep the server's default culture and never
-    /// receive the language cookie.
+    /// <see cref="AdminLocalizationScope.Applies"/>.
     /// </summary>
     public static IApplicationBuilder UseAdminLocalization(this IApplicationBuilder app) =>
         app.UseWhen(

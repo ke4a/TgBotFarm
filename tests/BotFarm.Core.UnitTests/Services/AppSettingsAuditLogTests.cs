@@ -11,9 +11,8 @@ using NSubstitute.ExceptionExtensions;
 namespace BotFarm.Core.UnitTests.Services;
 
 /// <summary>
-/// What the app settings provider and service write to the log about the SFTP secrets, with the real validator and a
-/// real protector: a secret is named and logged as <c>replaced</c> or <c>cleared</c>, an unreadable one is logged as an
-/// error that names it, and no secret value reaches a message, an argument or an exception.
+/// Checks that the app settings provider and service name each changed or unreadable SFTP secret in the log, and that
+/// no secret value reaches a message, an argument or an exception.
 /// </summary>
 [TestFixture]
 public class AppSettingsAuditLogTests
@@ -242,9 +241,6 @@ public class AppSettingsAuditLogTests
         HostKeyFingerprint = TestHostKeyFingerprints.Prefixed
     };
 
-    /// <summary>
-    /// Three base64 lines from the body of a PEM key, none of which is part of its header or footer.
-    /// </summary>
     private static string[] KeyLines(string key) =>
         key.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Where(line => line.Length > 40 && !line.StartsWith("-----") && !line.Contains(':'))
@@ -257,9 +253,6 @@ public class AppSettingsAuditLogTests
         await _provider.LoadAsync();
     }
 
-    /// <summary>
-    /// Every text a log entry carries: its message, its arguments and the full text of its exception.
-    /// </summary>
     private IEnumerable<string> LogTexts() =>
         _logs.GetSnapshot().SelectMany(entry => new[] { entry.Message, entry.Exception?.ToString() ?? string.Empty }
             .Concat(entry.StructuredState!.Select(pair => $"{pair.Key}={pair.Value}")));

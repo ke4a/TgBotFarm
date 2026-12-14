@@ -8,11 +8,12 @@ using Telegram.Bot;
 namespace BotFarm.Core.UnitTests.Services;
 
 /// <summary>
-/// Makes a real <see cref="TelegramBotClient"/> fail in the ways a Bot API call fails in production and checks that
-/// the resulting exception, including its inner exceptions and stack trace, never contains the bot token. Failures
-/// are logged with the full exception, so a library or runtime change that puts the request URL into an exception
-/// message fails here first.
+/// Checks that no exception a failed Bot API call produces contains the bot token.
 /// </summary>
+/// <remarks>
+/// Failures are logged with the full exception, so a library or runtime change that puts the request URL into an
+/// exception message must fail here first.
+/// </remarks>
 [TestFixture]
 public class TelegramClientExceptionTests
 {

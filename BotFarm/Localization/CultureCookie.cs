@@ -14,9 +14,7 @@ public static class CultureCookie
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(365);
 
     /// <summary>
-    /// Appends <c>.AspNetCore.Culture=c=&lt;culture&gt;|uic=&lt;culture&gt;</c> to <paramref name="response"/>.
-    /// The cookie lasts one year, covers the whole site, is hidden from scripts, is sent on top-level navigations
-    /// from other sites, and is marked secure when <paramref name="request"/> came over HTTPS.
+    /// Appends the language cookie for <paramref name="culture"/> to <paramref name="response"/>, valid for one year.
     /// </summary>
     public static void Append(HttpResponse response, HttpRequest request, CultureInfo culture)
     {

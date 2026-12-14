@@ -12,9 +12,6 @@ namespace BotTemplate.Services;
 /// </summary>
 public class BotTemplateService : BotService
 {
-    /// <summary>
-    /// Creates the BotTemplate service; its Telegram client is created from the bot's settings on first use.
-    /// </summary>
     public BotTemplateService(
         [FromKeyedServices(Constants.Name)] BotIdentity identity,
         ITelegramBotClientFactory clientFactory,

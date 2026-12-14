@@ -19,8 +19,7 @@ using NSubstitute.ExceptionExtensions;
 namespace BotFarm.Shared.UnitTests.Components;
 
 /// <summary>
-/// Renders <see cref="DashboardBackups"/> over substitute backup services and a substitute dialog service, and drives
-/// the card's create and refresh buttons and each backup's copy, download, delete and restore buttons.
+/// Renders <see cref="DashboardBackups"/> over substitute services and drives the card's and each backup's buttons.
 /// </summary>
 [TestFixture]
 public class DashboardBackupsTests : AdminUiTestFixture
@@ -796,9 +795,6 @@ public class DashboardBackupsTests : AdminUiTestFixture
             .Add(x => x.BotName, TestBotName)
             .Add(x => x.Title, "Backups"));
 
-    /// <summary>
-    /// Renders the card and waits until the table lists <paramref name="count"/> backups.
-    /// </summary>
     private IRenderedComponent<DashboardBackups> RenderWithRows(int count)
     {
         var cut = RenderCard();
@@ -818,17 +814,11 @@ public class DashboardBackupsTests : AdminUiTestFixture
     private static string PagerInfo(IRenderedComponent<DashboardBackups> cut) =>
         cut.Find(".mud-table-page-number-information").TextContent.Trim();
 
-    /// <summary>
-    /// The name of the backup at the 1-based position <paramref name="number"/> of a list built by
-    /// <see cref="Entries"/>.
-    /// </summary>
+    // The position is 1-based.
     private static string Name(int number) => $"backup{number:00}.zip";
 
     private static List<string> Names(int first, int count) => Enumerable.Range(first, count).Select(Name).ToList();
 
-    /// <summary>
-    /// <paramref name="count"/> backups on the server, named by their position in the list.
-    /// </summary>
     private static BackupEntry[] Entries(int count) =>
         Enumerable.Range(1, count).Select(number => Entry(Name(number))).ToArray();
 
@@ -848,18 +838,13 @@ public class DashboardBackupsTests : AdminUiTestFixture
             .Single(row => row.QuerySelector("td.cell-mono")?.TextContent.Trim() == backupName)
             .QuerySelector($"button[aria-label='{label}']")!;
 
-    /// <summary>
-    /// Whether the delete and restore buttons of the row of <paramref name="backupName"/> are disabled, in that order.
-    /// </summary>
+    // The delete button, then the restore button.
     private static List<bool> RowButtonsDisabled(IRenderedComponent<DashboardBackups> cut, string backupName) =>
     [
         RowButton(cut, backupName, Text("Common.Delete")).HasAttribute("disabled"),
         RowButton(cut, backupName, Text("Backups.Restore.Action")).HasAttribute("disabled"),
     ];
 
-    /// <summary>
-    /// Checks that the create button and the delete and restore buttons of every row are enabled.
-    /// </summary>
     private static void AssertActionsEnabled(IRenderedComponent<DashboardBackups> cut)
     {
         using (Assert.EnterMultipleScope())
@@ -872,10 +857,6 @@ public class DashboardBackupsTests : AdminUiTestFixture
         }
     }
 
-    /// <summary>
-    /// Checks that the download module was loaded once and streamed the file at <paramref name="filePath"/> to the
-    /// browser as <paramref name="downloadName"/>.
-    /// </summary>
     private void AssertDownloaded(string downloadName, string filePath)
     {
         var imports = _context.JSInterop.Invocations.Where(i => i.Identifier == "import").ToList();

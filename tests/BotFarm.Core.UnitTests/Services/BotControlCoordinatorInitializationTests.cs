@@ -479,10 +479,6 @@ public class BotControlCoordinatorInitializationTests
             return bot;
         }).ToArray();
 
-    /// <summary>
-    /// Reports a settings state per bot, <see cref="BotSettingsState.Configured"/> unless set, and throws the bot's
-    /// entry in <see cref="Failures"/> from <see cref="LoadAsync"/> when it has one.
-    /// </summary>
     private sealed class TestSettingsProvider(List<string>? calls = null) : IBotSettingsProvider
     {
         private int _loadCount;

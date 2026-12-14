@@ -54,9 +54,7 @@ internal sealed class MongoChatSettingsRepository
     }
 
     /// <summary>
-    /// Groups the chat settings by language on the server. A missing, non-string or blank language is counted as
-    /// not set. The result is cached for <see cref="StatsCache.Duration"/>; <paramref name="refresh"/> reads it
-    /// again and replaces the cached one.
+    /// Counts chats by language. A missing, non-string or blank language is counted as not set.
     /// </summary>
     public async Task<IReadOnlyList<ChatLanguageCount>> GetChatCountsByLanguage(bool refresh = false)
     {
@@ -156,11 +154,12 @@ internal sealed class MongoChatSettingsRepository
     }
 
     /// <summary>
-    /// Reads the settings document of <paramref name="chatId"/> as raw BSON, so fields of derived settings types
-    /// are included, and returns its fields as text in stored order. Fields whose name starts with an underscore,
-    /// such as the document ID, are left out. Returns <see langword="null"/> when the chat has no settings
-    /// document. The cache is neither read nor written.
+    /// The fields of the chat's settings document as text, including those of derived settings types, or
+    /// <see langword="null"/> when there is no document.
     /// </summary>
+    /// <remarks>
+    /// Fields whose name starts with an underscore, such as the document ID, are left out.
+    /// </remarks>
     public async Task<IReadOnlyList<ChatSettingValue>?> GetChatSettingValues(long chatId)
     {
         var collection = _getInstance().GetCollection<BsonDocument>(nameof(ChatSettings));
@@ -193,12 +192,13 @@ internal sealed class MongoChatSettingsRepository
     }
 
     /// <summary>
-    /// Moves the settings document stored under <paramref name="fromChatId"/> to <paramref name="toChatId"/>.
-    /// The document is handled as raw BSON so fields of derived settings types are preserved. Settings already
-    /// stored under <paramref name="toChatId"/> are kept, and the source document is removed in either case.
-    /// Safe to repeat: the copy is written before the source is deleted, so an interrupted move finishes on the
-    /// next call.
+    /// Moves the settings document of <paramref name="fromChatId"/> to <paramref name="toChatId"/>, keeping settings
+    /// already stored there.
     /// </summary>
+    /// <remarks>
+    /// Handled as raw BSON so fields of derived settings types are preserved. The copy is written before the source is
+    /// deleted, so an interrupted move finishes on the next call.
+    /// </remarks>
     public async Task<ChatSettingsMoveResult> MoveChatSettings(long fromChatId, long toChatId)
     {
         var collection = _getInstance().GetCollection<BsonDocument>(nameof(ChatSettings));
@@ -231,8 +231,8 @@ internal sealed class MongoChatSettingsRepository
     }
 
     /// <summary>
-    /// Deletes the settings document of <paramref name="chatId"/> and removes it from the cache.
-    /// Returns <see langword="false"/> when the chat had no settings document.
+    /// Deletes the settings document of <paramref name="chatId"/>. Returns <see langword="false"/> when the chat had
+    /// none.
     /// </summary>
     public async Task<bool> DeleteChatSettings(long chatId)
     {

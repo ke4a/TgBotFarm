@@ -66,9 +66,6 @@ public class FailureMessagesTests : AdminUiTestFixture
         Assert.That(message, Is.EqualTo("Text of BackupFailure.Unexpected"));
     }
 
-    /// <summary>
-    /// A localizer that has a text for every key except <paramref name="missingKeys"/>.
-    /// </summary>
     private static IStringLocalizer WithoutKeys(params string[] missingKeys)
     {
         var localizer = Substitute.For<IStringLocalizer>();

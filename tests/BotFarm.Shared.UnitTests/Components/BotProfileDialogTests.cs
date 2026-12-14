@@ -46,9 +46,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
 
     private static readonly BotProfileLanguage DefaultEntry = new(string.Empty);
 
-    /// <summary>
-    /// The Ukrainian entry: its own name and description, and a short description that falls back.
-    /// </summary>
+    // Has its own name and description, and a short description that falls back.
     private static readonly BotProfileView UkrainianProfile = Profile with
     {
         Language = new BotProfileLanguage("uk"),
@@ -73,17 +71,11 @@ public class BotProfileDialogTests : AdminUiTestFixture
     private IBotProfileService _profileService = default!;
     private Task<bool> _shown = default!;
 
-    /// <summary>
-    /// The changes passed to <see cref="IBotProfileService.SaveTextsAsync"/> so far, in order.
-    /// </summary>
     private List<BotProfileTextChange> SavedChanges => _profileService.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IBotProfileService.SaveTextsAsync))
         .Select(call => (BotProfileTextChange)call.GetArguments()[1]!)
         .ToList();
 
-    /// <summary>
-    /// The changes passed to <see cref="IBotProfileService.SaveSettingsAsync"/> so far, in order.
-    /// </summary>
     private List<BotProfileSettingsChange> SavedSettings => _profileService.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IBotProfileService.SaveSettingsAsync))
         .Select(call => (BotProfileSettingsChange)call.GetArguments()[1]!)
@@ -1897,9 +1889,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
         }
     }
 
-    /// <summary>
-    /// Answers the loads of the photo with <paramref name="photos"/> in order, repeating the last one.
-    /// </summary>
+    // Answers the loads in order, repeating the last photo.
     private void GivenPhotos(params BotProfilePhoto?[] photos) =>
         _profileService.LoadPhotoAsync(TestBotName, Arg.Any<CancellationToken>())
             .Returns(photos[0], photos.Skip(1).ToArray());
@@ -1908,15 +1898,9 @@ public class BotProfileDialogTests : AdminUiTestFixture
         _profileService.SetPhotoAsync(TestBotName, Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(result);
 
-    /// <summary>
-    /// How many times the photo was read so far.
-    /// </summary>
     private int PhotoLoads => _profileService.ReceivedCalls()
         .Count(call => call.GetMethodInfo().Name == nameof(IBotProfileService.LoadPhotoAsync));
 
-    /// <summary>
-    /// The photos passed to <see cref="IBotProfileService.SetPhotoAsync"/> so far, in order.
-    /// </summary>
     private List<(string BotName, byte[] Photo, string ChangedBy)> UploadedPhotos => _profileService.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IBotProfileService.SetPhotoAsync))
         .Select(call => (
@@ -1925,9 +1909,6 @@ public class BotProfileDialogTests : AdminUiTestFixture
             (string)call.GetArguments()[2]!))
         .ToList();
 
-    /// <summary>
-    /// The names of the service calls that change the photo, made so far.
-    /// </summary>
     private List<string> PhotoChanges => _profileService.ReceivedCalls()
         .Select(call => call.GetMethodInfo().Name)
         .Where(name => name is nameof(IBotProfileService.SetPhotoAsync) or nameof(IBotProfileService.RemovePhotoAsync))
@@ -1936,9 +1917,6 @@ public class BotProfileDialogTests : AdminUiTestFixture
     private static string DataUrl(BotProfilePhoto photo) =>
         "data:image/jpeg;base64," + Convert.ToBase64String(photo.Jpeg);
 
-    /// <summary>
-    /// Chooses a file in the dialog's file input, as the browser reports it.
-    /// </summary>
     private static void Choose(
         IRenderedComponent<MudDialogProvider> provider,
         byte[] content,
@@ -1953,17 +1931,11 @@ public class BotProfileDialogTests : AdminUiTestFixture
     private static IElement CloseButton(IRenderedComponent<MudDialogProvider> provider) =>
         provider.Find(".profile-field").Closest(".mud-dialog")!.QuerySelector("button.mud-button-close")!;
 
-    /// <summary>
-    /// The language codes passed to <see cref="IBotProfileService.LoadAsync"/> so far, in order.
-    /// </summary>
     private List<string> LoadedLanguageCodes => _profileService.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IBotProfileService.LoadAsync))
         .Select(call => (string)call.GetArguments()[1]!)
         .ToList();
 
-    /// <summary>
-    /// Gives the bot English, Russian and Ukrainian besides the default entry.
-    /// </summary>
     private void GivenLanguages() =>
         _profileService.GetLanguages(TestBotName).Returns(
         [
@@ -1976,9 +1948,6 @@ public class BotProfileDialogTests : AdminUiTestFixture
     private void GivenLoad(string languageCode, BotProfileLoadResult result) =>
         _profileService.LoadAsync(TestBotName, languageCode, Arg.Any<CancellationToken>()).Returns(result);
 
-    /// <summary>
-    /// The name the language menu gives a language code in the current UI language.
-    /// </summary>
     private static string NameOf(string code)
     {
         var name = CultureInfo.GetCultureInfo(code).DisplayName;
@@ -1988,10 +1957,7 @@ public class BotProfileDialogTests : AdminUiTestFixture
     private static IElement LanguageButton(IRenderedComponent<MudDialogProvider> provider) =>
         provider.Find(".profile-language button");
 
-    /// <summary>
-    /// Opens the dialog's language menu and chooses the entry called <paramref name="name"/>. The returned task
-    /// completes when the dialog has finished handling the choice.
-    /// </summary>
+    // The returned task completes when the dialog has finished handling the choice.
     private Task ChooseLanguage(IRenderedComponent<MudDialogProvider> provider, string name)
     {
         LanguageButton(provider).Click();
@@ -2017,28 +1983,20 @@ public class BotProfileDialogTests : AdminUiTestFixture
         return provider;
     }
 
-    /// <summary>
-    /// Answers saves with <paramref name="outcomes"/> and a profile in which every saved text is what the
-    /// administrator could have typed.
-    /// </summary>
+    // Answers with a profile in which every saved text is what the administrator could have typed.
     private void GivenSave(params BotProfileFieldOutcome[] outcomes) => GivenSave(Profile, outcomes);
 
     private void GivenSave(BotProfileView reported, params BotProfileFieldOutcome[] outcomes) =>
         _profileService.SaveTextsAsync(TestBotName, Arg.Any<BotProfileTextChange>(), Arg.Any<CancellationToken>())
             .Returns(new BotProfileSaveResult.Completed(outcomes, new BotProfileLoadResult.Loaded(reported)));
 
-    /// <summary>
-    /// Answers saves of the behaviour settings with <paramref name="outcomes"/> in order, repeating the last one.
-    /// </summary>
+    // Answers the saves in order, repeating the last outcome.
     private void GivenSettingsSave(params BotProfileFieldOutcome[] outcomes) =>
         _profileService.SaveSettingsAsync(TestBotName, Arg.Any<BotProfileSettingsChange>(), Arg.Any<CancellationToken>())
             .Returns(
                 new BotProfileChangeResult.Completed(outcomes[0]),
                 outcomes.Skip(1).Select(outcome => (BotProfileChangeResult)new BotProfileChangeResult.Completed(outcome)).ToArray());
 
-    /// <summary>
-    /// The names of the service calls that save texts or behaviour settings, made so far, in order.
-    /// </summary>
     private List<string> SaveCalls => _profileService.ReceivedCalls()
         .Select(call => call.GetMethodInfo().Name)
         .Where(name => name is nameof(IBotProfileService.SaveTextsAsync) or nameof(IBotProfileService.SaveSettingsAsync))
@@ -2047,9 +2005,6 @@ public class BotProfileDialogTests : AdminUiTestFixture
     private static bool IsTicked(IRenderedComponent<MudDialogProvider> provider, string box) =>
         ((IHtmlInputElement)provider.Find(box)).IsChecked;
 
-    /// <summary>
-    /// Whether each checkbox of the behaviour settings is disabled, in the order they are shown.
-    /// </summary>
     private static bool[] DisabledBoxes(IRenderedComponent<MudDialogProvider> provider) =>
         new[] { GroupsBox, PrivacyBox, InlineBox }.Select(box => provider.Find(box).HasAttribute("disabled")).ToArray();
 

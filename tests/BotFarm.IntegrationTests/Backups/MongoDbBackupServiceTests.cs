@@ -247,10 +247,6 @@ public class MongoDbBackupServiceTests
         return new BsonDocument { { "_id", id }, { "code", code }, { "added", DateTime.UtcNow } };
     }
 
-    /// <summary>
-    /// A bot control service that runs maintenance actions straight away, as it does for a bot whose webhook is
-    /// already paused.
-    /// </summary>
     private static IBotControlService RunningActionsWithoutPausing()
     {
         var botControlService = Substitute.For<IBotControlService>();
