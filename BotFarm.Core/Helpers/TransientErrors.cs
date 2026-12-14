@@ -1,5 +1,7 @@
-using BotFarm.Core.Abstractions;
 using Microsoft.AspNetCore.Http;
+using MongoDB.Driver;
+using Renci.SshNet.Common;
+using Renci.SshNet.Sftp;
 using System.Net.Sockets;
 using Telegram.Bot.Exceptions;
 
@@ -9,35 +11,26 @@ namespace BotFarm.Core.Helpers;
 /// Tells temporary failures, such as an unreachable database or network, apart from errors
 /// that would happen again on every attempt.
 /// </summary>
-public sealed class TransientErrors
+public static class TransientErrors
 {
-    private readonly ITransientErrorClassifier[] _classifiers;
-
-    /// <summary>
-    /// Creates the detector with the classifiers of the registered dependencies, such as the database.
-    /// </summary>
-    public TransientErrors(IEnumerable<ITransientErrorClassifier> classifiers)
-    {
-        _classifiers = classifiers.ToArray();
-    }
-
     /// <summary>
     /// Returns <see langword="true"/> when <paramref name="exception"/> or any exception it wraps
     /// is a temporary connection, timeout or server-side failure that may succeed when tried later.
     /// </summary>
     /// <remarks>
     /// Temporary failures are timeouts, HTTP request, socket and I/O errors, Telegram API errors with code 429
-    /// (too many requests) or 500 and above, and any failure a registered <see cref="ITransientErrorClassifier"/>
-    /// recognizes. A cancellation counts only when it was caused by a timeout.
+    /// (too many requests) or 500 and above, MongoDB connection and execution timeout errors, and SSH.NET connection,
+    /// timeout and proxy errors and SFTP errors reporting a lost connection. A cancellation counts only when it was
+    /// caused by a timeout.
     /// </remarks>
-    public bool IsTransient(Exception exception)
+    public static bool IsTransient(Exception exception)
     {
         var pending = new Stack<Exception>();
         pending.Push(exception);
 
         while (pending.TryPop(out var current))
         {
-            if (IsTransientType(current) || _classifiers.Any(classifier => classifier.IsTransient(current)))
+            if (IsTransientType(current))
             {
                 return true;
             }
@@ -65,5 +58,11 @@ public sealed class TransientErrors
             or HttpRequestException
             or SocketException
             or IOException
-        || exception is ApiRequestException { ErrorCode: StatusCodes.Status429TooManyRequests or >= 500 };
+            or MongoConnectionException
+            or MongoExecutionTimeoutException
+            or SshConnectionException
+            or SshOperationTimeoutException
+            or ProxyException
+        || exception is ApiRequestException { ErrorCode: StatusCodes.Status429TooManyRequests or >= 500 }
+        || exception is SftpException { StatusCode: StatusCode.NoConnection or StatusCode.ConnectionLost };
 }

@@ -30,6 +30,9 @@ public class BackupCopyWorkerTests
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 5, 1, 0, TimeSpan.Zero);
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
 
+    /// <summary>The time a worker that has reached a lock is given to take it, when the test expects it to wait.</summary>
+    private static readonly TimeSpan WaitSettleTime = TimeSpan.FromMilliseconds(100);
+
     private TempDirectoryScope _directory = null!;
     private IRemoteCopyStatusStore _statusStore = null!;
     private IRemoteBackupStore _remoteStore = null!;
@@ -73,7 +76,7 @@ public class BackupCopyWorkerTests
             _remoteStore,
             _gate,
             new ArchiveChecksum(),
-            TestBackupRetention.Create(keepRemote: KeepRemote),
+            new TestOptionsMonitor<BackupRetentionOptions>(new BackupRetentionOptions { KeepRemote = KeepRemote }),
             localBackups,
             _notifications,
             new BotEventMetrics(meterFactory),
@@ -115,7 +118,7 @@ public class BackupCopyWorkerTests
     [Test]
     public async Task QueueArchive_WhileNotSetUp_UploadsNothingAndAlertsNothing()
     {
-        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Host" });
+        _remoteStore.Setup.Returns(new RemoteStorageSetup());
         WriteArchive(NewArchive, "new backup");
 
         await QueueAndWaitAsync(NewArchive);
@@ -219,8 +222,10 @@ public class BackupCopyWorkerTests
         var path = WriteArchive(NewArchive, "new backup");
         var held = _gate.TryAcquire(BotName, NewArchive)!;
 
+        var setupReads = SetupReads();
         _worker.QueueArchive(BotName, NewArchive);
-        await WaitUntilAsync(() => _gate.UserCount(BotName, NewArchive) == 2, "the worker waits for the archive's gate");
+        await WaitUntilAsync(() => SetupReads() > setupReads, "the worker checks the setup, its last step before the gate");
+        await Task.Delay(WaitSettleTime);
         await _remoteStore.DidNotReceiveWithAnyArgs().Upload(default!, default!, default!, default);
         Assert.That(_finished, Is.Empty);
 
@@ -773,6 +778,13 @@ public class BackupCopyWorkerTests
 
     private Task WaitForFinishedAsync(int count) =>
         WaitUntilAsync(() => _finished.Count >= count, $"{count} copy attempts finish");
+
+    /// <summary>
+    /// How many times the worker has read the remote store's setup. It does so once per request, just before it asks
+    /// for the archive's gate.
+    /// </summary>
+    private int SetupReads() =>
+        _remoteStore.ReceivedCalls().Count(call => call.GetMethodInfo().Name == $"get_{nameof(IRemoteBackupStore.Setup)}");
 
     /// <summary>
     /// Polls <paramref name="condition"/> until it is true, failing the test after <see cref="WaitLimit"/>.

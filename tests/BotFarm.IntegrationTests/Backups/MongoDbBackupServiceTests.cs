@@ -67,7 +67,7 @@ public class MongoDbBackupServiceTests
             dataPaths,
             new BotEventMetrics(new ServiceCollection().AddMetrics().BuildServiceProvider()
                 .GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>()),
-            TestBackupRetention.Create(),
+            new TestOptionsMonitor<BackupRetentionOptions>(new BackupRetentionOptions()),
             Substitute.For<IBackupCopyQueue>(),
             Substitute.For<IRemoteCopyStatusStore>(),
             gate,

@@ -9,6 +9,7 @@ using BotFarm.TestKit;
 using Bunit;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -51,7 +52,8 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         _context.Services.AddSingleton(_statusService);
         _context.Services.AddSingleton(_snackbar);
         _context.Services.AddSingleton(authentication);
-        _context.Services.AddSingleton(TestBackupRetention.Create(keepOnServer: 5, keepRemote: 40));
+        _context.Services.AddSingleton<IOptionsMonitor<BackupRetentionOptions>>(new TestOptionsMonitor<BackupRetentionOptions>(
+            new BackupRetentionOptions { KeepOnServer = 5, KeepRemote = 40 }));
         _settingsService = Substitute.For<IAppSettingsService>();
         _settingsService.IsLoaded.Returns(true);
         _backupSettings = new BackupSettingsDocument();
@@ -68,11 +70,11 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     }
 
     [Test]
-    public void WhenNotSetUp_NamesTheMissingSettingAndPointsToTheBackupSettingsAndOffersNoCheck()
+    public void WhenNotSetUp_NamesTheMissingHostAndPointsToTheBackupSettingsAndOffersNoCheck()
     {
         _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new RemoteStorageView
         {
-            Setup = new RemoteStorageSetup { MissingSetting = nameof(SftpOptions.HostKeyFingerprint) }
+            Setup = new RemoteStorageSetup()
         });
 
         var cut = Render();
@@ -80,7 +82,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         using (Assert.EnterMultipleScope())
         {
             Assert.That(cut.Find(".backup-copies-not-configured").TextContent,
-                Does.Contain("SFTP host key fingerprint is missing").And.Contain("in the backup settings"));
+                Does.Contain("the SFTP host is missing").And.Contain("in the backup settings"));
             Assert.That(cut.Markup, Does.Contain("Not set up"));
             Assert.That(cut.FindAll(".backup-copies-check"), Is.Empty);
             Assert.That(cut.FindAll(".backup-copies-target"), Is.Empty);
@@ -293,7 +295,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     {
         var provider = _context.Render<MudDialogProvider>();
         _statusService.GetView(Arg.Any<CancellationToken>()).Returns(
-            new RemoteStorageView { Setup = new RemoteStorageSetup { MissingSetting = nameof(SftpOptions.Host) } },
+            new RemoteStorageView { Setup = new RemoteStorageSetup() },
             new RemoteStorageView { Setup = new RemoteStorageSetup { IsConfigured = true, Target = Target } });
         var cut = Render();
         Assert.That(cut.FindAll(".backup-copies-check"), Is.Empty);

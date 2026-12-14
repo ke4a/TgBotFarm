@@ -262,7 +262,7 @@ public class CoreServicesDependencyInjectionTests
     }
 
     [Test]
-    public void AddCoreServices_RegistersTheBackupRetentionAndRemoteStorageBuildingBlocks()
+    public void AddCoreServices_RegistersTheBackupRetentionOptionsAndRemoteStorageBuildingBlocks()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -270,17 +270,16 @@ public class CoreServicesDependencyInjectionTests
 
         using var provider = services.BuildServiceProvider();
 
-        var retention = provider.GetRequiredService<BackupRetention>();
+        var retention = provider.GetRequiredService<IOptionsMonitor<BackupRetentionOptions>>().CurrentValue;
         var options = provider.GetRequiredService<IOptions<SftpOptions>>().Value;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(provider.GetRequiredService<BackupRetention>(), Is.SameAs(retention));
             Assert.That(retention.KeepOnServer, Is.EqualTo(7));
             Assert.That(retention.KeepRemote, Is.EqualTo(30));
             Assert.That(options.Host, Is.Null);
             Assert.That(options.Port, Is.EqualTo(22));
             Assert.That(options.RemoteFolder, Is.EqualTo("botfarm-backups"));
-            Assert.That(options.MissingSetting, Is.EqualTo("Host"));
+            Assert.That(options.IsConfigured, Is.False);
             Assert.That(provider.GetRequiredService<AppSettingsProtector>(),
                 Is.SameAs(provider.GetRequiredService<AppSettingsProtector>()));
             Assert.That(provider.GetRequiredService<ArchiveChecksum>(),
@@ -293,23 +292,6 @@ public class CoreServicesDependencyInjectionTests
             Assert.That(provider.GetRequiredService<IRemoteStorageStatusService>(), Is.InstanceOf<RemoteStorageStatusService>()
                 .And.SameAs(provider.GetRequiredService<IRemoteStorageStatusService>()));
         }
-    }
-
-    [Test]
-    public void AddCoreServices_RegistersTheSshTransientErrorClassifierOnce()
-    {
-        var services = new ServiceCollection();
-        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
-        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
-
-        using var provider = services.BuildServiceProvider();
-
-        var classifiers = provider.GetServices<ITransientErrorClassifier>().Select(classifier => classifier.GetType());
-        Assert.That(classifiers, Is.EquivalentTo(new[]
-        {
-            typeof(MongoTransientErrorClassifier),
-            typeof(SshTransientErrorClassifier)
-        }));
     }
 
     [Test]

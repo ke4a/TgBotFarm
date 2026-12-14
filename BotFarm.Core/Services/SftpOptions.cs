@@ -9,17 +9,11 @@ namespace BotFarm.Core.Services;
 /// </remarks>
 public sealed class SftpOptions
 {
-    /// <summary>The <see cref="MissingSetting"/> value when neither a password nor a private key is set.</summary>
-    public const string PasswordOrPrivateKeySetting = "Password / PrivateKey";
-
     /// <summary>Host name or address of the SFTP server. Required.</summary>
     public string? Host { get; set; }
 
-    /// <summary>SSH port of the SFTP server; <see cref="AppSettingsDefaults.SftpPort"/> when not set or empty.</summary>
-    public int? Port { get; set; }
-
-    /// <summary>The port to connect to: <see cref="Port"/>, or <see cref="AppSettingsDefaults.SftpPort"/> when it is not set.</summary>
-    public int EffectivePort => Port ?? AppSettingsDefaults.SftpPort;
+    /// <summary>SSH port of the SFTP server.</summary>
+    public int Port { get; set; } = AppSettingsDefaults.SftpPort;
 
     /// <summary>User name to sign in with. Required.</summary>
     public string? UserName { get; set; }
@@ -44,61 +38,16 @@ public sealed class SftpOptions
     public string? HostKeyFingerprint { get; set; }
 
     /// <summary>
-    /// Folder that holds the copies, relative to the SFTP user's home folder unless absolute.
+    /// Folder that holds the copies, relative to the SFTP user's home folder unless absolute. Has no trailing slash,
+    /// except for the root folder <c>/</c>.
     /// </summary>
     public string RemoteFolder { get; set; } = AppSettingsDefaults.SftpRemoteFolder;
 
-    /// <summary>
-    /// The name of the first required setting that is missing, such as <c>Host</c>, or
-    /// <see cref="PasswordOrPrivateKeySetting"/> when the sign-in is missing, or <see langword="null"/> when every
-    /// required setting is present.
-    /// </summary>
-    public string? MissingSetting
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(Host))
-            {
-                return nameof(Host);
-            }
-
-            if (string.IsNullOrWhiteSpace(UserName))
-            {
-                return nameof(UserName);
-            }
-
-            if (string.IsNullOrWhiteSpace(Password) && string.IsNullOrWhiteSpace(PrivateKey))
-            {
-                return PasswordOrPrivateKeySetting;
-            }
-
-            return string.IsNullOrWhiteSpace(HostKeyFingerprint) ? nameof(HostKeyFingerprint) : null;
-        }
-    }
-
-    /// <summary>Whether every required setting is present.</summary>
-    public bool IsConfigured => MissingSetting == null;
-
-    /// <summary>
-    /// The folder that holds the copies, with <see cref="AppSettingsDefaults.SftpRemoteFolder"/> when <see cref="RemoteFolder"/> is
-    /// empty and without a trailing slash.
-    /// </summary>
-    public string EffectiveRemoteFolder
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(RemoteFolder))
-            {
-                return AppSettingsDefaults.SftpRemoteFolder;
-            }
-
-            var trimmed = RemoteFolder.Trim().TrimEnd('/');
-            return trimmed.Length == 0 ? "/" : trimmed;
-        }
-    }
+    /// <summary>Whether the SFTP host is set, so backups are copied.</summary>
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(Host);
 
     /// <summary>
     /// Where the copies are stored, as <c>user@host:port/folder</c>. Contains no secret.
     /// </summary>
-    public string Target => $"{UserName}@{Host}:{EffectivePort}/{EffectiveRemoteFolder.TrimStart('/')}";
+    public string Target => $"{UserName}@{Host}:{Port}/{RemoteFolder.TrimStart('/')}";
 }

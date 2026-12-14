@@ -7,6 +7,7 @@ using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 
 namespace BotFarm.Components;
@@ -27,7 +28,7 @@ public partial class BackupCopiesCard
     [CascadingParameter] private DisplayTimeZone DisplayTimeZone { get; set; } = DisplayTimeZone.ServerLocal;
 
     [Inject] private IRemoteStorageStatusService StatusService { get; set; } = default!;
-    [Inject] private BackupRetention Retention { get; set; } = default!;
+    [Inject] private IOptionsMonitor<BackupRetentionOptions> Retention { get; set; } = default!;
     [Inject] private IAppSettingsService SettingsService { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
@@ -62,15 +63,6 @@ public partial class BackupCopiesCard
             _loading = false;
         }
     }
-
-    private string MissingSettingName(string? setting) => setting switch
-    {
-        nameof(SftpOptions.Host) => L["BackupCopies.Missing.Host"],
-        nameof(SftpOptions.UserName) => L["BackupCopies.Missing.UserName"],
-        SftpOptions.PasswordOrPrivateKeySetting => L["BackupCopies.Missing.PasswordOrPrivateKey"],
-        nameof(SftpOptions.HostKeyFingerprint) => L["BackupCopies.Missing.HostKeyFingerprint"],
-        _ => setting ?? string.Empty
-    };
 
     private async Task EditSettings()
     {

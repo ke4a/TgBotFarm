@@ -40,7 +40,7 @@ public class SftpStartupTests
     }
 
     [Test]
-    public async Task SftpOnlyInConfiguration_TheStatusSaysNotSetUpAndNamesTheHost()
+    public async Task SftpOnlyInConfiguration_TheStatusSaysNotSetUp()
     {
         var view = await _app.Services.GetRequiredService<IRemoteStorageStatusService>().GetView();
 
@@ -48,7 +48,6 @@ public class SftpStartupTests
         {
             Assert.That(_app.Services.GetRequiredService<IOptions<SftpOptions>>().Value.IsConfigured, Is.False);
             Assert.That(view.Setup.IsConfigured, Is.False);
-            Assert.That(view.Setup.MissingSetting, Is.EqualTo("Host"));
             Assert.That(view.Setup.Target, Is.Null);
         }
     }
@@ -56,7 +55,7 @@ public class SftpStartupTests
     [Test]
     public void RetentionOnlyInConfiguration_TheDefaultsApply()
     {
-        var retention = _app.Services.GetRequiredService<BackupRetention>();
+        var retention = _app.Services.GetRequiredService<IOptionsMonitor<BackupRetentionOptions>>().CurrentValue;
 
         using (Assert.EnterMultipleScope())
         {

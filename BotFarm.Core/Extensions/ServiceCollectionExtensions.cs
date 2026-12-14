@@ -1,5 +1,4 @@
 ﻿using BotFarm.Core.Abstractions;
-using BotFarm.Core.Helpers;
 using BotFarm.Core.Localization;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
@@ -30,10 +29,10 @@ public static class ServiceCollectionExtensions
     /// checked at startup, the <see cref="IMetricsLinks"/> built from them, the <see cref="WebhookOptions"/> read from
     /// the root of configuration, the stored bot settings that fill each bot's <see cref="BotConfig"/>, the stored app
     /// settings with their <see cref="AppSettingsProvider"/>, <see cref="IAppSettingsService"/> and the change tokens
-    /// of the options they fill, the <see cref="BackupRetention"/> built from the <see cref="BackupRetentionOptions"/>
-    /// that the saved backup settings fill, the backup copy storage with its <see cref="SftpOptions"/> that the saved
-    /// SFTP settings fill, the stored copy status and the status service, the hosted <see cref="BackupCopyWorker"/>
-    /// that copies backups to remote storage, and the merged <see cref="IBackupCatalog"/>.
+    /// of the options they fill, the <see cref="BackupRetentionOptions"/> that the saved backup settings fill, the
+    /// backup copy storage with its <see cref="SftpOptions"/> that the saved SFTP settings fill, the stored copy status
+    /// and the status service, the hosted <see cref="BackupCopyWorker"/> that copies backups to remote storage, and the
+    /// merged <see cref="IBackupCatalog"/>.
     /// </summary>
     public static IServiceCollection AddCoreServices(
         this IServiceCollection services,
@@ -47,9 +46,6 @@ public static class ServiceCollectionExtensions
         services.AddMetrics();
         services.TryAddSingleton<UpdateMetrics>();
         services.TryAddSingleton<BotEventMetrics>();
-        services.TryAddSingleton<TransientErrors>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITransientErrorClassifier, MongoTransientErrorClassifier>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITransientErrorClassifier, SshTransientErrorClassifier>());
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<TelemetryOptions>, TelemetryOptionsValidator>());
         services.AddOptions<TelemetryOptions>()
@@ -119,7 +115,6 @@ public static class ServiceCollectionExtensions
             .AddSingleton<AppSettingsProtector>()
             .AddSingleton<AppSettingsProvider>()
             .AddSingleton<IAppSettingsService, AppSettingsService>()
-            .AddSingleton<BackupRetention>()
             .AddSingleton<ArchiveChecksum>()
             .AddSingleton<IDiskSpace, DiskSpace>()
             .AddSingleton<IRemoteCopyStatusStore, MongoRemoteCopyStatusStore>()

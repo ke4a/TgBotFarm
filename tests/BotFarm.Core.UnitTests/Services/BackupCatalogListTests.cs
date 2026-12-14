@@ -76,7 +76,7 @@ public class BackupCatalogListTests
     [Test]
     public async Task List_WhileNotSetUp_ListsTheServerArchivesOnly()
     {
-        _remoteStore.Setup.Returns(new RemoteStorageSetup { MissingSetting = "Host" });
+        _remoteStore.Setup.Returns(new RemoteStorageSetup());
         AddLocal("20261128050000.zip", "new");
         AddLocal("20261127050000.zip", "older");
         AddFailure("20261127050000.zip", BackupOperationFailure.Network);

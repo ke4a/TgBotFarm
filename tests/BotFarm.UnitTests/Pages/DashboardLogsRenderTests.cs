@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
+using BotFarm.Core.Services;
 using BotFarm.Logging;
 using BotFarm.Pages;
 using BotFarm.TestKit;
@@ -10,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -57,7 +59,7 @@ public class DashboardLogsRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
         _context.Services.AddSingleton(Substitute.For<IRemoteStorageStatusService>());
-        _context.Services.AddSingleton(TestBackupRetention.Create());
+        _context.Services.AddSingleton<IOptionsMonitor<BackupRetentionOptions>>(new TestOptionsMonitor<BackupRetentionOptions>(new BackupRetentionOptions()));
         _context.Services.AddSingleton(settingsService);
     }
 

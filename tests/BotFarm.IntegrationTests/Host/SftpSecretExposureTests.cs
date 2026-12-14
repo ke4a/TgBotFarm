@@ -10,6 +10,7 @@ using BotFarm.TestKit;
 using BotFarm.IntegrationTests.Support;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using OpenTelemetry;
@@ -131,7 +132,7 @@ public class SftpSecretExposureTests
         context.AddAuthorization().SetAuthorized("exposure-admin");
         context.Services.AddSingleton(app.Services.GetRequiredService<IAppSettingsService>());
         context.Services.AddSingleton(app.Services.GetRequiredService<IRemoteStorageStatusService>());
-        context.Services.AddSingleton(app.Services.GetRequiredService<BackupRetention>());
+        context.Services.AddSingleton(app.Services.GetRequiredService<IOptionsMonitor<BackupRetentionOptions>>());
 
         var card = context.Render<BackupCopiesCard>(parameters => parameters.AddCascadingValue(DisplayTimeZone.ServerLocal));
         card.WaitForState(() => card.FindAll(".stat-row").Count > 0, TimeSpan.FromSeconds(30));

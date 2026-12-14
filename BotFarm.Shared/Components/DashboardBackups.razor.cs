@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 
 namespace BotFarm.Shared.Components;
@@ -40,7 +41,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     [Inject] protected ILocalBackupHelperService LocalBackupService { get; set; } = default!;
     [Inject] protected IBackupCatalog Catalog { get; set; } = default!;
     [Inject] protected IBackupCopyQueue CopyQueue { get; set; } = default!;
-    [Inject] protected BackupRetention Retention { get; set; } = default!;
+    [Inject] protected IOptionsMonitor<BackupRetentionOptions> Retention { get; set; } = default!;
     [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected ILogger<DashboardBackups> Logger { get; set; } = default!;
     [Inject] protected IStringLocalizer<DashboardBackups> L { get; set; } = default!;
@@ -48,7 +49,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// <inheritdoc />
     protected override IStringLocalizer Localizer => L;
 
-    private int PlaceholderRows => Math.Clamp(Retention.KeepOnServer, 1, _pageSizeOptions[0]);
+    private int PlaceholderRows => Math.Clamp(Retention.CurrentValue.KeepOnServer, 1, _pageSizeOptions[0]);
 
     private string CreateBackupLabel => _creatingBackup ? L["Backups.Create.InProgress"] : L["Backups.Create.Action"];
 

@@ -34,7 +34,7 @@
         @if (!_view.Setup.IsConfigured)
         {
             <MudText Typo="Typo.body2" Class="stat-label backup-copies-not-configured">
-                @L["BackupCopies.NotConfigured", MissingSettingName(_view.Setup.MissingSetting)]
+                @L["BackupCopies.NotConfigured"]
             </MudText>
         }
         else
@@ -76,11 +76,11 @@
     </div>
     <div class="stat-row">
         <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.KeepOnServer"]</MudText>
-        <MudText Typo="Typo.body2" Class="stat-value backup-copies-keep-server">@L["BackupCopies.KeepCount", Retention.KeepOnServer]</MudText>
+        <MudText Typo="Typo.body2" Class="stat-value backup-copies-keep-server">@L["BackupCopies.KeepCount", Retention.CurrentValue.KeepOnServer]</MudText>
     </div>
     <div class="stat-row">
         <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.KeepRemote"]</MudText>
-        <MudText Typo="Typo.body2" Class="stat-value backup-copies-keep-remote">@L["BackupCopies.KeepCount", Retention.KeepRemote]</MudText>
+        <MudText Typo="Typo.body2" Class="stat-value backup-copies-keep-remote">@L["BackupCopies.KeepCount", Retention.CurrentValue.KeepRemote]</MudText>
     </div>
 
     @if (_view?.Setup.IsConfigured == true)

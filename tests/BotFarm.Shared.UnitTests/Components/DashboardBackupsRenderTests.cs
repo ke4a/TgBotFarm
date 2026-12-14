@@ -6,6 +6,7 @@ using BotFarm.TestKit;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -55,7 +56,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         _copyQueue = Substitute.For<IBackupCopyQueue>();
         _context.Services.AddSingleton(_catalog);
         _context.Services.AddSingleton(_copyQueue);
-        _context.Services.AddSingleton(TestBackupRetention.Create());
+        _context.Services.AddSingleton<IOptionsMonitor<BackupRetentionOptions>>(new TestOptionsMonitor<BackupRetentionOptions>(new BackupRetentionOptions()));
         _context.Services.AddSingleton(Substitute.For<ILocalBackupHelperService>());
         _context.Services.AddSingleton(Substitute.For<IBackupService>());
         _context.Render<MudPopoverProvider>();

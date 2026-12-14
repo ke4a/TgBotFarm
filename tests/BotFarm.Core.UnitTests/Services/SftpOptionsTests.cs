@@ -1,6 +1,5 @@
 using System.Text;
 using BotFarm.Core.Exceptions;
-using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
@@ -14,85 +13,44 @@ namespace BotFarm.Core.UnitTests.Services;
 public class SftpOptionsTests
 {
     [Test]
-    public void NewOptions_UseTheDefaultsAndNameTheHostAsMissing()
+    public void NewOptions_UseTheDefaultsAndAreNotSetUp()
     {
         var options = new SftpOptions();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(options.EffectivePort, Is.EqualTo(22));
+            Assert.That(options.Port, Is.EqualTo(22));
             Assert.That(options.RemoteFolder, Is.EqualTo("botfarm-backups"));
-            Assert.That(options.MissingSetting, Is.EqualTo("Host"));
             Assert.That(options.IsConfigured, Is.False);
         }
     }
 
     [Test]
-    public void MissingSetting_WithEveryRequiredSetting_IsNull()
+    public void IsConfigured_WithAHost_IsTrue() => Assert.That(Complete().IsConfigured, Is.True);
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase(" ")]
+    public void IsConfigured_WithoutAHost_IsFalse(string? host)
     {
         var options = Complete();
+        options.Host = host;
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(options.MissingSetting, Is.Null);
-            Assert.That(options.IsConfigured, Is.True);
-        }
-    }
-
-    [Test]
-    public void MissingSetting_WithoutAFingerprint_NamesIt()
-    {
-        var options = Complete();
-        options.HostKeyFingerprint = "";
-
-        Assert.That(options.MissingSetting, Is.EqualTo("HostKeyFingerprint"));
-    }
-
-    [Test]
-    public void MissingSetting_WithPrivateKeyTextAndNoPassword_IsNull()
-    {
-        var options = Complete();
-        options.Password = null;
-        options.PrivateKey = "-----BEGIN OPENSSH PRIVATE KEY-----";
-
-        Assert.That(options.MissingSetting, Is.Null);
-    }
-
-    [Test]
-    public void MissingSetting_WithNeitherPasswordNorPrivateKey_NamesBothSignInSettings()
-    {
-        var options = Complete();
-        options.Password = null;
-
-        Assert.That(options.MissingSetting, Is.EqualTo("Password / PrivateKey"));
-    }
-
-    [Test]
-    public void MissingSetting_WithoutAUserName_NamesIt()
-    {
-        var options = Complete();
-        options.UserName = " ";
-
-        Assert.That(options.MissingSetting, Is.EqualTo("UserName"));
+        Assert.That(options.IsConfigured, Is.False);
     }
 
     [Test]
     public void Options_HaveNoPrivateKeyPath() =>
         Assert.That(typeof(SftpOptions).GetProperty("PrivateKeyPath"), Is.Null);
 
-    [TestCase("upload/botfarm/", "upload/botfarm", "botfarm@sftp.example.com:22/upload/botfarm")]
-    [TestCase("", "botfarm-backups", "botfarm@sftp.example.com:22/botfarm-backups")]
-    [TestCase("/srv/backups", "/srv/backups", "botfarm@sftp.example.com:22/srv/backups")]
-    public void EffectiveRemoteFolderAndTarget_NormalizeTheFolder(string folder, string effective, string target)
+    [Test]
+    public void Target_IsTheUserTheHostThePortAndTheFolder()
     {
         var options = Complete();
-        options.RemoteFolder = folder;
+        options.Port = 2222;
+        options.RemoteFolder = "/srv/backups";
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(options.EffectiveRemoteFolder, Is.EqualTo(effective));
-            Assert.That(options.Target, Is.EqualTo(target));
-        }
+        Assert.That(options.Target, Is.EqualTo("botfarm@sftp.example.com:2222/srv/backups"));
     }
 
     [Test]
@@ -167,16 +125,12 @@ public class SftpOptionsTests
     }
 
     [Test]
-    public void StoreSetup_WhenASettingIsMissing_NamesItWithoutATarget()
+    public void StoreSetup_WithoutAHost_IsNotSetUpAndHasNoTarget()
     {
         var options = Complete();
-        options.UserName = null;
+        options.Host = null;
 
-        Assert.That(CreateStore(options).Setup, Is.EqualTo(new RemoteStorageSetup
-        {
-            IsConfigured = false,
-            MissingSetting = "UserName"
-        }));
+        Assert.That(CreateStore(options).Setup, Is.EqualTo(new RemoteStorageSetup { IsConfigured = false }));
     }
 
     [Test]
@@ -239,7 +193,7 @@ public class SftpOptionsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(before, Is.EqualTo(new RemoteStorageSetup { IsConfigured = false, MissingSetting = "Host" }));
+            Assert.That(before, Is.EqualTo(new RemoteStorageSetup { IsConfigured = false }));
             Assert.That(
                 after,
                 Is.EqualTo(new RemoteStorageSetup
@@ -337,7 +291,6 @@ public class SftpOptionsTests
 
     private static SftpBackupStore CreateStore(IOptionsMonitor<SftpOptions> options) => new(
         options,
-        new TransientErrors([new SshTransientErrorClassifier()]),
         NullLogger<SftpBackupStore>.Instance);
 
     private static SftpOptions Complete() => new()

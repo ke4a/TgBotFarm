@@ -55,20 +55,18 @@ public sealed class SftpBackupStore : IRemoteBackupStore
     private const int Md5HexLength = 32;
 
     private readonly IOptionsMonitor<SftpOptions> _options;
-    private readonly TransientErrors _transientErrors;
     private readonly ILogger<SftpBackupStore> _logger;
 
-    public SftpBackupStore(IOptionsMonitor<SftpOptions> options, TransientErrors transientErrors, ILogger<SftpBackupStore> logger)
+    public SftpBackupStore(IOptionsMonitor<SftpOptions> options, ILogger<SftpBackupStore> logger)
     {
         _options = options;
-        _transientErrors = transientErrors;
         _logger = logger;
     }
 
     /// <inheritdoc />
     /// <remarks>
-    /// Read from the current <see cref="SftpOptions"/>: <see cref="SftpOptions.IsConfigured"/>,
-    /// <see cref="SftpOptions.Target"/> and <see cref="SftpOptions.MissingSetting"/>.
+    /// Read from the current <see cref="SftpOptions"/>: <see cref="SftpOptions.IsConfigured"/> and
+    /// <see cref="SftpOptions.Target"/>.
     /// </remarks>
     public RemoteStorageSetup Setup
     {
@@ -78,8 +76,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
             return new RemoteStorageSetup
             {
                 IsConfigured = options.IsConfigured,
-                Target = options.IsConfigured ? options.Target : null,
-                MissingSetting = options.MissingSetting
+                Target = options.IsConfigured ? options.Target : null
             };
         }
     }
@@ -250,7 +247,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
             await client.ConnectAsync(cancellationToken);
             try
             {
-                return await operation(client, options.EffectiveRemoteFolder);
+                return await operation(client, options.RemoteFolder);
             }
             finally
             {
@@ -300,7 +297,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
             authentication = new PasswordAuthenticationMethod(options.UserName!, options.Password!);
         }
 
-        return (new ConnectionInfo(options.Host!, options.EffectivePort, options.UserName!, authentication), authentication, key);
+        return (new ConnectionInfo(options.Host!, options.Port, options.UserName!, authentication), authentication, key);
     }
 
     private static PrivateKeyFile ReadPrivateKey(SftpOptions options)
@@ -321,7 +318,7 @@ public sealed class SftpBackupStore : IRemoteBackupStore
         {
             SshAuthenticationException or SftpPermissionDeniedException => BackupOperationFailure.AccessRejected,
             SftpPathNotFoundException => BackupOperationFailure.NotFound,
-            _ when _transientErrors.IsTransient(exception) => BackupOperationFailure.Network,
+            _ when TransientErrors.IsTransient(exception) => BackupOperationFailure.Network,
             SshException when exception.Message.Contains(NoSpaceMessage, StringComparison.OrdinalIgnoreCase) =>
                 BackupOperationFailure.StorageFull,
             _ => BackupOperationFailure.Unexpected

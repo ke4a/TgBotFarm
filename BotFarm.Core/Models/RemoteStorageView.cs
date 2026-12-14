@@ -23,7 +23,7 @@ public sealed record LastCopyFailure
 /// </summary>
 public sealed record RemoteStorageView
 {
-    /// <summary>Whether backup copies are set up, where they are stored, or the first setting that is missing.</summary>
+    /// <summary>Whether backup copies are set up, and where they are stored.</summary>
     public RemoteStorageSetup Setup { get; init; } = new();
 
     /// <summary>Time of the latest verified copy, in UTC.</summary>

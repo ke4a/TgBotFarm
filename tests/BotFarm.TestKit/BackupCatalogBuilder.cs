@@ -41,7 +41,7 @@ public sealed class BackupCatalogBuilder
         StatusStore,
         CopyQueue,
         new ArchiveChecksum(),
-        TestBackupRetention.Create(Retention),
+        new TestOptionsMonitor<BackupRetentionOptions>(Retention),
         Gate,
         BuildDownloader(),
         TimeProvider,

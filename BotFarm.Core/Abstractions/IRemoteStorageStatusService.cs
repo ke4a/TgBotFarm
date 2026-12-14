@@ -9,8 +9,8 @@ namespace BotFarm.Core.Abstractions;
 public interface IRemoteStorageStatusService
 {
     /// <summary>
-    /// Whether backup copies are set up, where they are stored or the first missing setting, and the latest copy
-    /// outcomes. Never contains a secret.
+    /// Whether backup copies are set up, where they are stored, and the latest copy outcomes. Never contains a
+    /// secret.
     /// </summary>
     /// <exception cref="PersistenceException">The stored copy outcomes could not be read.</exception>
     Task<RemoteStorageView> GetView(CancellationToken cancellationToken = default);

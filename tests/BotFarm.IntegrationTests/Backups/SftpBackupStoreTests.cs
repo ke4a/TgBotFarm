@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
-using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
@@ -337,7 +336,6 @@ public class SftpBackupStoreTests
 
     private static IRemoteBackupStore CreateStore(IOptionsMonitor<SftpOptions> options) => new SftpBackupStore(
         options,
-        new TransientErrors([new SshTransientErrorClassifier()]),
         NullLogger<SftpBackupStore>.Instance);
 
     private SftpOptions CreateOptions(Action<SftpOptions>? configure = null)

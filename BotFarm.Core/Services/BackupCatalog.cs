@@ -2,6 +2,7 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace BotFarm.Core.Services;
 
@@ -36,7 +37,7 @@ public sealed class BackupCatalog : IBackupCatalog
     private readonly IRemoteCopyStatusStore _statusStore;
     private readonly IBackupCopyQueue _copyQueue;
     private readonly ArchiveChecksum _checksum;
-    private readonly BackupRetention _retention;
+    private readonly IOptionsMonitor<BackupRetentionOptions> _retention;
     private readonly BackupOperationGate _gate;
     private readonly RemoteArchiveDownloader _downloader;
     private readonly TimeProvider _timeProvider;
@@ -48,7 +49,7 @@ public sealed class BackupCatalog : IBackupCatalog
         IRemoteCopyStatusStore statusStore,
         IBackupCopyQueue copyQueue,
         ArchiveChecksum checksum,
-        BackupRetention retention,
+        IOptionsMonitor<BackupRetentionOptions> retention,
         BackupOperationGate gate,
         RemoteArchiveDownloader downloader,
         TimeProvider timeProvider,
@@ -402,7 +403,7 @@ public sealed class BackupCatalog : IBackupCatalog
     /// <summary>
     /// Sets <see cref="BackupEntry.CanCopyToRemote"/> for a server backup while backup copies are set up. With
     /// <paramref name="copies"/> known, a copy is not offered when the bot already has
-    /// <see cref="BackupRetention.KeepRemote"/> copies and the backup is older than the oldest of them.
+    /// <see cref="BackupRetentionOptions.KeepRemote"/> copies and the backup is older than the oldest of them.
     /// </summary>
     private BackupEntry WithCopyAllowed(BackupEntry entry, IReadOnlyList<RemoteBackupCopy>? copies)
     {
@@ -412,7 +413,7 @@ public sealed class BackupCatalog : IBackupCatalog
         }
 
         var removedAtOnce = copies != null
-            && copies.Count >= _retention.KeepRemote
+            && copies.Count >= _retention.CurrentValue.KeepRemote
             && entry.Date < copies.Min(copy => copy.Date);
 
         return entry with { CanCopyToRemote = !removedAtOnce };

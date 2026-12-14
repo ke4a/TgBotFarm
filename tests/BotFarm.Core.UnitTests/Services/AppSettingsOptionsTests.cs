@@ -43,7 +43,6 @@ public class AppSettingsOptionsTests
                 serviceProvider.GetRequiredService<AppSettingsProvider>(),
                 Options.DefaultName,
                 AppSettingsGroup.Backups));
-        services.AddSingleton<BackupRetention>();
         services.AddOptions<SftpOptions>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<SftpOptions>, SftpOptionsSetup>());
         services.AddSingleton<IOptionsChangeTokenSource<SftpOptions>>(serviceProvider =>
@@ -90,7 +89,6 @@ public class AppSettingsOptionsTests
     public async Task BackupRetentionOptions_AfterASave_HaveTheNewCountsAndRaiseOnChange()
     {
         var monitor = _services.GetRequiredService<IOptionsMonitor<BackupRetentionOptions>>();
-        var retention = _services.GetRequiredService<BackupRetention>();
         _store.GetAllAsync(Arg.Any<CancellationToken>())
             .Returns(StoredAppSettingsFactory.Of(new BackupSettingsDocument { Version = 1, KeepOnServer = 12, KeepRemote = 40 }));
         await _provider.LoadAsync();
@@ -103,8 +101,6 @@ public class AppSettingsOptionsTests
         {
             Assert.That(monitor.CurrentValue.KeepOnServer, Is.EqualTo(3));
             Assert.That(monitor.CurrentValue.KeepRemote, Is.EqualTo(4));
-            Assert.That(retention.KeepOnServer, Is.EqualTo(3));
-            Assert.That(retention.KeepRemote, Is.EqualTo(4));
             Assert.That(changes.Select(options => (options.KeepOnServer, options.KeepRemote)), Is.EqualTo(new[] { (3, 4) }));
         }
     }
@@ -125,14 +121,11 @@ public class AppSettingsOptionsTests
         using var provider = services.BuildServiceProvider();
 
         var options = provider.GetRequiredService<IOptionsMonitor<BackupRetentionOptions>>().CurrentValue;
-        var retention = provider.GetRequiredService<BackupRetention>();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(options.KeepOnServer, Is.EqualTo(7));
             Assert.That(options.KeepRemote, Is.EqualTo(30));
-            Assert.That(retention.KeepOnServer, Is.EqualTo(7));
-            Assert.That(retention.KeepRemote, Is.EqualTo(30));
         }
     }
 
@@ -144,7 +137,7 @@ public class AppSettingsOptionsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(options.Host, Is.Null);
-            Assert.That(options.EffectivePort, Is.EqualTo(22));
+            Assert.That(options.Port, Is.EqualTo(22));
             Assert.That(options.RemoteFolder, Is.EqualTo("botfarm-backups"));
             Assert.That(options.Password, Is.Null);
             Assert.That(options.PrivateKey, Is.Null);
@@ -183,6 +176,28 @@ public class AppSettingsOptionsTests
             Assert.That(options.PrivateKey, Is.EqualTo("the-key-text"));
             Assert.That(options.PrivateKeyPassphrase, Is.EqualTo("the-passphrase"));
             Assert.That(options.IsConfigured, Is.True);
+        }
+    }
+
+    [TestCase("upload/botfarm/", "upload/botfarm", "botfarm@sftp.example.com:22/upload/botfarm")]
+    [TestCase("  upload/botfarm  ", "upload/botfarm", "botfarm@sftp.example.com:22/upload/botfarm")]
+    [TestCase("", "botfarm-backups", "botfarm@sftp.example.com:22/botfarm-backups")]
+    [TestCase(" ", "botfarm-backups", "botfarm@sftp.example.com:22/botfarm-backups")]
+    [TestCase(null, "botfarm-backups", "botfarm@sftp.example.com:22/botfarm-backups")]
+    [TestCase("/srv/backups", "/srv/backups", "botfarm@sftp.example.com:22/srv/backups")]
+    [TestCase("/", "/", "botfarm@sftp.example.com:22/")]
+    public void SftpOptions_WithASavedFolder_HaveTheNormalizedFolderAndTarget(string? folder, string expected, string target)
+    {
+        var monitor = _services.GetRequiredService<IOptionsMonitor<SftpOptions>>();
+
+        _provider.Apply(
+            new SftpSettingsDocument { Version = 1, Host = "sftp.example.com", UserName = "botfarm", RemoteFolder = folder },
+            new SftpSecrets("the-password", null, null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(monitor.CurrentValue.RemoteFolder, Is.EqualTo(expected));
+            Assert.That(monitor.CurrentValue.Target, Is.EqualTo(target));
         }
     }
 

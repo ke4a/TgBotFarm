@@ -64,12 +64,10 @@ public abstract class UpdateControllerBase : ControllerBase
     /// </remarks>
     /// <param name="update">The update Telegram delivered.</param>
     /// <param name="metrics">Records the bot's update metrics.</param>
-    /// <param name="transientErrors">Tells temporary failures apart from permanent ones.</param>
     [HttpPost]
     public async Task<IActionResult> Post(
         [FromBody] Update update,
-        [FromServices] UpdateMetrics metrics,
-        [FromServices] TransientErrors transientErrors)
+        [FromServices] UpdateMetrics metrics)
     {
         bool hasValidSecretToken;
         try
@@ -129,7 +127,7 @@ public abstract class UpdateControllerBase : ControllerBase
                     Stopwatch.GetElapsedTime(startedAt));
             }
         }
-        catch (Exception ex) when (transientErrors.IsTransient(ex))
+        catch (Exception ex) when (TransientErrors.IsTransient(ex))
         {
             metrics.RecordOutcome(_updateService.Name, UpdateOutcome.Failed);
 

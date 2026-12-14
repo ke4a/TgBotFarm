@@ -5,6 +5,7 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Telemetry;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace BotFarm.Core.Services;
 
@@ -31,7 +32,7 @@ namespace BotFarm.Core.Services;
 /// A verified copy is recorded with <see cref="IRemoteCopyStatusStore.RecordCopySuccessAsync"/>, which also ends any
 /// earlier alert for the bot, and, when it was
 /// uploaded, counted as <see cref="BotEvent.BackupUploaded"/>. Then the bot's copies beyond
-/// <see cref="BackupRetention.KeepRemote"/>, chosen by <see cref="BackupArchiveName.SelectExpired"/>, are deleted;
+/// <see cref="BackupRetentionOptions.KeepRemote"/>, chosen by <see cref="BackupArchiveName.SelectExpired"/>, are deleted;
 /// a copy whose <see cref="BackupOperationGate"/> lock another operation holds is kept until a later copy.
 /// </item>
 /// <item>
@@ -60,7 +61,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
     private readonly IRemoteBackupStore _remoteStore;
     private readonly BackupOperationGate _gate;
     private readonly ArchiveChecksum _checksum;
-    private readonly BackupRetention _retention;
+    private readonly IOptionsMonitor<BackupRetentionOptions> _retention;
     private readonly ILocalBackupHelperService _localBackups;
     private readonly INotificationService _notificationService;
     private readonly BotEventMetrics _eventMetrics;
@@ -78,7 +79,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         IRemoteBackupStore remoteStore,
         BackupOperationGate gate,
         ArchiveChecksum checksum,
-        BackupRetention retention,
+        IOptionsMonitor<BackupRetentionOptions> retention,
         ILocalBackupHelperService localBackups,
         INotificationService notificationService,
         BotEventMetrics eventMetrics,
@@ -380,7 +381,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
     }
 
     /// <summary>
-    /// Deletes the bot's copies beyond <see cref="BackupRetention.KeepRemote"/>. A copy whose lock another operation
+    /// Deletes the bot's copies beyond <see cref="BackupRetentionOptions.KeepRemote"/>. A copy whose lock another operation
     /// holds is kept until a later run; <paramref name="heldBackupName"/> is the archive whose lock the caller holds.
     /// </summary>
     private async Task ApplyRetention(
@@ -389,7 +390,7 @@ public sealed class BackupCopyWorker : BackgroundService, IBackupCopyQueue
         IEnumerable<string> copyNames,
         CancellationToken cancellationToken)
     {
-        var expired = BackupArchiveName.SelectExpired(copyNames.Distinct(StringComparer.Ordinal), _retention.KeepRemote);
+        var expired = BackupArchiveName.SelectExpired(copyNames.Distinct(StringComparer.Ordinal), _retention.CurrentValue.KeepRemote);
         if (expired.Count == 0)
         {
             return;

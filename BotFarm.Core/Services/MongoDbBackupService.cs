@@ -5,6 +5,7 @@ using BotFarm.Core.Telemetry;
 using Microsoft.Extensions.Caching.Hybrid;
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Bson.Serialization;
@@ -30,7 +31,7 @@ public sealed class MongoDbBackupService : IBackupService
     private readonly ILocalBackupHelperService _localBackupHelperService;
     private readonly HybridCache _cache;
     private readonly BotEventMetrics _eventMetrics;
-    private readonly BackupRetention _retention;
+    private readonly IOptionsMonitor<BackupRetentionOptions> _retention;
     private readonly IBackupCopyQueue _copyQueue;
     private readonly IRemoteCopyStatusStore _statusStore;
     private readonly BackupOperationGate _gate;
@@ -49,7 +50,7 @@ public sealed class MongoDbBackupService : IBackupService
         HybridCache cache,
         IAppDataPaths dataPaths,
         BotEventMetrics eventMetrics,
-        BackupRetention retention,
+        IOptionsMonitor<BackupRetentionOptions> retention,
         IBackupCopyQueue copyQueue,
         IRemoteCopyStatusStore statusStore,
         BackupOperationGate gate,
@@ -77,7 +78,7 @@ public sealed class MongoDbBackupService : IBackupService
     /// database into a new zip archive.
     /// </summary>
     /// <remarks>
-    /// After a successful backup, the bot's archives beyond <see cref="BackupRetention.KeepOnServer"/> are removed
+    /// After a successful backup, the bot's archives beyond <see cref="BackupRetentionOptions.KeepOnServer"/> are removed
     /// along with their stored copy failures, then the new archive, and only that one, is queued for copying to remote
     /// storage. When the copy failures cannot be removed, this is logged and the backup still succeeds. A failed
     /// backup, and a failed removal of old archives, are each logged with their exception and sent as one alert.
@@ -141,7 +142,7 @@ public sealed class MongoDbBackupService : IBackupService
             throw new BackupException(BackupOperationFailure.BackupFailed, ex);
         }
 
-        var cleanup = _localBackupHelperService.CleanupBackups(botName, _retention.KeepOnServer);
+        var cleanup = _localBackupHelperService.CleanupBackups(botName, _retention.CurrentValue.KeepOnServer);
         if (cleanup.Error != null)
         {
             _logger.LogError(cleanup.Error, "Failed to clean up backups.");

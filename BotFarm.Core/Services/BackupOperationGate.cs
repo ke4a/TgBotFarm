@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using BotFarm.Core.Models;
 
 namespace BotFarm.Core.Services;
@@ -9,14 +10,13 @@ namespace BotFarm.Core.Services;
 /// <remarks>
 /// Copying waits for the lock. Restoring, downloading and deleting take it only when it is free and otherwise fail
 /// with <see cref="BackupOperationFailure.Busy"/>. Server and remote retention skip a backup whose lock is held until
-/// their next run. A backup is identified by its bot name and its archive name, both compared exactly. Each lock is
-/// kept only while someone holds or waits for it. Disposing a returned hold releases the lock; disposing it again does
-/// nothing. Safe to use from several threads.
+/// their next run. A backup is identified by its bot name and its archive name, both compared exactly. Each backup's
+/// lock is created on first use and kept for the life of the gate. Disposing a returned hold releases the lock;
+/// disposing it again does nothing. Safe to use from several threads.
 /// </remarks>
 public sealed class BackupOperationGate
 {
-    private readonly object _sync = new();
-    private readonly Dictionary<BackupKey, Entry> _entries = new();
+    private readonly ConcurrentDictionary<BackupKey, SemaphoreSlim> _locks = new();
 
     /// <summary>
     /// Takes the lock of the backup when it is free, without waiting.
@@ -24,15 +24,8 @@ public sealed class BackupOperationGate
     /// <returns>The hold, to dispose when the operation ends; <see langword="null"/> while another operation holds it.</returns>
     public IDisposable? TryAcquire(string botName, string backupName)
     {
-        var key = new BackupKey(botName, backupName);
-        var entry = Join(key);
-        if (entry.Semaphore.Wait(0))
-        {
-            return new Hold(this, key, entry);
-        }
-
-        Leave(key, entry);
-        return null;
+        var semaphore = LockOf(botName, backupName);
+        return semaphore.Wait(0) ? new Hold(semaphore) : null;
     }
 
     /// <summary>
@@ -42,78 +35,15 @@ public sealed class BackupOperationGate
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled while waiting.</exception>
     public async Task<IDisposable> AcquireAsync(string botName, string backupName, CancellationToken cancellationToken)
     {
-        var key = new BackupKey(botName, backupName);
-        var entry = Join(key);
-        try
-        {
-            await entry.Semaphore.WaitAsync(cancellationToken);
-        }
-        catch
-        {
-            Leave(key, entry);
-            throw;
-        }
-
-        return new Hold(this, key, entry);
+        var semaphore = LockOf(botName, backupName);
+        await semaphore.WaitAsync(cancellationToken);
+        return new Hold(semaphore);
     }
 
-    /// <summary>
-    /// The number of operations that hold or wait for the lock of the backup.
-    /// </summary>
-    internal int UserCount(string botName, string backupName)
-    {
-        lock (_sync)
-        {
-            return _entries.TryGetValue(new BackupKey(botName, backupName), out var entry) ? entry.Users : 0;
-        }
-    }
+    private SemaphoreSlim LockOf(string botName, string backupName) =>
+        _locks.GetOrAdd(new BackupKey(botName, backupName), _ => new SemaphoreSlim(1, 1));
 
-    private Entry Join(BackupKey key)
-    {
-        lock (_sync)
-        {
-            if (!_entries.TryGetValue(key, out var entry))
-            {
-                entry = new Entry();
-                _entries[key] = entry;
-            }
-
-            entry.Users++;
-            return entry;
-        }
-    }
-
-    private void Leave(BackupKey key, Entry entry)
-    {
-        lock (_sync)
-        {
-            entry.Users--;
-            if (entry.Users == 0)
-            {
-                _entries.Remove(key);
-                entry.Semaphore.Dispose();
-            }
-        }
-    }
-
-    private void Release(BackupKey key, Entry entry)
-    {
-        lock (_sync)
-        {
-            entry.Semaphore.Release();
-        }
-
-        Leave(key, entry);
-    }
-
-    private sealed class Entry
-    {
-        public SemaphoreSlim Semaphore { get; } = new(1, 1);
-
-        public int Users { get; set; }
-    }
-
-    private sealed class Hold(BackupOperationGate gate, BackupKey key, Entry entry) : IDisposable
+    private sealed class Hold(SemaphoreSlim semaphore) : IDisposable
     {
         private int _released;
 
@@ -121,7 +51,7 @@ public sealed class BackupOperationGate
         {
             if (Interlocked.Exchange(ref _released, 1) == 0)
             {
-                gate.Release(key, entry);
+                semaphore.Release();
             }
         }
     }

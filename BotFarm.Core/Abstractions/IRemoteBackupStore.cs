@@ -14,8 +14,7 @@ namespace BotFarm.Core.Abstractions;
 public interface IRemoteBackupStore
 {
     /// <summary>
-    /// Whether backup copies are set up, where they are stored, or the first setting that is missing. Never contains
-    /// a secret.
+    /// Whether backup copies are set up and where they are stored. Never contains a secret.
     /// </summary>
     RemoteStorageSetup Setup { get; }
 

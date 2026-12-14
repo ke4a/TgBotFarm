@@ -51,9 +51,8 @@ public sealed class RemoteStorageStatusService : IRemoteStorageStatusService
         if (!setup.IsConfigured)
         {
             _logger.LogWarning(
-                "Connection check by {UserName} skipped: backup copies are not set up; '{Setting}' is missing.",
-                userName,
-                setup.MissingSetting);
+                "Connection check by {UserName} skipped: backup copies are not set up.",
+                userName);
             throw new BackupException(BackupOperationFailure.NotConfigured);
         }
 

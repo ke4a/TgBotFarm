@@ -45,11 +45,23 @@ internal sealed class SftpOptionsSetup : IConfigureOptions<SftpOptions>
         options.Host = settings.Host;
         options.Port = settings.Port ?? AppSettingsDefaults.SftpPort;
         options.UserName = settings.UserName;
-        options.RemoteFolder = settings.RemoteFolder ?? AppSettingsDefaults.SftpRemoteFolder;
+        options.RemoteFolder = NormalizeFolder(settings.RemoteFolder);
         options.HostKeyFingerprint = settings.HostKeyFingerprint;
         options.Password = secrets.Password;
         options.PrivateKey = secrets.PrivateKey;
         options.PrivateKeyPassphrase = secrets.PrivateKeyPassphrase;
+    }
+
+    // The default folder when none is saved; otherwise the folder without surrounding white space or a trailing slash.
+    private static string NormalizeFolder(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            return AppSettingsDefaults.SftpRemoteFolder;
+        }
+
+        var trimmed = folder.Trim().TrimEnd('/');
+        return trimmed.Length == 0 ? "/" : trimmed;
     }
 }
 
