@@ -778,6 +778,11 @@ body:has(.dark-theme) .mud-dialog {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* A secret that is hidden while it is typed, without a password input that browsers offer to save. */
+.secret-field-input--masked .mud-input > input.mud-input-root {
+    -webkit-text-security: disc;
+}
+
 /* Bot settings dialog: the chosen emoji and the emoji picker, whose colors follow the MudBlazor theme. */
 .emoji-field .emoji-value {
     font-size: 1.5rem;

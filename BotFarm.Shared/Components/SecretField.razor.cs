@@ -16,14 +16,9 @@ public partial class SecretField
 {
     private const int MultilineRows = 6;
 
-    private static readonly Dictionary<string, object?> PasswordAttributes = new()
-    {
-        ["autocomplete"] = "new-password",
-        ["spellcheck"] = "false",
-    };
-
-    // Keep browsers and password managers from suggesting, correcting or saving the value.
-    private static readonly Dictionary<string, object?> PlainTextAttributes = new()
+    // Keep browsers and password managers from suggesting, correcting or saving the value. A password input would
+    // still be offered for saving, so every secret is a text input and a hidden one is masked by its style.
+    private static readonly Dictionary<string, object?> InputAttributes = new()
     {
         ["autocomplete"] = "off",
         ["spellcheck"] = "false",
@@ -83,7 +78,9 @@ public partial class SecretField
 
     [Inject] private IStringLocalizer<SecretField> L { get; set; } = default!;
 
-    private bool IsPlainText => PlainText || Multiline;
+    private string InputClass => PlainText ? "secret-field-input secret-field-input--plain"
+        : Multiline ? "secret-field-input"
+        : "secret-field-input secret-field-input--masked";
 
     private bool IsCleared => Change.Kind == SecretChangeKind.Clear;
 

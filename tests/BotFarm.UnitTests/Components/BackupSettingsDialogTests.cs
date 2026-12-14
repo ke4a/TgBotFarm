@@ -1141,9 +1141,29 @@ public class BackupSettingsDialogTests : AdminUiTestFixture
             Assert.That(FieldOf(provider, ".sftp-user-input").QuerySelector(".settings-field-default"), Is.Null);
             Assert.That(FieldOf(provider, ".sftp-fingerprint-input").QuerySelector(".settings-field-default"), Is.Null);
             Assert.That(provider.FindAll(".secret-field-stored"), Is.Empty);
-            Assert.That(provider.Find(".sftp-password input").GetAttribute("type"), Is.EqualTo("password"));
             Assert.That(provider.Find(".sftp-private-key textarea"), Is.Not.Null);
-            Assert.That(provider.Find(".sftp-passphrase input").GetAttribute("type"), Is.EqualTo("password"));
+        }
+    }
+
+    [Test]
+    public async Task SecretInputs_AreNotOfferedForSavingAndMaskTheSingleLineSecrets()
+    {
+        var provider = await OpenAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            foreach (var selector in new[] { ".sftp-password input", ".sftp-private-key textarea", ".sftp-passphrase input" })
+            {
+                var input = provider.Find(selector);
+                Assert.That(input.GetAttribute("type"), Is.Not.EqualTo("password"), selector);
+                Assert.That(input.GetAttribute("autocomplete"), Is.EqualTo("off"), selector);
+                Assert.That(input.HasAttribute("data-1p-ignore"), Is.True, selector);
+                Assert.That(input.HasAttribute("data-lpignore"), Is.True, selector);
+                Assert.That(input.HasAttribute("data-bwignore"), Is.True, selector);
+            }
+
+            Assert.That(provider.FindAll(".sftp-password .secret-field-input--masked input"), Has.Count.EqualTo(1));
+            Assert.That(provider.FindAll(".sftp-passphrase .secret-field-input--masked input"), Has.Count.EqualTo(1));
         }
     }
 
