@@ -384,3 +384,31 @@ Review findings and resolution:
   card is disposed. `Payments.Balance.Retry` repeats `Payments.Retry`, as T074 asked for a separate string.
 - The `@key` on the settings version was checked: nothing is lost while the Payments dialog is open, and the recreated
   card reads the balance with the newly applied client.
+
+## Phase 10: Polish
+
+Implementer decisions:
+- T078 is marked done without the group privacy mode result, which depends on the manual checks of T081. The sentence
+  about it is added to the README's Payments section after T081.
+- The README documents the feature in a new "Payments" section under Configuration, after "Bot profile", and adds one
+  line to the Features list. The Donate button for bot developers is linked to the existing section 11 of
+  `docs/creating-a-bot.md` instead of being repeated.
+- T079 found nothing to change. The doc comments of the files in the task, and of the new models, the Mongo store and the
+  `ICommandHandler` and `IUpdateService` additions, already have one or two sentence purpose summaries, interface docs
+  that state the contract, and remarks only on the implementations (`PaymentsService`, `PaymentReplies`,
+  `RefundCallbackHandler`, `DashboardPayments`, `PaymentSettingsDialog`). A search for history and old-behaviour wording
+  in them found none.
+- T080 needed no fixes: `dotnet build BotFarm.sln -warnaserror -nodeReuse:false` has no warnings, and the full suite
+  passes (TestBot 88, Shared 715, Core 1565, BotFarm 492, integration 156).
+
+Review findings and resolution:
+- No blockers. T079 confirmed by a spot-check.
+- SHOULD-FIX, fixed in README.md: the shared-terms note is on the card, not the dialog; the terms fallback goes to
+  the shared terms whenever the default entry is missing; command answers are seen by everyone when sent by an
+  anonymous administrator or a member posting as a channel (and an anonymous administrator's amount reply likewise).
+- SPEC-ISSUE, fixed: US4 scenario 6 and FR-014 said "a bot without any terms" gets the shared terms; they now say a
+  language without its own terms and without default terms gets them, as the code and the card do.
+- NITs, fixed in README.md: the card's contents are listed, the command menu is also refreshed when payment settings
+  are saved, and an already refunded payment marks the notice instead of a failure message.
+- Left open: T081, the manual checks against real Telegram, and the README's group privacy mode sentence that depends
+  on it.

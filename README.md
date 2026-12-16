@@ -10,6 +10,7 @@ A multi-bot management platform for hosting and managing Telegram bots in one ap
 
 - **Many bots, one app** - each bot is a project the host finds by reference, with its own database, settings and dashboard page
 - **Admin dashboard** - turn bots on and off, edit their settings and Telegram profile, view logs, health and stats
+- **Star donations** - a Donate button any bot can add to its messages, with the amounts, payment support and refunds managed from the dashboard and the admin chat
 - **Backups** - nightly database backups with create, download, restore and delete from the dashboard, and optional copies on an SFTP server
 - **Monitoring** - health endpoint for uptime monitors, metrics and logs over OpenTelemetry, Telegram alerts to the admin
 
@@ -91,7 +92,17 @@ These parts of a bot are changed in @BotFather only:
 - the other behaviour settings, such as business connection, topics in private chats, and the inline placeholder, location and feedback;
 - an animated profile photo.
 
-The command menu is generated from the bot's commands and language files each time the bot is enabled (see [Command menu](docs/creating-a-bot.md#command-menu)), so it is not edited on the card or in @BotFather.
+The command menu is generated from the bot's commands and language files each time the bot is enabled and when its payment settings are saved (see [Command menu](docs/creating-a-bot.md#command-menu)), so it is not edited on the card or in @BotFather.
+
+### Payments
+
+The Payments card on each bot's page shows the bot's Telegram Star balance with a button to load it again (unavailable until the bot has a token), whether donations and payment support are on, the amounts, the support contact and which terms are written. Its Edit button opens a dialog with these settings. The settings are stored in the `BotPaymentSettings` collection of the `BotFarmControl` database, take effect without a restart, and are not part of the bot's backups.
+
+- **Donations** - off until turned on. Choose one to six distinct amounts of 1 to 10,000 Stars (10, 50 and 100 by default). A bot's code adds the Donate button to a message it already sends (see [Add the Donate button](docs/creating-a-bot.md#11-add-the-donate-button-optional)); the button is left out while donations are off. Pressing it shows only the presser a message with a button for each amount, and replying to that message with a whole number of Stars gives them a button for that amount; an anonymous administrator's reply is answered in the group for everyone to see. Stars go to the bot's own balance, and no donations are stored.
+- **Payment support** - off until turned on, and always on while donations are on. It adds `/terms`, `/support` and `/paysupport` to the bot's command menu, which Telegram expects from bots that take payments, also for a bot that sells goods through its own code. `/support` and `/paysupport` show the support contact (1 to 256 characters, such as an email address, a website or a Telegram username), where support conversations happen outside the app. In groups, only the sender sees the answers, except for an anonymous administrator or a member posting as a channel, whose answer everyone sees.
+- **Terms** - the text `/terms` shows, up to 4096 characters, written for the default entry and for each language the bot has a language file for. A language without its own text gets the default entry; without a default entry, it gets shared default terms saying that donations are voluntary and refund requests go to the support contact. The card shows when the shared terms are in use.
+
+Each accepted donation is logged and announced in the bot's admin chat with a silent notice naming the amount, the donor, the chat where it was made and Telegram's payment ID. To refund it, press Refund on the notice and confirm: the Stars return to the donor, and the notice shows who refunded it. If the payment was already refunded, the notice says so; if Telegram refuses for another reason, for example because the bot's balance is too low, the admin chat is told why. Refunds work whether donations are on or off, but only while the bot is enabled.
 
 ### Data folder
 
