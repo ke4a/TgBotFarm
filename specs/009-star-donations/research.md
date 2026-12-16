@@ -91,10 +91,10 @@ that amount, an approved pre-checkout query and a received `successful_payment`.
 ## R7. Silent notice and refunds
 
 - **Decision**: The donation notice is sent to the admin chat with `disable_notification = true`
-  and a Refund button whose callback data is `pay-refund:<donorId>`. The payment's
+  and a Refund button whose callback data is `pay-refund:<donorId>:<amount>`. The payment's
   `telegram_payment_charge_id` is shown in the notice as a `code` entity, and the refund handler
   reads it from the message the button belongs to. Refund asks for confirmation by replacing the
-  keyboard with Confirm and Cancel (`pay-refund-yes:<donorId>`, `pay-refund-no:<donorId>`). On
+  keyboard with Confirm and Cancel (`pay-refund-yes:<donorId>:<amount>`, `pay-refund-no:<donorId>:<amount>`). On
   confirmation the bot calls `refundStarPayment`; on success it edits the notice to name who
   refunded it, with no keyboard; on failure it posts Telegram's error description in the admin chat
   as a reply to the notice and restores the Refund button.

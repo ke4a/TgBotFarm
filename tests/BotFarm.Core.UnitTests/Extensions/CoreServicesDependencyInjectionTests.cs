@@ -99,7 +99,7 @@ public class CoreServicesDependencyInjectionTests
     }
 
     [Test]
-    public void AddBotPayments_RegistersTheDonateCallbackHandlerForTheNamedBotOnly()
+    public void AddBotPayments_RegistersTheDonateAndRefundCallbackHandlersForTheNamedBotOnly()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -113,7 +113,7 @@ public class CoreServicesDependencyInjectionTests
         {
             Assert.That(
                 provider.GetKeyedServices<ICallbackHandler>("TestBot").Select(handler => handler.CallbackKey),
-                Is.EqualTo(new[] { "pay-donate" }));
+                Is.EquivalentTo(new[] { "pay-donate", "pay-refund", "pay-refund-yes", "pay-refund-no" }));
             Assert.That(provider.GetKeyedServices<ICallbackHandler>("OtherBot"), Is.Empty);
         }
     }

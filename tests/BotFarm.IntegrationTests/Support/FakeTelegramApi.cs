@@ -18,6 +18,7 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
     private readonly ConcurrentDictionary<string, FakeBot> _botsByToken = new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<TelegramApiCall> _calls = new();
     private readonly ConcurrentDictionary<string, byte[]> _files = new(StringComparer.Ordinal);
+    private readonly ConcurrentQueue<Refusal> _refusals = new();
 
     /// <summary>
     /// Every Bot API call made so far by any bot, in the order they were made.
@@ -40,6 +41,15 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
     public void AddFile(string fileId, byte[] content)
     {
         _files[fileId] = content;
+    }
+
+    /// <summary>
+    /// Makes Telegram refuse every later call to <paramref name="method"/> whose parameters satisfy
+    /// <paramref name="when"/>, with a 400 error that says <paramref name="description"/>.
+    /// </summary>
+    public void Refuse(string method, Func<JsonObject, bool> when, string description)
+    {
+        _refusals.Enqueue(new Refusal(method, when, description));
     }
 
     /// <summary>
@@ -260,6 +270,8 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
     // Starts the file path getFile returns; the rest is the file ID.
     private const string FilePathPrefix = "file-";
 
+    private sealed record Refusal(string Method, Func<JsonObject, bool> When, string Description);
+
     private sealed class FakeBot
     {
         /// <summary>
@@ -334,6 +346,22 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
             }
 
             api._calls.Enqueue(new TelegramApiCall(bot.Name, method, parameters));
+
+            if (api._refusals.FirstOrDefault(refusal => refusal.Method == method && refusal.When(parameters)) is { } refusal)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = new StringContent(
+                        new JsonObject
+                        {
+                            ["ok"] = false,
+                            ["error_code"] = 400,
+                            ["description"] = refusal.Description
+                        }.ToJsonString(),
+                        Encoding.UTF8,
+                        "application/json")
+                };
+            }
 
             return new HttpResponseMessage(HttpStatusCode.OK)
             {

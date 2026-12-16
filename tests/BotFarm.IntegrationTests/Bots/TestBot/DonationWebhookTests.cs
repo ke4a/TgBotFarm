@@ -18,6 +18,7 @@ public class DonationWebhookTests
     private const string BotName = TestBotConstants.Name;
     private const long DonorId = 777;
     private const long AdminChatId = 42;
+    private const long AdministratorId = 888;
 
     private BotFarmAppFactory _app = null!;
 
@@ -336,6 +337,180 @@ public class DonationWebhookTests
             Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
             Assert.That((bool)answer["ok"]!, Is.False);
             Assert.That((string)answer["error_message"]!, Is.EqualTo("Donations are not available."));
+        }
+    }
+
+    private sealed record DonationNotice(string ChargeId, JsonObject Message, string RefundData);
+
+    // Sends the payment that makes the bot post the notice, and rebuilds the notice as Telegram delivers it back with a
+    // button press: plain text with its Payment ID as a code entity.
+    private async Task<DonationNotice> Donate(int amount = 50)
+    {
+        await DonationsAre(true);
+        var chargeId = $"charge-{Guid.NewGuid():N}";
+        var payment = TelegramUpdates.Message(TelegramUpdates.PrivateChat(DonorId))
+            .WithSuccessfulPayment(amount, $"donation:{-TelegramUpdates.NewChatId()}", chargeId)
+            .AsUpdate();
+        (await _app.SendUpdateAsync(BotName, payment)).Dispose();
+
+        var sent = _app.Telegram.CallsTo(BotName, "sendMessage", AdminChatId)
+            .Select(call => call.Parameters)
+            .Single(parameters => ((string)parameters["text"]!).Contains(chargeId));
+        var button = sent["reply_markup"]!["inline_keyboard"]![0]![0]!;
+        var text = $"⭐ Donation of {amount} ⭐ from Tester in Integration tests.\nPayment ID: {chargeId}";
+        var message = TelegramUpdates.Message(TelegramUpdates.GroupChat(AdminChatId), BotIdOf(BotName))
+            .WithText(text)
+            .WithEntity("code", text.IndexOf(chargeId, StringComparison.Ordinal), chargeId.Length);
+
+        return new DonationNotice(chargeId, message, (string)button["callback_data"]!);
+    }
+
+    private static long BotIdOf(string botName) => long.Parse(BotFarmAppFactory.TokenFor(botName).Split(':')[0]);
+
+    private async Task<HttpStatusCode> PressOnNotice(DonationNotice notice, string callbackData, long? chatId = null)
+    {
+        var message = chatId is null
+            ? notice.Message
+            : TelegramUpdates.Message(TelegramUpdates.GroupChat(chatId.Value), BotIdOf(BotName))
+                .WithText((string)notice.Message["text"]!);
+        using var response = await _app.SendUpdateAsync(
+            BotName, TelegramUpdates.CallbackQuery(message, callbackData, pressedByUserId: AdministratorId));
+
+        return response.StatusCode;
+    }
+
+    private IReadOnlyList<JsonObject> KeyboardEdits(DonationNotice notice) =>
+        _app.Telegram.CallsTo(BotName, "editMessageReplyMarkup", AdminChatId)
+            .Select(call => call.Parameters)
+            .Where(parameters => (int)parameters["message_id"]! == (int)notice.Message["message_id"]!)
+            .ToList();
+
+    private IReadOnlyList<JsonObject> RefundsOf(DonationNotice notice) =>
+        _app.Telegram.CallsTo(BotName, "refundStarPayment")
+            .Select(call => call.Parameters)
+            .Where(parameters => (string)parameters["telegram_payment_charge_id"]! == notice.ChargeId)
+            .ToList();
+
+    private static IEnumerable<string> CallbackData(JsonObject edit) =>
+        edit["reply_markup"]!["inline_keyboard"]!.AsArray()
+            .SelectMany(row => row!.AsArray())
+            .Select(button => (string)button!["callback_data"]!);
+
+    [Test]
+    public async Task SuccessfulPayment_GivesTheNoticeARefundButtonForTheDonorAndAmount()
+    {
+        var notice = await Donate(amount: 25);
+
+        Assert.That(notice.RefundData, Is.EqualTo($"pay-refund:{DonorId}:25"));
+    }
+
+    [Test]
+    public async Task RefundPress_AsksForConfirmationWithoutRefundingAndCancelRestoresTheButton()
+    {
+        var notice = await Donate();
+
+        var refundStatus = await PressOnNotice(notice, notice.RefundData);
+        var afterRefund = KeyboardEdits(notice).Single();
+        var cancelStatus = await PressOnNotice(notice, $"pay-refund-no:{DonorId}:50");
+        var afterCancel = KeyboardEdits(notice).Last();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(refundStatus, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(cancelStatus, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(CallbackData(afterRefund), Is.EqualTo(new[]
+            {
+                $"pay-refund-yes:{DonorId}:50", $"pay-refund-no:{DonorId}:50"
+            }));
+            Assert.That(CallbackData(afterCancel), Is.EqualTo(new[] { notice.RefundData }));
+            Assert.That(RefundsOf(notice), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task ConfirmedRefund_RefundsTheDonorNamesTheAdministratorAndLogsIt()
+    {
+        var notice = await Donate();
+
+        var status = await PressOnNotice(notice, $"pay-refund-yes:{DonorId}:50");
+
+        var refund = RefundsOf(notice).Single();
+        var edit = _app.Telegram.CallsTo(BotName, "editMessageText", AdminChatId)
+            .Select(call => call.Parameters)
+            .Single(parameters => ((string)parameters["text"]!).Contains(notice.ChargeId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((long)refund["user_id"]!, Is.EqualTo(DonorId));
+            Assert.That((string)edit["text"]!, Does.StartWith((string)notice.Message["text"]!).And.EndWith("Refunded by Tester."));
+            Assert.That(edit["reply_markup"], Is.Null);
+            Assert.That(
+                _app.Logs.GetSnapshot().Any(record =>
+                    record.Message.Contains("refunded", StringComparison.OrdinalIgnoreCase)
+                    && record.Message.Contains(notice.ChargeId, StringComparison.Ordinal)),
+                Is.True);
+        }
+    }
+
+    [Test]
+    public async Task RefundRefusedByTelegram_RepliesWithTheFailureAndRestoresTheButton()
+    {
+        var notice = await Donate();
+        _app.Telegram.Refuse(
+            "refundStarPayment",
+            parameters => (string)parameters["telegram_payment_charge_id"]! == notice.ChargeId,
+            "Bad Request: not enough Stars");
+
+        await PressOnNotice(notice, $"pay-refund-yes:{DonorId}:50");
+
+        var reply = _app.Telegram.CallsTo(BotName, "sendMessage", AdminChatId)
+            .Select(call => call.Parameters)
+            .Single(parameters => ((string)parameters["text"]!).StartsWith("Refund failed", StringComparison.Ordinal)
+                                  && (int?)parameters["reply_parameters"]?["message_id"] == (int)notice.Message["message_id"]!);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((string)reply["text"]!, Is.EqualTo("Refund failed: Bad Request: not enough Stars"));
+            Assert.That(CallbackData(KeyboardEdits(notice).Single()), Is.EqualTo(new[] { notice.RefundData }));
+            Assert.That(
+                _app.Telegram.CallsTo(BotName, "editMessageText", AdminChatId)
+                    .Any(call => ((string)call.Parameters["text"]!).Contains(notice.ChargeId)),
+                Is.False);
+        }
+    }
+
+    [Test]
+    public async Task RefundOfAnAlreadyRefundedDonation_MarksTheNoticeRefundedWithoutAButton()
+    {
+        var notice = await Donate();
+        _app.Telegram.Refuse(
+            "refundStarPayment",
+            parameters => (string)parameters["telegram_payment_charge_id"]! == notice.ChargeId,
+            "Bad Request: CHARGE_ALREADY_REFUNDED");
+
+        await PressOnNotice(notice, $"pay-refund-yes:{DonorId}:50");
+
+        var edit = _app.Telegram.CallsTo(BotName, "editMessageText", AdminChatId)
+            .Select(call => call.Parameters)
+            .Single(parameters => ((string)parameters["text"]!).Contains(notice.ChargeId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((string)edit["text"]!, Does.EndWith("Already refunded."));
+            Assert.That(edit["reply_markup"], Is.Null);
+            Assert.That(KeyboardEdits(notice), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task RefundPressFromAnotherChat_RefundsNothing()
+    {
+        var notice = await Donate();
+
+        var status = await PressOnNotice(notice, $"pay-refund-yes:{DonorId}:50", chatId: -TelegramUpdates.NewChatId());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(RefundsOf(notice), Is.Empty);
         }
     }
 }

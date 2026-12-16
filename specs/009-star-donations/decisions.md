@@ -287,3 +287,40 @@ Review findings and resolution:
   names through the new `LanguageNames.Of`, which the picker also uses. The Russian default terms say "обращайтесь".
 - NIT, carried to T070: a bot that registers its own `/terms`, `/support` or `/paysupport` fails to start with a
   duplicate command, so the developer docs must say these names are reserved.
+
+## Phase 7: User Story 5 - Refund a donation
+
+Implementer decisions:
+- `RefundCallbackHandler` is internal and takes its callback key as a constructor argument, so `AddBotPayments` registers
+  one instance per key (`pay-refund`, `pay-refund-yes`, `pay-refund-no`), as `SupportCommandHandler` is registered once per
+  command. It reads the admin chat from `IOptionsMonitor<BotConfig>`, like `PaymentUpdateHandler`.
+- The Refund keyboard is built by the static `RefundCallbackHandler.CreateRefundKeyboard`, which the notice and the Cancel
+  callback share. `PaymentUpdateHandler.DisplayName` became internal so the "Refunded by" line names the administrator the
+  way the notice names the donor.
+- The notice is edited by appending a line to `message.Text` and sending the message's own entities back, with no parse
+  mode, so the donor link and the code entity keep their places and the omitted keyboard is removed.
+- Only `ApiRequestException` counts as Telegram refusing the refund. A transport failure or timeout is not caught: it is a
+  temporary error, so the controller answers 503 and Telegram sends the Confirm update again. A repeat after a refund
+  that went through gets `CHARGE_ALREADY_REFUNDED` and marks the notice as already refunded.
+- Both refusals, the already-refunded one and any other, are logged as Warning with the exception and Telegram's
+  description (the contract's "Refund refused" row); a refund that went through is logged at Information.
+- A callback with unreadable refund data, or from a chat other than the admin chat, is only answered. A notice without its
+  code entity is not guarded against, since only the bot's own notices carry the buttons.
+- The amount in the callback data is `(int)payment.TotalAmount`, because `SuccessfulPayment.TotalAmount` is `long` and the
+  amount is at most 10,000.
+- Test support: `FakeTelegram` answers `edit*` methods with a message, as Telegram does for chat messages. `FakeTelegramApi`
+  gained `Refuse(method, when, description)` to make one Bot API call fail with a 400 error, and `TelegramUpdates` gained
+  `WithEntity` and an optional presser for `CallbackQuery`. The integration test rebuilds the notice as Telegram delivers
+  it with a button press (plain text with a `code` entity) rather than converting the HTML the bot sent.
+
+Review findings and resolution:
+- No blockers, no SPEC-ISSUE.
+- SHOULD-FIX, fixed: the decisions above described the transport-failure path wrongly (it is retried through Telegram's
+  redelivery, not left to the administrator) and called research R7 stale after it had been brought in line.
+- NIT, fixed: the refund log lines no longer print the administrator's ID twice.
+- Accepted, rare races between administrators or with timeouts, each leaving the notice marked as refunded:
+  - two Confirms at once can end with "Already refunded." in place of "Refunded by …" (the log keeps the name);
+  - a refund whose response is lost is retried and logged as an already-refunded Warning;
+  - a second identical press gets Telegram's "message is not modified", logged as an error, as elsewhere in the code;
+  - a Cancel racing a Confirm can restore the Refund button, and pressing it then marks the notice already refunded.
+- Left as is: the two test fakes' `Refuse` methods take their parameters in different orders.

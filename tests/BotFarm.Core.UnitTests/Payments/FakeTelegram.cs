@@ -103,7 +103,8 @@ internal sealed class FakeTelegram
                 ["accent_color_id"] = 0,
                 ["max_reaction_count"] = 0
             },
-            _ when method.StartsWith("send", StringComparison.Ordinal) => new JsonObject
+            _ when method.StartsWith("send", StringComparison.Ordinal)
+                   || method.StartsWith("edit", StringComparison.Ordinal) => new JsonObject
             {
                 ["message_id"] = 1,
                 ["date"] = 1700000000,

@@ -211,7 +211,10 @@ public class WebApplicationExtensionsTests
                 }));
             Assert.That(
                 services.GetKeyedServices<ICallbackHandler>(TestBot.Constants.Name).Select(handler => handler.CallbackKey),
-                Is.EquivalentTo(new[] { TestBot.Constants.Callbacks.ChatDataClear, "pay-donate" }));
+                Is.EquivalentTo(new[]
+                {
+                    TestBot.Constants.Callbacks.ChatDataClear, "pay-donate", "pay-refund", "pay-refund-yes", "pay-refund-no"
+                }));
         }
     }
 

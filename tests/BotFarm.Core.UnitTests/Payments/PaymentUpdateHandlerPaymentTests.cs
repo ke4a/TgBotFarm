@@ -224,6 +224,31 @@ public class PaymentUpdateHandlerPaymentTests
     }
 
     [Test]
+    public async Task HandleAsync_DonationPayment_GivesTheNoticeARefundButtonCarryingTheDonorAndAmount()
+    {
+        await _handler.HandleAsync(Payment(amount: 50), _updateService);
+
+        var rows = _telegram.CallsTo("sendMessage").Single()["reply_markup"]!["inline_keyboard"]!.AsArray();
+        var button = rows.Single()!.AsArray().Single()!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((string)button["text"]!, Is.EqualTo("Refund"));
+            Assert.That((string)button["callback_data"]!, Is.EqualTo("pay-refund:4242:50"));
+        }
+    }
+
+    [Test]
+    public async Task HandleAsync_DonationPayment_LabelsTheRefundButtonInTheLanguageOfTheAdminChat()
+    {
+        _updateService.GetChatLanguage(AdminChatId).Returns("uk-UA");
+
+        await _handler.HandleAsync(Payment(), _updateService);
+
+        var button = _telegram.CallsTo("sendMessage").Single()["reply_markup"]!["inline_keyboard"]![0]![0]!;
+        Assert.That((string)button["text"]!, Is.EqualTo("Повернути"));
+    }
+
+    [Test]
     public async Task HandleAsync_DonationPayment_NamesTheChatByTheTitleOfTheChatInThePayload()
     {
         await _handler.HandleAsync(Payment(), _updateService);

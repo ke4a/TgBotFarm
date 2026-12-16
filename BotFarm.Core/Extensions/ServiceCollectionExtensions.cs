@@ -158,6 +158,16 @@ public static class ServiceCollectionExtensions
             ActivatorUtilities.CreateInstance<DonateCallbackHandler>(
                 provider, provider.GetRequiredKeyedService<IBotService>(botName)));
 
+        foreach (var key in new[]
+                 {
+                     PaymentCallbacks.Refund, PaymentCallbacks.RefundConfirm, PaymentCallbacks.RefundCancel
+                 })
+        {
+            services.AddKeyedSingleton<ICallbackHandler>(botName, (provider, _) =>
+                ActivatorUtilities.CreateInstance<RefundCallbackHandler>(
+                    provider, key, provider.GetRequiredKeyedService<IBotService>(botName)));
+        }
+
         services.AddKeyedSingleton<ICommandHandler>(botName, (provider, _) =>
             ActivatorUtilities.CreateInstance<TermsCommandHandler>(
                 provider, provider.GetRequiredKeyedService<IBotService>(botName)));

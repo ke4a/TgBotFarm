@@ -236,15 +236,15 @@ button.
 
 ### Implementation for User Story 5
 
-- [ ] T061 [US5] Add the Refund button (callback `pay-refund:<donorId>:<amount>`) to the notice sent in `BotFarm.Core/Payments/PaymentUpdateHandler.cs`.
-- [ ] T062 [US5] Add `RefundCallbackHandler` in `BotFarm.Core/Payments/RefundCallbackHandler.cs` for `pay-refund`, `pay-refund-yes` and `pay-refund-no`: acts only in the bot's admin chat; Refund swaps the keyboard for Confirm and Cancel; Cancel restores the Refund button; Confirm reads the donor and amount from the callback data and the charge ID from the notice's `code` entity and calls `refundStarPayment` for the donor, then on success edits the notice to name who refunded it with no keyboard and logs the refund, on Telegram's `CHARGE_ALREADY_REFUNDED` error edits the notice to say it was already refunded with no keyboard and logs the refused refund, and on any other failure replies to the notice with "Refund failed" and Telegram's description, restores the Refund button and logs a warning with the exception. Each callback query is answered.
-- [ ] T063 [US5] Register `RefundCallbackHandler` for its three callback keys for each bot in `AddBotPayments` in `BotFarm.Core/Extensions/ServiceCollectionExtensions.cs`.
+- [X] T061 [US5] Add the Refund button (callback `pay-refund:<donorId>:<amount>`) to the notice sent in `BotFarm.Core/Payments/PaymentUpdateHandler.cs`.
+- [X] T062 [US5] Add `RefundCallbackHandler` in `BotFarm.Core/Payments/RefundCallbackHandler.cs` for `pay-refund`, `pay-refund-yes` and `pay-refund-no`: acts only in the bot's admin chat; Refund swaps the keyboard for Confirm and Cancel; Cancel restores the Refund button; Confirm reads the donor and amount from the callback data and the charge ID from the notice's `code` entity and calls `refundStarPayment` for the donor, then on success edits the notice to name who refunded it with no keyboard and logs the refund, on Telegram's `CHARGE_ALREADY_REFUNDED` error edits the notice to say it was already refunded with no keyboard and logs the refused refund, and on any other failure replies to the notice with "Refund failed" and Telegram's description, restores the Refund button and logs a warning with the exception. Each callback query is answered.
+- [X] T063 [US5] Register `RefundCallbackHandler` for its three callback keys for each bot in `AddBotPayments` in `BotFarm.Core/Extensions/ServiceCollectionExtensions.cs`.
 
 ### Tests for User Story 5
 
-- [ ] T064 [P] [US5] Cover the notice carrying the Refund button with the donor and amount in its data in `tests/BotFarm.Core.UnitTests/Payments/PaymentUpdateHandlerPaymentTests.cs`.
-- [ ] T065 [P] [US5] Cover Refund, Cancel, a successful Confirm, a Confirm refused as already refunded marking the notice refunded and logged, a Confirm refused for another reason with Telegram's description in the reply, a callback from another chat doing nothing, and the logs in `tests/BotFarm.Core.UnitTests/Payments/RefundCallbackHandlerTests.cs`.
-- [ ] T066 [US5] Extend `tests/BotFarm.IntegrationTests/Bots/TestBot/DonationWebhookTests.cs` with the refund flow from the notice.
+- [X] T064 [P] [US5] Cover the notice carrying the Refund button with the donor and amount in its data in `tests/BotFarm.Core.UnitTests/Payments/PaymentUpdateHandlerPaymentTests.cs`.
+- [X] T065 [P] [US5] Cover Refund, Cancel, a successful Confirm, a Confirm refused as already refunded marking the notice refunded and logged, a Confirm refused for another reason with Telegram's description in the reply, a callback from another chat doing nothing, and the logs in `tests/BotFarm.Core.UnitTests/Payments/RefundCallbackHandlerTests.cs`.
+- [X] T066 [US5] Extend `tests/BotFarm.IntegrationTests/Bots/TestBot/DonationWebhookTests.cs` with the refund flow from the notice.
 
 **Checkpoint**: Donations can be refunded from Telegram alone.
 

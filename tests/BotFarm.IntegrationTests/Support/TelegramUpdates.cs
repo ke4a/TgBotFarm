@@ -157,10 +157,24 @@ public static class TelegramUpdates
     }
 
     /// <summary>
-    /// An update with a press, by the message's sender, of the inline button carrying <paramref name="data"/> under
-    /// <paramref name="message"/>.
+    /// Marks the part of the text of <paramref name="message"/> from <paramref name="offset"/> for
+    /// <paramref name="length"/> characters as an entity of the Bot API type <paramref name="type"/>, such as
+    /// <c>code</c>.
     /// </summary>
-    public static JsonObject CallbackQuery(JsonObject message, string data)
+    public static JsonObject WithEntity(this JsonObject message, string type, int offset, int length)
+    {
+        var entities = message["entities"] as JsonArray ?? [];
+        entities.Add(new JsonObject { ["type"] = type, ["offset"] = offset, ["length"] = length });
+        message["entities"] = entities;
+
+        return message;
+    }
+
+    /// <summary>
+    /// An update with a press of the inline button carrying <paramref name="data"/> under <paramref name="message"/>,
+    /// by the message's sender unless <paramref name="pressedByUserId"/> is given.
+    /// </summary>
+    public static JsonObject CallbackQuery(JsonObject message, string data, long? pressedByUserId = null)
     {
         return new JsonObject
         {
@@ -168,7 +182,9 @@ public static class TelegramUpdates
             ["callback_query"] = new JsonObject
             {
                 ["id"] = $"callback-{NewUpdateId()}",
-                ["from"] = message["from"]!.DeepClone(),
+                ["from"] = pressedByUserId is { } userId
+                    ? new JsonObject { ["id"] = userId, ["is_bot"] = false, ["first_name"] = "Tester" }
+                    : message["from"]!.DeepClone(),
                 ["chat_instance"] = "integration-tests",
                 ["message"] = message.DeepClone(),
                 ["data"] = data

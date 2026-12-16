@@ -167,7 +167,13 @@ public class PaymentUpdateHandler
             Encode(await GetChatNameAsync(client, botName, chatId, language)),
             $"<code>{Encode(payment.TelegramPaymentChargeId)}</code>");
 
-        await client.SendMessage(adminChatId, notice, parseMode: ParseMode.Html, disableNotification: true);
+        await client.SendMessage(
+            adminChatId,
+            notice,
+            parseMode: ParseMode.Html,
+            replyMarkup: RefundCallbackHandler.CreateRefundKeyboard(
+                _localization, botName, language, donor.Id, (int)payment.TotalAmount),
+            disableNotification: true);
     }
 
     private async Task<string> GetChatNameAsync(ITelegramBotClient client, string botName, long chatId, string language)
@@ -187,7 +193,7 @@ public class PaymentUpdateHandler
         }
     }
 
-    private static string DisplayName(User user)
+    internal static string DisplayName(User user)
     {
         return string.IsNullOrWhiteSpace(user.LastName) ? user.FirstName : $"{user.FirstName} {user.LastName}";
     }
