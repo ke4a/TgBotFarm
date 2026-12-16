@@ -85,4 +85,4 @@ support. Unsaved changes ask before closing.
 | Refund done | Information | bot, administrator, donor, amount, charge ID |
 | Refund refused | Warning (exception attached) | bot, administrator, donor, charge ID, Telegram error |
 | Invoice link creation failed | Error (exception attached) | bot, chat, amount |
-| Ephemeral number reply checked | Debug | bot, chat, whether `reply_to_message` was present, whether it had a keyboard, which R3 rule matched |
+| Number reply checked | Debug | bot, chat, whether `reply_to_message` was present, whether it had a keyboard, which R3 rule matched |

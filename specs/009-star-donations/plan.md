@@ -93,7 +93,8 @@ per bot ([data-model.md](data-model.md)). Donations are not stored.
 callers only in this repository or with defaults:
 - `ICommandHandler` gains `IsAvailable` and `IsEphemeral` with defaults;
 - `IUpdateService` gains `GetChatLanguage`, implemented by `UpdateService<TChatSettings>`;
-- `UpdateControllerBase.Post` gains an action-injected `PaymentUpdateHandler`;
+- `UpdateControllerBase.Post` gains an action-injected `PaymentUpdateHandler`, public with a public
+  constructor for dependency injection, so `DonationMessages`, which it takes, is public too;
 - `JsonLocalizationService` falls back to the shared language files;
 - `IBotWebhookInitializer` gains `RegisterCommandMenusAsync`, the existing menu registration made
   public.

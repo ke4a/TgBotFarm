@@ -31,21 +31,25 @@ does not answer them.
 
 ## Number reply → payment button
 
-Applies to a message with an `ephemeral_message_id` whose text does not start with `/`. It
-**answers the donation flow** when its `reply_to_message` is from this bot, with a URL button
-linking to an invoice (`https://t.me/$…`).
+Applies to a message whose text does not start with `/` and that has an `ephemeral_message_id` or
+comes from a private chat (where messages to the bot are ordinary). It **answers the donation
+flow** when its `reply_to_message` is from this bot, with a URL button linking to an invoice
+(`https://t.me/$…`).
 
-It is **unlabelled** when it has no `reply_to_message`.
+It is **unlabelled** when it has an `ephemeral_message_id` and no `reply_to_message`. A private-chat
+message without a `reply_to_message` is not unlabelled: it goes to the bot, which may use numbers
+for its own purposes. In a private chat the answer is an ordinary message.
 
 | Message | Text | Answer (ephemeral reply to the user's message) |
 |---------|------|------------------------------------------------|
 | Answers the donation flow or unlabelled, donations on | Whole number 1–10,000 | One URL button "⭐ Donate {amount}" with a new invoice link. |
 | Answers the donation flow, donations on | Anything else | "Reply with a whole number of Stars from 1 to 10,000." |
-| Answers the donation flow or unlabelled, donations off | Whole number | "Donations are not available." |
+| Answers the donation flow or unlabelled, donations off | Whole number 1–10,000 | "Donations are not available." |
 | Answers the donation flow, donations off | Anything else | "Donations are not available." |
 
 Everything else goes to the bot's update service: commands, unlabelled text that is not a whole
-number, replies to other messages, and messages without an `ephemeral_message_id`.
+number from 1 to 10,000, replies to other messages, and group messages without an
+`ephemeral_message_id`.
 
 ## Pre-checkout query
 

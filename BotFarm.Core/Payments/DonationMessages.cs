@@ -10,7 +10,7 @@ namespace BotFarm.Core.Payments;
 /// <summary>
 /// Creates the invoice links of the donation flow and builds the donation message.
 /// </summary>
-internal sealed class DonationMessages
+public sealed class DonationMessages
 {
     private const string Currency = "XTR";
 

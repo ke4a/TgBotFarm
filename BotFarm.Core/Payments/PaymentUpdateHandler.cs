@@ -8,6 +8,7 @@ using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using Telegram.Bot.Types.Payments;
+using Telegram.Bot.Types.ReplyMarkups;
 
 namespace BotFarm.Core.Payments;
 
@@ -18,6 +19,7 @@ public class PaymentUpdateHandler
 {
     private readonly IBotRegistry _botRegistry;
     private readonly IPaymentsService _payments;
+    private readonly DonationMessages _donationMessages;
     private readonly ILocalizationService _localization;
     private readonly IOptionsMonitor<BotConfig> _botConfigs;
     private readonly ILogger<PaymentUpdateHandler> _logger;
@@ -25,12 +27,14 @@ public class PaymentUpdateHandler
     public PaymentUpdateHandler(
         IBotRegistry botRegistry,
         IPaymentsService payments,
+        DonationMessages donationMessages,
         ILocalizationService localization,
         IOptionsMonitor<BotConfig> botConfigs,
         ILogger<PaymentUpdateHandler> logger)
     {
         _botRegistry = botRegistry;
         _payments = payments;
+        _donationMessages = donationMessages;
         _localization = localization;
         _botConfigs = botConfigs;
         _logger = logger;
@@ -54,7 +58,56 @@ public class PaymentUpdateHandler
             return AnnounceDonationAsync(payment, donor, paymentChatId, updateService);
         }
 
+        if (update.Message is { From: not null } reply && DonationReplies.IsCandidate(reply))
+        {
+            return AnswerReplyAsync(update, reply, updateService);
+        }
+
         return updateService.ProcessUpdate(update);
+    }
+
+    private async Task AnswerReplyAsync(Update update, Message message, IUpdateService updateService)
+    {
+        var botName = updateService.Name;
+        var client = _botRegistry.GetService<IBotService>(botName).Client;
+        var kind = DonationReplies.Classify(message, client.BotId, botName, _logger);
+        var isAmount = DonationReplies.TryParseAmount(message.Text, out var amount);
+
+        if (kind == DonationReplyKind.Other || (kind == DonationReplyKind.Unlabelled && !isAmount))
+        {
+            await updateService.ProcessUpdate(update);
+            return;
+        }
+
+        var language = await updateService.GetChatLanguage(message.Chat.Id);
+        string text;
+        InlineKeyboardMarkup? keyboard = null;
+
+        if (await _payments.TryGetSettingsAsync(botName) is not { DonationsEnabled: true })
+        {
+            text = _localization.GetLocalizedString(botName, "DonationsUnavailable", language);
+        }
+        else if (!isAmount)
+        {
+            text = string.Format(
+                CultureInfo.InvariantCulture,
+                _localization.GetLocalizedString(botName, "DonationRangeHint", language),
+                PaymentLimits.MinDonationStars,
+                PaymentLimits.MaxDonationStars);
+        }
+        else if (await _donationMessages.CreateLinkAsync(client, botName, message.Chat.Id, amount, language) is { } link)
+        {
+            var label = _localization.GetLocalizedString(botName, "DonateAmountButton", language);
+            text = _localization.GetLocalizedString(botName, "DonationMessage", language);
+            keyboard = new InlineKeyboardMarkup(InlineKeyboardButton.WithUrl(
+                string.Format(CultureInfo.InvariantCulture, label, amount), link));
+        }
+        else
+        {
+            text = _localization.GetLocalizedString(botName, "DonationLinkFailed", language);
+        }
+
+        await PaymentReplies.SendToSenderAsync(client, message, text, keyboard);
     }
 
     private async Task AnswerPreCheckoutAsync(PreCheckoutQuery query, long chatId, IUpdateService updateService)

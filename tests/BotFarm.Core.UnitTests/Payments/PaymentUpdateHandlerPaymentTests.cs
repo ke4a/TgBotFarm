@@ -44,10 +44,12 @@ public class PaymentUpdateHandlerPaymentTests
         _updateService.GetChatLanguage(Arg.Any<long>()).Returns("en-US");
         _logger = new FakeLogger<PaymentUpdateHandler>();
         _config = new BotConfig { AdminChatId = AdminChatId };
+        var localization = new JsonLocalizationService();
         _handler = new PaymentUpdateHandler(
             registry,
             _payments,
-            new JsonLocalizationService(),
+            new DonationMessages(localization, new FakeLogger<DonationMessages>()),
+            localization,
             new TestOptionsMonitor<BotConfig>(_config),
             _logger);
     }

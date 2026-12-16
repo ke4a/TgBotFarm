@@ -101,6 +101,38 @@ public static class TelegramUpdates
     }
 
     /// <summary>
+    /// Makes <paramref name="message"/> an ephemeral message, which only the bot and its sender see, with the ID
+    /// <paramref name="ephemeralMessageId"/>.
+    /// </summary>
+    public static JsonObject WithEphemeralMessageId(this JsonObject message, int ephemeralMessageId)
+    {
+        message["ephemeral_message_id"] = ephemeralMessageId;
+        return message;
+    }
+
+    /// <summary>
+    /// Makes <paramref name="message"/> a reply to <paramref name="repliedTo"/>.
+    /// </summary>
+    public static JsonObject WithReplyTo(this JsonObject message, JsonObject repliedTo)
+    {
+        message["reply_to_message"] = repliedTo.DeepClone();
+        return message;
+    }
+
+    /// <summary>
+    /// Gives <paramref name="message"/> one inline keyboard button that opens <paramref name="url"/>.
+    /// </summary>
+    public static JsonObject WithUrlButton(this JsonObject message, string text, string url)
+    {
+        message["reply_markup"] = new JsonObject
+        {
+            ["inline_keyboard"] = new JsonArray(new JsonArray(new JsonObject { ["text"] = text, ["url"] = url }))
+        };
+
+        return message;
+    }
+
+    /// <summary>
     /// An update with a press, by the message's sender, of the inline button carrying <paramref name="data"/> under
     /// <paramref name="message"/>.
     /// </summary>

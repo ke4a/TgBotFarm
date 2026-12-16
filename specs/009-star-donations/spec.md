@@ -51,8 +51,9 @@ As a group member, I want to reply to the donation message with a number and get
 1. **Given** a member sees the donation message, **When** they reply to it with a whole number within the allowed range, **Then** they, and only they, receive a message with a button that opens the payment form for that many Stars.
 2. **Given** a member replies to the donation message with something that is not a whole number within the allowed range, **When** the bot receives it, **Then** the member, and only they, are told the allowed range, and no payment button is offered.
 3. **Given** the bot has another message only one member sees that is not a donation message, **When** the member replies to that message with a number, **Then** the bot does not treat the number as a donation amount.
-4. **Given** a member's private reply does not say which of the bot's messages it answers, **When** it is a whole number within the allowed range, **Then** the bot treats it as a donation amount.
+4. **Given** a member's reply that only the bot sees does not say which of the bot's messages it answers, **When** it is a whole number within the allowed range, **Then** the bot treats it as a donation amount.
 5. **Given** a member writes a number as an ordinary group message, **When** the bot sees it, **Then** it is not treated as a donation amount.
+6. **Given** a user sees the donation message in their private chat with the bot, **When** they reply to it with a whole number within the allowed range, **Then** they receive a button that opens the payment form for that many Stars; a number that does not reply to anything is handled by the bot as an ordinary message.
 
 ---
 
@@ -175,7 +176,7 @@ As an authenticated dashboard administrator, I want to see how many Stars a bot 
 - **FR-004**: Bot developers MUST be able to add a Donate button to any keyboard their bot sends. The button MUST be present only while donations are on for the bot and MUST be labelled in the chat's language.
 - **FR-005**: Pressing the Donate button MUST show the presser, and nobody else in the chat, a donation message with one payment button per fixed amount and an invitation to reply with any whole number of Stars.
 - **FR-006**: Each payment button MUST open Telegram's payment form for its amount in Telegram Stars without making the user leave the chat.
-- **FR-007**: A reply that only the bot sees, that is a whole number within the allowed range, and that answers a message of the donation flow (the donation message or a payment button the bot sent) or does not say which message it answers, MUST give the replier, and nobody else, a payment button for that amount. A reply that answers another of the bot's messages MUST NOT be treated as a donation amount.
+- **FR-007**: A reply that only the bot sees, that is a whole number within the allowed range, and that answers a message of the donation flow (the donation message or a payment button the bot sent) or does not say which message it answers, MUST give the replier, and nobody else, a payment button for that amount. In a private chat with the bot, a reply that answers a message of the donation flow and is a whole number within the allowed range MUST do the same. A reply that answers another of the bot's messages MUST NOT be treated as a donation amount.
 - **FR-008**: A reply to the donation message that is not a whole number within the allowed range MUST give the replier, and nobody else, a message stating the allowed range.
 - **FR-009**: The bot MUST approve a donation payment while donations are on for it and MUST refuse it, with a message that donations are not available, while they are off.
 - **FR-010**: Pressing a Donate button while donations are off MUST tell the presser, and nobody else, that donations are not available.
@@ -213,7 +214,7 @@ As an authenticated dashboard administrator, I want to see how many Stars a bot 
 ## Assumptions
 
 - Telegram lets a bot show messages to one member of a group only, and lets members reply to them so only the bot sees the reply; replies the bot receives this way reach it whatever the bot's group privacy mode is. The manual checks of the feature confirm this.
-- A member's private reply might not say which message it answers; Telegram documents that this information may be missing. When it does say, the bot can see the buttons of the message it answers; the manual checks of the feature confirm this.
+- A reply that only the bot sees might not say which message it answers; Telegram documents that this information may be missing. When it does say, the bot can see the buttons of the message it answers; the manual checks of the feature confirm this.
 - The largest amount Telegram accepts for one payment in Stars is set from Telegram's documentation and confirmed by the manual checks of the feature.
 - Withdrawing Stars and transaction history are out of scope; administrators use Telegram for them.
 - Everyone in a bot's admin chat is trusted to refund donations, as they are already trusted with its admin alerts.

@@ -33,8 +33,9 @@ that amount, an approved pre-checkout query and a received `successful_payment`.
 
 ## R3. Recognising a reply to the donation message
 
-- **Decision**: An incoming message with an `ephemeral_message_id` whose text does not start with
-  `/` is checked against these rules:
+- **Decision**: An incoming message whose text does not start with `/`, and that has an
+  `ephemeral_message_id` or comes from a private chat, is checked against these rules (rule 1 only
+  for ephemeral messages, since every private-chat message reaches the bot):
   1. it has no `reply_to_message`: a whole number is a donation amount; any other text is passed on,
      because ephemeral commands and other ephemeral messages to the bot look the same;
   2. its `reply_to_message` is from this bot and has a URL button whose link is an invoice link

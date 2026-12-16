@@ -9,8 +9,8 @@ using TestBotConstants = TestBot.Constants;
 namespace BotFarm.IntegrationTests.Bots.TestBot;
 
 /// <summary>
-/// Delivers the donation updates to TestBot's webhook in the running app: the Donate press in a group, the pre-checkout
-/// query and the successful payment.
+/// Delivers the donation updates to TestBot's webhook in the running app: the Donate press in a group, number replies,
+/// the pre-checkout query and the successful payment.
 /// </summary>
 [TestFixture]
 public class DonationWebhookTests
@@ -97,6 +97,163 @@ public class DonationWebhookTests
                     .Any(call => (string)call.Parameters["callback_query_id"]! == callbackId),
                 Is.True);
         }
+    }
+
+    private static JsonObject BotMessage(JsonObject chat, bool withInvoiceButton)
+    {
+        var botId = long.Parse(BotFarmAppFactory.TokenFor(BotName).Split(':')[0]);
+        var message = TelegramUpdates.Message(chat, botId);
+
+        return withInvoiceButton ? message.WithUrlButton("⭐ 10", "https://t.me/$invoice-10") : message;
+    }
+
+    [Test]
+    public async Task NumberReply_ToTheDonationMessage_SendsOnlyTheReplierAPaymentButtonForThatAmount()
+    {
+        await DonationsAre(true);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+        var chatId = chat["id"]!.GetValue<long>();
+        var update = TelegramUpdates.Message(chat, DonorId)
+            .WithText("7")
+            .WithEphemeralMessageId(11)
+            .WithReplyTo(BotMessage(chat, withInvoiceButton: true))
+            .AsUpdate();
+
+        using var response = await _app.SendUpdateAsync(BotName, update);
+
+        var reply = _app.Telegram.CallsTo(BotName, "sendMessage", chatId).Single().Parameters;
+        var button = reply["reply_markup"]!["inline_keyboard"]![0]![0]!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((long)reply["ephemeral_message_parameters"]!["receiver_user_id"]!, Is.EqualTo(DonorId));
+            Assert.That((int)reply["reply_parameters"]!["ephemeral_message_id"]!, Is.EqualTo(11));
+            Assert.That((string)button["text"]!, Is.EqualTo("⭐ Donate 7"));
+            Assert.That(
+                _app.Telegram.CallsTo(BotName, "createInvoiceLink")
+                    .Count(call => (string)call.Parameters["payload"]! == $"donation:{chatId}"
+                                   && (int)call.Parameters["prices"]![0]!["amount"]! == 7),
+                Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task TextReply_ToTheDonationMessage_IsToldTheRange()
+    {
+        await DonationsAre(true);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+        var update = TelegramUpdates.Message(chat, DonorId)
+            .WithText("abc")
+            .WithEphemeralMessageId(12)
+            .WithReplyTo(BotMessage(chat, withInvoiceButton: true))
+            .AsUpdate();
+
+        using var _ = await _app.SendUpdateAsync(BotName, update);
+
+        var reply = _app.Telegram.CallsTo(BotName, "sendMessage", chat["id"]!.GetValue<long>()).Single().Parameters;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((string)reply["text"]!, Is.EqualTo("Reply with a whole number of Stars from 1 to 10000."));
+            Assert.That(reply["reply_markup"], Is.Null);
+        }
+    }
+
+    [Test]
+    public async Task NumberReply_ToAnotherBotMessage_GetsNoPaymentButton()
+    {
+        await DonationsAre(true);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+        var chatId = chat["id"]!.GetValue<long>();
+        var update = TelegramUpdates.Message(chat, DonorId)
+            .WithText("7")
+            .WithEphemeralMessageId(13)
+            .WithReplyTo(BotMessage(chat, withInvoiceButton: false))
+            .AsUpdate();
+
+        using var response = await _app.SendUpdateAsync(BotName, update);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(_app.Telegram.CallsTo(BotName, "sendMessage", chatId), Is.Empty);
+            Assert.That(
+                _app.Telegram.CallsTo(BotName, "createInvoiceLink")
+                    .Any(call => (string)call.Parameters["payload"]! == $"donation:{chatId}"),
+                Is.False);
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Command_RepliedToABotMessage_ReachesTheBotsUpdateService(bool donationMessage)
+    {
+        await DonationsAre(true);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+        var chatId = chat["id"]!.GetValue<long>();
+        (await _app.SendUpdateAsync(
+            BotName,
+            TelegramUpdates.Message(chat, DonorId).WithAnimation("donor-gif").AsUpdate())).Dispose();
+        var command = $"{TestBotConstants.Commands.GetLastGif}@{FakeTelegramApi.UsernameOf(BotName)}";
+        var update = TelegramUpdates.Message(chat, DonorId)
+            .WithCommand(command)
+            .WithEphemeralMessageId(14)
+            .WithReplyTo(BotMessage(chat, withInvoiceButton: donationMessage))
+            .AsUpdate();
+
+        using var response = await _app.SendUpdateAsync(BotName, update);
+
+        var replies = _app.Telegram.CallsTo(BotName, "sendAnimation", chatId);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(replies.Single().Parameters["animation"]!.GetValue<string>(), Is.EqualTo("donor-gif"));
+            Assert.That(_app.Telegram.CallsTo(BotName, "createInvoiceLink").Any(call =>
+                (string)call.Parameters["payload"]! == $"donation:{chatId}"), Is.False);
+        }
+    }
+
+    [Test]
+    public async Task NumberReply_InThePrivateChat_SendsAnOrdinaryMessageWithTheButton()
+    {
+        await DonationsAre(true);
+        var userId = TelegramUpdates.NewChatId();
+        var chat = TelegramUpdates.PrivateChat(userId);
+        var update = TelegramUpdates.Message(chat)
+            .WithText("7")
+            .WithReplyTo(BotMessage(chat, withInvoiceButton: true))
+            .AsUpdate();
+
+        using var response = await _app.SendUpdateAsync(BotName, update);
+
+        var reply = _app.Telegram.CallsTo(BotName, "sendMessage", userId).Single().Parameters;
+        var button = reply["reply_markup"]!["inline_keyboard"]![0]![0]!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(reply["ephemeral_message_parameters"], Is.Null);
+            Assert.That((string)button["text"]!, Is.EqualTo("⭐ Donate 7"));
+            Assert.That(
+                _app.Telegram.CallsTo(BotName, "createInvoiceLink")
+                    .Count(call => (string)call.Parameters["payload"]! == $"donation:{userId}"
+                                   && (int)call.Parameters["prices"]![0]!["amount"]! == 7),
+                Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task NumberReply_WhileDonationsAreOff_SaysDonationsAreNotAvailable()
+    {
+        await DonationsAre(false);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+        var update = TelegramUpdates.Message(chat, DonorId)
+            .WithText("7")
+            .WithEphemeralMessageId(15)
+            .AsUpdate();
+
+        using var _ = await _app.SendUpdateAsync(BotName, update);
+
+        var reply = _app.Telegram.CallsTo(BotName, "sendMessage", chat["id"]!.GetValue<long>()).Single().Parameters;
+        Assert.That((string)reply["text"]!, Is.EqualTo("Donations are not available."));
     }
 
     [Test]

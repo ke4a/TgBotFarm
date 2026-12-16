@@ -90,13 +90,21 @@ public class UpdateControllerTests
         _serviceProvider.Dispose();
     }
 
-    private static PaymentUpdateHandler CreatePaymentUpdateHandler() =>
-        new(
-            Substitute.For<IBotRegistry>(),
+    private static PaymentUpdateHandler CreatePaymentUpdateHandler()
+    {
+        var botService = Substitute.For<IBotService>();
+        botService.Client.Returns(new TelegramBotClient("123456:TEST-TOKEN"));
+        var registry = Substitute.For<IBotRegistry>();
+        registry.GetService<IBotService>(Constants.Name).Returns(botService);
+
+        return new PaymentUpdateHandler(
+            registry,
             Substitute.For<IPaymentsService>(),
+            new DonationMessages(Substitute.For<ILocalizationService>(), Substitute.For<ILogger<DonationMessages>>()),
             Substitute.For<ILocalizationService>(),
             new TestOptionsMonitor<BotConfig>(new BotConfig()),
             Substitute.For<ILogger<PaymentUpdateHandler>>());
+    }
 
     private UpdateController CreateController(string? secretHeader, IUpdateService? updateService = null)
     {
@@ -137,6 +145,7 @@ public class UpdateControllerTests
         var paymentUpdateHandler = Substitute.For<PaymentUpdateHandler>(
             Substitute.For<IBotRegistry>(),
             Substitute.For<IPaymentsService>(),
+            new DonationMessages(Substitute.For<ILocalizationService>(), Substitute.For<ILogger<DonationMessages>>()),
             Substitute.For<ILocalizationService>(),
             new TestOptionsMonitor<BotConfig>(new BotConfig()),
             Substitute.For<ILogger<PaymentUpdateHandler>>());

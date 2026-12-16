@@ -118,3 +118,53 @@ Review findings and resolution:
 - The callback query was not answered when the reply failed to send: it is answered in a `finally`.
 - Left as is: a refused pre-checkout reads the chat language while MongoDB is down, and the admin chat language
   lookup may create a chat record.
+
+## Phase 4: User Story 2 - Donate any amount
+
+Implementer decisions:
+- `DonationReplies` is an internal static class, not an injected service: `Classify(message, botId, botName, logger)`
+  returns `DonationReplyKind` (`Other`, `AnswersDonationFlow`, `Unlabelled`) and writes the Debug line, and
+  `TryParseAmount` reads the number. The logger is passed in, as `TryAnswerCallbackQuery` takes one.
+- The bot's own ID is `client.BotId` (from the token), because `IBotService.Me` is null until the bot is initialized.
+- `DonationMessages` is now public: `PaymentUpdateHandler` is public with a public constructor that `TestBot.UnitTests`
+  calls, and a public constructor cannot take an internal type. Its tests and `TestBot.UnitTests` pass one.
+- An unlabelled whole number outside 1 to 10,000 is passed on like other unlabelled text (it may be meant for the bot);
+  only messages that answer the donation flow get the range hint for it.
+- The message that carries the "Donate {amount}" button reuses the thank-you `DonationMessage`; the button label uses
+  the existing `DonateAmountButton`.
+- The range hint prints the limit as `10000`, as the invitation text does.
+- The integration test for a message that is passed on observes TestBot's update service through an ephemeral
+  `/getlastgif` command replying to the donation message (TestBot ignores other text); the number-text rules are
+  covered by the unit tests.
+- `TelegramUpdates` gained `WithEphemeralMessageId`, `WithReplyTo` and `WithUrlButton`.
+
+Review changes (Phase 4):
+- Private chats: `DonationReplies` also qualifies a message from a private chat. A private message that replies to the
+  bot's invoice-button message answers the donation flow; one without a replied-to message is `Other` (passed on),
+  since unlabelled stays ephemeral-only. The handler therefore looks at every private text message with a sender; the
+  Debug line is written for each of them.
+- Out-of-range unlabelled numbers are passed on whether donations are on or off (the code already did; a test for the
+  off case was added).
+- The private-chat unit test that put an ephemeral ID on a private message was replaced by tests for a number reply, a
+  text reply and a bare number; the integration flow has the private-chat number reply, and the `/getlastgif` check
+  runs as a reply to the donation message and to a non-invoice bot message.
+- `DonationReplies.IsCandidate` gates both the handler and `Classify`, so a command or a non-text message never looks up
+  the bot's client; the controller tests in `TestBot.UnitTests` now give the registry substitute a bot service with a
+  client for the private text messages they send through the real handler.
+
+Review findings and resolution:
+- First review: no blockers. `DonationMessages` being public was confirmed and is now in plan.md.
+- SPEC-ISSUE, number replies in private chats: the owner decided they count. FR-007, the "Number reply" contract,
+  research R3 and T038 were updated, and the code followed (see Review changes above).
+- SPEC-ISSUE, the contract table: rows now say "Whole number 1–10,000"; the code already matched.
+- NITs fixed: the `Classify` remarks removed, the `WithEphemeralMessageId` summary reworded, and the pass-on
+  integration check extended to a reply to a non-invoice bot message.
+- Accepted as in Phase 3: the chat language is read before the settings.
+- Second review of the fix round, no blockers:
+  - SHOULD-FIX, fixed: the class summary, the Debug line and the payments-service log row no longer say "ephemeral",
+    since private-chat messages are checked too.
+  - SPEC-ISSUE, fixed: spec.md said "private reply" for a reply only the bot sees, which now reads as a private chat.
+    Both places now say "a reply that only the bot sees", and User Story 2 has a private-chat scenario.
+  - NITs: the T040/T041 text now names the private-chat cases; the private-chat integration test now checks the
+    invoice payload and amount. Left as is: `Classify` repeating `IsCandidate`, which is cheap and keeps its tests
+    self-contained.
