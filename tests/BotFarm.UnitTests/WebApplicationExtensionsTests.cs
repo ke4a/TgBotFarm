@@ -203,7 +203,9 @@ public class WebApplicationExtensionsTests
                 Is.EqualTo(TestBot.Constants.Name));
             Assert.That(services.GetRequiredService<TestBot.Services.TestBotDatabaseService>(), Is.Not.Null);
             Assert.That(services.GetKeyedServices<ICommandHandler>(TestBot.Constants.Name).ToList(), Has.Count.EqualTo(2));
-            Assert.That(services.GetKeyedServices<ICallbackHandler>(TestBot.Constants.Name).ToList(), Has.Count.EqualTo(1));
+            Assert.That(
+                services.GetKeyedServices<ICallbackHandler>(TestBot.Constants.Name).Select(handler => handler.CallbackKey),
+                Is.EquivalentTo(new[] { TestBot.Constants.Callbacks.ChatDataClear, "pay-donate" }));
         }
     }
 

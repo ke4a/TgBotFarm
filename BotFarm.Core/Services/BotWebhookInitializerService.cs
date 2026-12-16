@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
+using BotFarm.Core.Payments;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -60,7 +61,7 @@ public class BotWebhookInitializerService(
     {
         try
         {
-            await LoadPaymentSettings(botService.Name, cancellationToken);
+            await paymentsService.TryGetSettingsAsync(botService.Name, cancellationToken);
 
             IReadOnlyList<BotCommandMenu.CommandList> lists;
             using (var scope = scopeFactory.CreateScope())
@@ -99,18 +100,6 @@ public class BotWebhookInitializerService(
                 $"Could not register the command menus of bot {botService.Name} ({reason}). The bot keeps running " +
                 "without an up-to-date command menu.",
                 botService.Name);
-        }
-    }
-
-    private async Task LoadPaymentSettings(string botName, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await paymentsService.GetSettingsAsync(botName, cancellationToken);
-        }
-        catch (PersistenceException)
-        {
-            // Already logged by the service; the cached settings stay off.
         }
     }
 }

@@ -121,6 +121,48 @@ public static class TelegramUpdates
     }
 
     /// <summary>
+    /// Makes <paramref name="message"/> the receipt of a Stars payment with the invoice payload
+    /// <paramref name="payload"/>.
+    /// </summary>
+    public static JsonObject WithSuccessfulPayment(
+        this JsonObject message,
+        int amount,
+        string payload,
+        string chargeId)
+    {
+        message["successful_payment"] = new JsonObject
+        {
+            ["currency"] = "XTR",
+            ["total_amount"] = amount,
+            ["invoice_payload"] = payload,
+            ["telegram_payment_charge_id"] = chargeId,
+            ["provider_payment_charge_id"] = string.Empty
+        };
+
+        return message;
+    }
+
+    /// <summary>
+    /// An update with the pre-checkout query <paramref name="queryId"/>, in which the user <paramref name="fromUserId"/>
+    /// is about to pay <paramref name="amount"/> Stars for an invoice with the payload <paramref name="payload"/>.
+    /// </summary>
+    public static JsonObject PreCheckoutQuery(long fromUserId, string queryId, int amount, string payload)
+    {
+        return new JsonObject
+        {
+            ["update_id"] = NewUpdateId(),
+            ["pre_checkout_query"] = new JsonObject
+            {
+                ["id"] = queryId,
+                ["from"] = new JsonObject { ["id"] = fromUserId, ["is_bot"] = false, ["first_name"] = "Tester" },
+                ["currency"] = "XTR",
+                ["total_amount"] = amount,
+                ["invoice_payload"] = payload
+            }
+        };
+    }
+
+    /// <summary>
     /// Wraps <paramref name="message"/> in an update, with a new update ID unless given.
     /// </summary>
     public static JsonObject AsUpdate(this JsonObject message, int? updateId = null)

@@ -28,7 +28,7 @@ public class PaymentsServiceSaveTests
         _store = Substitute.For<IPaymentSettingsStore>();
         _logger = new FakeLogger<PaymentsService>();
         _time = new ManualTimeProvider(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
-        _service = new PaymentsService(_store, _time, _logger);
+        _service = new PaymentsService(_store, new JsonLocalizationService(), _time, _logger);
     }
 
     private static PaymentSettingsChange ValidChange() => new()

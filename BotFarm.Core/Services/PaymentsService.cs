@@ -16,6 +16,7 @@ namespace BotFarm.Core.Services;
 internal sealed class PaymentsService : IPaymentsService
 {
     private readonly IPaymentSettingsStore _store;
+    private readonly ILocalizationService _localization;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentsService> _logger;
 
@@ -23,10 +24,12 @@ internal sealed class PaymentsService : IPaymentsService
 
     public PaymentsService(
         IPaymentSettingsStore store,
+        ILocalizationService localization,
         TimeProvider timeProvider,
         ILogger<PaymentsService> logger)
     {
         _store = store;
+        _localization = localization;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -124,9 +127,13 @@ internal sealed class PaymentsService : IPaymentsService
     }
 
     /// <inheritdoc />
-    public Task<InlineKeyboardButton?> CreateDonateButtonAsync(string botName, string language)
+    public async Task<InlineKeyboardButton?> CreateDonateButtonAsync(string botName, string language)
     {
-        throw new NotImplementedException();
+        return await this.TryGetSettingsAsync(botName) is { DonationsEnabled: true }
+            ? InlineKeyboardButton.WithCallbackData(
+                _localization.GetLocalizedString(botName, "DonateButton", language),
+                PaymentCallbacks.Donate)
+            : null;
     }
 
     private static PaymentSettings Defaults(string botName) => new() { BotName = botName };

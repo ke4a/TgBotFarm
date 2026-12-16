@@ -104,6 +104,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IBotSettingsStore, MongoBotSettingsStore>()
             .AddSingleton<IPaymentSettingsStore, MongoPaymentSettingsStore>()
             .AddSingleton<IPaymentsService, PaymentsService>()
+            .AddSingleton<DonationMessages>()
             .AddSingleton<PaymentUpdateHandler>()
             .AddSingleton<BotSettingsProtector>()
             .AddSingleton<IAppSettingsStore, MongoAppSettingsStore>()
@@ -153,6 +154,10 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddBotPayments(this IServiceCollection services, string botName)
     {
+        services.AddKeyedSingleton<ICallbackHandler>(botName, (provider, _) =>
+            ActivatorUtilities.CreateInstance<DonateCallbackHandler>(
+                provider, provider.GetRequiredKeyedService<IBotService>(botName)));
+
         return services;
     }
 

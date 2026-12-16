@@ -181,6 +181,15 @@ public sealed class FakeTelegramApi : ITelegramBotClientFactory
                 ["has_custom_certificate"] = false,
                 ["pending_update_count"] = 0
             },
+            "createInvoiceLink" => $"https://t.me/$invoice-{parameters["prices"]?[0]?["amount"]}",
+            "getChat" => new JsonObject
+            {
+                ["id"] = parameters["chat_id"]?.DeepClone(),
+                ["type"] = "supergroup",
+                ["title"] = "Integration tests",
+                ["accent_color_id"] = 0,
+                ["max_reaction_count"] = 0
+            },
             // No user is an administrator of any group.
             "getChatAdministrators" => new JsonArray(),
             "getChatMember" => new JsonObject

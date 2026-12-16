@@ -99,6 +99,26 @@ public class CoreServicesDependencyInjectionTests
     }
 
     [Test]
+    public void AddBotPayments_RegistersTheDonateCallbackHandlerForTheNamedBotOnly()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
+        services.AddKeyedSingleton("TestBot", Substitute.For<IBotService>());
+        services.AddBotPayments("TestBot");
+
+        using var provider = services.BuildServiceProvider();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                provider.GetKeyedServices<ICallbackHandler>("TestBot").Select(handler => handler.CallbackKey),
+                Is.EqualTo(new[] { "pay-donate" }));
+            Assert.That(provider.GetKeyedServices<ICallbackHandler>("OtherBot"), Is.Empty);
+        }
+    }
+
+    [Test]
     public void AddCoreServices_UsesTheBotFarmControlDatabase()
     {
         var configuration = new ConfigurationBuilder()

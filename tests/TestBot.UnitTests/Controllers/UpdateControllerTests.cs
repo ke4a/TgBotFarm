@@ -61,7 +61,7 @@ public class UpdateControllerTests
         _webhookSecretProvider.GetSecret(Constants.Name).Returns(WebhookSecret);
         _notificationService = Substitute.For<INotificationService>();
         _logger = Substitute.For<ILogger<UpdateController>>();
-        _paymentUpdateHandler = new PaymentUpdateHandler();
+        _paymentUpdateHandler = CreatePaymentUpdateHandler();
 
         // Resolve the real guard through the core registrations, driven by a manual clock.
         _timeProvider = new ManualTimeProvider();
@@ -89,6 +89,14 @@ public class UpdateControllerTests
         _commands.Dispose();
         _serviceProvider.Dispose();
     }
+
+    private static PaymentUpdateHandler CreatePaymentUpdateHandler() =>
+        new(
+            Substitute.For<IBotRegistry>(),
+            Substitute.For<IPaymentsService>(),
+            Substitute.For<ILocalizationService>(),
+            new TestOptionsMonitor<BotConfig>(new BotConfig()),
+            Substitute.For<ILogger<PaymentUpdateHandler>>());
 
     private UpdateController CreateController(string? secretHeader, IUpdateService? updateService = null)
     {
@@ -126,7 +134,12 @@ public class UpdateControllerTests
     public async Task Post_WhenThePaymentHandlerHandlesTheUpdate_DoesNotReachTheUpdateService()
     {
         _updateService.CanProcessUpdates.Returns(true);
-        var paymentUpdateHandler = Substitute.For<PaymentUpdateHandler>();
+        var paymentUpdateHandler = Substitute.For<PaymentUpdateHandler>(
+            Substitute.For<IBotRegistry>(),
+            Substitute.For<IPaymentsService>(),
+            Substitute.For<ILocalizationService>(),
+            new TestOptionsMonitor<BotConfig>(new BotConfig()),
+            Substitute.For<ILogger<PaymentUpdateHandler>>());
         var controller = CreateController(WebhookSecret);
         var update = TelegramMessageFactory.CreateUpdate(123);
 
@@ -144,7 +157,7 @@ public class UpdateControllerTests
         var controller = CreateController(WebhookSecret);
         var update = TelegramMessageFactory.CreateUpdate(123);
 
-        var result = await controller.Post(update, _metrics, new PaymentUpdateHandler());
+        var result = await controller.Post(update, _metrics, CreatePaymentUpdateHandler());
 
         await _updateService.Received(1).ProcessUpdate(update);
         Assert.That(result, Is.TypeOf<OkResult>());

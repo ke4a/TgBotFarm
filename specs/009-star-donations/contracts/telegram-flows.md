@@ -22,7 +22,7 @@ does not answer them.
 
 1. Callback `pay-donate` from a user.
 2. Donations off: ephemeral reply "Donations are not available"; answer the callback.
-3. Donations on: create one invoice link per fixed amount (title "Donation", currency `XTR`, one
+3. Donations on: create one invoice link per fixed amount (title, description and price label: the localized donation title in the chat's language, currency `XTR`, one
    price, payload `donation:<chatId>`), send the ephemeral donation message:
    - text: invitation to pick an amount or reply with a whole number from 1 to 10,000;
    - keyboard: one URL button per amount, "⭐ {amount}", in ascending order;
@@ -59,7 +59,8 @@ number, replies to other messages, and messages without an `ephemeral_message_id
 
 Payload `donation:<chatId>`: log the donation and send the admin chat a silent message
 (`disable_notification = true`) in the admin chat's language. The chat is named by its title from
-`getChat`, or by its ID when `getChat` fails (for example after the bot left the group):
+`getChat`, as "a private chat" (localized) when it is a private chat, or by its ID when `getChat`
+fails (for example after the bot left the group):
 
 > ⭐ {amount} Stars from {donor name, linked to the profile} in {chat title or ID}.
 > Payment ID: `{charge ID}`

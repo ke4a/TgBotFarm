@@ -77,3 +77,44 @@ Review findings and resolution:
 - Open spec question, for User Story 4: an anonymous group admin's command comes from GroupAnonymousBot,
   so a private answer has no real receiver.
 - The fixes were verified by build and the full test suite, without a second review round.
+
+## Phase 3: User Story 1 - Donate a fixed amount from a group
+
+Implementer decisions:
+- `DonationMessages` has `BuildText`, `CreateKeyboardAsync` (all links at once, `null` when any link fails) and
+  `CreateLinkAsync` (one link, `null` on failure; User Story 2 reuses it). It is a core singleton, since it has no
+  per-bot state; the invoice title, description and price label share one localized text, `DonationInvoiceTitle`,
+  because Telegram requires a description.
+- One failed link fails the whole press with the "Could not create a payment link" reply, so the presser never sees a
+  partial set of amounts; each failed link is logged with its amount.
+- `PaymentsServiceExtensions.TryGetSettingsAsync` turns a `PersistenceException` into `null` for the Donate button,
+  the Donate press and the pre-checkout, so the contract's "treat as off, do not log again" lives in one place.
+- `PaymentsService` takes `ILocalizationService` for the button label; `PaymentUpdateHandler` takes the bot registry,
+  the payments service, localization, `IOptionsMonitor<BotConfig>` (for the admin chat, as the notification service
+  does) and a logger. Its constructor is public so `TestBot.UnitTests` can build and substitute it; those tests now
+  construct it with substitutes.
+- `DonateCallbackHandler` is created per bot with `ActivatorUtilities` and the bot's keyed `IBotService`.
+- The notice is sent with `ParseMode.Html` like the other admin messages: the donor is a `tg://user?id=` link, the
+  charge ID a `<code>` element, and the donor name and chat title are HTML-encoded. A failed `getChat` is logged as a
+  warning with the exception and the chat ID is used.
+- A failure to send the notice is not caught: the controller already logs it, alerts the admin chat and retries
+  temporary failures. The donation is logged before the notice, so a retry logs it again.
+- A private chat has no title, so the notice names it with the shared text `PrivateChatName`, in the admin chat's
+  language ("a private chat", "с ботом", "з ботом", so the Russian and Ukrainian notices read "в чате с ботом"
+  and "у чаті з ботом").
+- A refused pre-checkout is logged at Information with bot, donor ID and name, and amount; the settings read failure
+  itself is logged once by the service.
+- Test support: `FakeTelegramApi` answers `createInvoiceLink` and `getChat`, and `TelegramUpdates` builds
+  pre-checkout queries and successful payments. The unit tests share `FakeTelegram`, a recording client whose
+  refusals are HTTP 400 as Telegram's are.
+
+Review findings and resolution:
+- Invoice texts were hard-coded in English: they now follow the chat's language (`DonationInvoiceTitle`), and
+  `CreateLinkAsync` takes the language.
+- A private chat showed as a bare number in the notice: named with `PrivateChatName`.
+- `DonateCallbackHandler` took the bot name twice: it now reads `IBotService.Name`.
+- `BotWebhookInitializerService` repeated the `PersistenceException` catch: it uses `TryGetSettingsAsync`, which
+  therefore takes a cancellation token.
+- The callback query was not answered when the reply failed to send: it is answered in a `finally`.
+- Left as is: a refused pre-checkout reads the chat language while MongoDB is down, and the admin chat language
+  lookup may create a chat record.
