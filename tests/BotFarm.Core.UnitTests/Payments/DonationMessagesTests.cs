@@ -51,9 +51,9 @@ public class DonationMessagesTests
         var request = _telegram.CallsTo("createInvoiceLink").Single();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((string)request["title"]!, Is.EqualTo("Пожертвование"));
-            Assert.That((string)request["description"]!, Is.EqualTo("Пожертвование"));
-            Assert.That((string)request["prices"]![0]!["label"]!, Is.EqualTo("Пожертвование"));
+            Assert.That((string)request["title"]!, Is.EqualTo("Донат"));
+            Assert.That((string)request["description"]!, Is.EqualTo("Донат"));
+            Assert.That((string)request["prices"]![0]!["label"]!, Is.EqualTo("Донат"));
         }
     }
 

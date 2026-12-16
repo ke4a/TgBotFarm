@@ -63,7 +63,7 @@ As an authenticated dashboard administrator, I want to turn donations on or off 
 
 **Why this priority**: Without this, no bot can take donations; it also lets an administrator stop donations at once.
 
-**Independent Test**: On a bot's dashboard page, turn donations on with amounts 10, 50 and 100, press Donate in a group and verify those three amounts are offered; turn donations off and verify new messages no longer carry the Donate button.
+**Independent Test**: On a bot's dashboard page with a support contact set (User Story 4), turn donations on with amounts 10, 50 and 100, press Donate in a group and verify those three amounts are offered; turn donations off and verify new messages no longer carry the Donate button.
 
 **Acceptance Scenarios**:
 
@@ -164,6 +164,7 @@ As an authenticated dashboard administrator, I want to see how many Stars a bot 
 - A bot that sells goods through its own code approves and refunds its own payments; the bot's own payments get no donation notice and no Refund button.
 - Two administrators confirm a refund of the same donation: one refund is accepted, and the notice shows the donation as refunded for both, with no Refund button left.
 - A user types /terms, /support or /paysupport as an ordinary group message instead of choosing it from the command list: everyone in the group sees the command, but only the user sees the answer.
+- An anonymous group administrator sends /terms, /support or /paysupport: Telegram does not say who they are, so the answer is an ordinary group message everyone sees.
 - Refunds work whether donations are on or off; a disabled bot does not answer, so Refund does nothing until the bot is enabled again.
 
 ## Requirements
@@ -181,7 +182,7 @@ As an authenticated dashboard administrator, I want to see how many Stars a bot 
 - **FR-009**: The bot MUST approve a donation payment while donations are on for it and MUST refuse it, with a message that donations are not available, while they are off.
 - **FR-010**: Pressing a Donate button while donations are off MUST tell the presser, and nobody else, that donations are not available.
 - **FR-011**: Payment support MUST be off for a bot until an administrator turns it on. It MUST be on whenever donations are on, and MUST NOT be turned off while they are. While it is on, the bot MUST have a support contact of 1 to 256 characters, such as an email address, a website or a Telegram username.
-- **FR-012**: While payment support is on, the bot MUST offer /terms, /support and /paysupport and list them in its command list; while it is off, it MUST neither list nor answer them. In a group, the answer to any of the three commands MUST be shown only to the user who sent it, whether the command was chosen from the command list or typed as an ordinary group message.
+- **FR-012**: While payment support is on, the bot MUST offer /terms, /support and /paysupport and list them in its command list; while it is off, it MUST neither list nor answer them. In a group, the answer to any of the three commands MUST be shown only to the user who sent it, whether the command was chosen from the command list or typed as an ordinary group message. When the sender is an anonymous group administrator, who cannot be shown a message of their own, the answer MUST be an ordinary group message.
 - **FR-013**: /support MUST answer with the support contact. /paysupport MUST answer with the support contact and say that payment questions and refund requests go there.
 - **FR-014**: /terms MUST answer with the bot's terms in the chat's language. Administrators MUST be able to write the terms separately for a default entry and for each language the bot has a language file for, up to 4096 characters each. A language without terms of its own MUST get the bot's default terms; a bot without any terms of its own MUST get shared default terms saying that donations are voluntary, give nothing in return and that refund requests go to the support contact. The dashboard MUST show when the shared default terms are in use.
 - **FR-015**: All texts shown to users by this feature MUST be available in English, Russian and Ukrainian and follow the chat's language. The dashboard texts MUST be available in every admin interface language.

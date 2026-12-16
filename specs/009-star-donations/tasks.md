@@ -172,24 +172,25 @@ bot's update service.
 **Goal**: An administrator turns donations on or off and sets the fixed amounts from a Payments card
 and its dialog on the bot's dashboard page, effective without a restart.
 
-**Independent Test**: Open a bot's dashboard page, see donations off with 10, 50 and 100, turn them
-on with a support contact and amounts 10, 50 and 100, save, and see the Donate flow offer them; save
-an invalid amount list and see the rejection with the saved settings unchanged.
+**Independent Test**: Open a bot's dashboard page, see donations off with 10, 50 and 100, save an
+invalid amount list and see the rejection with the saved settings unchanged. Turning donations on
+needs the support contact from User Story 4: once Phase 6 is in, turn them on with a support
+contact and amounts 10, 50 and 100, save, and see the Donate flow offer them.
 
 ### Implementation for User Story 3
 
-- [ ] T043 [P] [US3] Add the English, Russian and Ukrainian admin strings for the Payments card (title, donations on and off, amounts, edit, settings could not be loaded, retry) and the dialog (donations switch, amount list, add and remove, unsaved-changes prompt, and one message per problem kind of `PaymentSettingsSaveResult`) to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`, with the same keys in all three.
-- [ ] T044 [US3] Add `PaymentSettingsDialog` in `BotFarm.Shared/Components/PaymentSettingsDialog.razor` and `PaymentSettingsDialog.razor.cs`: a donations switch and an amount list (add and remove, one to six entries), saving through `IPaymentsService.SaveAsync` with the signed-in administrator's name, showing each rejection next to its field, saving nothing while any field is rejected, after an accepted save of an enabled bot (`IBotControlService.CanProcessUpdates`) calling `IBotWebhookInitializer.RegisterCommandMenusAsync` with the bot's `IBotService` from `IBotRegistry`, and asking before closing with unsaved changes. Follow `BotSettingsDialog` for structure. The payment support fields are added in User Story 4.
-- [ ] T045 [US3] Add the card `DashboardPayments` in `BotFarm.Shared/Components/DashboardPayments.razor` and `DashboardPayments.razor.cs`, derived from `DashboardComponentBase`: donations on or off with the amounts, and an Edit button that opens the dialog and reloads the card after a save; when the settings cannot be read, "Could not load the payment settings" with a retry and no Edit button (depends on T044).
-- [ ] T046 [US3] Show `DashboardPayments` after the Settings card in `BotFarm.Shared/Components/BotDashboard.razor`.
+- [X] T043 [P] [US3] Add the English, Russian and Ukrainian admin strings for the Payments card (title, donations on and off, amounts, edit, settings could not be loaded, retry) and the dialog (donations switch, amount list, add and remove, unsaved-changes prompt, and one message per problem kind of `PaymentSettingsSaveResult`) to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`, with the same keys in all three.
+- [X] T044 [US3] Add `PaymentSettingsDialog` in `BotFarm.Shared/Components/PaymentSettingsDialog.razor` and `PaymentSettingsDialog.razor.cs`: a donations switch and an amount list (add and remove, one to six entries), saving through `IPaymentsService.SaveAsync` with the signed-in administrator's name, showing each rejection next to its field, saving nothing while any field is rejected, after an accepted save of an enabled bot (`IBotControlService.CanProcessUpdates`) calling `IBotWebhookInitializer.RegisterCommandMenusAsync` with the bot's `IBotService` from `IBotRegistry`, and asking before closing with unsaved changes. Follow `BotSettingsDialog` for structure. The payment support fields are added in User Story 4.
+- [X] T045 [US3] Add the card `DashboardPayments` in `BotFarm.Shared/Components/DashboardPayments.razor` and `DashboardPayments.razor.cs`, derived from `DashboardComponentBase`: donations on or off with the amounts, and an Edit button that opens the dialog and reloads the card after a save; when the settings cannot be read, "Could not load the payment settings" with a retry and no Edit button (depends on T044).
+- [X] T046 [US3] Show `DashboardPayments` after the Settings card in `BotFarm.Shared/Components/BotDashboard.razor`.
 
 ### Tests for User Story 3
 
-- [ ] T047 [P] [US3] Cover the default view (off, 10, 50, 100), the saved view, and a settings read failure showing the message and retry without an Edit button, in `tests/BotFarm.Shared.UnitTests/Components/DashboardPaymentsTests.cs`.
-- [ ] T048 [P] [US3] Cover adding and removing amounts within one to six, each rejection shown next to its field with nothing saved, a successful save registering the command menu for an enabled bot and not for a disabled one, and the unsaved-changes prompt, in `tests/BotFarm.Shared.UnitTests/Components/PaymentSettingsDialogTests.cs`.
-- [ ] T049 [US3] Cover the card appearing on the dashboard after the Settings card in `tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs`.
+- [X] T047 [P] [US3] Cover the default view (off, 10, 50, 100), the saved view, and a settings read failure showing the message and retry without an Edit button, in `tests/BotFarm.Shared.UnitTests/Components/DashboardPaymentsTests.cs`.
+- [X] T048 [P] [US3] Cover adding and removing amounts within one to six, each rejection shown next to its field with nothing saved, a successful save registering the command menu for an enabled bot and not for a disabled one, and the unsaved-changes prompt, in `tests/BotFarm.Shared.UnitTests/Components/PaymentSettingsDialogTests.cs`.
+- [X] T049 [US3] Cover the card appearing on the dashboard after the Settings card in `tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs`.
 
-**Checkpoint**: Administrators control donations from the dashboard; User Stories 1 to 3 work together.
+**Checkpoint**: Administrators set the donation amounts from the dashboard; turning donations on needs the support contact from User Story 4.
 
 ---
 
@@ -206,7 +207,7 @@ the default terms, and that with payment support off the commands are neither li
 ### Implementation for User Story 4
 
 - [ ] T050 [P] [US4] Add `TermsCommandHandler` in `BotFarm.Core/Payments/TermsCommandHandler.cs` (`/terms`, ephemeral, available while `GetCachedSettings` shows payment support on): answers with the terms for the chat language, else the default entry, else the shared default terms with the support contact filled in. The command description key comes from the shared texts.
-- [ ] T051 [P] [US4] Add `SupportCommandHandler` in `BotFarm.Core/Payments/SupportCommandHandler.cs`, one class taking the command (`/support` or `/paysupport`), ephemeral, available while `GetCachedSettings` shows payment support on: `/support` answers with the support contact, `/paysupport` with the contact and the note that payment questions and refund requests go there.
+- [ ] T051 [P] [US4] Add `SupportCommandHandler` in `BotFarm.Core/Payments/SupportCommandHandler.cs`, one class taking the command (`/support` or `/paysupport`), ephemeral, available while `GetCachedSettings` shows payment support on: `/support` answers with the support contact, `/paysupport` with the contact and the note that payment questions and refund requests go there. `PaymentReplies.SendToSenderAsync` answers an anonymous group administrator (`sender_chat` is the group) with an ordinary group message, for all three commands.
 - [ ] T052 [US4] Register `TermsCommandHandler` and two `SupportCommandHandler` instances for each bot in `AddBotPayments` in `BotFarm.Core/Extensions/ServiceCollectionExtensions.cs` (depends on T050, T051).
 - [ ] T053 [P] [US4] Add the English, Russian and Ukrainian admin strings for the payment support card rows and dialog fields (payment support switch and its locked state, support contact, terms language picker, character count, the shared-default-terms note) to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`.
 - [ ] T054 [US4] Extend `PaymentSettingsDialog` in `BotFarm.Shared/Components/PaymentSettingsDialog.razor` and `PaymentSettingsDialog.razor.cs` with the payment support switch (switched on and locked while donations are on), the support contact, and the terms editor with a language picker listing the default entry and each language from `ILocalizationService.GetAvailableLanguages(botName)` and a count against 4096 characters.
@@ -215,7 +216,7 @@ the default terms, and that with payment support off the commands are neither li
 ### Tests for User Story 4
 
 - [ ] T056 [P] [US4] Cover the terms lookup (language, default entry, shared default with the contact), the ephemeral answer, availability following the settings and the command description in `tests/BotFarm.Core.UnitTests/Payments/TermsCommandHandlerTests.cs`.
-- [ ] T057 [P] [US4] Cover both commands' answers, ephemeral replies and availability in `tests/BotFarm.Core.UnitTests/Payments/SupportCommandHandlerTests.cs`.
+- [ ] T057 [P] [US4] Cover both commands' answers, ephemeral replies, the ordinary group message for an anonymous administrator, and availability in `tests/BotFarm.Core.UnitTests/Payments/SupportCommandHandlerTests.cs`.
 - [ ] T058 [P] [US4] Cover the payment support fields, the locked switch while donations are on, the terms picker and counter, and the rejection of a missing or over-long contact in `tests/BotFarm.Shared.UnitTests/Components/PaymentSettingsDialogTests.cs`.
 - [ ] T059 [P] [US4] Cover the payment support rows and the shared-default-terms note in `tests/BotFarm.Shared.UnitTests/Components/DashboardPaymentsTests.cs`.
 - [ ] T060 [US4] Cover the command menu with payment support on (three ephemeral commands with descriptions) and off (none), and the bot not answering the commands while off, against `FakeTelegramApi`, in `tests/BotFarm.IntegrationTests/Bots/TestBot/PaymentSupportWebhookTests.cs`.
@@ -314,7 +315,7 @@ balance unavailable.
 - **Foundational (Phase 2)**: depends on Setup; blocks every user story.
 - **User Story 1 (Phase 3)**: depends on Foundational.
 - **User Story 2 (Phase 4)**: depends on User Story 1 (the payment update handler and the invoice links).
-- **User Story 3 (Phase 5)**: depends on Foundational only; its tests do not need User Story 1.
+- **User Story 3 (Phase 5)**: depends on Foundational only; its tests do not need User Story 1. Turning donations on in a running bot needs the support contact of User Story 4.
 - **User Story 4 (Phase 6)**: depends on Foundational and on the dialog and card of User Story 3.
 - **User Story 5 (Phase 7)**: depends on User Story 1 (the notice).
 - **User Story 6 (Phase 8)**: depends on User Story 1 (`CreateDonateButtonAsync`); the `/donate` flow tests use User Story 1 and 2.

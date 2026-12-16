@@ -168,3 +168,62 @@ Review findings and resolution:
   - NITs: the T040/T041 text now names the private-chat cases; the private-chat integration test now checks the
     invoice payload and amount. Left as is: `Classify` repeating `IsCandidate`, which is cheap and keeps its tests
     self-contained.
+
+## Phase 5: User Story 3 - Turn donations on and set the amounts
+
+Implementer decisions:
+- `PaymentSettingsDialog` receives the card's `PaymentSettings` as a parameter, not a second read, and sends
+  `PaymentSupportEnabled`, `SupportContact` and `Terms` unchanged, so a save from the donation part never alters them.
+  User Story 4 adds their fields.
+- Without the contact field, a bot with no stored support contact cannot have donations turned on yet: the service
+  answers `ContactRequired`, shown next to the donations switch with "Donations need payment support, which needs a
+  support contact". User Story 4 moves it to the contact field.
+- Problem placement: the four amount kinds appear under the amount list; `ContactRequired` under the donations
+  switch; `ContactTooLong`, `TermsTooLong`, `StoreUnavailable` and an unexpected exception in the alert at the end of
+  the dialog. The two length kinds cannot occur until User Story 4 and their texts carry no language yet.
+- The dialog does not validate: an empty amount entry is sent as 0 and the service rejects it as out of range, so
+  the rules live in one place. Add is disabled at six entries and remove at one, so `NoAmounts` and `TooManyAmounts`
+  are only shown if the service ever returns them.
+- The limits in the messages come from `PaymentLimits` as format arguments, not from the text.
+- An unexpected exception while saving is logged with the exception and shown as "The payment settings could not be
+  saved"; the dialog stays open. It does not reuse the `StoreUnavailable` text, which says the database did not
+  confirm the change.
+- The command menu is registered after every accepted save of an enabled bot, as the contract says, not only when
+  payment support changed. A failed registration is reported by the initializer, so the dialog still closes as saved.
+- The dialog draws its own title and asks before closing through the close button and Cancel, like
+  `BotProfileDialog`, with its own `PaymentSettingsDialog.Discard.*` texts. Escape and a backdrop click do not close it.
+- The card reads the settings itself and treats only `PersistenceException` as "could not be loaded" (the service has
+  logged it, so the card does not log again). It reloads after a saved dialog, not on cancel. It is not recreated when
+  the Settings card saves, because payment settings do not depend on bot settings.
+- The card shows donations as "On" or "Off" and the amounts under "Amounts, Stars", also while donations are off.
+- Tests: bUnit dialog tests answer the unsaved-changes prompt without awaiting the click that opened it, as
+  `BotProfileDialogTests` does; `BotDashboardRenderTests` stubs the new card and expects it after Settings in the
+  narrow column.
+
+Review changes (Phase 5):
+- `DashboardPayments.OpenDialog` reads the settings again when the dialog opens, so a second administrator's save is
+  not reverted by a copy the card loaded earlier; when that read fails with `PersistenceException` the card shows its
+  read-failure state with a retry and no Edit button, and the dialog does not open. The card shows the fresh settings
+  even when the dialog is cancelled.
+- The amount remove button uses `Color.Error` and `Icons.Material.Outlined.Delete`, like the other remove actions.
+- Russian and Ukrainian texts say "донат" / "Донаты" / "Донати" instead of "пожертвование" / "пожертва", in the shared
+  bot texts (`DonationsUnavailable`, `DonationInvoiceTitle`, `DonationNotice`, `TermsDefault`,
+  `TermsCommandDescription`) and the matching test. The admin strings already used it.
+- Left as is: the empty amount entry is rejected by the service, not by the dialog.
+
+Review findings and resolution:
+- No blockers.
+- SPEC-ISSUE, US3 cannot be tested on its own: turning donations on needs payment support with a contact, and the
+  contact field comes in Phase 6. The owner chose to note the dependency: the US3 Independent Test in spec.md and
+  the Phase 5 test, checkpoint and dependency notes in tasks.md now say so. No code change.
+- SHOULD-FIX, fixed: the dialog edited the settings read when the card loaded, so a second admin's save could
+  silently revert the first. The card now reads the current settings when Edit is pressed.
+- NIT, fixed: the amount remove button uses `Color.Error` with the outlined delete icon, like the other removes.
+- NIT, owner decision: Russian and Ukrainian use "донат" / "Донаты" / "Донати" everywhere, including the bot's own
+  texts; the button label and the word for Stars are unchanged.
+- NIT, left as is: two blank amounts give both the range and the duplicate message, since validation stays in the
+  service.
+- Forward note for Phase 9: `DashboardPayments` is not keyed on the dashboard's settings version, so the balance's
+  "unavailable until the bot is configured" state needs the card to reload (or be keyed) when a token is saved.
+- Decided before Phase 6 (spec updated): an anonymous group administrator's /terms, /support or /paysupport gets an
+  ordinary group message (FR-012, the "Ephemeral reply" contract, research R2, T051, T057).

@@ -21,6 +21,7 @@
         @* Sibling keys must be unique, so each card pairs the shared version with its own name. *@
         <DashboardBotProfile @key="(nameof(DashboardBotProfile), _settingsVersion)" BotName="@BotName" />
         <DashboardBotSettings @key="(nameof(DashboardBotSettings), _settingsVersion)" BotName="@BotName" OnSaved="HandleSettingsSaved" />
+        <DashboardPayments BotName="@BotName" />
         <DashboardWebhook @key="(nameof(DashboardWebhook), _settingsVersion)" BotName="@BotName" OnSettingsSaved="HandleSettingsSaved" />
         @if (Stats is null)
         {

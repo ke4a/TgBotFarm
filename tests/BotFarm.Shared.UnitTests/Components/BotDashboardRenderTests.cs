@@ -35,6 +35,7 @@ public class BotDashboardRenderTests
         StubCard<DashboardChats>("chats", p => p.Get(x => x.BotName));
         StubCard<DashboardBotProfile>("profile", p => p.Get(x => x.BotName));
         StubCard<DashboardBotSettings>("settings", p => p.Get(x => x.BotName));
+        StubCard<DashboardPayments>("payments", p => p.Get(x => x.BotName));
         StubCard<DashboardWebhook>("webhook", p => p.Get(x => x.BotName));
         StubCard<DashboardStats>("stats", p => p.Get(x => x.BotName));
         _context.ComponentFactories.AddStub<MetricsLink>(p => builder =>
@@ -60,7 +61,7 @@ public class BotDashboardRenderTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(CardsInColumn(cut, 0), Is.EqualTo(new[] { "backups", "chats" }));
-            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "stats" }));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "payments", "webhook", "stats" }));
             Assert.That(cut.FindAll("[data-card]").Select(c => c.GetAttribute("data-bot")),
                 Is.All.EqualTo(TestBotName));
         }
@@ -79,7 +80,7 @@ public class BotDashboardRenderTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(CardsInColumn(cut, 0), Is.EqualTo(new[] { "backups", "chats", "main-extra" }));
-            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "stats", "side-extra" }));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "payments", "webhook", "stats", "side-extra" }));
             Assert.That(cut.Find("#body > [data-card='full-width']"), Is.Not.Null);
         }
     }
@@ -125,7 +126,7 @@ public class BotDashboardRenderTests
         var cut = RenderInHost((nameof(BotDashboard.Stats), Card("custom-stats")));
 
         // Assert
-        Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "custom-stats" }));
+        Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "payments", "webhook", "custom-stats" }));
     }
 
     [Test]
@@ -165,6 +166,22 @@ public class BotDashboardRenderTests
     }
 
     [Test]
+    public void Render_PlacesThePaymentsCardAfterTheSettingsCardForTheBot()
+    {
+        // Act
+        var cut = RenderInHost();
+
+        // Assert
+        var column = CardsInColumn(cut, 1);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Array.IndexOf(column, "payments"), Is.EqualTo(Array.IndexOf(column, "settings") + 1));
+            Assert.That(cut.FindAll("[data-card='payments']"), Has.Count.EqualTo(1));
+            Assert.That(cut.Find("[data-card='payments']").GetAttribute("data-bot"), Is.EqualTo(TestBotName));
+        }
+    }
+
+    [Test]
     public void Render_PlacesTheProfileCardFirstInTheNarrowColumn()
     {
         // Act
@@ -198,7 +215,7 @@ public class BotDashboardRenderTests
         {
             Assert.That(cut.FindComponent<Stub<DashboardBotProfile>>().Instance, Is.Not.SameAs(profile));
             Assert.That(cut.FindAll("[data-card='profile']"), Has.Count.EqualTo(1));
-            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "stats" }));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "payments", "webhook", "stats" }));
         }
     }
 
@@ -219,7 +236,7 @@ public class BotDashboardRenderTests
         {
             Assert.That(cut.FindComponent<Stub<DashboardBotSettings>>().Instance, Is.Not.SameAs(settings));
             Assert.That(cut.FindComponent<Stub<DashboardWebhook>>().Instance, Is.Not.SameAs(webhook));
-            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "webhook", "stats" }));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "payments", "webhook", "stats" }));
         }
     }
 

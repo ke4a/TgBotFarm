@@ -34,6 +34,7 @@ public class TestBotDashboardTests : AdminUiTestFixture
         _context.ComponentFactories.AddStub<DashboardBackups>();
         _context.ComponentFactories.AddStub<DashboardChats>();
         _context.ComponentFactories.AddStub<DashboardBotProfile>(); _context.ComponentFactories.AddStub<DashboardBotSettings>();
+        _context.ComponentFactories.AddStub<DashboardPayments>();
         _context.ComponentFactories.AddStub<DashboardWebhook>();
         _context.ComponentFactories.AddStub<DashboardStats>();
         _context.Services.AddSingleton(Substitute.For<IMetricsLinks>());

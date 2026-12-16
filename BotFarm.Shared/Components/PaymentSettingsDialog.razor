@@ -1,0 +1,95 @@
+@using BotFarm.Core.Models
+@using BotFarm.Core.Payments
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+
+@inherits DashboardComponentBase
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@MudDialog.Title</MudText>
+        <MudIconButton Class="mud-button-close"
+                       Icon="@Icons.Material.Filled.Close"
+                       OnClick="RequestClose"
+                       Disabled="@_saving"
+                       aria-label="@L["Common.Close"]" />
+    </TitleContent>
+    <DialogContent>
+        <div class="settings-rows settings-rows--stateless">
+            <SettingsRow Label="@L["PaymentSettingsDialog.Donations"]"
+                         Hint="@L["PaymentSettingsDialog.Donations.Help"]"
+                         Class="donations-field">
+                <MudSwitch T="bool"
+                           @bind-Value="_donationsEnabled"
+                           Ripple="false"
+                           Color="Color.Success"
+                           Disabled="@_saving"
+                           Class="donations-switch"
+                           aria-label="@L["PaymentSettingsDialog.Donations"]" />
+                @foreach (var problem in DonationProblems)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error" Class="field-problem donations-problem">@ProblemText(problem)</MudText>
+                }
+            </SettingsRow>
+
+            <SettingsRow Label="@L["PaymentSettingsDialog.Amounts"]"
+                         Hint="@L["PaymentSettingsDialog.Amounts.Help", PaymentLimits.MinDonationStars, PaymentLimits.MaxDonationStars]"
+                         Class="amounts-field">
+                <MudStack Spacing="1">
+                    @for (var index = 0; index < _amounts.Count; index++)
+                    {
+                        var entry = _amounts[index];
+                        var number = index + 1;
+                        <MudStack Row AlignItems="AlignItems.Center" Spacing="1" Class="amount-entry" @key="entry">
+                            <MudNumericField T="int?"
+                                             @bind-Value="entry.Value"
+                                             Immediate="true"
+                                             HideSpinButtons="true"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense"
+                                             Disabled="@_saving"
+                                             Class="amount-input"
+                                             aria-label="@L["PaymentSettingsDialog.Amount", number]" />
+                            <MudIconButton Icon="@Icons.Material.Outlined.Delete"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           OnClick="() => RemoveAmount(entry)"
+                                           Disabled="@(_saving || !CanRemoveAmount)"
+                                           Class="amount-remove"
+                                           aria-label="@L["PaymentSettingsDialog.RemoveAmount"]" />
+                        </MudStack>
+                    }
+                    <div>
+                        <MudButton Variant="Variant.Text"
+                                   Color="Color.Primary"
+                                   Size="Size.Small"
+                                   OnClick="AddAmount"
+                                   Disabled="@(_saving || !CanAddAmount)"
+                                   Class="amount-add">@L["PaymentSettingsDialog.AddAmount"]</MudButton>
+                    </div>
+                    @foreach (var problem in AmountProblems)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Error" Class="field-problem amount-problem">@ProblemText(problem)</MudText>
+                    }
+                </MudStack>
+            </SettingsRow>
+        </div>
+
+        @if (OtherProblems.Count > 0 || _error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3 settings-problems">
+                @foreach (var problem in OtherProblems)
+                {
+                    <div>@ProblemText(problem)</div>
+                }
+                @if (_error is not null)
+                {
+                    <div>@_error</div>
+                }
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="RequestClose" Color="Color.Default" Disabled="@_saving">@L["Common.Cancel"]</MudButton>
+        <MudButton OnClick="Save" Color="Color.Primary" Variant="Variant.Filled" Disabled="@_saving">@L["PaymentSettingsDialog.Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
