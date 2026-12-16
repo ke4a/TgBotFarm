@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -15,6 +16,7 @@ public class BotWebhookInitializerService(
     IEnumerable<IWebhookUrlResolver> resolvers,
     IServiceScopeFactory scopeFactory,
     ILocalizationService localizationService,
+    IPaymentsService paymentsService,
     INotificationService notificationService,
     ILogger<BotWebhookInitializerService> logger) : IBotWebhookInitializer
 {
@@ -29,7 +31,7 @@ public class BotWebhookInitializerService(
         await botService.Initialize(cancellationToken);
         var baseUrl = await ResolveBaseUrl(webHookUrl, cancellationToken);
         await botService.InitializeWebHook($"{baseUrl}/api/{botService.Name}/update", cancellationToken);
-        await RegisterCommandMenus(botService, cancellationToken);
+        await RegisterCommandMenusAsync(botService, cancellationToken);
     }
 
     public Task<bool> DisableAsync(IBotService botService, CancellationToken cancellationToken = default)
@@ -49,10 +51,17 @@ public class BotWebhookInitializerService(
         return await resolver.Resolve(webHookUrl, cancellationToken);
     }
 
-    private async Task RegisterCommandMenus(IBotService botService, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    /// <remarks>
+    /// The payment settings are loaded first, because they decide which payment commands the menu lists; when they
+    /// cannot be read the menu is built with payments off.
+    /// </remarks>
+    public async Task RegisterCommandMenusAsync(IBotService botService, CancellationToken cancellationToken = default)
     {
         try
         {
+            await LoadPaymentSettings(botService.Name, cancellationToken);
+
             IReadOnlyList<BotCommandMenu.CommandList> lists;
             using (var scope = scopeFactory.CreateScope())
             {
@@ -90,6 +99,18 @@ public class BotWebhookInitializerService(
                 $"Could not register the command menus of bot {botService.Name} ({reason}). The bot keeps running " +
                 "without an up-to-date command menu.",
                 botService.Name);
+        }
+    }
+
+    private async Task LoadPaymentSettings(string botName, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await paymentsService.GetSettingsAsync(botName, cancellationToken);
+        }
+        catch (PersistenceException)
+        {
+            // Already logged by the service; the cached settings stay off.
         }
     }
 }

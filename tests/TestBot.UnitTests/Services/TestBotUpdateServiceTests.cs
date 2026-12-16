@@ -49,6 +49,7 @@ public class TestBotUpdateServiceTests
         const string language = "en";
         var commandHandler = Substitute.For<ICommandHandler>();
         commandHandler.Command.Returns(Constants.Commands.GetLastGif);
+        commandHandler.IsAvailable.Returns(true);
         _databaseService.GetChatLanguage<TestBotChatSettings>(ChatId).Returns(language);
         var service = CreateService([commandHandler], []);
         var update = TelegramMessageFactory.CreateUpdate(message: TelegramMessageFactory.CreateMessage(
@@ -142,6 +143,7 @@ public class TestBotUpdateServiceTests
     {
         var commandHandler = Substitute.For<ICommandHandler>();
         commandHandler.Command.Returns(Constants.Commands.GetLastGif);
+        commandHandler.IsAvailable.Returns(true);
         _databaseService.GetChatLanguage<TestBotChatSettings>(ChatId).Returns("en");
         var service = CreateService([commandHandler], []);
         var message = CreateCommandMessage($"{Constants.Commands.GetLastGif}@testbot", ChatType.Group);

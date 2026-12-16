@@ -1,6 +1,7 @@
 ﻿using BotFarm.Core.Abstractions;
 using BotFarm.Core.Localization;
 using BotFarm.Core.Models;
+using BotFarm.Core.Payments;
 using BotFarm.Core.Services;
 using BotFarm.Core.Services.WebhookUrlResolvers;
 using BotFarm.Core.Telemetry;
@@ -101,6 +102,9 @@ public static class ServiceCollectionExtensions
                 serviceProvider.GetRequiredService<IMongoClient>().GetDatabase(ControlDatabase.Name)))
             .AddSingleton<IBotControlStateStore, MongoBotControlStateStore>()
             .AddSingleton<IBotSettingsStore, MongoBotSettingsStore>()
+            .AddSingleton<IPaymentSettingsStore, MongoPaymentSettingsStore>()
+            .AddSingleton<IPaymentsService, PaymentsService>()
+            .AddSingleton<PaymentUpdateHandler>()
             .AddSingleton<BotSettingsProtector>()
             .AddSingleton<IAppSettingsStore, MongoAppSettingsStore>()
             .AddSingleton<IAppSettingsValidator, AppSettingsValidator>()
@@ -140,6 +144,15 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IOptionsChangeTokenSource<BotConfig>>(serviceProvider =>
             new BotSettingsChangeTokenSource(botName, serviceProvider.GetRequiredService<BotSettingsProvider>()));
 
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the payment command and callback handlers of the named bot, keyed by the bot's name, so its update
+    /// service routes them like its own handlers.
+    /// </summary>
+    public static IServiceCollection AddBotPayments(this IServiceCollection services, string botName)
+    {
         return services;
     }
 

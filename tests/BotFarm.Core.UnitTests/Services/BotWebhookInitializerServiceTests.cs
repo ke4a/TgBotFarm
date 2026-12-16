@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
@@ -22,6 +23,7 @@ public class BotWebhookInitializerServiceTests
     private ILogger<BotWebhookInitializerService> _logger = null!;
     private ILocalizationService _localization = null!;
     private INotificationService _notificationService = null!;
+    private IPaymentsService _paymentsService = null!;
     private ServiceProvider? _serviceProvider;
     private List<ICommandHandler> _commandHandlers = null!;
 
@@ -34,6 +36,7 @@ public class BotWebhookInitializerServiceTests
         _localization.GetLocalizedString(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
             .Returns(call => call.ArgAt<string>(1) + " text");
         _notificationService = Substitute.For<INotificationService>();
+        _paymentsService = Substitute.For<IPaymentsService>();
         _commandHandlers = [];
     }
 
@@ -54,7 +57,7 @@ public class BotWebhookInitializerServiceTests
 
         _serviceProvider = services.BuildServiceProvider();
         return new BotWebhookInitializerService(_serviceProvider.GetRequiredService<IOptionsMonitor<WebhookOptions>>(), resolvers,
-            _serviceProvider.GetRequiredService<IServiceScopeFactory>(), _localization, _notificationService, _logger);
+            _serviceProvider.GetRequiredService<IServiceScopeFactory>(), _localization, _paymentsService, _notificationService, _logger);
     }
 
     private static IWebhookUrlResolver CreateResolver()
@@ -212,6 +215,7 @@ public class BotWebhookInitializerServiceTests
         var (bot, client) = CreateBot();
         var handler = Substitute.For<ICommandHandler>();
         handler.Command.Returns("/clearchatdata");
+        handler.IsAvailable.Returns(true);
         handler.DescriptionKey.Returns("ClearDescription");
         handler.Visibility.Returns(CommandVisibility.GroupAdmins);
         _commandHandlers.Add(handler);
@@ -290,6 +294,7 @@ public class BotWebhookInitializerServiceTests
         var (bot, client) = CreateBot();
         var handler = Substitute.For<ICommandHandler>();
         handler.Command.Returns("/Invalid-Name");
+        handler.IsAvailable.Returns(true);
         handler.DescriptionKey.Returns("InvalidDescription");
         _commandHandlers.Add(handler);
         var sut = CreateSut(BuildConfiguration("https://example.com"), [CreateResolver()]);
@@ -303,6 +308,66 @@ public class BotWebhookInitializerServiceTests
             await _notificationService.Received(1).SendErrorNotification(
                 Arg.Is<string>(text => text.Contains("/Invalid-Name")), "TestBot");
         }
+    }
+
+    [Test]
+    public async Task RegisterCommandMenusAsync_LoadsThePaymentSettingsBeforeBuildingTheMenu()
+    {
+        var (bot, client) = CreateBot();
+        var calls = new List<string>();
+        _paymentsService.GetSettingsAsync("TestBot", Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            calls.Add("settings");
+            return Task.FromResult(new PaymentSettings { BotName = "TestBot" });
+        });
+        var handler = Substitute.For<ICommandHandler>();
+        handler.Command.Returns("/terms");
+        handler.DescriptionKey.Returns("TermsDescription");
+        handler.IsAvailable.Returns(_ =>
+        {
+            calls.Add("availability");
+            return true;
+        });
+        _commandHandlers.Add(handler);
+        var sut = CreateSut(BuildConfiguration("https://example.com"), [CreateResolver()]);
+
+        await sut.RegisterCommandMenusAsync(bot);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(calls.First(), Is.EqualTo("settings"));
+            Assert.That(calls, Does.Contain("availability"));
+            await client.Received(6).SendRequest(Arg.Any<SetMyCommandsRequest>(), Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Test]
+    public async Task RegisterCommandMenusAsync_WhenThePaymentSettingsCannotBeRead_StillRegistersTheMenu()
+    {
+        var (bot, client) = CreateBot();
+        _paymentsService.GetSettingsAsync("TestBot", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new PersistenceException("Could not read."));
+        var sut = CreateSut(BuildConfiguration("https://example.com"), [CreateResolver()]);
+
+        await sut.RegisterCommandMenusAsync(bot);
+
+        using (Assert.EnterMultipleScope())
+        {
+            await client.Received(6).SendRequest(Arg.Any<SetMyCommandsRequest>(), Arg.Any<CancellationToken>());
+            await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);
+        }
+    }
+
+    [Test]
+    public async Task EnableAsync_LoadsThePaymentSettingsBeforeRegisteringTheMenu()
+    {
+        var (bot, client) = CreateBot();
+        var sut = CreateSut(BuildConfiguration("https://example.com"), [CreateResolver()]);
+
+        await sut.EnableAsync(bot);
+
+        await _paymentsService.Received(1).GetSettingsAsync("TestBot", Arg.Any<CancellationToken>());
+        await client.Received(6).SendRequest(Arg.Any<SetMyCommandsRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

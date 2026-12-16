@@ -136,6 +136,7 @@ public class UpdateServiceTests
         var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId);
         var handler = Substitute.For<ICommandHandler>();
         handler.Command.Returns("/test");
+        handler.IsAvailable.Returns(true);
         var service = new TestUpdateService(_botService, _botControlService, _logger, _databaseService,
             _localizationService, _markupService, [handler], []);
 
@@ -271,8 +272,10 @@ public class UpdateServiceTests
     {
         var first = Substitute.For<ICommandHandler>();
         first.Command.Returns("/test");
+        first.IsAvailable.Returns(true);
         var second = Substitute.For<ICommandHandler>();
         second.Command.Returns("/test");
+        second.IsAvailable.Returns(true);
 
         Assert.Throws<ArgumentException>(() => new TestUpdateService(_botService, _botControlService, _logger,
             _databaseService, _localizationService, _markupService, [first, second], []));
@@ -290,6 +293,57 @@ public class UpdateServiceTests
 
         await handler.Received(1).Handle(message, "uk");
         Assert.That(service.OnUpdateCalls, Is.Empty);
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithCommandOfAnUnavailableHandler_DoesNotAnswerIt()
+    {
+        var handler = CreateCommandHandler("/test");
+        handler.IsAvailable.Returns(false);
+        var service = CreateService([handler], []);
+        var message = CreateCommandMessage("/test", ChatType.Private);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(message: message));
+
+        await handler.DidNotReceiveWithAnyArgs().Handle(default!, default!);
+        Assert.That(service.OnUpdateCalls, Is.Empty);
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WhenAHandlerBecomesAvailable_RoutesItsCommandFromThenOn()
+    {
+        var handler = CreateCommandHandler("/test");
+        handler.IsAvailable.Returns(false, true);
+        var service = CreateService([handler], []);
+        var message = CreateCommandMessage("/test", ChatType.Private);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(message: message));
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(message: message));
+
+        await handler.Received(1).Handle(message, Arg.Any<string>());
+    }
+
+    [Test]
+    public void Describe_CommandOfAnUnavailableHandler_IsAnUnknownCommand()
+    {
+        var handler = CreateCommandHandler("/test");
+        handler.IsAvailable.Returns(false);
+        var service = CreateService([handler], []);
+
+        var description = service.Describe(TelegramMessageFactory.CreateUpdate(
+            message: CreateCommandMessage("/test", ChatType.Private)));
+
+        Assert.That(description, Is.EqualTo(new UpdateDescription(UpdateKind.Command, Constants.Telemetry.UnknownCommand)));
+    }
+
+    [Test]
+    public async Task GetChatLanguage_ReturnsTheLanguageStoredForTheChat()
+    {
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        var language = await _service.GetChatLanguage(TestChatId);
+
+        Assert.That(language, Is.EqualTo("uk"));
     }
 
     [TestCase("/test@testbot")]
@@ -777,6 +831,7 @@ public class UpdateServiceTests
     {
         var handler = Substitute.For<ICommandHandler>();
         handler.Command.Returns(command);
+        handler.IsAvailable.Returns(true);
         return handler;
     }
 

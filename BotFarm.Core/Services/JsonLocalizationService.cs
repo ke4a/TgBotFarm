@@ -5,12 +5,17 @@ using BotFarm.Core.Localization;
 namespace BotFarm.Core.Services;
 
 /// <summary>
-/// Serves localized strings from the translation files <c>Languages/&lt;bot&gt;/&lt;culture&gt;.json</c>, loaded once
-/// at startup.
+/// Serves localized strings from the translation files <c>Languages/&lt;bot&gt;/&lt;culture&gt;.json</c> and the shared
+/// set <c>Languages/Shared/&lt;culture&gt;.json</c>, loaded once at startup.
 /// </summary>
+/// <remarks>
+/// A bot's own file overrides the shared text of the same key.
+/// </remarks>
 internal sealed class JsonLocalizationService : ILocalizationService
 {
-    private readonly string languagesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Languages");
+    /// <summary>The name of the folder under <c>Languages</c> with the texts every bot can use.</summary>
+    public const string SharedSetName = "Shared";
+
     private readonly Dictionary<string, Dictionary<string, FrozenDictionary<string, string>>> translations;
 
     /// <summary>
@@ -19,6 +24,16 @@ internal sealed class JsonLocalizationService : ILocalizationService
     /// <exception cref="DirectoryNotFoundException">The <c>Languages</c> folder does not exist.</exception>
     /// <exception cref="InvalidDataException">A file is not a flat JSON object of string values.</exception>
     public JsonLocalizationService()
+        : this(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Languages"))
+    {
+    }
+
+    /// <summary>
+    /// Reads every language file under <paramref name="languagesPath"/>.
+    /// </summary>
+    /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
+    /// <exception cref="InvalidDataException">A file is not a flat JSON object of string values.</exception>
+    public JsonLocalizationService(string languagesPath)
     {
         if (!Directory.Exists(languagesPath))
         {
@@ -40,19 +55,22 @@ internal sealed class JsonLocalizationService : ILocalizationService
     }
 
     /// <summary>
-    /// Returns the localized value for <paramref name="key"/>, falling back to <see cref="Constants.DefaultLanguage"/>
-    /// and then to an empty string.
+    /// Returns the localized value for <paramref name="key"/>. Looks in the bot's file for <paramref name="language"/>,
+    /// then the shared file for it, then the bot's and the shared file for <see cref="Constants.DefaultLanguage"/>, and
+    /// returns an empty string when none has the key.
     /// </summary>
     public string GetLocalizedString(string botName, string key, string language)
     {
         return FindString(botName, key, language)
+               ?? FindString(SharedSetName, key, language)
                ?? FindString(botName, key, Constants.DefaultLanguage)
+               ?? FindString(SharedSetName, key, Constants.DefaultLanguage)
                ?? string.Empty;
     }
 
-    private string? FindString(string botName, string key, string language)
+    private string? FindString(string set, string key, string language)
     {
-        return translations.TryGetValue(botName, out var languages)
+        return translations.TryGetValue(set, out var languages)
                && languages.TryGetValue(language, out var strings)
                && strings.TryGetValue(key, out var value)
             ? value

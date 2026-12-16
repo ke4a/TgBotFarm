@@ -213,6 +213,43 @@ public class BotCommandMenuTests
     }
 
     [Test]
+    public void Build_LeavesOutUnavailableCommandsInEveryList()
+    {
+        ICommandHandler[] handlers =
+        [
+            CreateHandler("/getlastgif", "GifDescription", CommandVisibility.Everyone),
+            CreateHandler("/terms", "ClearDescription", CommandVisibility.Everyone, isAvailable: false)
+        ];
+
+        var lists = BotCommandMenu.Build(BotName, handlers, _localization);
+
+        Assert.That(lists.SelectMany(list => list.Commands).Select(command => command.Command),
+            Does.Not.Contain("terms").And.Contain("getlastgif"));
+    }
+
+    [Test]
+    public void Build_CopiesIsEphemeralIntoTheCommand()
+    {
+        ICommandHandler[] handlers =
+        [
+            CreateHandler("/getlastgif", "GifDescription", CommandVisibility.Everyone),
+            CreateHandler("/terms", "ClearDescription", CommandVisibility.Everyone, isEphemeral: true)
+        ];
+
+        var commands = BotCommandMenu.Build(BotName, handlers, _localization)
+            .SelectMany(list => list.Commands)
+            .ToList();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(commands.Where(command => command.Command == "terms").Select(command => command.IsEphemeral),
+                Has.All.True);
+            Assert.That(commands.Where(command => command.Command != "terms").Select(command => command.IsEphemeral),
+                Has.All.False);
+        }
+    }
+
+    [Test]
     public void DefaultInterfaceMembers_HideTheCommandFromTheMenuAndShowItToEveryone()
     {
         ICommandHandler handler = new HandlerWithoutMenuMembers();
@@ -221,13 +258,22 @@ public class BotCommandMenuTests
         {
             Assert.That(handler.DescriptionKey, Is.Null);
             Assert.That(handler.Visibility, Is.EqualTo(CommandVisibility.Everyone));
+            Assert.That(handler.IsAvailable, Is.True);
+            Assert.That(handler.IsEphemeral, Is.False);
         }
     }
 
-    private static ICommandHandler CreateHandler(string command, string? descriptionKey, CommandVisibility visibility)
+    private static ICommandHandler CreateHandler(
+        string command,
+        string? descriptionKey,
+        CommandVisibility visibility,
+        bool isAvailable = true,
+        bool isEphemeral = false)
     {
         var handler = Substitute.For<ICommandHandler>();
         handler.Command.Returns(command);
+        handler.IsAvailable.Returns(isAvailable);
+        handler.IsEphemeral.Returns(isEphemeral);
         handler.DescriptionKey.Returns(descriptionKey);
         handler.Visibility.Returns(visibility);
         return handler;

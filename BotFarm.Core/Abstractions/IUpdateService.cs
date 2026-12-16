@@ -25,6 +25,11 @@ public interface IUpdateService : INamedService
     Task ProcessUpdate(Update update);
 
     /// <summary>
+    /// Gets the language of a chat, as the bot's own handlers get it.
+    /// </summary>
+    Task<string> GetChatLanguage(long chatId);
+
+    /// <summary>
     /// Tells how <paramref name="update"/> is counted in the bot's metrics: its kind and, for a command, its key or
     /// <see cref="Constants.Telemetry.UnknownCommand"/>. Does no I/O, changes no state and never throws.
     /// </summary>

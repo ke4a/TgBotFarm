@@ -101,6 +101,7 @@ public static class WebApplicationExtensions
             services.AddSingleton(botModule);
             services.AddKeyedSingleton(botModule.Name, new BotIdentity(botModule.Name));
             services.AddBotConfig(botModule.Name);
+            services.AddBotPayments(botModule.Name);
             botModule.AddServices(services, configuration);
         }
 

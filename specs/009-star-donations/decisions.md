@@ -34,3 +34,46 @@ Review findings and resolution:
   `CreateDonateButton` is `CreateDonateButtonAsync`.
 - The fixes were verified by build, the core unit tests and reading the changed files, without a
   second review round.
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+Implementer decisions:
+- `PaymentUpdateHandler.HandleAsync(Update, IUpdateService)` is `virtual` and itself calls
+  `updateService.ProcessUpdate` for what it does not handle, so the controller calls only the handler; the
+  controller tests substitute it to cover a handled update.
+- The handler is registered as a singleton; `PaymentsService` and `MongoPaymentSettingsStore` are internal.
+- `PaymentsService.GetStarBalanceAsync` and `CreateDonateButtonAsync` throw `NotImplementedException` until
+  User Stories 7 and 1, because the interface requires them and nothing calls them yet.
+- `PaymentReplies` is a static helper with `SendToSenderAsync` (a message, receiver = the sender) and
+  `SendToPresserAsync` (a callback, receiver = the presser through `callback_query_id`). Only replies to
+  the user's own ephemeral message set `reply_parameters.ephemeral_message_id`.
+- `PaymentsService.SaveAsync` validates the amounts and the contact length whatever the switches say, requires
+  the contact only while payment support is on, and lists one problem per kind (one `TermsTooLong` per language).
+  A store failure is logged at Error with the exception and returned as `StoreUnavailable`; the changed-fields
+  log line names fields, not values.
+- Shared texts use positional `{0}` placeholders and PascalCase keys; one `Languages/Shared`
+  Content item flowing to every referencing project's output and publish folders.
+- `AddBotPayments(botName)` is an empty registration, so the per-bot call in the host has no observable effect
+  to test yet; the host test checks the payment services resolve after `AddBotFarm`.
+- Existing tests that substituted `ICommandHandler` now set `IsAvailable` to true, because a substitute
+  returns `false` for a default interface member.
+- Review fixes: the store wraps `TimeoutException`, `InvalidOperationException` and `IOException` through
+  `PersistenceFailures.Is`, and its tests sit at the store layer (a substitute collection), as for
+  `MongoAppSettingsStore`; the service still catches only `PersistenceException`. `JsonLocalizationService` gained
+  a constructor taking the Languages folder so its tests use a temp folder; one test still uses the default
+  constructor to check the shipped shared texts load. A save with no changed fields logs "no fields".
+
+
+Review findings and resolution:
+- SHOULD-FIX, a MongoDB outage escaped the store as `TimeoutException`: the store now wraps persistence
+  failures as `MongoAppSettingsStore` does; store-layer tests added.
+- SHOULD-FIX, a reply to a button press set `reply_parameters.ephemeral_message_id` from the pressed
+  message, which Telegram rejects after 15 seconds: removed; contracts/telegram-flows.md and T019 reworded.
+- SHOULD-FIX, a three-sentence doc summary with a "why": `<inheritdoc/>` plus remarks.
+- NITs fixed: contract-only wording on `IBotWebhookInitializer`; first read cached with `GetOrAdd` so a
+  concurrent save wins; "no fields" log for an unchanged save; the admin notice text needs no plural form;
+  localization tests use a temp folder instead of deleting the shipped shared texts.
+- NITs left: a bot named "Shared" would collide with the shared texts (only a developer can cause it).
+- Open spec question, for User Story 4: an anonymous group admin's command comes from GroupAnonymousBot,
+  so a private answer has no real receiver.
+- The fixes were verified by build and the full test suite, without a second review round.

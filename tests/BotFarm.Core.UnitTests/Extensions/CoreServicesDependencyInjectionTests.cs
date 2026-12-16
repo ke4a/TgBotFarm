@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Extensions;
+using BotFarm.Core.Payments;
 using BotFarm.Core.Services;
 using BotFarm.Core.Services.WebhookUrlResolvers;
 using BotFarm.Core.Telemetry;
@@ -70,6 +71,34 @@ public class CoreServicesDependencyInjectionTests
     }
 
     [Test]
+    public void AddCoreServices_RegistersThePaymentServicesAsSingletons()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.GetRequiredService<IPaymentSettingsStore>(), Is.InstanceOf<MongoPaymentSettingsStore>());
+            Assert.That(provider.GetRequiredService<IPaymentsService>(), Is.InstanceOf<PaymentsService>());
+            Assert.That(provider.GetRequiredService<IPaymentsService>(),
+                Is.SameAs(provider.GetRequiredService<IPaymentsService>()));
+            Assert.That(provider.GetRequiredService<PaymentUpdateHandler>(),
+                Is.SameAs(provider.GetRequiredService<PaymentUpdateHandler>()));
+        }
+    }
+
+    [Test]
+    public void AddBotPayments_ReturnsTheServiceCollectionForChaining()
+    {
+        var services = new ServiceCollection();
+
+        Assert.That(services.AddBotPayments("TestBot"), Is.SameAs(services));
+    }
+
+    [Test]
     public void AddCoreServices_UsesTheBotFarmControlDatabase()
     {
         var configuration = new ConfigurationBuilder()
@@ -137,7 +166,7 @@ public class CoreServicesDependencyInjectionTests
         services.AddOptions();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
-        // The coordinator's webhook initializer needs one; the JSON one reads a Languages folder this project lacks.
+        // The coordinator's webhook initializer needs one; a substitute keeps the test independent of the Languages folder.
         services.AddSingleton(Substitute.For<ILocalizationService>());
 
         using var provider = services.BuildServiceProvider();

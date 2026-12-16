@@ -1,6 +1,7 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Extensions;
 using BotFarm.Core.Models;
+using BotFarm.Core.Payments;
 using BotFarm.Core.Telemetry;
 using BotFarm.TestKit;
 using Microsoft.AspNetCore.Http;
@@ -49,6 +50,7 @@ public class UpdateControllerTests
     private MetricCollector<long> _outcomes = null!;
     private MetricCollector<long> _commands = null!;
     private IMeterFactory _meterFactory = null!;
+    private PaymentUpdateHandler _paymentUpdateHandler = null!;
 
     [SetUp]
     public void SetUp()
@@ -59,6 +61,7 @@ public class UpdateControllerTests
         _webhookSecretProvider.GetSecret(Constants.Name).Returns(WebhookSecret);
         _notificationService = Substitute.For<INotificationService>();
         _logger = Substitute.For<ILogger<UpdateController>>();
+        _paymentUpdateHandler = new PaymentUpdateHandler();
 
         // Resolve the real guard through the core registrations, driven by a manual clock.
         _timeProvider = new ManualTimeProvider();
@@ -113,7 +116,35 @@ public class UpdateControllerTests
         var controller = CreateController(WebhookSecret);
         var update = TelegramMessageFactory.CreateUpdate(123);
 
-        var result = await controller.Post(update, _metrics);
+        var result = await controller.Post(update, _metrics, _paymentUpdateHandler);
+
+        await _updateService.Received(1).ProcessUpdate(update);
+        Assert.That(result, Is.TypeOf<OkResult>());
+    }
+
+    [Test]
+    public async Task Post_WhenThePaymentHandlerHandlesTheUpdate_DoesNotReachTheUpdateService()
+    {
+        _updateService.CanProcessUpdates.Returns(true);
+        var paymentUpdateHandler = Substitute.For<PaymentUpdateHandler>();
+        var controller = CreateController(WebhookSecret);
+        var update = TelegramMessageFactory.CreateUpdate(123);
+
+        var result = await controller.Post(update, _metrics, paymentUpdateHandler);
+
+        await paymentUpdateHandler.Received(1).HandleAsync(update, _updateService);
+        await _updateService.DidNotReceive().ProcessUpdate(Arg.Any<Update>());
+        Assert.That(result, Is.TypeOf<OkResult>());
+    }
+
+    [Test]
+    public async Task Post_WhenThePaymentHandlerPassesTheUpdateOn_ReachesTheUpdateService()
+    {
+        _updateService.CanProcessUpdates.Returns(true);
+        var controller = CreateController(WebhookSecret);
+        var update = TelegramMessageFactory.CreateUpdate(123);
+
+        var result = await controller.Post(update, _metrics, new PaymentUpdateHandler());
 
         await _updateService.Received(1).ProcessUpdate(update);
         Assert.That(result, Is.TypeOf<OkResult>());
@@ -126,7 +157,7 @@ public class UpdateControllerTests
         var controller = CreateController(WebhookSecret);
         var update = TelegramMessageFactory.CreateUpdate(123);
 
-        var result = await controller.Post(update, _metrics);
+        var result = await controller.Post(update, _metrics, _paymentUpdateHandler);
 
         await _updateService.DidNotReceive().ProcessUpdate(Arg.Any<Telegram.Bot.Types.Update>());
         Assert.That(result, Is.TypeOf<StatusCodeResult>());
@@ -141,7 +172,7 @@ public class UpdateControllerTests
         _updateService.CanProcessUpdates.Returns(false);
         var controller = CreateController(WebhookSecret);
 
-        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics);
+        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics, _paymentUpdateHandler);
 
         await _updateService.DidNotReceive().ProcessUpdate(Arg.Any<Telegram.Bot.Types.Update>());
         Assert.That(result, Is.TypeOf<StatusCodeResult>());
@@ -158,7 +189,7 @@ public class UpdateControllerTests
         var controller = CreateController(secretHeader);
         var update = TelegramMessageFactory.CreateUpdate(123);
 
-        var result = await controller.Post(update, _metrics);
+        var result = await controller.Post(update, _metrics, _paymentUpdateHandler);
 
         await _updateService.DidNotReceive().ProcessUpdate(Arg.Any<Telegram.Bot.Types.Update>());
         Assert.That(result, Is.TypeOf<UnauthorizedResult>());
@@ -170,7 +201,7 @@ public class UpdateControllerTests
         _updateService.CanProcessUpdates.Returns(true);
         var controller = CreateController("wrong_secret");
 
-        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics);
+        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics, _paymentUpdateHandler);
 
         using (Assert.EnterMultipleScope())
         {
@@ -186,7 +217,7 @@ public class UpdateControllerTests
         _updateService.CanProcessUpdates.Returns(false);
         var controller = CreateController("wrong_secret");
 
-        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics);
+        var result = await controller.Post(TelegramMessageFactory.CreateUpdate(123), _metrics, _paymentUpdateHandler);
 
         using (Assert.EnterMultipleScope())
         {
@@ -205,7 +236,7 @@ public class UpdateControllerTests
         _updateService.ProcessUpdate(update).ThrowsAsync(new InvalidOperationException("boom"));
         var controller = CreateController(WebhookSecret);
 
-        var result = await controller.Post(update, _metrics);
+        var result = await controller.Post(update, _metrics, _paymentUpdateHandler);
 
         Assert.That(result, Is.TypeOf<OkResult>());
         var errorLog = GetLogCalls(LogLevel.Error).Single();
@@ -671,10 +702,10 @@ public class UpdateControllerTests
     }
 
     private Task<IActionResult> Post(string? secretHeader, Update update) =>
-        CreateController(secretHeader).Post(update, _metrics);
+        CreateController(secretHeader).Post(update, _metrics, _paymentUpdateHandler);
 
     private Task<IActionResult> Post(IUpdateService updateService, int updateId, Message message) =>
-        CreateController(WebhookSecret, updateService).Post(TelegramMessageFactory.CreateUpdate(updateId, message), _metrics);
+        CreateController(WebhookSecret, updateService).Post(TelegramMessageFactory.CreateUpdate(updateId, message), _metrics, _paymentUpdateHandler);
 
     // The real service, so commands are described by the same routing that processes them.
     private TestBotUpdateService CreateTestBotUpdateService()

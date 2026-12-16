@@ -25,6 +25,17 @@ public interface ICommandHandler
     CommandVisibility Visibility => CommandVisibility.Everyone;
 
     /// <summary>
+    /// Whether the command currently exists. An unavailable command is left out of the Telegram command menu and is
+    /// treated as an unknown command, so it is not answered.
+    /// </summary>
+    bool IsAvailable => true;
+
+    /// <summary>
+    /// Whether Telegram shows the command's replies only to the user who sent it. Copied to the command menu entry.
+    /// </summary>
+    bool IsEphemeral => false;
+
+    /// <summary>
     /// Handles the command message.
     /// </summary>
     Task Handle(Message message, string language);

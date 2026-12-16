@@ -1,0 +1,23 @@
+{
+  "DonateButton": "⭐ Поддержать",
+  "DonationMessage": "Спасибо, что хотите поддержать бота звёздами Telegram!",
+  "DonationInvitation": "Выберите сумму ниже или ответьте на это сообщение целым числом звёзд от {0} до {1}.",
+  "DonationAmountButton": "⭐ {0}",
+  "DonateAmountButton": "⭐ Поддержать на {0}",
+  "DonationRangeHint": "Ответьте целым числом звёзд от {0} до {1}.",
+  "DonationsUnavailable": "Пожертвования недоступны.",
+  "DonationLinkFailed": "Не удалось создать ссылку для оплаты. Попробуйте позже.",
+  "DonationNotice": "⭐ Пожертвование: {0} ⭐ от {1} в чате {2}.\nНомер платежа: {3}",
+  "DonationRefundedBy": "Возврат выполнил(а): {0}.",
+  "DonationAlreadyRefunded": "Возврат уже выполнен.",
+  "RefundButton": "Вернуть",
+  "RefundConfirmButton": "Подтвердить возврат",
+  "RefundCancelButton": "Отмена",
+  "RefundFailed": "Не удалось выполнить возврат: {0}",
+  "TermsDefault": "Пожертвования добровольны и ничего не дают взамен. Чтобы запросить возврат, свяжитесь: {0}.",
+  "SupportAnswer": "За помощью обращайтесь: {0}.",
+  "PaySupportAnswer": "По вопросам платежей и возвратов обращайтесь: {0}.",
+  "TermsCommandDescription": "Показать условия пожертвований и платежей",
+  "SupportCommandDescription": "Показать, как получить помощь",
+  "PaySupportCommandDescription": "Показать, куда обращаться по платежам и возвратам"
+}

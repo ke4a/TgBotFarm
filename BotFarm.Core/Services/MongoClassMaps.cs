@@ -45,6 +45,13 @@ public static class MongoClassMaps
                 map.MapIdMember(state => state.BotName);
             });
 
+            Map<PaymentSettings>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.MapIdMember(settings => settings.BotName);
+            });
+
             Map<ChatSettings>(map =>
             {
                 map.AutoMap();

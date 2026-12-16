@@ -1,21 +1,22 @@
 using BotFarm.Core.Services;
+using BotFarm.TestKit;
 
 namespace BotFarm.Core.UnitTests.Services;
 
-[NonParallelizable]
 [TestFixture]
 public class JsonLocalizationServiceTests
 {
     private JsonLocalizationService _service = null!;
+    private TempDirectoryScope _folder = null!;
     private string _languagesPath = null!;
-    private string _originalCurrentDirectory = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _originalCurrentDirectory = Directory.GetCurrentDirectory();
-        _languagesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Languages");
-        Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+        _folder = new TempDirectoryScope();
+        _languagesPath = _folder.GetPath("Languages");
+        var sharedPath = Path.Combine(_languagesPath, "Shared");
+        Directory.CreateDirectory(sharedPath);
         Directory.CreateDirectory(Path.Combine(_languagesPath, "Bot1"));
         Directory.CreateDirectory(Path.Combine(_languagesPath, "Bot2"));
         Directory.CreateDirectory(Path.Combine(_languagesPath, "Bot3"));
@@ -24,10 +25,16 @@ public class JsonLocalizationServiceTests
         File.WriteAllText(Path.Combine(_languagesPath, "Bot1", "es.json"), "{\"hello\": \"Hola\"}");
         File.WriteAllText(Path.Combine(_languagesPath, "Bot2", "en.json"), "{\"hello\": \"Hello\"}");
         File.WriteAllText(Path.Combine(_languagesPath, "Bot3", $"{Constants.DefaultLanguage}.json"),
-            "{\"hello\": \"Hello\", \"bye\": \"Bye\"}");
-        File.WriteAllText(Path.Combine(_languagesPath, "Bot3", "fr.json"), "{\"hello\": \"Bonjour\"}");
+            "{\"hello\": \"Hello\", \"bye\": \"Bye\", \"botLanguage\": \"Bot default\", " +
+            "\"sharedLanguage\": \"Bot default\", \"botDefault\": \"Bot default\"}");
+        File.WriteAllText(Path.Combine(_languagesPath, "Bot3", "fr.json"),
+            "{\"hello\": \"Bonjour\", \"botLanguage\": \"Bot fr\"}");
+        File.WriteAllText(Path.Combine(sharedPath, $"{Constants.DefaultLanguage}.json"),
+            "{\"botDefault\": \"Shared default\", \"sharedDefault\": \"Shared default\"}");
+        File.WriteAllText(Path.Combine(sharedPath, "fr.json"),
+            "{\"botLanguage\": \"Shared fr\", \"sharedLanguage\": \"Shared fr\"}");
 
-        _service = new JsonLocalizationService();
+        _service = new JsonLocalizationService(_languagesPath);
     }
 
     [Test]
@@ -90,6 +97,58 @@ public class JsonLocalizationServiceTests
     }
 
     [Test]
+    public void GetLocalizedString_WhenTheBotAndTheSharedSetHaveTheKeyInTheLanguage_PrefersTheBot()
+    {
+        Assert.That(_service.GetLocalizedString("Bot3", "botLanguage", "fr"), Is.EqualTo("Bot fr"));
+    }
+
+    [Test]
+    public void GetLocalizedString_WhenOnlyTheSharedSetHasTheKeyInTheLanguage_PrefersItToTheBotsDefaultLanguage()
+    {
+        Assert.That(_service.GetLocalizedString("Bot3", "sharedLanguage", "fr"), Is.EqualTo("Shared fr"));
+    }
+
+    [Test]
+    public void GetLocalizedString_WhenNeitherHasTheLanguage_PrefersTheBotsDefaultLanguageToTheSharedOne()
+    {
+        Assert.That(_service.GetLocalizedString("Bot3", "botDefault", "fr"), Is.EqualTo("Bot default"));
+    }
+
+    [Test]
+    public void GetLocalizedString_WhenOnlyTheSharedDefaultLanguageHasTheKey_ReturnsIt()
+    {
+        Assert.That(_service.GetLocalizedString("Bot3", "sharedDefault", "fr"), Is.EqualTo("Shared default"));
+    }
+
+    [Test]
+    public void GetLocalizedString_ForABotWithoutALanguageFile_UsesTheSharedText()
+    {
+        Assert.That(_service.GetLocalizedString("Bot2", "sharedLanguage", "fr"), Is.EqualTo("Shared fr"));
+    }
+
+    [Test]
+    public void GetLocalizedString_ForABotWithoutAFolder_UsesTheSharedText()
+    {
+        Assert.That(_service.GetLocalizedString("UnknownBot", "sharedDefault", "fr"), Is.EqualTo("Shared default"));
+    }
+
+    [Test]
+    public void GetLocalizedString_WhenABotOverridesASharedText_ReturnsTheBotsText()
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_service.GetLocalizedString("Bot3", "botDefault", Constants.DefaultLanguage), Is.EqualTo("Bot default"));
+            Assert.That(_service.GetLocalizedString("Bot2", "botDefault", Constants.DefaultLanguage), Is.EqualTo("Shared default"));
+        }
+    }
+
+    [Test]
+    public void GetAvailableLanguages_DoesNotListTheSharedLanguagesForABot()
+    {
+        Assert.That(_service.GetAvailableLanguages("Bot2"), Is.EqualTo(new[] { "en" }));
+    }
+
+    [Test]
     public void GetAvailableLanguages_ForABotWithoutAFolder_Throws()
     {
         Assert.Throws<InvalidOperationException>(() => _service.GetAvailableLanguages("UnknownBot"));
@@ -101,7 +160,7 @@ public class JsonLocalizationServiceTests
         var path = Path.Combine(_languagesPath, "Bot2", "es.json");
         File.WriteAllText(path, "{\"hello\": 1}");
 
-        var exception = Assert.Throws<InvalidDataException>(() => _ = new JsonLocalizationService());
+        var exception = Assert.Throws<InvalidDataException>(() => _ = new JsonLocalizationService(_languagesPath));
 
         Assert.That(exception!.Message, Does.Contain(path).And.Contain("hello"));
     }
@@ -112,7 +171,7 @@ public class JsonLocalizationServiceTests
         var path = Path.Combine(_languagesPath, "Bot2", "es.json");
         File.WriteAllText(path, "{\"hello\": ");
 
-        var exception = Assert.Throws<InvalidDataException>(() => _ = new JsonLocalizationService());
+        var exception = Assert.Throws<InvalidDataException>(() => _ = new JsonLocalizationService(_languagesPath));
 
         Assert.That(exception!.Message, Does.Contain(path));
     }
@@ -122,16 +181,24 @@ public class JsonLocalizationServiceTests
     {
         Directory.Delete(_languagesPath, true);
 
-        Assert.Throws<DirectoryNotFoundException>(() => _ = new JsonLocalizationService());
+        Assert.Throws<DirectoryNotFoundException>(() => _ = new JsonLocalizationService(_languagesPath));
     }
 
     [TearDown]
     public void TearDown()
     {
-        Directory.SetCurrentDirectory(_originalCurrentDirectory);
-        if (Directory.Exists(_languagesPath))
+        _folder.Dispose();
+    }
+
+    [Test]
+    public void Constructor_WithoutAPath_LoadsTheSharedTextsShippedWithTheCore()
+    {
+        var service = new JsonLocalizationService();
+
+        using (Assert.EnterMultipleScope())
         {
-            Directory.Delete(_languagesPath, true);
+            Assert.That(service.GetLocalizedString("AnyBot", "DonateButton", Constants.DefaultLanguage), Is.Not.Empty);
+            Assert.That(service.GetLocalizedString("AnyBot", "DonateButton", "uk-UA"), Is.Not.Empty);
         }
     }
 }

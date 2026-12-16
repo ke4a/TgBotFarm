@@ -92,6 +92,12 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
         }
     }
 
+    /// <inheritdoc />
+    public Task<string> GetChatLanguage(long chatId)
+    {
+        return DatabaseService.GetChatLanguage<TChatSettings>(chatId);
+    }
+
     /// <summary>
     /// Routes an update to the matching handler. In chats other than private ones, a command counts only when it ends
     /// with <c>@</c> and this bot's username.
@@ -297,11 +303,11 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
 
     /// <summary>
     /// Dispatches to the registered <see cref="ICommandHandler"/> for <paramref name="command"/>, or
-    /// does nothing if no handler is registered for it.
+    /// does nothing if no handler is registered for it or the handler is unavailable.
     /// </summary>
     protected Task HandleCommand(string command, Message message, string language)
     {
-        return _commandHandlers.TryGetValue(command, out var handler)
+        return _commandHandlers.TryGetValue(command, out var handler) && handler.IsAvailable
             ? handler.Handle(message, language)
             : Task.CompletedTask;
     }
@@ -321,7 +327,7 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     private bool IsRoutedCommand(string command)
     {
         return command is Constants.Commands.Start or Constants.Commands.ChangeLanguage
-               || _commandHandlers.ContainsKey(command);
+               || (_commandHandlers.TryGetValue(command, out var handler) && handler.IsAvailable);
     }
 
     private static string ToCommandKey(string command)

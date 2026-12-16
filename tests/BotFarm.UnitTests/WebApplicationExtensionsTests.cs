@@ -2,6 +2,7 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Base;
 using BotFarm.Core.Localization;
 using BotFarm.Core.Models;
+using BotFarm.Core.Payments;
 using BotFarm.Core.Services;
 using BotFarm.Extensions;
 using BotFarm.TestKit;
@@ -125,6 +126,23 @@ public class WebApplicationExtensionsTests
         {
             Assert.That(moduleNames, Is.Not.Empty);
             Assert.That(botConfigNames, Is.EquivalentTo(moduleNames));
+        }
+    }
+
+    [Test]
+    public void AddBotFarm_RegistersThePaymentServices()
+    {
+        using var dataFolder = new TempDirectoryScope();
+        var builder = CreateBuilder(dataFolder);
+
+        builder.AddBotFarm();
+
+        using var provider = builder.Services.BuildServiceProvider();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.GetRequiredService<IPaymentsService>(), Is.Not.Null);
+            Assert.That(provider.GetRequiredService<IPaymentSettingsStore>(), Is.Not.Null);
+            Assert.That(provider.GetRequiredService<PaymentUpdateHandler>(), Is.Not.Null);
         }
     }
 

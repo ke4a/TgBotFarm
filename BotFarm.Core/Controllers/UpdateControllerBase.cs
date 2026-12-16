@@ -1,6 +1,7 @@
 ﻿using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Helpers;
+using BotFarm.Core.Payments;
 using BotFarm.Core.Telemetry;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -43,7 +44,8 @@ public abstract class UpdateControllerBase : ControllerBase
     }
 
     /// <summary>
-    /// Processes a Telegram webhook update when the request carries the bot's webhook secret and the bot is ready.
+    /// Processes a Telegram webhook update when the request carries the bot's webhook secret and the bot is ready. The
+    /// payment handler gets the update first and passes on what is not a payment update.
     /// </summary>
     /// <remarks>
     /// Answers 503 after a temporary failure so that Telegram delivers the update again, up to
@@ -53,7 +55,8 @@ public abstract class UpdateControllerBase : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Post(
         [FromBody] Update update,
-        [FromServices] UpdateMetrics metrics)
+        [FromServices] UpdateMetrics metrics,
+        [FromServices] PaymentUpdateHandler paymentUpdateHandler)
     {
         bool hasValidSecretToken;
         try
@@ -103,7 +106,7 @@ public abstract class UpdateControllerBase : ControllerBase
         {
             try
             {
-                await _updateService.ProcessUpdate(update);
+                await paymentUpdateHandler.HandleAsync(update, _updateService);
             }
             finally
             {

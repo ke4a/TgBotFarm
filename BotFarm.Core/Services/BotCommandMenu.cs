@@ -12,7 +12,7 @@ namespace BotFarm.Core.Services;
 /// <remarks>
 /// Telegram shows group administrators only the <see cref="BotCommandScopeAllChatAdministrators"/> list, so it repeats
 /// the <see cref="CommandVisibility.Everyone"/> commands. A command without a description in a language is left out of
-/// that language's lists.
+/// that language's lists, and so is a command that is not <see cref="ICommandHandler.IsAvailable"/>.
 /// </remarks>
 public static partial class BotCommandMenu
 {
@@ -30,8 +30,8 @@ public static partial class BotCommandMenu
 
     private static readonly MenuEntry[] SharedCommands =
     [
-        new(Constants.Commands.Start, StartDescriptionKey, CommandVisibility.PrivateChats),
-        new(Constants.Commands.ChangeLanguage, ChangeLanguageDescriptionKey, CommandVisibility.Everyone)
+        new(Constants.Commands.Start, StartDescriptionKey, CommandVisibility.PrivateChats, false),
+        new(Constants.Commands.ChangeLanguage, ChangeLanguageDescriptionKey, CommandVisibility.Everyone, false)
     ];
 
     /// <summary>
@@ -52,7 +52,10 @@ public static partial class BotCommandMenu
         ILocalizationService localizationService)
     {
         var entries = SharedCommands
-            .Concat(handlers.Select(handler => new MenuEntry(handler.Command, handler.DescriptionKey, handler.Visibility)))
+            .Concat(handlers
+                .Where(handler => handler.IsAvailable)
+                .Select(handler => new MenuEntry(
+                    handler.Command, handler.DescriptionKey, handler.Visibility, handler.IsEphemeral)))
             .ToList();
 
         var languages = localizationService.GetAvailableLanguages(botName)
@@ -71,7 +74,7 @@ public static partial class BotCommandMenu
                     : localizationService.GetLocalizedString(botName, entry.DescriptionKey, locale).Trim();
                 if (description.Length > 0)
                 {
-                    menu.Add((entry.Visibility, ToBotCommand(botName, locale, entry.Command, description)));
+                    menu.Add((entry.Visibility, ToBotCommand(botName, locale, entry, description)));
                 }
             }
 
@@ -94,8 +97,9 @@ public static partial class BotCommandMenu
         return locale.Split('-')[0].ToLowerInvariant();
     }
 
-    private static BotCommand ToBotCommand(string botName, string locale, string command, string description)
+    private static BotCommand ToBotCommand(string botName, string locale, MenuEntry entry, string description)
     {
+        var command = entry.Command;
         if (!command.StartsWith('/') || !CommandNamePattern().IsMatch(command[1..]))
         {
             throw new InvalidOperationException(
@@ -110,7 +114,7 @@ public static partial class BotCommandMenu
                 $"characters. Telegram allows at most {MaxDescriptionLength}.");
         }
 
-        return new BotCommand(command[1..], description);
+        return new BotCommand(command[1..], description) { IsEphemeral = entry.IsEphemeral };
     }
 
     private static CommandList ToList(string botName, BotCommandScope scope, string? code, IEnumerable<BotCommand> commands)
@@ -139,5 +143,6 @@ public static partial class BotCommandMenu
     [GeneratedRegex("^[a-z0-9_]{1,32}$")]
     private static partial Regex CommandNamePattern();
 
-    private sealed record MenuEntry(string Command, string? DescriptionKey, CommandVisibility Visibility);
+    private sealed record MenuEntry(
+        string Command, string? DescriptionKey, CommandVisibility Visibility, bool IsEphemeral);
 }

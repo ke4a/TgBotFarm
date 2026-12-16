@@ -103,6 +103,56 @@ public class MongoClassMapsTests
     }
 
     [Test]
+    public void PaymentSettings_IsStoredUnderTheBotName()
+    {
+        var settings = new PaymentSettings
+        {
+            BotName = "TestBot",
+            DonationsEnabled = true,
+            DonationAmounts = [10, 50],
+            PaymentSupportEnabled = true,
+            SupportContact = "support@example.com",
+            Terms = new Dictionary<string, string> { [string.Empty] = "Default terms", ["ru-RU"] = "Условия" },
+            UpdatedAtUtc = UpdatedAt,
+            UpdatedBy = "admin"
+        };
+
+        var expected = new BsonDocument
+        {
+            { "_id", "TestBot" },
+            { "DonationsEnabled", true },
+            { "DonationAmounts", new BsonArray { 10, 50 } },
+            { "PaymentSupportEnabled", true },
+            { "SupportContact", "support@example.com" },
+            { "Terms", new BsonDocument { { string.Empty, "Default terms" }, { "ru-RU", "Условия" } } },
+            { "UpdatedAtUtc", new BsonDateTime(UpdatedAt) },
+            { "UpdatedBy", "admin" }
+        };
+        Assert.That(settings.ToBsonDocument(), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void PaymentSettings_DeserializesDocumentsWithUnknownFields()
+    {
+        var document = new BsonDocument
+        {
+            { "_id", "TestBot" },
+            { "DonationsEnabled", true },
+            { "DonationAmounts", new BsonArray { 5 } },
+            { "RemovedField", true }
+        };
+
+        var settings = BsonSerializer.Deserialize<PaymentSettings>(document);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(settings.BotName, Is.EqualTo("TestBot"));
+            Assert.That(settings.DonationsEnabled, Is.True);
+            Assert.That(settings.DonationAmounts, Is.EqualTo(new[] { 5 }));
+        }
+    }
+
+    [Test]
     public void ChatSettings_IsStoredUnderTheChatId()
     {
         var settings = new ChatSettings { ChatId = -100123, Language = "en" };

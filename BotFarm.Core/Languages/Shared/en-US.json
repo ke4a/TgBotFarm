@@ -1,0 +1,23 @@
+{
+  "DonateButton": "⭐ Donate",
+  "DonationMessage": "Thank you for wanting to support the bot with Telegram Stars!",
+  "DonationInvitation": "Choose an amount below, or reply to this message with a whole number of Stars from {0} to {1}.",
+  "DonationAmountButton": "⭐ {0}",
+  "DonateAmountButton": "⭐ Donate {0}",
+  "DonationRangeHint": "Reply with a whole number of Stars from {0} to {1}.",
+  "DonationsUnavailable": "Donations are not available.",
+  "DonationLinkFailed": "Could not create a payment link. Try again later.",
+  "DonationNotice": "⭐ Donation of {0} ⭐ from {1} in {2}.\nPayment ID: {3}",
+  "DonationRefundedBy": "Refunded by {0}.",
+  "DonationAlreadyRefunded": "Already refunded.",
+  "RefundButton": "Refund",
+  "RefundConfirmButton": "Confirm refund",
+  "RefundCancelButton": "Cancel",
+  "RefundFailed": "Refund failed: {0}",
+  "TermsDefault": "Donations are voluntary and give nothing in return. To request a refund, contact {0}.",
+  "SupportAnswer": "For help, contact {0}.",
+  "PaySupportAnswer": "For questions about payments and refund requests, contact {0}.",
+  "TermsCommandDescription": "Show the terms of donations and payments",
+  "SupportCommandDescription": "Show how to get help",
+  "PaySupportCommandDescription": "Show how to ask about payments and refunds"
+}
