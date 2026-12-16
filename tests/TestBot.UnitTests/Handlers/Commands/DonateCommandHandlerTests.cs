@@ -68,19 +68,13 @@ public class DonateCommandHandlerTests
         }
     }
 
-    [Test]
-    public async Task Handle_WhileDonationsAreOff_SendsTheMessageWithoutAKeyboard()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void IsAvailable_FollowsTheDonationsSetting(bool donationsEnabled)
     {
-        _payments.CreateDonateButtonAsync(Constants.Name, "en").Returns((InlineKeyboardButton?)null);
-        var message = TelegramMessageFactory.CreateMessage(ChatId, UserId, messageId: 7);
+        _payments.GetCachedSettings(Constants.Name)
+            .Returns(new PaymentSettings { DonationsEnabled = donationsEnabled });
 
-        await _handler.Handle(message, "en");
-
-        var request = GetSingleRequest(_client, "SendMessageRequest");
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(GetPropertyValue(request, "Text"), Is.EqualTo("Support the bot."));
-            Assert.That(GetPropertyValue(request, "ReplyMarkup"), Is.Null);
-        }
+        Assert.That(_handler.IsAvailable, Is.EqualTo(donationsEnabled));
     }
 }

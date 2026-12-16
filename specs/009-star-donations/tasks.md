@@ -303,7 +303,7 @@ balance unavailable.
 - [X] T078 [P] Document the Payments card (donations, payment support, terms, the Star balance), refunds from the admin chat, and the group privacy mode result recorded in quickstart step 5 in `README.md`.
 - [X] T079 [P] Review the doc comments of every new public type and member for summaries of one or two sentences that state purpose only, in `BotFarm.Core/Payments/`, `BotFarm.Core/Abstractions/IPaymentsService.cs`, `BotFarm.Core/Abstractions/IPaymentSettingsStore.cs` and `BotFarm.Core/Services/PaymentsService.cs`.
 - [X] T080 Run the narrowest checks: `dotnet build BotFarm.sln`, then `dotnet test` for `tests/BotFarm.Core.UnitTests`, `tests/BotFarm.Shared.UnitTests`, `tests/TestBot.UnitTests`, `tests/BotFarm.UnitTests` and `tests/BotFarm.IntegrationTests`, including the language key parity and key usage tests, and fix failures.
-- [ ] T081 Run the manual checks of quickstart.md against a real Telegram bot and group, and record the privacy mode result for T078.
+- [X] T081 Run the manual checks of quickstart.md against a real Telegram bot and group, and record the privacy mode result for T078.
 
 ---
 

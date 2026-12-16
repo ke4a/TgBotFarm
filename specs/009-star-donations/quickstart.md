@@ -33,11 +33,11 @@ Expected: all pass, with no call to Telegram.
 ## Manual checks
 
 1. **Defaults**: open TestBot's dashboard page. The Payments card shows the balance, donations off
-   with 10, 50 and 100, payment support off. In the group, `/donate@<TestBot>` shows a message
-   without a Donate button, and the command menu has no `/terms`, `/support`, `/paysupport`.
+   with 10, 50 and 100, payment support off. In the group, the command menu has no `/donate`, `/terms`,
+   `/support` or `/paysupport`, and `/donate@<TestBot>` gets no answer.
 2. **Turn on**: in the dialog, turn donations on without a support contact and save: rejected.
    Add the contact `support@example.com` and amounts 1 and 2, save. Payment support is now on and
-   locked. The command menu shows the three commands (reopen the chat if needed).
+   locked. The command menu shows `/donate` and the three commands (reopen the chat if needed).
 3. **Fixed amount**: send `/donate@<TestBot>`, press Donate. Only you see the donation message
    with ⭐ 1 and ⭐ 2; the second account sees nothing. Pay 1 Star. The admin chat gets a silent
    notice with the amount, your name, the group and a payment ID; the balance on the card rises
@@ -53,15 +53,15 @@ Expected: all pass, with no call to Telegram.
    the README.
 6. **Support commands**: send `/terms`, `/support` and `/paysupport` in the group from the menu.
    Only you see the commands and answers; `/terms` shows the shared default terms with the contact.
-   Type `/support@<TestBot>` as a normal group message: everyone sees the command, only you see
-   the answer.
+   Type `/support@<TestBot>` in the group: Telegram marks it as visible only to the bot, and only you
+   see the answer.
    Open the private chat with the bot: the menu lists all three commands too.
    Write Russian terms in the dialog, switch the group to Russian with `/changelanguage`, send
    `/terms`: the Russian terms show.
 7. **Refund**: in the admin chat, press Refund on the notice from step 3, then Cancel: the Refund
    button returns. Press Refund and Confirm: the Star returns to you and the notice says who
    refunded it. Nothing else can be pressed on it.
-8. **Turn off**: turn donations off and save. Pressing the old Donate button says donations are not
+8. **Turn off**: turn donations off and save. `/donate` leaves the menu and gets no answer. Pressing the old Donate button says donations are not
    available; opening a payment link received before shows a refused payment and no Stars are
    taken. The commands stay until payment support is turned off; then they leave the menu and the
    bot ignores them.

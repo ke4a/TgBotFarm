@@ -23,9 +23,9 @@ that amount, an approved pre-checkout query and a received `successful_payment`.
   the default (private-chat) menu, because Telegram hides ephemeral commands from the private-chat
   menu. The bot answers an ephemeral command with
   `reply_parameters.ephemeral_message_id` set to the incoming message's `ephemeral_message_id` and
-  `ephemeral_message_parameters.receiver_user_id` set to the sender. A command typed as a normal
-  group message, without an `ephemeral_message_id`, gets an ephemeral reply to the sender without
-  `reply_parameters`; quickstart step 6 confirms Telegram accepts it. In a private chat the reply is
+  `ephemeral_message_parameters.receiver_user_id` set to the sender. Telegram also sends a typed
+  command as an ephemeral message, as quickstart step 6 confirms. A command that arrives without an
+  `ephemeral_message_id` still gets an ephemeral reply to the sender, without `reply_parameters`. In a private chat the reply is
   an ordinary message. A message sent on behalf of a chat (`sender_chat` is set: an anonymous group
   administrator, or a member posting as a channel; `from` is one of Telegram's shared accounts) gets
   an ordinary group message: there is no person to show an ephemeral message to, and the contact and

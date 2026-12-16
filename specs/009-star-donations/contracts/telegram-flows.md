@@ -1,8 +1,8 @@
 # Contract: Telegram Flows
 
 "Ephemeral reply" means: when the incoming message or callback came from a group, send with
-`ephemeral_message_parameters` so only that user sees it, also when the user typed a command as an
-ordinary group message. A reply to the user's own ephemeral message also sets
+`ephemeral_message_parameters` so only that user sees it, also when a command arrived without an
+`ephemeral_message_id`. A reply to the user's own ephemeral message also sets
 `reply_parameters.ephemeral_message_id`; a reply to a button press does not, because
 `callback_query_id` ties it to the press. In a private chat, send an ordinary message. A message sent on
 behalf of a chat (`sender_chat` is set: an anonymous group administrator or a member posting as a

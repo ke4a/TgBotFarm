@@ -351,7 +351,9 @@ if (donate is not null)
 
 The button is `null` while donations are off for the bot, so the keyboard stays as it was. Nothing else is needed in
 the bot: BotFarm handles the button press, the amounts, the payment approval, the admin chat notice and refunds. An
-administrator turns donations on in the Payments card on the bot's dashboard page. See
+administrator turns donations on in the Payments card on the bot's dashboard page. A command that exists only to show
+the button can return `IsAvailable` from `IPaymentsService.GetCachedSettings(botName).DonationsEnabled`, so it leaves
+the command menu and goes unanswered while donations are off. See
 [TestBot/Handlers/Commands/DonateCommandHandler.cs](../TestBot/Handlers/Commands/DonateCommandHandler.cs) for a working
 example.
 

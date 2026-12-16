@@ -121,17 +121,20 @@ public class TestBotWebhookTests
     }
 
     [Test]
-    public async Task DonateCommand_WhileDonationsAreOff_RepliesWithoutAButton()
+    public async Task DonateCommand_WhileDonationsAreOff_GetsNoAnswer()
     {
         await DonationsAre(false);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+        var command = $"{TestBotConstants.Commands.Donate}@{FakeTelegramApi.UsernameOf(BotName)}";
 
-        var (status, reply) = await SendDonateCommand();
+        using var response = await _app.SendUpdateAsync(
+            BotName,
+            TelegramUpdates.Message(chat).WithCommand(command).AsUpdate());
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
-            Assert.That((string)reply["text"]!, Is.Not.Empty);
-            Assert.That(reply["reply_markup"], Is.Null);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(_app.Telegram.CallsTo(BotName, "sendMessage", chat["id"]!.GetValue<long>()), Is.Empty);
         }
     }
 }

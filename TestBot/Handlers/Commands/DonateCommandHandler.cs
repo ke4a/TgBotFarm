@@ -10,7 +10,8 @@ using Telegram.Bot.Types.ReplyMarkups;
 namespace TestBot.Handlers.Commands;
 
 /// <summary>
-/// Handles <c>/donate</c>: sends a demo message that carries the Donate button while donations are on.
+/// Handles <c>/donate</c>: sends a demo message that carries the Donate button. The command is offered only while
+/// donations are on.
 /// </summary>
 public class DonateCommandHandler : ICommandHandler
 {
@@ -23,6 +24,8 @@ public class DonateCommandHandler : ICommandHandler
     public string Command => Constants.Commands.Donate;
 
     public string DescriptionKey => "DonateCommandDescription";
+
+    public bool IsAvailable => _payments.GetCachedSettings(Constants.Name).DonationsEnabled;
 
     public DonateCommandHandler(
         [FromKeyedServices(Constants.Name)] BotIdentity identity,

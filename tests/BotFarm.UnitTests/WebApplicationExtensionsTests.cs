@@ -244,9 +244,9 @@ public class WebApplicationExtensionsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(testBotGroupMenu.Commands.Select(command => command.Command),
-                Is.EqualTo(new[] { "changelanguage", "getlastgif", "donate" }));
+                Is.EqualTo(new[] { "changelanguage", "getlastgif" }));
             Assert.That(testBotAdminMenu.Commands.Select(command => command.Command),
-                Is.EqualTo(new[] { "changelanguage", "clearchatdata", "getlastgif", "donate" }));
+                Is.EqualTo(new[] { "changelanguage", "clearchatdata", "getlastgif" }));
         }
     }
 

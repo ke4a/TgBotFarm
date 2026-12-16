@@ -419,3 +419,21 @@ Review findings and resolution:
   group menus show them. `BotCommandMenu.Build` now marks no command ephemeral in the default (private-chat) list and
   keeps `IsEphemeral` in the group and group-administrator lists. research R2, the command table in the Telegram flows
   contract, the `IsEphemeral` note in the payments-service contract and plan.md say so.
+
+## After implementation: group privacy mode
+
+- The owner's manual check (quickstart step 5) found no difference with group privacy mode on or off: donations,
+  number replies and `/support` behave the same. The README's Payments section says so.
+
+## After implementation: typed commands in groups
+
+- The owner's manual check (quickstart step 6) found that Telegram sends a typed `/support@<bot>` as an ephemeral
+  message, visible only to the bot, like one chosen from the menu. The spec's edge case, research R2, the "Ephemeral
+  reply" definition and quickstart step 6 now say so. The code needed no change.
+
+## After implementation: /donate follows the donations setting
+
+- The owner decided that TestBot's `/donate` disappears from the menu and goes unanswered while donations are off,
+  instead of sending the demo text without a button. `DonateCommandHandler.IsAvailable` reads
+  `GetCachedSettings(...).DonationsEnabled`; the menus are refreshed when payment settings are saved. FR-019,
+  quickstart steps 1, 2 and 8 and the developer guide say so.
