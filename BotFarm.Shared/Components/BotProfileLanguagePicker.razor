@@ -20,13 +20,22 @@
             @if (IsSelected(language))
             {
                 <MudMenuItem Icon="@Icons.Material.Filled.Check" aria-current="true" OnClick="() => Choose(code)">
-                    @Name(language)
+                    @Name(language)@Mark(code)
                 </MudMenuItem>
             }
             else
             {
-                <MudMenuItem OnClick="() => Choose(code)">@Name(language)</MudMenuItem>
+                <MudMenuItem OnClick="() => Choose(code)">@Name(language)@Mark(code)</MudMenuItem>
             }
         }
     </MudMenu>
+}
+
+@code {
+    private RenderFragment? Mark(string code) => IsMarked(code)
+        ? @<MudIcon Icon="@Icons.Material.Outlined.Description"
+                    Size="Size.Small"
+                    Title="@MarkLabel"
+                    Class="language-mark" />
+        : null;
 }

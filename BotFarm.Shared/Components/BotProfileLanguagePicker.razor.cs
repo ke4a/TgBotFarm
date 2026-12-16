@@ -44,10 +44,24 @@ public partial class BotProfileLanguagePicker : ComponentBase
     [Parameter]
     public string? AriaLabel { get; set; }
 
+    /// <summary>
+    /// The codes of the entries to mark in the menu, such as the ones that have a text.
+    /// </summary>
+    [Parameter]
+    public IReadOnlySet<string>? Marked { get; set; }
+
+    /// <summary>
+    /// What the mark of an entry in <see cref="Marked"/> means, read out with it.
+    /// </summary>
+    [Parameter]
+    public string? MarkLabel { get; set; }
+
     [Inject] private IStringLocalizer<BotProfileLanguagePicker> L { get; set; } = default!;
 
     private BotProfileLanguage Selected =>
         Languages.FirstOrDefault(IsSelected) ?? new BotProfileLanguage(Code);
+
+    private bool IsMarked(string code) => Marked?.Contains(code) == true;
 
     private bool IsSelected(BotProfileLanguage language) =>
         string.Equals(language.Code, Code, StringComparison.Ordinal);

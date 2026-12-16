@@ -207,8 +207,7 @@ public class WebApplicationExtensionsTests
                 Is.EquivalentTo(new[]
                 {
                     TestBot.Constants.Commands.ClearChatData, TestBot.Constants.Commands.GetLastGif,
-                    TestBot.Constants.Commands.Donate,
-                    "/terms", "/support", "/paysupport"
+                    "/donate", "/terms", "/support", "/paysupport"
                 }));
             Assert.That(
                 services.GetKeyedServices<ICallbackHandler>(TestBot.Constants.Name).Select(handler => handler.CallbackKey),

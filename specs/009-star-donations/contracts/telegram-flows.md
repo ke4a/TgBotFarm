@@ -7,19 +7,22 @@
 `callback_query_id` ties it to the press. In a private chat, send an ordinary message. A message sent on
 behalf of a chat (`sender_chat` is set: an anonymous group administrator or a member posting as a
 channel) gets an ordinary group message, since Telegram shows its sender as a shared account that
-cannot receive an ephemeral message. This covers the three commands and number replies alike.
+cannot receive an ephemeral message. This covers the four commands and number replies alike.
 All texts come from the shared language files (overridable by the bot) in the chat's language.
 
-## Commands (registered for every bot, available while payment support is on)
+## Commands (registered for every bot)
+
+`/donate` is available while donations are on; the other three while payment support is on.
 
 | Command | Menu | Answer |
 |---------|------|--------|
+| `/donate` | Everyone, `is_ephemeral` in group menus | Ephemeral reply with the donation message, as in "Donate button → donation message" steps 2 to 4, with no callback to answer. |
 | `/terms` | Everyone, `is_ephemeral` in group menus | Ephemeral reply with the terms (data-model terms lookup). |
 | `/support` | Everyone, `is_ephemeral` in group menus | Ephemeral reply: "For help, contact {contact}." |
 | `/paysupport` | Everyone, `is_ephemeral` in group menus | Ephemeral reply: "For questions about payments and refund requests, contact {contact}." |
 
-While payment support is off, the commands are left out of the menu and not routed, so the bot
-does not answer them.
+A command that is not available is left out of the menu and not routed, so the bot does not
+answer it. `/donate` comes first of the four in the menu.
 
 ## Donate button → donation message
 
@@ -28,7 +31,7 @@ does not answer them.
 3. Donations on: create one invoice link per fixed amount (title, description and price label: the localized donation title in the chat's language, currency `XTR`, one
    price, payload `donation:<chatId>`), send the ephemeral donation message:
    - text: invitation to pick an amount or reply with a whole number from 1 to 10,000;
-   - keyboard: one URL button per amount, "⭐ {amount}", in ascending order;
+   - keyboard: one URL button per amount, "⭐ {amount}", in ascending order, three to a row;
    then answer the callback.
 4. Link creation fails: ephemeral reply "Could not create a payment link. Try again later."; log.
 

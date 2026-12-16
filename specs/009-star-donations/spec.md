@@ -15,6 +15,7 @@
 - Q: When someone donates, should the bot also post a notice about it in the bot's admin chat? → A: Yes, a silent notice naming the amount, the donor and the chat where they donated.
 - Q: How does a user ask for a refund, and how does an administrator give one? → A: The user contacts the bot's support through the contact /paysupport shows; the administrator refunds with a Refund button on the donation's notice in the admin chat, after confirming. The donation's log entry names Telegram's identifier for the payment.
 - Q: How do bots offer /terms, /support and /paysupport, including bots that sell goods without donations? → A: Payment support is a per-bot setting of its own on the dashboard, on whenever donations are on and available without them. /support and /paysupport show a support contact the administrator sets, such as an email address, website or helpdesk bot; support conversations happen there, outside BotFarm. /terms shows terms the administrator writes per language, with a shared default about donations.
+- Q: How do users of a bot whose code adds no Donate button donate? → A: Every bot offers /donate while donations are on; it shows the sender the same donation message as the Donate button.
 
 ## User Scenarios & Testing
 
@@ -35,6 +36,8 @@ As a member of a group that uses a bot, I want to press a Donate button on one o
 5. **Given** the chat uses Russian or Ukrainian, **When** a member presses Donate, **Then** the message and its buttons are in the chat's language.
 6. **Given** the bot is used in a private chat, **When** the user presses Donate, **Then** the same flow works there.
 7. **Given** a member completed a donation, **When** the payment is accepted, **Then** the bot's admin chat receives a silent notice, delivered without sound, naming the amount, the member and the chat where they donated.
+8. **Given** a bot has donations turned on, **When** a member sends /donate in a group, **Then** the same donation message appears, shown only to that member; in a private chat it is an ordinary message.
+9. **Given** a bot has donations turned off, **When** users look at its command list or send /donate, **Then** /donate is not listed and the bot does not answer it.
 
 ---
 
@@ -119,15 +122,14 @@ As an administrator, I want to refund a donation from its notice in the admin ch
 
 As a developer of a bot in the farm, I want to add the Donate button to any keyboard my bot already sends, with the rest of the flow handled for me, so every bot can take donations without its own payment code.
 
-**Why this priority**: It is how bots adopt the feature; the reference TestBot shows it.
+**Why this priority**: It lets a bot put donations on its own messages, such as a monthly stats message; /donate works without it.
 
-**Independent Test**: In the reference TestBot, send its donation demo command in a group and verify the message carries the Donate button and the whole flow of User Stories 1 and 2 works, with no payment code in TestBot itself.
+**Independent Test**: Add the Donate button to a message a bot sends in a group and verify the message carries the button and the whole flow of User Stories 1 and 2 works, with no other payment code in the bot.
 
 **Acceptance Scenarios**:
 
 1. **Given** a bot's message keyboard, **When** the developer adds the Donate button to it, **Then** the button is shown in the chat's language when donations are on and left out when they are off.
 2. **Given** a bot adds the Donate button, **When** members use it, **Then** amounts, any-amount replies, payment approval, refunds and the payment support commands work without code in the bot beyond adding the button.
-3. **Given** the reference TestBot, **When** a user sends its donation demo command, **Then** it answers with a message carrying the Donate button.
 
 ---
 
@@ -190,9 +192,9 @@ As an authenticated dashboard administrator, I want to see how many Stars a bot 
 - **FR-016**: The system MUST log each accepted donation with the bot, the amount, the donor, the chat where it was started and Telegram's identifier for the payment, and each change of donation or payment support settings with the bot and the administrator who made it. For each accepted donation, the bot MUST also send its admin chat a silent notice, delivered without sound, naming the amount, the donor and that chat.
 - **FR-017**: Donations MUST go to the bot's own Star balance. The system MUST NOT store donations.
 - **FR-018**: Each donation notice in the admin chat MUST carry a Refund button. Pressing it MUST ask for confirmation; on confirmation, the bot MUST ask Telegram to refund that payment to the donor. When Telegram accepts, the notice MUST show that the donation was refunded and who refunded it, and lose its Refund button; when Telegram refuses because the payment was already refunded, the notice MUST show the donation as refunded and lose its Refund button; when Telegram refuses for another reason, the admin chat MUST be told the refund failed and why. The system MUST log each refund and each refused refund with the bot, the payment and the administrator.
-- **FR-019**: The reference TestBot MUST offer a command that sends a message carrying the Donate button, while donations are on.
+- **FR-019**: While donations are on, every bot MUST offer /donate and list it in its command list; while they are off, it MUST neither list nor answer it. /donate MUST answer with the donation message of FR-005, shown in a group only to the user who sent it, under the same rules as the commands of FR-012, including a sender posting on behalf of a chat.
 - **FR-020**: Each configured bot's dashboard page MUST show the bot's current Star balance as Telegram reports it, with a way to load it again. When the balance cannot be loaded, the page MUST say so instead of showing a number; for a bot that is "Not configured", it MUST show the balance as unavailable.
-- **FR-021**: The developer documentation MUST describe how to add the Donate button to a bot's message and that a bot selling goods through its own code gets the payment support commands by turning payment support on. The dashboard documentation MUST describe the donation and payment support settings, the Star balance and how to refund a donation.
+- **FR-021**: The developer documentation MUST describe that every bot offers /donate while donations are on, how to add the Donate button to a bot's message, and that a bot selling goods through its own code gets the payment support commands by turning payment support on. The dashboard documentation MUST describe the donation and payment support settings, the Star balance and how to refund a donation.
 
 ### Key Entities
 

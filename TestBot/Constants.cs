@@ -11,7 +11,6 @@ public static class Constants
     {
         public const string ClearChatData = "/clearchatdata";
         public const string GetLastGif = "/getlastgif";
-        public const string Donate = "/donate";
     }
 
     public struct Callbacks

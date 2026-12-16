@@ -38,7 +38,6 @@ public class DonateCallbackHandlerTests
             botService,
             _payments,
             new DonationMessages(localization, new FakeLogger<DonationMessages>()),
-            localization,
             new FakeLogger<DonateCallbackHandler>());
     }
 
@@ -80,10 +79,10 @@ public class DonateCallbackHandlerTests
             Assert.That(reply["reply_parameters"], Is.Null);
             Assert.That((string)reply["text"]!, Does.Contain("Thank you"));
             Assert.That(
-                reply["reply_markup"]!["inline_keyboard"]!.AsArray().Select(row => (string)row![0]!["text"]!),
+                reply["reply_markup"]!["inline_keyboard"]!.AsArray().SelectMany(row => row!.AsArray()).Select(button => (string)button!["text"]!),
                 Is.EqualTo(new[] { "⭐ 10", "⭐ 50", "⭐ 100" }));
             Assert.That(
-                reply["reply_markup"]!["inline_keyboard"]!.AsArray().Select(row => (string)row![0]!["url"]!),
+                reply["reply_markup"]!["inline_keyboard"]!.AsArray().SelectMany(row => row!.AsArray()).Select(button => (string)button!["url"]!),
                 Has.All.StartWith("https://t.me/$"));
         }
     }

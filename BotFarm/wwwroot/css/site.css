@@ -1034,6 +1034,13 @@ html[lang="uk-UA"] .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
     white-space: nowrap;
 }
 
+/* Marks a language menu entry that has a text of its own. */
+.language-mark {
+    margin-left: 8px;
+    vertical-align: middle;
+    color: var(--mud-palette-text-secondary);
+}
+
 /* Marks a text the selected language takes from the default entry. */
 .profile-fallback {
     display: block;

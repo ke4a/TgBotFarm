@@ -437,3 +437,29 @@ Review findings and resolution:
   instead of sending the demo text without a button. `DonateCommandHandler.IsAvailable` reads
   `GetCachedSettings(...).DonationsEnabled`; the menus are refreshed when payment settings are saved. FR-019,
   quickstart steps 1, 2 and 8 and the developer guide say so.
+
+## After implementation: dashboard and keyboard tweaks
+
+- The donations switch says it offers the Donate command, which is how an administrator sees donations in TestBot.
+- The Payments card shows the balance after "⭐" under "Balance", and whether donations and payment support are on.
+  The amounts, support contact and terms rows are gone: the dialog shows them.
+- Language names drop the region ("Russian", not "Russian (Russia)"), in the terms picker and the terms error.
+  The picker marks each entry with terms, counting text typed but not saved yet. The mark is an optional parameter
+  of `BotProfileLanguagePicker`, so the profile dialog is unchanged.
+- The donation message puts its amount buttons three to a row.
+
+## Phase 11: `/donate` for every bot
+
+- `/donate` became a core command for every bot, available while donations are on, so users of a bot whose code adds
+  no Donate button can still donate. It answers with the donation message itself, not with a message carrying the
+  Donate button, shown only to the sender in groups like the support commands. TestBot's demo command was removed;
+  the Donate button stays for bots that want it on their own messages.
+- The callback and the command share `DonationMessages.BuildReplyAsync`, which reads the settings fresh and returns
+  the text and keyboard for the donations-off, donation message and link-failure outcomes. It takes
+  `IPaymentsService` as an argument, so the class's constructor is unchanged.
+- `/donate` is registered before the support commands, so it comes first of the four in the menu. Its description:
+  "Support the bot with Telegram Stars" / "Поддержать бота звёздами Telegram" / "Підтримати бота зірками Telegram".
+- Review: the amounts hint in the dialog no longer names the Donate button ("The amounts offered in the donation
+  message"). SPEC-ISSUE fixed in plan.md: `/donate` is listed among the reserved commands, and a duplicate leaves the
+  bot unable to handle any update. NITs fixed: the README covers `/donate` from an anonymous administrator, the
+  callback handler's wrapper was inlined, and an unused using was removed.

@@ -19,6 +19,7 @@
   "TermsDefault": "Донати добровільні й нічого не дають натомість. Щоб запросити повернення, зверніться: {0}.",
   "SupportAnswer": "По допомогу звертайтеся: {0}.",
   "PaySupportAnswer": "З питань платежів і повернень звертайтеся: {0}.",
+  "DonateCommandDescription": "Підтримати бота зірками Telegram",
   "TermsCommandDescription": "Показати умови донатів і платежів",
   "SupportCommandDescription": "Показати, як отримати допомогу",
   "PaySupportCommandDescription": "Показати, куди звертатися щодо платежів і повернень"

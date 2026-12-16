@@ -240,7 +240,7 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
     }
 
     [TestCase("", "The default terms must not be longer than 4096 characters.")]
-    [TestCase("ru-RU", "The terms for Russian (Russia) must not be longer than 4096 characters.")]
+    [TestCase("ru-RU", "The terms for Russian must not be longer than 4096 characters.")]
     public async Task Save_WhenTermsAreTooLong_ShowsTheProblemNextToTheTermsNamingTheEntry(string language, string message)
     {
         GivenResult(new PaymentSettingsSaveResult.Rejected(
@@ -457,8 +457,26 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
         provider.Find(".terms-field .profile-language button").Click();
 
         _popover.WaitForNUnitAssertion(() => Assert.That(
-            _popover.FindAll(".mud-menu-item").Select(item => item.TextContent.Trim()),
-            Is.EqualTo(new[] { "Default", NameOf("en-US"), NameOf("ru-RU"), NameOf("uk-UA") })));
+            _popover.FindAll(".mud-menu-item").Select(ItemName),
+            Is.EqualTo(new[] { "Default", "English", "Russian", "Ukrainian" })));
+    }
+
+    [Test]
+    public async Task TermsPicker_MarksTheEntriesThatHaveTerms()
+    {
+        var provider = await OpenAsync(StoredSettings);
+        await ChooseTermsLanguage(provider, "uk-UA");
+        provider.Find(".terms-input textarea").Input("Умови");
+
+        provider.Find(".terms-field .profile-language button").Click();
+
+        _popover.WaitForNUnitAssertion(() =>
+        {
+            var marked = _popover.FindAll(".mud-menu-item").Where(item => item.QuerySelector(".language-mark") is not null);
+            Assert.That(marked.Select(ItemName), Is.EqualTo(new[] { "Default", "Russian", "Ukrainian" }));
+            Assert.That(marked.Select(item => item.QuerySelector(".language-mark")!.InnerHtml),
+                Has.All.Contains("<title>Has terms</title>"));
+        });
     }
 
     [Test]
@@ -652,16 +670,20 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
 
     private static string NameOf(string code)
     {
-        var name = CultureInfo.GetCultureInfo(code).DisplayName;
+        var name = CultureInfo.GetCultureInfo(code).Parent.DisplayName;
         return char.ToUpper(name[0], CultureInfo.CurrentUICulture) + name[1..];
     }
+
+    // The entry's name, without its mark.
+    private static string ItemName(IElement item) =>
+        string.Concat(item.QuerySelector(".mud-menu-item-text")!.ChildNodes.OfType<IText>().Select(text => text.Data)).Trim();
 
     // The returned task completes when the dialog has finished handling the choice.
     private Task ChooseTermsLanguage(IRenderedComponent<MudDialogProvider> provider, string code)
     {
         provider.Find(".terms-field .profile-language button").Click();
         _popover.WaitForNUnitAssertion(() => Assert.That(_popover.FindAll(".mud-menu-item"), Is.Not.Empty));
-        return _popover.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == NameOf(code))
+        return _popover.FindAll(".mud-menu-item").Single(item => ItemName(item) == NameOf(code))
             .ClickAsync(new MouseEventArgs());
     }
 

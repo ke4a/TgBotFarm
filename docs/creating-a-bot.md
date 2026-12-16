@@ -338,8 +338,10 @@ secret and emoji in its settings card on the dashboard, save, and turn it on wit
 
 ## 11. Add the Donate button (optional)
 
-A bot takes Star donations by adding one button to a keyboard it already sends. Inject `IPaymentsService` and ask for
-the button with the bot's name and the chat's language:
+Every bot offers `/donate` while an administrator has donations on in the Payments card on the bot's dashboard page. It
+answers with the donation message and is listed in the bot's command menu only while donations are on. A bot can also
+offer donations on a message of its own by adding one button to a keyboard it already sends. Inject `IPaymentsService`
+and ask for the button with the bot's name and the chat's language:
 
 ```csharp
 var donate = await _payments.CreateDonateButtonAsync(Constants.Name, language);
@@ -350,16 +352,12 @@ if (donate is not null)
 ```
 
 The button is `null` while donations are off for the bot, so the keyboard stays as it was. Nothing else is needed in
-the bot: BotFarm handles the button press, the amounts, the payment approval, the admin chat notice and refunds. An
-administrator turns donations on in the Payments card on the bot's dashboard page. A command that exists only to show
-the button can return `IsAvailable` from `IPaymentsService.GetCachedSettings(botName).DonationsEnabled`, so it leaves
-the command menu and goes unanswered while donations are off. See
-[TestBot/Handlers/Commands/DonateCommandHandler.cs](../TestBot/Handlers/Commands/DonateCommandHandler.cs) for a working
-example.
+the bot: BotFarm handles `/donate`, the button press, the amounts, the payment approval, the admin chat notice and
+refunds.
 
-A bot that sells goods through its own code needs no Donate button. It offers `/terms`, `/support` and `/paysupport`
-once an administrator turns payment support on in the same card and sets a support contact. Donations also need payment
-support, so turning them on turns it on.
+A bot that sells goods through its own code needs neither `/donate` nor the Donate button. It offers `/terms`,
+`/support` and `/paysupport` once an administrator turns payment support on in the same card and sets a support
+contact. Donations also need payment support, so turning them on turns it on.
 
-`/terms`, `/support` and `/paysupport` are reserved. Don't register your own handler for any of them: the
+`/donate`, `/terms`, `/support` and `/paysupport` are reserved. Don't register your own handler for any of them: the
 bot then has two handlers for one command and cannot handle any update.

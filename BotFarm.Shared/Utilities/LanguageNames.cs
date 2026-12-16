@@ -8,14 +8,15 @@ namespace BotFarm.Shared.Utilities;
 public static class LanguageNames
 {
     /// <summary>
-    /// The name of the language <paramref name="code"/> in the current UI culture, such as <c>Russian (Russia)</c>, or
-    /// the code itself when it names no culture.
+    /// The name of the language <paramref name="code"/> in the current UI culture without its region, such as
+    /// <c>Russian</c> for <c>ru-RU</c>, or the code itself when it names no culture.
     /// </summary>
     public static string Of(string code)
     {
         try
         {
-            var name = CultureInfo.GetCultureInfo(code).DisplayName;
+            var culture = CultureInfo.GetCultureInfo(code);
+            var name = (culture.IsNeutralCulture ? culture : culture.Parent).DisplayName;
             return name.Length == 0
                 ? code
                 : char.ToUpper(name[0], CultureInfo.CurrentUICulture) + name[1..];

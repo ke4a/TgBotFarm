@@ -58,19 +58,19 @@ and treat payments as off for that update, without logging it again.
 ## Payments card (BotFarm.Shared)
 
 Placed on `BotDashboard` after the Settings card. Shows:
-- **Balance**: the Star balance with a reload button; "Unavailable until the bot is configured" for a
+- **Balance**: the Star balance after "⭐", with a reload button; "Unavailable until the bot is configured" for a
   bot that is not configured; "Could not load the balance" with a retry when Telegram fails.
 - **Settings read failure**: "Could not load the payment settings" with a retry, and no Edit button,
   so a save never overwrites settings the card could not read.
-- **Donations**: on or off, and the fixed amounts.
-- **Payment support**: on or off, the support contact, and which terms are set, with a note when
-  the shared default terms are in use.
+- **Donations**: on or off.
+- **Payment support**: on or off.
 - **Edit** opens the dialog.
 
 **Dialog**: switches for donations and payment support (payment support is switched on and
 locked while donations are on, and the service saves it as on), an amount list (add, remove, 1–6 entries), the support contact,
 and the terms with a language picker listing the default entry and each language the bot has a
-language file for, with a character count against 4096. Save shows each rejection next to its
+language file for, by language name without the region, marking each entry that has terms, with a
+character count against 4096. Save shows each rejection next to its
 field; nothing is saved while any field is rejected. After an accepted save of an enabled bot, the
 dialog calls `IBotWebhookInitializer.RegisterCommandMenusAsync` so the command menu follows payment
 support. Unsaved changes ask before closing.

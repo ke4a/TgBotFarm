@@ -72,6 +72,15 @@ public class DonationMessagesTests
     }
 
     [Test]
+    public async Task CreateKeyboardAsync_PutsThreeButtonsInARow()
+    {
+        var keyboard = await _messages.CreateKeyboardAsync(_telegram.Client, BotName, ChatId, [10, 50, 100, 500], "en-US");
+
+        Assert.That(keyboard!.InlineKeyboard.Select(row => row.Select(button => button.Text).ToArray()),
+            Is.EqualTo(new[] { new[] { "⭐ 10", "⭐ 50", "⭐ 100" }, new[] { "⭐ 500" } }));
+    }
+
+    [Test]
     public async Task CreateKeyboardAsync_WhenALinkFails_ReturnsNullAndLogsTheExceptionWithTheBotChatAndAmount()
     {
         _telegram.Refuse("createInvoiceLink", "Bad Request: nope", when: parameters => Amount(parameters) == 50);

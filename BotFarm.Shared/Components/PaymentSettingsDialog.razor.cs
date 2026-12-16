@@ -95,6 +95,9 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
         set => _terms[_termsLanguage] = value ?? string.Empty;
     }
 
+    private IReadOnlySet<string> TermsLanguagesWithText =>
+        NonEmptyTerms(_terms).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
+
     private bool HasChanges =>
         _donationsEnabled != Settings.DonationsEnabled
         || PaymentSupportOn != Settings.PaymentSupportEnabled

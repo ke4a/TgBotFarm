@@ -53,7 +53,7 @@ per bot ([data-model.md](data-model.md)). Donations are not stored.
 - A pre-checkout query is answered from cached settings, with no database read.
 
 **Constraints**:
-- No change to existing bots' code; TestBot only gains the demo command (FR-019).
+- No change to existing bots' code; every bot gets `/donate` from the core (FR-019).
 - Every message of the donation flow and the payment support commands is ephemeral in groups.
 - Callback data stays within Telegram's 64 bytes; payloads within 128 bytes.
 - Logs and dashboard messages contain no token; refund failures show Telegram's description only.
@@ -102,14 +102,16 @@ callers only in this repository or with defaults:
 ## Compatibility and Rollback
 
 - **Bots**: Existing bots get payment support and the dashboard card with no code change. Their
-  command menus gain the three commands only when an administrator turns payment support on. A bot
-  that already defines `/terms`, `/support` or `/paysupport` itself must drop or rename its handler;
-  duplicate commands fail menu building, as they do today.
+  command menus gain `/donate` only while donations are on, and the three support commands only while
+  payment support is on. A bot that already defines `/donate`, `/terms`, `/support` or `/paysupport`
+  itself must drop or rename its handler: with two handlers for one command the bot cannot handle any
+  update, as with any duplicate command today.
 - **Bot-own payments**: Pre-checkout queries and `successful_payment` messages whose payload does
   not start with `donation:` still reach the bot's update service.
 - **Data**: A new collection; a bot without a document has everything off. Rolling back leaves the
   collection unused, and the commands disappear from the menu when a bot is next enabled.
-- **TestBot**: Gains a `/donate` demo command that uses the core Donate button.
+- **`/donate`**: A core command registered for every bot, available while donations are on, that sends
+  the donation message as the Donate button does.
 
 ## Project Structure
 
@@ -160,6 +162,7 @@ BotFarm.Core/
 │   ├── TermsCommandHandler.cs
 │   ├── SupportCommandHandler.cs      # /support and /paysupport
 │   ├── DonateCallbackHandler.cs
+│   ├── DonateCommandHandler.cs       # /donate, while donations are on
 │   ├── RefundCallbackHandler.cs      # Refund, Confirm, Cancel
 │   └── PaymentUpdateHandler.cs       # pre-checkout, successful payment, number replies
 └── Services/
@@ -180,21 +183,14 @@ BotFarm.Shared/
 BotFarm/
 └── Extensions/WebApplicationExtensions.cs # calls AddBotPayments for each bot module
 
-TestBot/
-├── Constants.cs                      # + /donate
-├── Extensions/ServiceCollectionExtensions.cs
-├── Handlers/Commands/DonateCommandHandler.cs # new demo command using CreateDonateButtonAsync
-└── Languages/TestBot/*.json          # /donate description
-
-docs/creating-a-bot.md                # Donate button and payment support for bots that sell goods
+docs/creating-a-bot.md                # /donate, the Donate button, payment support for bots that sell goods
 README.md                             # Payments card, refunds, privacy-mode note
 
 tests/
 ├── BotFarm.Core.UnitTests/Payments/  # handlers, routing, limits
 ├── BotFarm.Core.UnitTests/Services/  # PaymentsService, BotCommandMenu, localization fallback
 ├── BotFarm.Shared.UnitTests/         # Payments card and dialog
-├── BotFarm.IntegrationTests/         # store, webhook flows, menu registration
-└── TestBot.UnitTests/                # /donate command
+└── BotFarm.IntegrationTests/         # store, webhook flows, menu registration
 ```
 
 **Structure Decision**: The feature is a core capability every bot shares, so its logic sits in a

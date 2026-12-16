@@ -169,6 +169,9 @@ public static class ServiceCollectionExtensions
         }
 
         services.AddKeyedSingleton<ICommandHandler>(botName, (provider, _) =>
+            ActivatorUtilities.CreateInstance<DonateCommandHandler>(
+                provider, provider.GetRequiredKeyedService<IBotService>(botName)));
+        services.AddKeyedSingleton<ICommandHandler>(botName, (provider, _) =>
             ActivatorUtilities.CreateInstance<TermsCommandHandler>(
                 provider, provider.GetRequiredKeyedService<IBotService>(botName)));
         foreach (var command in new[] { SupportCommandHandler.Support, SupportCommandHandler.PaySupport })

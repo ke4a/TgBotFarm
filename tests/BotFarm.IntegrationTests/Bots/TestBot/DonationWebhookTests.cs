@@ -9,8 +9,8 @@ using TestBotConstants = TestBot.Constants;
 namespace BotFarm.IntegrationTests.Bots.TestBot;
 
 /// <summary>
-/// Delivers the donation updates to TestBot's webhook in the running app: the Donate press in a group, number replies,
-/// the pre-checkout query and the successful payment.
+/// Delivers the donation updates to TestBot's webhook in the running app: /donate, the Donate press in a group, number
+/// replies, the pre-checkout query and the successful payment, and checks the command menus.
 /// </summary>
 [TestFixture]
 public class DonationWebhookTests
@@ -87,8 +87,9 @@ public class DonationWebhookTests
             Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
             Assert.That((string)reply["ephemeral_message_parameters"]!["callback_query_id"]!, Is.EqualTo(callbackId));
             Assert.That(
-                reply["reply_markup"]!["inline_keyboard"]!.AsArray().Select(row => (string)row![0]!["text"]!),
-                Is.EqualTo(new[] { "⭐ 10", "⭐ 50", "⭐ 100" }));
+                reply["reply_markup"]!["inline_keyboard"]!.AsArray()
+                    .Select(row => row!.AsArray().Select(button => (string)button!["text"]!).ToArray()),
+                Is.EqualTo(new[] { new[] { "⭐ 10", "⭐ 50", "⭐ 100" } }));
             Assert.That(
                 _app.Telegram.CallsTo(BotName, "createInvoiceLink")
                     .Count(call => (string)call.Parameters["payload"]! == $"donation:{chatId}"),
@@ -98,6 +99,132 @@ public class DonationWebhookTests
                     .Any(call => (string)call.Parameters["callback_query_id"]! == callbackId),
                 Is.True);
         }
+    }
+
+    private static string DonateCommand => $"/donate@{FakeTelegramApi.UsernameOf(BotName)}";
+
+    private async Task<JsonObject> SendDonateCommand(JsonObject chat, int? ephemeralMessageId = null)
+    {
+        var message = TelegramUpdates.Message(chat, DonorId).WithCommand(DonateCommand);
+        if (ephemeralMessageId is { } id)
+        {
+            message.WithEphemeralMessageId(id);
+        }
+
+        using var response = await _app.SendUpdateAsync(BotName, message.AsUpdate());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        return _app.Telegram.CallsTo(BotName, "sendMessage", chat["id"]!.GetValue<long>()).Single().Parameters;
+    }
+
+    // The menus the bot registers with Telegram after an administrator saved the settings, as the dashboard asks.
+    private async Task<IReadOnlyList<JsonObject>> RegisterMenus()
+    {
+        var before = _app.Telegram.Calls.Count;
+        var botService = _app.Services.GetRequiredService<IBotRegistry>().GetService<IBotService>(BotName);
+        await _app.Services.GetRequiredService<IBotWebhookInitializer>().RegisterCommandMenusAsync(botService);
+
+        return _app.Telegram.Calls.Skip(before)
+            .Where(call => call.BotName == BotName && call.Method == "setMyCommands")
+            .Select(call => call.Parameters)
+            .ToList();
+    }
+
+    private static JsonObject MenuFor(IEnumerable<JsonObject> menus, string scope) =>
+        menus.Single(menu => (string)menu["scope"]!["type"]! == scope && (string?)menu["language_code"] is null);
+
+    [Test]
+    public async Task DonateCommand_InAGroupWhileDonationsAreOn_ShowsTheAmountButtonsOnlyToTheSender()
+    {
+        await DonationsAre(true);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+        var chatId = chat["id"]!.GetValue<long>();
+
+        var reply = await SendDonateCommand(chat);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((long)reply["ephemeral_message_parameters"]!["receiver_user_id"]!, Is.EqualTo(DonorId));
+            Assert.That((string)reply["text"]!, Does.Contain("Thank you"));
+            Assert.That(
+                reply["reply_markup"]!["inline_keyboard"]!.AsArray()
+                    .Select(row => row!.AsArray().Select(button => (string)button!["text"]!).ToArray()),
+                Is.EqualTo(new[] { new[] { "⭐ 10", "⭐ 50", "⭐ 100" } }));
+            Assert.That(
+                _app.Telegram.CallsTo(BotName, "createInvoiceLink")
+                    .Count(call => (string)call.Parameters["payload"]! == $"donation:{chatId}"),
+                Is.EqualTo(3));
+        }
+    }
+
+    [Test]
+    public async Task DonateCommand_FromTheMenu_RepliesToTheEphemeralCommand()
+    {
+        await DonationsAre(true);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+
+        var reply = await SendDonateCommand(chat, ephemeralMessageId: 21);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((int)reply["reply_parameters"]!["ephemeral_message_id"]!, Is.EqualTo(21));
+            Assert.That((long)reply["ephemeral_message_parameters"]!["receiver_user_id"]!, Is.EqualTo(DonorId));
+        }
+    }
+
+    [Test]
+    public async Task DonateCommand_WhileDonationsAreOff_GetsNoAnswer()
+    {
+        await DonationsAre(false);
+        var chat = TelegramUpdates.GroupChat(-TelegramUpdates.NewChatId());
+
+        using var response = await _app.SendUpdateAsync(
+            BotName, TelegramUpdates.Message(chat, DonorId).WithCommand(DonateCommand).AsUpdate());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(_app.Telegram.CallsTo(BotName, "sendMessage", chat["id"]!.GetValue<long>()), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task SettingsSavedWithDonationsOn_TheMenusListDonateFirstAmongThePaymentCommandsEphemeralInGroups()
+    {
+        await DonationsAre(true);
+
+        var menus = await RegisterMenus();
+
+        var defaultMenu = MenuFor(menus, "default")["commands"]!.AsArray();
+        var groupMenu = MenuFor(menus, "all_group_chats")["commands"]!.AsArray();
+        string[] paymentCommands = ["donate", "terms", "support", "paysupport"];
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                defaultMenu.Select(command => (string)command!["command"]!).Where(paymentCommands.Contains),
+                Is.EqualTo(paymentCommands));
+            Assert.That(
+                groupMenu.Where(command => paymentCommands.Contains((string)command!["command"]!))
+                    .Select(command => (bool?)command!["is_ephemeral"] ?? false),
+                Has.Exactly(paymentCommands.Length).True);
+            Assert.That(
+                (bool?)defaultMenu.Single(command => (string)command!["command"]! == "donate")!["is_ephemeral"] ?? false,
+                Is.False);
+        }
+    }
+
+    [Test]
+    public async Task SettingsSavedWithDonationsOff_TheMenusDoNotListDonate()
+    {
+        await DonationsAre(true);
+        await RegisterMenus();
+        await DonationsAre(false);
+
+        var menus = await RegisterMenus();
+
+        Assert.That(
+            menus.SelectMany(menu => menu["commands"]!.AsArray()).Select(command => (string)command!["command"]!),
+            Is.Not.Empty.And.None.EqualTo("donate"));
     }
 
     private static JsonObject BotMessage(JsonObject chat, bool withInvoiceButton)

@@ -19,6 +19,7 @@
   "TermsDefault": "Donations are voluntary and give nothing in return. To request a refund, contact {0}.",
   "SupportAnswer": "For help, contact {0}.",
   "PaySupportAnswer": "For questions about payments and refund requests, contact {0}.",
+  "DonateCommandDescription": "Support the bot with Telegram Stars",
   "TermsCommandDescription": "Show the terms of donations and payments",
   "SupportCommandDescription": "Show how to get help",
   "PaySupportCommandDescription": "Show how to ask about payments and refunds"

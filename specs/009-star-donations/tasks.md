@@ -307,6 +307,28 @@ balance unavailable.
 
 ---
 
+## Phase 11: `/donate` for every bot (FR-019)
+
+**Goal**: Every bot offers `/donate` while donations are on and answers it with the donation message, shown only to the sender in groups; TestBot's own demo command goes.
+
+**Independent Test**: With donations on, send `/donate` in a group: only the sender sees the donation message with the amount buttons. With donations off, `/donate` is not in the menu and gets no answer.
+
+### Implementation
+
+- [X] T082 [US1] Add `DonateCommandHandler` in `BotFarm.Core/Payments/DonateCommandHandler.cs`: `/donate`, description key `DonateCommandDescription`, available while the cached settings have donations on, `IsEphemeral`. It answers through `PaymentReplies.SendToSenderAsync` with the same outcomes as `DonateCallbackHandler` (donations off, the donation message, link failure), sharing that logic with it so the two cannot drift.
+- [X] T083 [US1] Register `DonateCommandHandler` for every bot next to the other payment commands in `BotFarm.Core/Extensions/ServiceCollectionExtensions.cs`, so `/donate` comes first of the four in the menu.
+- [X] T084 [P] [US1] Add `DonateCommandDescription` in English, Russian and Ukrainian to `BotFarm.Core/Languages/Shared/*.json`.
+- [X] T085 [US6] Remove TestBot's `/donate`: `TestBot/Handlers/Commands/DonateCommandHandler.cs`, `Constants.Commands.Donate`, its registration in `TestBot/Extensions/ServiceCollectionExtensions.cs`, the `DonateCommandDescription` and `DonateDemoMessage` strings in `TestBot/Languages/TestBot/*.json`, and the tests of that handler.
+- [X] T086 [P] [US6] Document in `docs/creating-a-bot.md` section 11 that every bot offers `/donate` while donations are on, that the Donate button is an optional way to offer donations on a bot's own messages (keep the code sample, drop the link to TestBot's handler), and that a bot must not define its own `/donate`, as with `/terms`. Update the Payments section of `README.md` to match.
+
+### Tests
+
+- [X] T087 [P] [US1] Cover availability following the donations setting, `IsEphemeral`, the group reply only to the sender with the amount keyboard, the private chat, a sender posting as a chat, donations found off on the fresh read, and a link failure, in `tests/BotFarm.Core.UnitTests/Payments/DonateCommandHandlerTests.cs`.
+- [X] T088 [US1] Cover `/donate` through the webhook in a group with donations on and off, and the menus listing `/donate` first, `is_ephemeral` in group menus, only while donations are on, in `tests/BotFarm.IntegrationTests/`. Replace the TestBot `/donate` cases in `tests/BotFarm.IntegrationTests/Bots/TestBot/TestBotWebhookTests.cs` and update the expected menus in `tests/BotFarm.UnitTests/WebApplicationExtensionsTests.cs`.
+- [X] T089 Run `dotnet build BotFarm.sln -warnaserror` and `dotnet test BotFarm.sln`.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -321,6 +343,7 @@ balance unavailable.
 - **User Story 6 (Phase 8)**: depends on User Story 1 (`CreateDonateButtonAsync`); the `/donate` flow tests use User Story 1 and 2.
 - **User Story 7 (Phase 9)**: depends on User Story 3 (the card).
 - **Polish (Phase 10)**: depends on all stories.
+- **`/donate` for every bot (Phase 11)**: depends on User Story 1 (the donation message), User Story 6 (TestBot's command it replaces) and the command menus of User Story 4.
 
 ### Within Each User Story
 

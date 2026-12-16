@@ -13,6 +13,7 @@ namespace BotFarm.Core.Payments;
 public sealed class DonationMessages
 {
     private const string Currency = "XTR";
+    private const int ButtonsPerRow = 3;
 
     private readonly ILocalizationService _localization;
     private readonly ILogger<DonationMessages> _logger;
@@ -38,8 +39,31 @@ public sealed class DonationMessages
     }
 
     /// <summary>
-    /// Creates one invoice link per amount at the same time and builds a keyboard of one button per amount, in the order
-    /// of <paramref name="amounts"/>.
+    /// Reads the bot's payment settings and builds the answer to a request for donations made in the chat
+    /// <paramref name="chatId"/>: the donation message with its amount keyboard, or a text saying that donations are
+    /// not available or that a link could not be created.
+    /// </summary>
+    internal async Task<(string Text, InlineKeyboardMarkup? Keyboard)> BuildReplyAsync(
+        ITelegramBotClient client,
+        IPaymentsService payments,
+        string botName,
+        long chatId,
+        string language)
+    {
+        var settings = await payments.TryGetSettingsAsync(botName);
+        if (settings is not { DonationsEnabled: true })
+        {
+            return (_localization.GetLocalizedString(botName, "DonationsUnavailable", language), null);
+        }
+
+        return await CreateKeyboardAsync(client, botName, chatId, settings.DonationAmounts, language) is { } keyboard
+            ? (BuildText(botName, language), keyboard)
+            : (_localization.GetLocalizedString(botName, "DonationLinkFailed", language), null);
+    }
+
+    /// <summary>
+    /// Creates one invoice link per amount at the same time and builds a keyboard of one button per amount, three to a
+    /// row, in the order of <paramref name="amounts"/>.
     /// </summary>
     /// <returns>The keyboard, or <see langword="null"/> when any link could not be created.</returns>
     public async Task<InlineKeyboardMarkup?> CreateKeyboardAsync(
@@ -56,11 +80,10 @@ public sealed class DonationMessages
         }
 
         var label = _localization.GetLocalizedString(botName, "DonationAmountButton", language);
-        return new InlineKeyboardMarkup(amounts.Select((amount, index) =>
-            new[]
-            {
-                InlineKeyboardButton.WithUrl(string.Format(CultureInfo.InvariantCulture, label, amount), links[index]!)
-            }));
+        return new InlineKeyboardMarkup(amounts
+            .Select((amount, index) =>
+                InlineKeyboardButton.WithUrl(string.Format(CultureInfo.InvariantCulture, label, amount), links[index]!))
+            .Chunk(ButtonsPerRow));
     }
 
     /// <summary>
