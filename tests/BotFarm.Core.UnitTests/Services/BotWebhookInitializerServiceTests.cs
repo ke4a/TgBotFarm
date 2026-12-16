@@ -254,6 +254,22 @@ public class BotWebhookInitializerServiceTests
     }
 
     [Test]
+    public async Task EnableAsync_DeletesThePrivateChatsListsSoTheDefaultListApplies()
+    {
+        var (bot, client) = CreateBot();
+        var sut = CreateSut(BuildConfiguration("https://example.com"), [CreateResolver()]);
+
+        await sut.EnableAsync(bot);
+
+        var deleted = client.ReceivedCalls()
+            .Select(call => call.GetArguments()[0])
+            .OfType<DeleteMyCommandsRequest>()
+            .Where(request => request.Scope?.Type == BotCommandScopeType.AllPrivateChats)
+            .Select(request => request.LanguageCode);
+        Assert.That(deleted, Is.EquivalentTo(new string?[] { null, "en" }));
+    }
+
+    [Test]
     public async Task EnableAsync_DeletesEmptyCommandMenus()
     {
         var (bot, client) = CreateBot();
@@ -264,7 +280,7 @@ public class BotWebhookInitializerServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            await client.Received(6).SendRequest(Arg.Any<DeleteMyCommandsRequest>(), Arg.Any<CancellationToken>());
+            await client.Received(8).SendRequest(Arg.Any<DeleteMyCommandsRequest>(), Arg.Any<CancellationToken>());
             await client.DidNotReceive().SendRequest(Arg.Any<SetMyCommandsRequest>(), Arg.Any<CancellationToken>());
         }
     }

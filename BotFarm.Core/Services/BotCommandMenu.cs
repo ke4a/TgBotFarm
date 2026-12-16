@@ -14,7 +14,9 @@ namespace BotFarm.Core.Services;
 /// the <see cref="CommandVisibility.Everyone"/> commands. A command without a description in a language is left out of
 /// that language's lists, and so is a command that is not <see cref="ICommandHandler.IsAvailable"/>. Telegram hides
 /// ephemeral commands from the private-chat menu, so the <see cref="BotCommandScopeDefault"/> list marks no command
-/// ephemeral; the group lists keep <see cref="ICommandHandler.IsEphemeral"/>.
+/// ephemeral; the group lists keep <see cref="ICommandHandler.IsEphemeral"/>. Telegram prefers a
+/// <see cref="BotCommandScopeAllPrivateChats"/> list to the default one in private chats, so that list is always empty,
+/// which removes one left over from before the bot's menus were built here.
 /// </remarks>
 public static partial class BotCommandMenu
 {
@@ -82,6 +84,7 @@ public static partial class BotCommandMenu
 
             lists.Add(ToList(botName, new BotCommandScopeDefault(), code,
                 menu.Select(item => new BotCommand(item.Command.Command, item.Command.Description))));
+            lists.Add(ToList(botName, new BotCommandScopeAllPrivateChats(), code, []));
             lists.Add(ToList(botName, new BotCommandScopeAllGroupChats(), code,
                 menu.Where(item => item.Visibility == CommandVisibility.Everyone).Select(item => item.Command)));
             lists.Add(ToList(botName, new BotCommandScopeAllChatAdministrators(), code,

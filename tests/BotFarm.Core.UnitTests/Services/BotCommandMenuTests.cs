@@ -44,15 +44,37 @@ public class BotCommandMenuTests
         Assert.That(lists.Select(list => (list.Scope.Type, list.LanguageCode)), Is.EqualTo(new[]
         {
             (BotCommandScopeType.Default, null),
+            (BotCommandScopeType.AllPrivateChats, null),
             (BotCommandScopeType.AllGroupChats, null),
             (BotCommandScopeType.AllChatAdministrators, null),
             (BotCommandScopeType.Default, "en"),
+            (BotCommandScopeType.AllPrivateChats, "en"),
             (BotCommandScopeType.AllGroupChats, "en"),
             (BotCommandScopeType.AllChatAdministrators, "en"),
             (BotCommandScopeType.Default, "uk"),
+            (BotCommandScopeType.AllPrivateChats, "uk"),
             (BotCommandScopeType.AllGroupChats, "uk"),
             (BotCommandScopeType.AllChatAdministrators, "uk")
         }));
+    }
+
+    [Test]
+    public void Build_LeavesEveryPrivateChatsListEmpty()
+    {
+        ICommandHandler[] handlers =
+        [
+            CreateHandler("/clear", "ClearDescription", CommandVisibility.PrivateChats, isEphemeral: false)
+        ];
+
+        var privateChatsLists = BotCommandMenu.Build(BotName, handlers, _localization)
+            .Where(list => list.Scope is BotCommandScopeAllPrivateChats)
+            .ToList();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(privateChatsLists, Has.Count.EqualTo(3));
+            Assert.That(privateChatsLists.Select(list => list.Commands), Has.All.Empty);
+        }
     }
 
     [Test]
