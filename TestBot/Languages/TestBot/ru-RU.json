@@ -12,5 +12,7 @@
   "StartCommandDescription": "Показать, что я умею",
   "ChangeLanguageCommandDescription": "Сменить язык бота",
   "ClearChatDataCommandDescription": "Удалить данные этого чата",
-  "GetLastGifCommandDescription": "Отправить вашу последнюю гифку"
+  "GetLastGifCommandDescription": "Отправить вашу последнюю гифку",
+  "DonateCommandDescription": "Показать сообщение с кнопкой доната",
+  "DonateDemoMessage": "Донаты помогают поддерживать работу этого бота."
 }

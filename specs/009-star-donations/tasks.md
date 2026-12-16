@@ -261,15 +261,15 @@ works with no payment code in TestBot.
 
 ### Implementation for User Story 6
 
-- [ ] T067 [P] [US6] Add `DonateCommandHandler` in `TestBot/Handlers/Commands/DonateCommandHandler.cs` that sends a message with a keyboard holding `IPaymentsService.CreateDonateButtonAsync(Constants.Name, language)` when it is not null, and add the `/donate` constant in `TestBot/Constants.cs`.
-- [ ] T068 [US6] Register `DonateCommandHandler` in `TestBot/Extensions/ServiceCollectionExtensions.cs`.
-- [ ] T069 [P] [US6] Add the `/donate` command description and the demo message text to `TestBot/Languages/TestBot/en-US.json`, `ru-RU.json` and `uk-UA.json`.
-- [ ] T070 [P] [US6] Document the Donate button call, that no other payment code is needed, and that a bot selling goods through its own code gets `/terms`, `/support` and `/paysupport` by turning payment support on, and that a bot must not register its own `/terms`, `/support` or `/paysupport` handler, in `docs/creating-a-bot.md`.
+- [X] T067 [P] [US6] Add `DonateCommandHandler` in `TestBot/Handlers/Commands/DonateCommandHandler.cs` that sends a message with a keyboard holding `IPaymentsService.CreateDonateButtonAsync(Constants.Name, language)` when it is not null, and add the `/donate` constant in `TestBot/Constants.cs`.
+- [X] T068 [US6] Register `DonateCommandHandler` in `TestBot/Extensions/ServiceCollectionExtensions.cs`.
+- [X] T069 [P] [US6] Add the `/donate` command description and the demo message text to `TestBot/Languages/TestBot/en-US.json`, `ru-RU.json` and `uk-UA.json`.
+- [X] T070 [P] [US6] Document the Donate button call, that no other payment code is needed, and that a bot selling goods through its own code gets `/terms`, `/support` and `/paysupport` by turning payment support on, and that a bot must not register its own `/terms`, `/support` or `/paysupport` handler, in `docs/creating-a-bot.md`.
 
 ### Tests for User Story 6
 
-- [ ] T071 [P] [US6] Cover the message with the button while on and without it while off in `tests/TestBot.UnitTests/Handlers/Commands/DonateCommandHandlerTests.cs`.
-- [ ] T072 [US6] Cover `/donate` through the webhook in `tests/BotFarm.IntegrationTests/Bots/TestBot/TestBotWebhookTests.cs`.
+- [X] T071 [P] [US6] Cover the message with the button while on and without it while off in `tests/TestBot.UnitTests/Handlers/Commands/DonateCommandHandlerTests.cs`.
+- [X] T072 [US6] Cover `/donate` through the webhook in `tests/BotFarm.IntegrationTests/Bots/TestBot/TestBotWebhookTests.cs`.
 
 **Checkpoint**: A bot adopts donations by adding the button; the reference bot shows how.
 

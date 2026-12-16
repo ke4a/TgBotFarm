@@ -336,3 +336,28 @@ bot starts "Not configured" and disabled. Start the app, enter the bot's token, 
 secret and emoji in its settings card on the dashboard, save, and turn it on with its switch. See
 [Bot settings](../README.md#bot-settings).
 
+## 11. Add the Donate button (optional)
+
+A bot takes Star donations by adding one button to a keyboard it already sends. Inject `IPaymentsService` and ask for
+the button with the bot's name and the chat's language:
+
+```csharp
+var donate = await _payments.CreateDonateButtonAsync(Constants.Name, language);
+if (donate is not null)
+{
+    markup.AddNewRow(donate);
+}
+```
+
+The button is `null` while donations are off for the bot, so the keyboard stays as it was. Nothing else is needed in
+the bot: BotFarm handles the button press, the amounts, the payment approval, the admin chat notice and refunds. An
+administrator turns donations on in the Payments card on the bot's dashboard page. See
+[TestBot/Handlers/Commands/DonateCommandHandler.cs](../TestBot/Handlers/Commands/DonateCommandHandler.cs) for a working
+example.
+
+A bot that sells goods through its own code needs no Donate button. It offers `/terms`, `/support` and `/paysupport`
+once an administrator turns payment support on in the same card and sets a support contact. Donations also need payment
+support, so turning them on turns it on.
+
+`/terms`, `/support` and `/paysupport` are reserved. Don't register your own handler for any of them: the
+bot then has two handlers for one command and cannot handle any update.

@@ -207,6 +207,7 @@ public class WebApplicationExtensionsTests
                 Is.EquivalentTo(new[]
                 {
                     TestBot.Constants.Commands.ClearChatData, TestBot.Constants.Commands.GetLastGif,
+                    TestBot.Constants.Commands.Donate,
                     "/terms", "/support", "/paysupport"
                 }));
             Assert.That(
@@ -243,9 +244,9 @@ public class WebApplicationExtensionsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(testBotGroupMenu.Commands.Select(command => command.Command),
-                Is.EqualTo(new[] { "changelanguage", "getlastgif" }));
+                Is.EqualTo(new[] { "changelanguage", "getlastgif", "donate" }));
             Assert.That(testBotAdminMenu.Commands.Select(command => command.Command),
-                Is.EqualTo(new[] { "changelanguage", "clearchatdata", "getlastgif" }));
+                Is.EqualTo(new[] { "changelanguage", "clearchatdata", "getlastgif", "donate" }));
         }
     }
 

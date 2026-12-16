@@ -285,8 +285,8 @@ Review findings and resolution:
   message shape Telegram never sends was replaced.
 - NITs fixed: the redundant private-chat check was dropped. The terms error and the card's Terms row show language
   names through the new `LanguageNames.Of`, which the picker also uses. The Russian default terms say "обращайтесь".
-- NIT, carried to T070: a bot that registers its own `/terms`, `/support` or `/paysupport` fails to start with a
-  duplicate command, so the developer docs must say these names are reserved.
+- NIT, carried to T070: a bot that registers its own `/terms`, `/support` or `/paysupport` has two handlers for one
+  command and cannot handle any update, so the developer docs must say these names are reserved.
 
 ## Phase 7: User Story 5 - Refund a donation
 
@@ -324,3 +324,28 @@ Review findings and resolution:
   - a second identical press gets Telegram's "message is not modified", logged as an error, as elsewhere in the code;
   - a Cancel racing a Confirm can restore the Refund button, and pressing it then marks the notice already refunded.
 - Left as is: the two test fakes' `Refuse` methods take their parameters in different orders.
+
+## Phase 8: User Story 6 - Add the Donate button to a bot's message
+
+Implementer decisions:
+- `DonateCommandHandler` builds the keyboard itself with `new InlineKeyboardMarkup(donate)`, so `ITestBotMarkupService` is
+  not involved: the whole payment part of TestBot is the `CreateDonateButtonAsync` call.
+- The handler answers in every case. While donations are off, the reply is the same demo message with no keyboard, as
+  quickstart step 1 expects. The message is a reply to the command, like TestBot's other handlers.
+- The demo text says what donations are for ("Donations help keep this bot running."), in the TestBot language files under
+  `DonateDemoMessage`; the command description key is `DonateCommandDescription`. Russian and Ukrainian use "донат" /
+  "Донаты" / "Донати". All three files have the same keys.
+- The developer docs are a new final section, "11. Add the Donate button (optional)", so the numbered steps keep their
+  numbers. It links to `DonateCommandHandler` as the example and states that `/terms`, `/support` and `/paysupport` are
+  reserved, carrying forward the Phase 6 note.
+- `/donate` is now a command in TestBot's menus, so `WebApplicationExtensionsTests` expects it in TestBot's handler list and
+  in the group and administrator menus.
+- The integration tests set donations on or off through `IPaymentsService.SaveAsync` before sending `/donate`, like
+  `DonationWebhookTests`.
+
+Review findings and resolution:
+- No blockers, no SPEC-ISSUE.
+- SHOULD-FIX, fixed: the docs said a bot registering its own `/terms`, `/support` or `/paysupport` fails to start. It
+  starts, but its update service cannot be built, so every update fails. The docs now say not to register them, and why.
+- NIT, left as is: `TestBotWebhookTests` has its own copy of the small `DonationsAre` helper, since each fixture owns
+  its app.

@@ -12,5 +12,7 @@
   "StartCommandDescription": "Show what I can do",
   "ChangeLanguageCommandDescription": "Change the bot language",
   "ClearChatDataCommandDescription": "Clear this chat's data",
-  "GetLastGifCommandDescription": "Send your last GIF again"
+  "GetLastGifCommandDescription": "Send your last GIF again",
+  "DonateCommandDescription": "Send a message with the Donate button",
+  "DonateDemoMessage": "Donations help keep this bot running."
 }
