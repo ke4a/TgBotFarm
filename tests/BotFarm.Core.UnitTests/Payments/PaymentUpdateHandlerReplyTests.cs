@@ -97,6 +97,26 @@ public class PaymentUpdateHandlerReplyTests
     }
 
     [Test]
+    public async Task HandleAsync_NumberReplyFromAnAnonymousAdministrator_SendsAnOrdinaryGroupMessageWithTheButton()
+    {
+        DonationsAre(true);
+        var update = Reply("7", DonationMessage());
+        update.Message!.SenderChat = new Chat { Id = GroupId, Type = ChatType.Supergroup };
+        update.Message.From = new User { Id = 1087968824, IsBot = true, FirstName = "Group" };
+
+        await _handler.HandleAsync(update, _updateService);
+
+        var reply = _telegram.CallsTo("sendMessage").Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((long)reply["chat_id"]!, Is.EqualTo(GroupId));
+            Assert.That(reply["ephemeral_message_parameters"], Is.Null);
+            Assert.That(
+                (string)reply["reply_markup"]!["inline_keyboard"]![0]![0]!["text"]!, Is.EqualTo("⭐ Donate 7"));
+        }
+    }
+
+    [Test]
     public async Task HandleAsync_UnlabelledNumber_SendsAButtonForThatAmount()
     {
         DonationsAre(true);

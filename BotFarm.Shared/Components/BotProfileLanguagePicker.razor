@@ -3,7 +3,7 @@
 @if (Languages.Count > 1)
 {
     <MudMenu Label="@Name(Selected)"
-             AriaLabel="@($"{L["BotProfile.Language"]}: {Name(Selected)}")"
+             AriaLabel="@($"{AriaLabel ?? L["BotProfile.Language"]}: {Name(Selected)}")"
              StartIcon="@Icons.Material.Filled.Translate"
              EndIcon="@Icons.Material.Filled.ArrowDropDown"
              Variant="Variant.Text"

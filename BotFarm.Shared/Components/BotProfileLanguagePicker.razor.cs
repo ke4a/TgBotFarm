@@ -1,12 +1,12 @@
-using System.Globalization;
 using BotFarm.Core.Models;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Menu of the entries a bot's profile texts can be set for. Shows nothing for a bot that has only the default entry.
+/// Menu of the entries a bot's texts can be set for. Shows nothing for a bot that has only the default entry.
 /// </summary>
 /// <remarks>
 /// The menu does not change the selection itself: the owner decides whether to follow a choice and passes the selected
@@ -38,6 +38,12 @@ public partial class BotProfileLanguagePicker : ComponentBase
     [Parameter]
     public bool Disabled { get; set; }
 
+    /// <summary>
+    /// What the entries are for, read out with the selected entry; the profile language when null.
+    /// </summary>
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
     [Inject] private IStringLocalizer<BotProfileLanguagePicker> L { get; set; } = default!;
 
     private BotProfileLanguage Selected =>
@@ -53,17 +59,7 @@ public partial class BotProfileLanguagePicker : ComponentBase
             return L["BotProfile.Language.Default"];
         }
 
-        try
-        {
-            var name = CultureInfo.GetCultureInfo(language.Code).DisplayName;
-            return name.Length == 0
-                ? language.Code
-                : char.ToUpper(name[0], CultureInfo.CurrentUICulture) + name[1..];
-        }
-        catch (CultureNotFoundException)
-        {
-            return language.Code;
-        }
+        return LanguageNames.Of(language.Code);
     }
 
     private Task Choose(string code) =>

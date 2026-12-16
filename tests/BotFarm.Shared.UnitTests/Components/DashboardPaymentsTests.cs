@@ -1,3 +1,4 @@
+using System.Globalization;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
@@ -38,6 +39,9 @@ public class DashboardPaymentsTests : AdminUiTestFixture
         _context.Services.AddSingleton(Substitute.For<IBotControlService>());
         _context.Services.AddSingleton(Substitute.For<IBotRegistry>());
         _context.Services.AddSingleton(Substitute.For<IBotWebhookInitializer>());
+        var localization = Substitute.For<ILocalizationService>();
+        localization.GetAvailableLanguages(TestBotName).Returns(["en-US", "ru-RU"]);
+        _context.Services.AddSingleton(localization);
     }
 
     [TearDown]
@@ -84,6 +88,65 @@ public class DashboardPaymentsTests : AdminUiTestFixture
     }
 
     [Test]
+    public void ForABotWithoutStoredSettings_ShowsPaymentSupportOffWithNoContactAndTheSharedDefaultTerms()
+    {
+        GivenSettings(new PaymentSettings { BotName = TestBotName });
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".payments-support").TextContent.Trim(), Is.EqualTo("Off"));
+            Assert.That(cut.Find(".payments-contact").TextContent.Trim(), Is.EqualTo("Not set"));
+            Assert.That(cut.Find(".payments-terms").TextContent.Trim(), Is.EqualTo("None"));
+            Assert.That(cut.Find(".payments-terms-note").TextContent.Trim(),
+                Is.EqualTo("Where the bot has no terms of its own, the shared default terms are used."));
+        }
+    }
+
+    [Test]
+    public void ForPaymentSupportWithContactAndTerms_ShowsThemAndWhichTermsAreSet()
+    {
+        GivenSettings(new PaymentSettings
+        {
+            BotName = TestBotName,
+            PaymentSupportEnabled = true,
+            SupportContact = "support@example.com",
+            Terms = new Dictionary<string, string> { ["ru-RU"] = "Условия", [string.Empty] = "Terms" }
+        });
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".payments-support").TextContent.Trim(), Is.EqualTo("On"));
+            Assert.That(cut.Find(".payments-contact").TextContent.Trim(), Is.EqualTo("support@example.com"));
+            Assert.That(cut.Find(".payments-terms").TextContent.Trim(), Is.EqualTo($"Default, {NameOf("ru-RU")}"));
+            Assert.That(cut.FindAll(".payments-terms-note"), Is.Empty);
+        }
+    }
+
+    [Test]
+    public void ForTermsOfLanguagesOnly_ShowsThemAndTheSharedDefaultNote()
+    {
+        GivenSettings(new PaymentSettings
+        {
+            BotName = TestBotName,
+            PaymentSupportEnabled = true,
+            SupportContact = "@support",
+            Terms = new Dictionary<string, string> { ["ru-RU"] = "Условия" }
+        });
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".payments-terms").TextContent.Trim(), Is.EqualTo(NameOf("ru-RU")));
+            Assert.That(cut.FindAll(".payments-terms-note"), Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
     public void WhenTheSettingsCannotBeRead_ShowsTheMessageAndRetryWithoutAnEditButton()
     {
         _payments.GetSettingsAsync(TestBotName, Arg.Any<CancellationToken>())
@@ -96,7 +159,7 @@ public class DashboardPaymentsTests : AdminUiTestFixture
             Assert.That(cut.Find(".payments-unavailable").TextContent.Trim(), Is.EqualTo("Could not load the payment settings"));
             Assert.That(cut.Find(".payments-retry").TextContent.Trim(), Is.EqualTo("Retry"));
             Assert.That(cut.FindAll(EditButton), Is.Empty);
-            Assert.That(cut.FindAll(".payments-donations, .payments-amounts"), Is.Empty);
+            Assert.That(cut.FindAll(".payments-donations, .payments-amounts, .payments-support, .payments-contact, .payments-terms"), Is.Empty);
         }
     }
 
@@ -207,6 +270,12 @@ public class DashboardPaymentsTests : AdminUiTestFixture
 
         cut.WaitForNUnitAssertion(() =>
             Assert.That(cut.Find(".payments-donations").TextContent.Trim(), Is.EqualTo("On")));
+    }
+
+    private static string NameOf(string code)
+    {
+        var name = CultureInfo.GetCultureInfo(code).DisplayName;
+        return char.ToUpper(name[0], CultureInfo.CurrentUICulture) + name[1..];
     }
 
     private void GivenSettings(PaymentSettings settings) =>

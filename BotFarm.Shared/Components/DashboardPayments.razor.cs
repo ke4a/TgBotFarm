@@ -1,14 +1,15 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Shows whether the selected bot accepts donations and with which amounts, and opens
-/// <see cref="PaymentSettingsDialog"/> to change them.
+/// Shows whether the selected bot accepts donations and with which amounts, its payment support and its terms, and
+/// opens <see cref="PaymentSettingsDialog"/> to change them.
 /// </summary>
 /// <remarks>
 /// When the settings cannot be read the card offers no Edit button, so a save never overwrites settings it could not
@@ -30,6 +31,13 @@ public partial class DashboardPayments : DashboardComponentBase
     protected PaymentSettings? Settings { get; private set; }
 
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    // The default entry first, then the languages by code.
+    private string TermsSummary(PaymentSettings settings) => settings.Terms.Count == 0
+        ? L["Payments.Terms.None"]
+        : string.Join(", ", settings.Terms.Keys
+            .Order(StringComparer.Ordinal)
+            .Select(code => code.Length == 0 ? L["Payments.Terms.Default"] : LanguageNames.Of(code)));
 
     /// <summary>
     /// Reads the bot's payment settings.

@@ -25,10 +25,6 @@
                            Disabled="@_saving"
                            Class="donations-switch"
                            aria-label="@L["PaymentSettingsDialog.Donations"]" />
-                @foreach (var problem in DonationProblems)
-                {
-                    <MudText Typo="Typo.caption" Color="Color.Error" Class="field-problem donations-problem">@ProblemText(problem)</MudText>
-                }
             </SettingsRow>
 
             <SettingsRow Label="@L["PaymentSettingsDialog.Amounts"]"
@@ -69,6 +65,70 @@
                     @foreach (var problem in AmountProblems)
                     {
                         <MudText Typo="Typo.caption" Color="Color.Error" Class="field-problem amount-problem">@ProblemText(problem)</MudText>
+                    }
+                </MudStack>
+            </SettingsRow>
+
+            <SettingsRow Label="@L["PaymentSettingsDialog.PaymentSupport"]"
+                         Hint="@(_donationsEnabled ? L["PaymentSettingsDialog.PaymentSupport.Locked"] : L["PaymentSettingsDialog.PaymentSupport.Help"])"
+                         Class="support-field">
+                <MudSwitch T="bool"
+                           @bind-Value="PaymentSupportOn"
+                           Ripple="false"
+                           Color="Color.Success"
+                           Disabled="@(_saving || _donationsEnabled)"
+                           Class="support-switch"
+                           aria-label="@L["PaymentSettingsDialog.PaymentSupport"]" />
+            </SettingsRow>
+
+            <SettingsRow Label="@L["PaymentSettingsDialog.Contact"]"
+                         Hint="@L["PaymentSettingsDialog.Contact.Help", PaymentLimits.MaxSupportContactLength]"
+                         InputId="payment-contact-input"
+                         Class="contact-field">
+                <MudStack Spacing="1">
+                    <MudTextField T="string"
+                                  @bind-Value="_supportContact"
+                                  Immediate="true"
+                                  InputId="payment-contact-input"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="@_saving"
+                                  Class="contact-input" />
+                    @foreach (var problem in ContactProblems)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Error" Class="field-problem contact-problem">@ProblemText(problem)</MudText>
+                    }
+                </MudStack>
+            </SettingsRow>
+
+            <SettingsRow Label="@L["PaymentSettingsDialog.Terms"]"
+                         Hint="@L["PaymentSettingsDialog.Terms.Help"]"
+                         InputId="payment-terms-input"
+                         Wide="true"
+                         Class="terms-field">
+                <MudStack Spacing="1">
+                    <div>
+                        <BotProfileLanguagePicker Languages="@_termsLanguages"
+                                                  Code="@_termsLanguage"
+                                                  CodeChanged="SelectTermsLanguage"
+                                                  AriaLabel="@L["PaymentSettingsDialog.Terms.Language"]"
+                                                  Disabled="@_saving" />
+                    </div>
+                    <MudTextField T="string"
+                                  @bind-Value="TermsText"
+                                  Immediate="true"
+                                  InputId="payment-terms-input"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Lines="6"
+                                  Disabled="@_saving"
+                                  Class="terms-input" />
+                    <div class="profile-field-footer">
+                        <span class="@(TermsText.Length > PaymentLimits.MaxTermsLength ? "profile-counter profile-counter--over" : "profile-counter") terms-counter">@L["PaymentSettingsDialog.Terms.Counter", TermsText.Length, PaymentLimits.MaxTermsLength]</span>
+                    </div>
+                    @foreach (var problem in TermsProblems)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Error" Class="field-problem terms-problem">@ProblemText(problem)</MudText>
                     }
                 </MudStack>
             </SettingsRow>

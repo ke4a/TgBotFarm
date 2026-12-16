@@ -227,3 +227,63 @@ Review findings and resolution:
   "unavailable until the bot is configured" state needs the card to reload (or be keyed) when a token is saved.
 - Decided before Phase 6 (spec updated): an anonymous group administrator's /terms, /support or /paysupport gets an
   ordinary group message (FR-012, the "Ephemeral reply" contract, research R2, T051, T057).
+
+## Phase 6: User Story 4 - Offer payment support
+
+Implementer decisions:
+- `TermsCommandHandler` and `SupportCommandHandler` are internal and created per bot with `ActivatorUtilities` and the
+  bot's keyed `IBotService`, like `DonateCallbackHandler`. `SupportCommandHandler` takes the command as a constructor
+  argument and picks the answer and description keys from it; `AddBotPayments` registers it twice.
+- Both handlers read `IPaymentsService.GetCachedSettings` for availability, the contact and the terms, so a command reads
+  no database; the router checks `IsAvailable` before `Handle`.
+- The terms lookup matches the chat language exactly, then the default entry, then the shared `TermsDefault` text with the
+  contact. The answer is plain text, so a contact or terms text with markup is shown as typed.
+- `PaymentReplies.SendToSenderAsync` sends an ordinary group message, with no reply parameters, to any sender whose
+  message has a `sender_chat`: an anonymous group administrator or a member posting as a channel. Telegram shows both as a
+  shared account that cannot receive an ephemeral message. This holds for commands from the menu with an
+  `ephemeral_message_id` and for number replies, so an anonymous administrator's donation button or range hint is a
+  message everyone in the group sees; the owner accepted this.
+- The dialog reuses `BotProfileLanguagePicker` and the `profile-counter` styles for the terms language picker and count.
+  The picker gained an optional `AriaLabel`, so it does not read out "Profile language" in this dialog. The dialog's
+  entries are the default entry and `ILocalizationService.GetAvailableLanguages(botName)`; terms of a language the bot no
+  longer has stay in the settings and are saved unchanged.
+- The dialog sends the terms dictionary as edited, and the service trims and drops empty entries. The unsaved-changes check
+  compares the trimmed non-empty entries, so an empty or whitespace-only edit is not a change. The terms field has no
+  `MaxLength`: the counter turns red above 4096 and the service rejects the save, as for the amounts.
+- Payment support is sent as `donations on || switch`, so toggling donations on and off again returns the switch to its
+  stored value.
+- Problem placement now: `ContactRequired` and `ContactTooLong` under the contact field, `TermsTooLong` under the terms
+  field, naming the entry ("The default terms ..." or "The terms for ru-RU ..."); `StoreUnavailable` and an unexpected
+  error stay in the alert at the end. The `ContactRequired` text changed to "Payment support needs a support contact."
+  because it no longer sits under the donations switch.
+- The card shows payment support on or off, the support contact ("Not set" when empty), which terms entries are set
+  ("Default", then language codes; "None" when there are none) and, whenever the default entry is not set, the note that
+  the shared default terms are used where the bot has none of its own. The note follows the default entry, not an empty
+  terms set, because a bot with terms for one language only still falls back to the shared terms in the others.
+- The integration test registers the menus through `IBotWebhookInitializer.RegisterCommandMenusAsync` after saving the
+  settings, as the dialog does, and reads the `setMyCommands` calls made after that. `TelegramUpdates` gained
+  `FromAnonymousAdministrator`.
+- `AddBotFarm_TestBotServicesReceiveTheBotsIdentity` now lists TestBot's two commands and the three payment commands
+  instead of counting two.
+
+Review changes (Phase 6):
+- A message with any `sender_chat` gets the ordinary group message, not only one whose `sender_chat` is the group, so a
+  member posting as a channel is answered too. The private-chat check in that condition was dropped as redundant.
+- A test pins the anonymous administrator's number reply: an ordinary group message with the "Donate 7" button.
+- `LanguageNames.Of(code)` (BotFarm.Shared/Utilities) gives the culture name the terms picker shows, and the picker, the
+  `TermsTooLong` message and the card's Terms row all use it; the default entry stays "Default".
+- Russian `TermsDefault` says "обращайтесь" like `SupportAnswer`.
+
+Review findings and resolution:
+- No blockers.
+- SPEC-ISSUE, an anonymous admin's number reply: because the rule sits in the shared `SendToSenderAsync`, the
+  payment button or range hint goes to the whole group. The owner accepted this: anyone who uses the button only
+  donates to the bot. spec.md (FR-007 and Edge Cases), the "Ephemeral reply" contract and research R2 now say so, and
+  a test pins it.
+- SPEC-ISSUE, a member posting as a channel: their command got no answer. The owner chose the same ordinary group
+  message; the check is now `sender_chat` set, in the spec, contract, research, T051 and T057. The test that used a
+  message shape Telegram never sends was replaced.
+- NITs fixed: the redundant private-chat check was dropped. The terms error and the card's Terms row show language
+  names through the new `LanguageNames.Of`, which the picker also uses. The Russian default terms say "обращайтесь".
+- NIT, carried to T070: a bot that registers its own `/terms`, `/support` or `/paysupport` fails to start with a
+  duplicate command, so the developer docs must say these names are reserved.

@@ -202,7 +202,13 @@ public class WebApplicationExtensionsTests
             Assert.That(((MarkupService)services.GetRequiredService<TestBot.Abstractions.ITestBotMarkupService>()).Name,
                 Is.EqualTo(TestBot.Constants.Name));
             Assert.That(services.GetRequiredService<TestBot.Services.TestBotDatabaseService>(), Is.Not.Null);
-            Assert.That(services.GetKeyedServices<ICommandHandler>(TestBot.Constants.Name).ToList(), Has.Count.EqualTo(2));
+            Assert.That(
+                services.GetKeyedServices<ICommandHandler>(TestBot.Constants.Name).Select(handler => handler.Command),
+                Is.EquivalentTo(new[]
+                {
+                    TestBot.Constants.Commands.ClearChatData, TestBot.Constants.Commands.GetLastGif,
+                    "/terms", "/support", "/paysupport"
+                }));
             Assert.That(
                 services.GetKeyedServices<ICallbackHandler>(TestBot.Constants.Name).Select(handler => handler.CallbackKey),
                 Is.EquivalentTo(new[] { TestBot.Constants.Callbacks.ChatDataClear, "pay-donate" }));

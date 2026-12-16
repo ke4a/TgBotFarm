@@ -158,6 +158,16 @@ public static class ServiceCollectionExtensions
             ActivatorUtilities.CreateInstance<DonateCallbackHandler>(
                 provider, provider.GetRequiredKeyedService<IBotService>(botName)));
 
+        services.AddKeyedSingleton<ICommandHandler>(botName, (provider, _) =>
+            ActivatorUtilities.CreateInstance<TermsCommandHandler>(
+                provider, provider.GetRequiredKeyedService<IBotService>(botName)));
+        foreach (var command in new[] { SupportCommandHandler.Support, SupportCommandHandler.PaySupport })
+        {
+            services.AddKeyedSingleton<ICommandHandler>(botName, (provider, _) =>
+                ActivatorUtilities.CreateInstance<SupportCommandHandler>(
+                    provider, command, provider.GetRequiredKeyedService<IBotService>(botName)));
+        }
+
         return services;
     }
 

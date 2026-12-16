@@ -24,9 +24,11 @@ that amount, an approved pre-checkout query and a received `successful_payment`.
   `ephemeral_message_parameters.receiver_user_id` set to the sender. A command typed as a normal
   group message, without an `ephemeral_message_id`, gets an ephemeral reply to the sender without
   `reply_parameters`; quickstart step 6 confirms Telegram accepts it. In a private chat the reply is
-  an ordinary message. A command from an anonymous group administrator (`sender_chat.id` equals the
-  chat's ID; `from` is Telegram's shared anonymous-admin account) gets an ordinary group message:
-  there is no person to show an ephemeral message to, and the contact and terms are not private.
+  an ordinary message. A message sent on behalf of a chat (`sender_chat` is set: an anonymous group
+  administrator, or a member posting as a channel; `from` is one of Telegram's shared accounts) gets
+  an ordinary group message: there is no person to show an ephemeral message to, and the contact and
+  terms are not private. A number reply sent this way is answered the same way; anyone who uses the
+  resulting button only donates to the bot.
 - **Rationale**: The Bot API says an ephemeral command "is received by the target bot but remains
   invisible to all members of the chat". Replies to ephemeral messages must be ephemeral and sent
   within 15 seconds, which the handlers do synchronously.

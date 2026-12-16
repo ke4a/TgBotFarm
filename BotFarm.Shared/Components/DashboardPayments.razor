@@ -28,6 +28,26 @@
             <MudText Typo="Typo.body2" Class="stat-label">@L["Payments.Amounts"]</MudText>
             <MudText Typo="Typo.body2" Class="stat-value payments-amounts">@string.Join(", ", settings.DonationAmounts)</MudText>
         </div>
+        <div class="stat-row">
+            <MudText Typo="Typo.body2" Class="stat-label">@L["Payments.PaymentSupport"]</MudText>
+            <MudText Typo="Typo.body2" Class="stat-value payments-support">
+                @(settings.PaymentSupportEnabled ? L["Payments.PaymentSupport.On"] : L["Payments.PaymentSupport.Off"])
+            </MudText>
+        </div>
+        <div class="stat-row">
+            <MudText Typo="Typo.body2" Class="stat-label">@L["Payments.Contact"]</MudText>
+            <MudText Typo="Typo.body2" Class="stat-value payments-contact">
+                @(string.IsNullOrEmpty(settings.SupportContact) ? L["Payments.Contact.None"] : settings.SupportContact)
+            </MudText>
+        </div>
+        <div class="stat-row">
+            <MudText Typo="Typo.body2" Class="stat-label">@L["Payments.Terms"]</MudText>
+            <MudText Typo="Typo.body2" Class="stat-value payments-terms">@TermsSummary(settings)</MudText>
+        </div>
+        @if (!settings.Terms.ContainsKey(string.Empty))
+        {
+            <MudText Typo="Typo.caption" Class="payments-terms-note">@L["Payments.Terms.SharedDefault"]</MudText>
+        }
     }
     else if (_loading)
     {

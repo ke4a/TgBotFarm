@@ -31,11 +31,16 @@ public class PaymentRepliesTests
         _client = new TelegramBotClient(new TelegramBotClientOptions(Token), new HttpClient(handler));
     }
 
-    private static Message CreateMessage(ChatType chatType, int? ephemeralMessageId = null)
+    private static Message CreateMessage(ChatType chatType, int? ephemeralMessageId = null, long? senderChatId = null)
     {
         var message = TelegramMessageFactory.CreateMessage(
             chatType == ChatType.Private ? UserId : ChatId, UserId, chatType: chatType);
         message.EphemeralMessageId = ephemeralMessageId;
+        if (senderChatId is { } id)
+        {
+            message.SenderChat = new Chat { Id = id, Type = ChatType.Channel };
+        }
+
         return message;
     }
 
@@ -93,6 +98,40 @@ public class PaymentRepliesTests
         await PaymentReplies.SendToSenderAsync(_client, CreateMessage(ChatType.Group), "Hello", Keyboard());
 
         Assert.That((string)_sent.Single()["reply_markup"]!["inline_keyboard"]![0]![0]!["text"]!, Is.EqualTo("Pay"));
+    }
+
+    [Test]
+    public async Task SendToSenderAsync_ForAnAnonymousAdministrator_SendsAnOrdinaryGroupMessage()
+    {
+        await PaymentReplies.SendToSenderAsync(
+            _client, CreateMessage(ChatType.Supergroup, ephemeralMessageId: 42, senderChatId: ChatId), "Hello", Keyboard());
+
+        var request = _sent.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((long)request["chat_id"]!, Is.EqualTo(ChatId));
+            Assert.That((string)request["text"]!, Is.EqualTo("Hello"));
+            Assert.That(request["ephemeral_message_parameters"], Is.Null);
+            Assert.That(request["reply_parameters"], Is.Null);
+            Assert.That((string)request["reply_markup"]!["inline_keyboard"]![0]![0]!["text"]!, Is.EqualTo("Pay"));
+        }
+    }
+
+    [Test]
+    public async Task SendToSenderAsync_ForAMemberPostingAsAChannel_SendsAnOrdinaryGroupMessage()
+    {
+        var message = CreateMessage(ChatType.Supergroup, senderChatId: -200);
+        message.From = new User { Id = 136817688, IsBot = true, FirstName = "Channel" };
+
+        await PaymentReplies.SendToSenderAsync(_client, message, "Hello");
+
+        var request = _sent.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((long)request["chat_id"]!, Is.EqualTo(ChatId));
+            Assert.That(request["ephemeral_message_parameters"], Is.Null);
+            Assert.That(request["reply_parameters"], Is.Null);
+        }
     }
 
     [Test]

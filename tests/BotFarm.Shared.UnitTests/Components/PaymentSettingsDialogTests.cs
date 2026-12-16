@@ -1,3 +1,4 @@
+using System.Globalization;
 using AngleSharp.Dom;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
@@ -37,6 +38,7 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
     private IBotControlService _botControl = default!;
     private IBotWebhookInitializer _initializer = default!;
     private IBotService _botService = default!;
+    private IRenderedComponent<MudPopoverProvider> _popover = default!;
 
     private List<PaymentSettingsChange> SavedChanges => _payments.ReceivedCalls()
         .Where(call => call.GetMethodInfo().Name == nameof(IPaymentsService.SaveAsync))
@@ -68,6 +70,10 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
 
         _initializer = Substitute.For<IBotWebhookInitializer>();
         _context.Services.AddSingleton(_initializer);
+
+        var localization = Substitute.For<ILocalizationService>();
+        localization.GetAvailableLanguages(TestBotName).Returns(["en-US", "ru-RU", "uk-UA"]);
+        _context.Services.AddSingleton(localization);
     }
 
     [TearDown]
@@ -194,13 +200,13 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
         using (Assert.EnterMultipleScope())
         {
             Assert.That(provider.Find(".amounts-field .amount-problem").TextContent.Trim(), Is.EqualTo(message));
-            Assert.That(provider.FindAll(".donations-problem, .settings-problems"), Is.Empty);
+            Assert.That(provider.FindAll(".contact-problem, .terms-problem, .settings-problems"), Is.Empty);
             Assert.That(provider.FindAll(".donations-switch"), Has.Count.EqualTo(1));
         }
     }
 
     [Test]
-    public async Task Save_WhenContactIsRequired_ShowsTheProblemNextToTheDonationsSwitch()
+    public async Task Save_WhenContactIsRequired_ShowsTheProblemNextToTheContact()
     {
         GivenResult(new PaymentSettingsSaveResult.Rejected(
             [new PaymentSettingsProblem(PaymentSettingsProblemKind.ContactRequired)]));
@@ -210,9 +216,43 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(provider.Find(".donations-field .donations-problem").TextContent.Trim(),
-                Is.EqualTo("Donations need payment support, which needs a support contact."));
-            Assert.That(provider.FindAll(".amount-problem, .settings-problems"), Is.Empty);
+            Assert.That(provider.Find(".contact-field .contact-problem").TextContent.Trim(),
+                Is.EqualTo("Payment support needs a support contact."));
+            Assert.That(provider.FindAll(".amount-problem, .terms-problem, .settings-problems"), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Save_WhenTheContactIsTooLong_ShowsTheProblemNextToTheContact()
+    {
+        GivenResult(new PaymentSettingsSaveResult.Rejected(
+            [new PaymentSettingsProblem(PaymentSettingsProblemKind.ContactTooLong)]));
+        var provider = await OpenAsync(StoredSettings);
+
+        await ClickAsync(provider, "Save");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.Find(".contact-field .contact-problem").TextContent.Trim(),
+                Is.EqualTo("The support contact must not be longer than 256 characters."));
+            Assert.That(provider.FindAll(".settings-problems"), Is.Empty);
+        }
+    }
+
+    [TestCase("", "The default terms must not be longer than 4096 characters.")]
+    [TestCase("ru-RU", "The terms for Russian (Russia) must not be longer than 4096 characters.")]
+    public async Task Save_WhenTermsAreTooLong_ShowsTheProblemNextToTheTermsNamingTheEntry(string language, string message)
+    {
+        GivenResult(new PaymentSettingsSaveResult.Rejected(
+            [new PaymentSettingsProblem(PaymentSettingsProblemKind.TermsTooLong, language)]));
+        var provider = await OpenAsync(StoredSettings);
+
+        await ClickAsync(provider, "Save");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.Find(".terms-field .terms-problem").TextContent.Trim(), Is.EqualTo(message));
+            Assert.That(provider.FindAll(".settings-problems"), Is.Empty);
         }
     }
 
@@ -223,7 +263,8 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
         [
             new PaymentSettingsProblem(PaymentSettingsProblemKind.AmountOutOfRange),
             new PaymentSettingsProblem(PaymentSettingsProblemKind.DuplicateAmount),
-            new PaymentSettingsProblem(PaymentSettingsProblemKind.ContactRequired)
+            new PaymentSettingsProblem(PaymentSettingsProblemKind.ContactRequired),
+            new PaymentSettingsProblem(PaymentSettingsProblemKind.TermsTooLong, "ru-RU")
         ]));
         var provider = await OpenAsync(StoredSettings);
 
@@ -232,22 +273,23 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
         using (Assert.EnterMultipleScope())
         {
             Assert.That(provider.FindAll(".amounts-field .amount-problem"), Has.Count.EqualTo(2));
-            Assert.That(provider.FindAll(".donations-field .donations-problem"), Has.Count.EqualTo(1));
+            Assert.That(provider.FindAll(".contact-field .contact-problem"), Has.Count.EqualTo(1));
+            Assert.That(provider.FindAll(".terms-field .terms-problem"), Has.Count.EqualTo(1));
+            Assert.That(provider.FindAll(".settings-problems"), Is.Empty);
         }
     }
 
-    [TestCase(PaymentSettingsProblemKind.ContactTooLong, "The support contact must not be longer than 256 characters.")]
-    [TestCase(PaymentSettingsProblemKind.TermsTooLong, "A terms text must not be longer than 4096 characters.")]
-    [TestCase(PaymentSettingsProblemKind.StoreUnavailable, "The payment settings could not be saved because the database did not confirm the change. Check them and try again.")]
-    public async Task Save_WhenAnotherProblemIsRejected_ShowsItInTheProblemAlert(
-        PaymentSettingsProblemKind kind, string message)
+    [Test]
+    public async Task Save_WhenTheStoreIsUnavailable_ShowsItInTheProblemAlert()
     {
-        GivenResult(new PaymentSettingsSaveResult.Rejected([new PaymentSettingsProblem(kind, string.Empty)]));
+        GivenResult(new PaymentSettingsSaveResult.Rejected(
+            [new PaymentSettingsProblem(PaymentSettingsProblemKind.StoreUnavailable)]));
         var provider = await OpenAsync(StoredSettings);
 
         await ClickAsync(provider, "Save");
 
-        Assert.That(provider.Find(".settings-problems").TextContent.Trim(), Is.EqualTo(message));
+        Assert.That(provider.Find(".settings-problems").TextContent.Trim(),
+            Is.EqualTo("The payment settings could not be saved because the database did not confirm the change. Check them and try again."));
     }
 
     [Test]
@@ -301,6 +343,199 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
             Assert.That(SavedChanges, Has.Count.EqualTo(1));
             await _initializer.DidNotReceiveWithAnyArgs().RegisterCommandMenusAsync(default!, default);
         }
+    }
+
+    [Test]
+    public async Task Opens_WithThePaymentSupportSwitchContactAndDefaultTerms()
+    {
+        var provider = await OpenAsync(StoredSettings);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.Find(".support-switch input").HasAttribute("checked"), Is.True);
+            Assert.That(provider.Find(".support-switch input").HasAttribute("disabled"), Is.False);
+            Assert.That(provider.Find(".contact-input input").GetAttribute("value"), Is.EqualTo("@support"));
+            Assert.That(TermsValue(provider), Is.EqualTo("Default terms"));
+            Assert.That(provider.Find(".terms-counter").TextContent.Trim(), Is.EqualTo("13 / 4096"));
+        }
+    }
+
+    [Test]
+    public async Task Opens_ForABotWithoutPaymentSupport_ShowsTheSwitchOffAndTheContactEmpty()
+    {
+        var provider = await OpenAsync(new PaymentSettings { BotName = TestBotName });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.Find(".support-switch input").HasAttribute("checked"), Is.False);
+            Assert.That(provider.Find(".contact-input input").GetAttribute("value") ?? string.Empty, Is.Empty);
+            Assert.That(TermsValue(provider), Is.Empty);
+            Assert.That(provider.Find(".terms-counter").TextContent.Trim(), Is.EqualTo("0 / 4096"));
+        }
+    }
+
+    [Test]
+    public async Task DonationsOn_SwitchesPaymentSupportOnAndLocksIt()
+    {
+        var provider = await OpenAsync(new PaymentSettings { BotName = TestBotName });
+
+        provider.Find(".donations-switch input").Change(true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.Find(".support-switch input").HasAttribute("checked"), Is.True);
+            Assert.That(provider.Find(".support-switch input").HasAttribute("disabled"), Is.True);
+            Assert.That(provider.Find(".support-field .settings-row-hint").TextContent.Trim(),
+                Is.EqualTo("Payment support stays on while donations are on."));
+        }
+    }
+
+    [Test]
+    public async Task DonationsOff_AgainUnlocksPaymentSupportAsItWas()
+    {
+        var provider = await OpenAsync(new PaymentSettings { BotName = TestBotName });
+        provider.Find(".donations-switch input").Change(true);
+
+        provider.Find(".donations-switch input").Change(false);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.Find(".support-switch input").HasAttribute("checked"), Is.False);
+            Assert.That(provider.Find(".support-switch input").HasAttribute("disabled"), Is.False);
+        }
+    }
+
+    [Test]
+    public async Task Save_WithDonationsOnForABotWithoutPaymentSupport_SendsPaymentSupportOn()
+    {
+        var provider = await OpenAsync(new PaymentSettings { BotName = TestBotName });
+        provider.Find(".donations-switch input").Change(true);
+        provider.Find(".contact-input input").Input("help@example.com");
+
+        await ClickAsync(provider, "Save");
+
+        var change = SavedChanges.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(change.DonationsEnabled, Is.True);
+            Assert.That(change.PaymentSupportEnabled, Is.True);
+            Assert.That(change.SupportContact, Is.EqualTo("help@example.com"));
+        }
+    }
+
+    [Test]
+    public async Task Save_SendsTheEditedPaymentSupportContactAndTerms()
+    {
+        var provider = await OpenAsync(StoredSettings);
+        provider.Find(".support-switch input").Change(false);
+        provider.Find(".contact-input input").Input("help@example.com");
+        provider.Find(".terms-input textarea").Input("New default terms");
+        await ChooseTermsLanguage(provider, "uk-UA");
+        provider.Find(".terms-input textarea").Input("Умови");
+
+        await ClickAsync(provider, "Save");
+
+        var change = SavedChanges.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(change.PaymentSupportEnabled, Is.False);
+            Assert.That(change.SupportContact, Is.EqualTo("help@example.com"));
+            Assert.That(change.Terms, Is.EqualTo(new Dictionary<string, string>
+            {
+                [string.Empty] = "New default terms",
+                ["ru-RU"] = "Условия",
+                ["uk-UA"] = "Умови"
+            }));
+        }
+    }
+
+    [Test]
+    public async Task TermsPicker_ListsTheDefaultEntryAndEachLanguageOfTheBot()
+    {
+        var provider = await OpenAsync(StoredSettings);
+
+        provider.Find(".terms-field .profile-language button").Click();
+
+        _popover.WaitForNUnitAssertion(() => Assert.That(
+            _popover.FindAll(".mud-menu-item").Select(item => item.TextContent.Trim()),
+            Is.EqualTo(new[] { "Default", NameOf("en-US"), NameOf("ru-RU"), NameOf("uk-UA") })));
+    }
+
+    [Test]
+    public async Task TermsPicker_ShowsTheTermsAndCountOfTheChosenLanguage()
+    {
+        var provider = await OpenAsync(StoredSettings);
+
+        await ChooseTermsLanguage(provider, "ru-RU");
+        Assert.That(TermsValue(provider), Is.EqualTo("Условия"));
+        Assert.That(provider.Find(".terms-counter").TextContent.Trim(), Is.EqualTo("7 / 4096"));
+
+        await ChooseTermsLanguage(provider, "uk-UA");
+        Assert.That(TermsValue(provider), Is.Empty);
+        Assert.That(provider.Find(".terms-counter").TextContent.Trim(), Is.EqualTo("0 / 4096"));
+    }
+
+    [Test]
+    public async Task TermsCounter_ForATextOverTheLimit_IsMarkedOver()
+    {
+        var provider = await OpenAsync(StoredSettings);
+
+        provider.Find(".terms-input textarea").Input(new string('a', 4097));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(provider.Find(".terms-counter").TextContent.Trim(), Is.EqualTo("4097 / 4096"));
+            Assert.That(provider.Find(".terms-counter").ClassList, Does.Contain("profile-counter--over"));
+        }
+    }
+
+    [Test]
+    public async Task TermsCounter_ForATextWithinTheLimit_IsNotMarkedOver()
+    {
+        var provider = await OpenAsync(StoredSettings);
+
+        provider.Find(".terms-input textarea").Input(new string('a', 4096));
+
+        Assert.That(provider.Find(".terms-counter").ClassList, Does.Not.Contain("profile-counter--over"));
+    }
+
+    [Test]
+    public async Task Cancel_AfterChangingTheContact_AsksBeforeClosing()
+    {
+        var provider = await OpenAsync(StoredSettings);
+        provider.Find(".contact-input input").Input("other@example.com");
+
+        var cancel = ClickAsync(provider, "Cancel");
+
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain(DiscardMessage)));
+        await ClickAsync(provider, "Keep editing");
+        await cancel;
+    }
+
+    [Test]
+    public async Task Cancel_AfterChangingTheTerms_AsksBeforeClosing()
+    {
+        var provider = await OpenAsync(StoredSettings);
+        provider.Find(".terms-input textarea").Input("Changed terms");
+
+        var cancel = ClickAsync(provider, "Cancel");
+
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain(DiscardMessage)));
+        await ClickAsync(provider, "Keep editing");
+        await cancel;
+    }
+
+    [Test]
+    public async Task Cancel_AfterTogglingPaymentSupportBack_ClosesWithoutAsking()
+    {
+        var provider = await OpenAsync(StoredSettings);
+        provider.Find(".support-switch input").Change(false);
+        provider.Find(".support-switch input").Change(true);
+
+        await ClickAsync(provider, "Cancel");
+
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.FindAll(".donations-switch"), Is.Empty));
+        Assert.That(provider.Markup, Does.Not.Contain(DiscardMessage));
     }
 
     [Test]
@@ -395,6 +630,7 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
 
     private async Task<IRenderedComponent<MudDialogProvider>> OpenAsync(PaymentSettings settings)
     {
+        _popover = _context.Render<MudPopoverProvider>();
         var provider = _context.Render<MudDialogProvider>();
         var dialogService = _context.Services.GetRequiredService<IDialogService>();
         var parameters = new DialogParameters<PaymentSettingsDialog>
@@ -410,6 +646,24 @@ public class PaymentSettingsDialogTests : AdminUiTestFixture
 
     private static string?[] AmountValues(IRenderedComponent<MudDialogProvider> provider) =>
         provider.FindAll(".amount-input input").Select(input => input.GetAttribute("value") ?? string.Empty).ToArray();
+
+    private static string TermsValue(IRenderedComponent<MudDialogProvider> provider) =>
+        provider.Find(".terms-input textarea").GetAttribute("value") ?? provider.Find(".terms-input textarea").TextContent;
+
+    private static string NameOf(string code)
+    {
+        var name = CultureInfo.GetCultureInfo(code).DisplayName;
+        return char.ToUpper(name[0], CultureInfo.CurrentUICulture) + name[1..];
+    }
+
+    // The returned task completes when the dialog has finished handling the choice.
+    private Task ChooseTermsLanguage(IRenderedComponent<MudDialogProvider> provider, string code)
+    {
+        provider.Find(".terms-field .profile-language button").Click();
+        _popover.WaitForNUnitAssertion(() => Assert.That(_popover.FindAll(".mud-menu-item"), Is.Not.Empty));
+        return _popover.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == NameOf(code))
+            .ClickAsync(new MouseEventArgs());
+    }
 
     private static Task ClickAsync(IRenderedComponent<MudDialogProvider> provider, string text) =>
         provider.FindAll("button").Single(button => button.TextContent.Trim() == text).ClickAsync(new MouseEventArgs());

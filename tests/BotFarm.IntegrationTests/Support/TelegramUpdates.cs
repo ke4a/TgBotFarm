@@ -59,6 +59,30 @@ public static class TelegramUpdates
     }
 
     /// <summary>
+    /// Makes <paramref name="message"/> one an anonymous group administrator sent: Telegram names the group as its
+    /// sender chat and a shared account as its sender.
+    /// </summary>
+    public static JsonObject FromAnonymousAdministrator(this JsonObject message)
+    {
+        message["sender_chat"] = message["chat"]!.DeepClone();
+        message["from"] = new JsonObject { ["id"] = 1_087_968_824, ["is_bot"] = true, ["first_name"] = "Group" };
+
+        return message;
+    }
+
+    /// <summary>
+    /// Makes <paramref name="message"/> one a group member posted as the channel <paramref name="channelId"/>: Telegram
+    /// names the channel as its sender chat and a shared account as its sender.
+    /// </summary>
+    public static JsonObject FromChannel(this JsonObject message, long channelId)
+    {
+        message["sender_chat"] = new JsonObject { ["id"] = channelId, ["type"] = "channel", ["title"] = "Channel" };
+        message["from"] = new JsonObject { ["id"] = 136_817_688, ["is_bot"] = true, ["first_name"] = "Channel" };
+
+        return message;
+    }
+
+    /// <summary>
     /// Makes <paramref name="message"/> a bot command, such as <c>/start</c> or <c>/start@some_bot</c>.
     /// </summary>
     public static JsonObject WithCommand(this JsonObject message, string command)

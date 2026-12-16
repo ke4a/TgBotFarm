@@ -11,11 +11,11 @@ using MudBlazor;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Edits a bot's donation settings and closes with <see langword="true"/> as its result once they are saved.
+/// Edits a bot's donation and payment support settings and closes with <see langword="true"/> as its result once they
+/// are saved.
 /// </summary>
 /// <remarks>
-/// The dialog draws its own title, because its close button and Cancel must ask before changes are lost. Settings it
-/// does not show are saved as they were.
+/// The dialog draws its own title, because its close button and Cancel must ask before changes are lost.
 /// </remarks>
 public partial class PaymentSettingsDialog : DashboardComponentBase
 {
@@ -35,6 +35,11 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
     };
 
     private bool _donationsEnabled;
+    private bool _paymentSupportEnabled;
+    private string? _supportContact;
+    private Dictionary<string, string> _terms = [];
+    private string _termsLanguage = string.Empty;
+    private IReadOnlyList<BotProfileLanguage> _termsLanguages = [];
     private List<AmountEntry> _amounts = [];
     private List<PaymentSettingsProblem> _problems = [];
     private string? _error;
@@ -52,6 +57,7 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
     [Inject] protected IPaymentsService PaymentsService { get; set; } = default!;
     [Inject] protected IBotControlService BotControlService { get; set; } = default!;
     [Inject] protected IBotRegistry BotRegistry { get; set; } = default!;
+    [Inject] protected ILocalizationService LocalizationService { get; set; } = default!;
     [Inject] protected IBotWebhookInitializer WebhookInitializer { get; set; } = default!;
     [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected ILogger<PaymentSettingsDialog> Logger { get; set; } = default!;
@@ -66,16 +72,35 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
 
     private IEnumerable<PaymentSettingsProblem> AmountProblems => _problems.Where(IsAmountProblem);
 
-    private IEnumerable<PaymentSettingsProblem> DonationProblems =>
-        _problems.Where(problem => problem.Kind == PaymentSettingsProblemKind.ContactRequired);
+    private IEnumerable<PaymentSettingsProblem> ContactProblems => _problems.Where(IsContactProblem);
+
+    private IEnumerable<PaymentSettingsProblem> TermsProblems =>
+        _problems.Where(problem => problem.Kind == PaymentSettingsProblemKind.TermsTooLong);
 
     private List<PaymentSettingsProblem> OtherProblems => _problems
-        .Where(problem => !IsAmountProblem(problem) && problem.Kind != PaymentSettingsProblemKind.ContactRequired)
+        .Where(problem => !IsAmountProblem(problem) && !IsContactProblem(problem)
+                          && problem.Kind != PaymentSettingsProblemKind.TermsTooLong)
         .ToList();
+
+    // Payment support stays on while donations are on, whatever the switch last said.
+    private bool PaymentSupportOn
+    {
+        get => _donationsEnabled || _paymentSupportEnabled;
+        set => _paymentSupportEnabled = value;
+    }
+
+    private string TermsText
+    {
+        get => _terms.GetValueOrDefault(_termsLanguage, string.Empty);
+        set => _terms[_termsLanguage] = value ?? string.Empty;
+    }
 
     private bool HasChanges =>
         _donationsEnabled != Settings.DonationsEnabled
-        || !_amounts.Select(entry => entry.Value).SequenceEqual(Settings.DonationAmounts.Select(amount => (int?)amount));
+        || PaymentSupportOn != Settings.PaymentSupportEnabled
+        || (_supportContact?.Trim() ?? string.Empty) != (Settings.SupportContact?.Trim() ?? string.Empty)
+        || !_amounts.Select(entry => entry.Value).SequenceEqual(Settings.DonationAmounts.Select(amount => (int?)amount))
+        || !NonEmptyTerms(_terms).SequenceEqual(NonEmptyTerms(Settings.Terms));
 
     /// <summary>
     /// Opens the dialog for a bot's payment settings.
@@ -104,6 +129,13 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
     protected override void OnInitialized()
     {
         _donationsEnabled = Settings.DonationsEnabled;
+        _paymentSupportEnabled = Settings.PaymentSupportEnabled;
+        _supportContact = Settings.SupportContact;
+        _terms = new Dictionary<string, string>(Settings.Terms, StringComparer.Ordinal);
+        _termsLanguages = LocalizationService.GetAvailableLanguages(BotName)
+            .Prepend(string.Empty)
+            .Select(code => new BotProfileLanguage(code))
+            .ToList();
         _amounts = Settings.DonationAmounts.Select(amount => new AmountEntry { Value = amount }).ToList();
     }
 
@@ -122,6 +154,8 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
             _amounts.Remove(entry);
         }
     }
+
+    private void SelectTermsLanguage(string code) => _termsLanguage = code;
 
     private async Task RequestClose()
     {
@@ -162,9 +196,9 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
             {
                 DonationsEnabled = _donationsEnabled,
                 DonationAmounts = _amounts.Select(entry => entry.Value ?? 0).ToList(),
-                PaymentSupportEnabled = Settings.PaymentSupportEnabled,
-                SupportContact = Settings.SupportContact,
-                Terms = Settings.Terms,
+                PaymentSupportEnabled = PaymentSupportOn,
+                SupportContact = _supportContact,
+                Terms = _terms,
             };
             var administrator = await AuthenticationStateProvider.GetUserNameAsync();
 
@@ -196,6 +230,16 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
         }
     }
 
+    private static bool IsContactProblem(PaymentSettingsProblem problem) => problem.Kind
+        is PaymentSettingsProblemKind.ContactRequired
+        or PaymentSettingsProblemKind.ContactTooLong;
+
+    // The texts the service would keep, in key order, so two sets compare equal when saving them would change nothing.
+    private static IEnumerable<KeyValuePair<string, string>> NonEmptyTerms(IEnumerable<KeyValuePair<string, string>> terms) =>
+        terms.Select(entry => KeyValuePair.Create(entry.Key, entry.Value.Trim()))
+            .Where(entry => entry.Value.Length > 0)
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal);
+
     private static bool IsAmountProblem(PaymentSettingsProblem problem) => problem.Kind
         is PaymentSettingsProblemKind.AmountOutOfRange
         or PaymentSettingsProblemKind.DuplicateAmount
@@ -210,8 +254,10 @@ public partial class PaymentSettingsDialog : DashboardComponentBase
             "PaymentSettingsDialog.Problem.TooManyAmounts", PaymentLimits.MaxDonationAmounts],
         PaymentSettingsProblemKind.ContactTooLong => L[
             "PaymentSettingsDialog.Problem.ContactTooLong", PaymentLimits.MaxSupportContactLength],
+        PaymentSettingsProblemKind.TermsTooLong when string.IsNullOrEmpty(problem.Language) => L[
+            "PaymentSettingsDialog.Problem.DefaultTermsTooLong", PaymentLimits.MaxTermsLength],
         PaymentSettingsProblemKind.TermsTooLong => L[
-            "PaymentSettingsDialog.Problem.TermsTooLong", PaymentLimits.MaxTermsLength],
+            "PaymentSettingsDialog.Problem.TermsTooLong", PaymentLimits.MaxTermsLength, LanguageNames.Of(problem.Language!)],
         _ => L[$"PaymentSettingsDialog.Problem.{problem.Kind}"],
     };
 
