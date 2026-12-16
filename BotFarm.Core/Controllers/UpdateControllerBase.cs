@@ -156,6 +156,19 @@ public abstract class UpdateControllerBase : ControllerBase
 
             return Ok();
         }
+        catch (Exception ex) when (ChatReachability.IsUnreachable(ex))
+        {
+            metrics.RecordOutcome(_updateService.Name, UpdateOutcome.Failed);
+
+            // The bot was removed from the chat or blocked there, which happens in normal use, so there is nothing
+            // for an administrator to act on.
+            _logger.LogWarning(
+                ex,
+                "{BotName} could not answer update {UpdateId} of type {UpdateType}: the bot has lost access to the chat.",
+                _updateService.Name,
+                update.Id,
+                update.Type);
+        }
         catch (Exception ex)
         {
             metrics.RecordOutcome(_updateService.Name, UpdateOutcome.Failed);

@@ -434,6 +434,28 @@ public class UpdateControllerTests
     }
 
     [Test]
+    public async Task Post_WhenTheBotHasLostAccessToTheChat_LogsAWarningWithoutAnAlert()
+    {
+        _updateService.CanProcessUpdates.Returns(true);
+        var exception = new Telegram.Bot.Exceptions.ApiRequestException(
+            "Forbidden: bot was kicked from the supergroup chat", 403);
+        _updateService.ProcessUpdate(Arg.Any<Update>()).ThrowsAsync(exception);
+
+        var result = await Post(WebhookSecret, TelegramMessageFactory.CreateUpdate(123));
+
+        var warning = GetLogCalls(LogLevel.Warning).Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.TypeOf<OkResult>());
+            Assert.That(warning.Exception, Is.SameAs(exception));
+            Assert.That(warning.Message, Does.Contain(Constants.Name).And.Contain("123"));
+            Assert.That(GetLogCalls(LogLevel.Error), Is.Empty);
+        }
+        await _notificationService.DidNotReceive()
+            .SendErrorNotification(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Message?>());
+    }
+
+    [Test]
     public async Task Post_WhenTelegramRejectsRequest_TreatsFailureAsPermanent()
     {
         _updateService.CanProcessUpdates.Returns(true);
