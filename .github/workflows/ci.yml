@@ -17,6 +17,8 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
 
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +36,18 @@ jobs:
       - name: Unit tests
         run: dotnet test BotFarm.sln --configuration Release --no-build --verbosity normal --logger GitHubActions --filter "FullyQualifiedName!~BotFarm.IntegrationTests"
 
-      # Starts MongoDB in Docker, which the Ubuntu runner provides.
+      # Anonymous Docker Hub pulls share the runner's IP and its rate limit; an account gets its own.
+      # Skipped where the secrets are unavailable, such as pull requests from forks.
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Starts MongoDB and SFTP in Docker, which the Ubuntu runner provides. The runner is discarded after the job,
+      # so Ryuk's container cleanup is not needed, and skipping it saves a Docker Hub pull.
       - name: Integration tests
         run: dotnet test tests/BotFarm.IntegrationTests/BotFarm.IntegrationTests.csproj --configuration Release --no-build --verbosity normal --logger GitHubActions
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "true"
