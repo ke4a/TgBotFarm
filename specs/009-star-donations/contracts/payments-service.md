@@ -46,7 +46,9 @@ and treat payments as off for that update, without logging it again.
 
 - `ICommandHandler.IsAvailable` (default `true`): the menu leaves out unavailable commands, and the
   base update service does not route them.
-- `ICommandHandler.IsEphemeral` (default `false`): copied into `BotCommand.is_ephemeral`.
+- `ICommandHandler.IsEphemeral` (default `false`): copied into `BotCommand.is_ephemeral` in the group and
+  group-administrator menus; the default (private-chat) menu marks no command ephemeral, because Telegram hides
+  ephemeral commands there.
 - `IUpdateService.GetChatLanguage(long chatId)`: the chat's language, as the bot's own handlers get
   it.
 - `IBotWebhookInitializer.RegisterCommandMenusAsync(IBotService botService)`: loads the bot's payment

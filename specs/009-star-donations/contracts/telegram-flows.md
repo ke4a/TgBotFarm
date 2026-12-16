@@ -14,9 +14,9 @@ All texts come from the shared language files (overridable by the bot) in the ch
 
 | Command | Menu | Answer |
 |---------|------|--------|
-| `/terms` | Everyone, `is_ephemeral` | Ephemeral reply with the terms (data-model terms lookup). |
-| `/support` | Everyone, `is_ephemeral` | Ephemeral reply: "For help, contact {contact}." |
-| `/paysupport` | Everyone, `is_ephemeral` | Ephemeral reply: "For questions about payments and refund requests, contact {contact}." |
+| `/terms` | Everyone, `is_ephemeral` in group menus | Ephemeral reply with the terms (data-model terms lookup). |
+| `/support` | Everyone, `is_ephemeral` in group menus | Ephemeral reply: "For help, contact {contact}." |
+| `/paysupport` | Everyone, `is_ephemeral` in group menus | Ephemeral reply: "For questions about payments and refund requests, contact {contact}." |
 
 While payment support is off, the commands are left out of the menu and not routed, so the bot
 does not answer them.

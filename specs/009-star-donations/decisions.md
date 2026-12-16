@@ -412,3 +412,10 @@ Review findings and resolution:
   are saved, and an already refunded payment marks the notice instead of a failure message.
 - Left open: T081, the manual checks against real Telegram, and the README's group privacy mode sentence that depends
   on it.
+
+## After implementation: ephemeral commands in the private-chat menu
+
+- The owner's manual check found that Telegram hides commands marked `is_ephemeral` from the private-chat menu; the
+  group menus show them. `BotCommandMenu.Build` now marks no command ephemeral in the default (private-chat) list and
+  keeps `IsEphemeral` in the group and group-administrator lists. research R2, the command table in the Telegram flows
+  contract, the `IsEphemeral` note in the payments-service contract and plan.md say so.

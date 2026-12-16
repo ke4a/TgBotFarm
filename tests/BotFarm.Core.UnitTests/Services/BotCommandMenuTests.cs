@@ -228,7 +228,27 @@ public class BotCommandMenuTests
     }
 
     [Test]
-    public void Build_CopiesIsEphemeralIntoTheCommand()
+    public void Build_MarksNoCommandEphemeralInThePrivateChatMenu()
+    {
+        ICommandHandler[] handlers =
+        [
+            CreateHandler("/terms", "ClearDescription", CommandVisibility.Everyone, isEphemeral: true)
+        ];
+
+        var privateCommands = BotCommandMenu.Build(BotName, handlers, _localization)
+            .Where(list => list.Scope is BotCommandScopeDefault)
+            .SelectMany(list => list.Commands)
+            .ToList();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(privateCommands.Select(command => command.Command), Does.Contain("terms"));
+            Assert.That(privateCommands.Select(command => command.IsEphemeral), Has.All.False);
+        }
+    }
+
+    [Test]
+    public void Build_CopiesIsEphemeralIntoTheGroupCommands()
     {
         ICommandHandler[] handlers =
         [
@@ -237,6 +257,7 @@ public class BotCommandMenuTests
         ];
 
         var commands = BotCommandMenu.Build(BotName, handlers, _localization)
+            .Where(list => list.Scope is not BotCommandScopeDefault)
             .SelectMany(list => list.Commands)
             .ToList();
 

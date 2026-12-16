@@ -12,7 +12,9 @@ namespace BotFarm.Core.Services;
 /// <remarks>
 /// Telegram shows group administrators only the <see cref="BotCommandScopeAllChatAdministrators"/> list, so it repeats
 /// the <see cref="CommandVisibility.Everyone"/> commands. A command without a description in a language is left out of
-/// that language's lists, and so is a command that is not <see cref="ICommandHandler.IsAvailable"/>.
+/// that language's lists, and so is a command that is not <see cref="ICommandHandler.IsAvailable"/>. Telegram hides
+/// ephemeral commands from the private-chat menu, so the <see cref="BotCommandScopeDefault"/> list marks no command
+/// ephemeral; the group lists keep <see cref="ICommandHandler.IsEphemeral"/>.
 /// </remarks>
 public static partial class BotCommandMenu
 {
@@ -78,7 +80,8 @@ public static partial class BotCommandMenu
                 }
             }
 
-            lists.Add(ToList(botName, new BotCommandScopeDefault(), code, menu.Select(item => item.Command)));
+            lists.Add(ToList(botName, new BotCommandScopeDefault(), code,
+                menu.Select(item => new BotCommand(item.Command.Command, item.Command.Description))));
             lists.Add(ToList(botName, new BotCommandScopeAllGroupChats(), code,
                 menu.Where(item => item.Visibility == CommandVisibility.Everyone).Select(item => item.Command)));
             lists.Add(ToList(botName, new BotCommandScopeAllChatAdministrators(), code,

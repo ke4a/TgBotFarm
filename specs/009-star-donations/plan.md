@@ -163,7 +163,7 @@ BotFarm.Core/
 │   ├── RefundCallbackHandler.cs      # Refund, Confirm, Cancel
 │   └── PaymentUpdateHandler.cs       # pre-checkout, successful payment, number replies
 └── Services/
-    ├── BotCommandMenu.cs             # skips unavailable commands, copies IsEphemeral
+    ├── BotCommandMenu.cs             # skips unavailable commands, copies IsEphemeral into group menus
     ├── BotWebhookInitializerService.cs # menu registration made public, loads payment settings first
     ├── JsonLocalizationService.cs    # shared-file fallback
     ├── MongoPaymentSettingsStore.cs  # new

@@ -55,6 +55,7 @@ Expected: all pass, with no call to Telegram.
    Only you see the commands and answers; `/terms` shows the shared default terms with the contact.
    Type `/support@<TestBot>` as a normal group message: everyone sees the command, only you see
    the answer.
+   Open the private chat with the bot: the menu lists all three commands too.
    Write Russian terms in the dialog, switch the group to Russian with `/changelanguage`, send
    `/terms`: the Russian terms show.
 7. **Refund**: in the admin chat, press Refund on the notice from step 3, then Cancel: the Refund

@@ -19,7 +19,9 @@ that amount, an approved pre-checkout query and a received `successful_payment`.
 ## R2. Private commands in groups
 
 - **Decision**: `/terms`, `/support` and `/paysupport` are registered with
-  `BotCommand.is_ephemeral = true`. The bot answers an ephemeral command with
+  `BotCommand.is_ephemeral = true` in the group and group-administrator menus, and without it in
+  the default (private-chat) menu, because Telegram hides ephemeral commands from the private-chat
+  menu. The bot answers an ephemeral command with
   `reply_parameters.ephemeral_message_id` set to the incoming message's `ephemeral_message_id` and
   `ephemeral_message_parameters.receiver_user_id` set to the sender. A command typed as a normal
   group message, without an `ephemeral_message_id`, gets an ephemeral reply to the sender without

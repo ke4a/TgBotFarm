@@ -86,7 +86,7 @@ public class PaymentSupportWebhookTests
     private static string GroupCommand(string command) => $"/{command}@{FakeTelegramApi.UsernameOf(BotName)}";
 
     [Test]
-    public async Task SettingsSavedWithPaymentSupportOn_TheMenusListTheThreeEphemeralCommandsWithDescriptions()
+    public async Task SettingsSavedWithPaymentSupportOn_TheMenusListTheThreeCommandsEphemeralInGroupsWithDescriptions()
     {
         await PaymentSupportIs(true);
 
@@ -101,7 +101,12 @@ public class PaymentSupportWebhookTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(english.Select(command => (string)command!["command"]!), Is.EquivalentTo(PaymentCommands));
-            Assert.That(english.Select(command => (bool)command!["is_ephemeral"]!), Has.All.True);
+            Assert.That(english.Select(command => (bool?)command!["is_ephemeral"] ?? false), Has.All.False);
+            Assert.That(
+                MenuFor(menus, "all_group_chats", null)["commands"]!.AsArray()
+                    .Where(command => PaymentCommands.Contains((string)command!["command"]!))
+                    .Select(command => (bool?)command!["is_ephemeral"] ?? false),
+                Has.Exactly(PaymentCommands.Length).True);
             Assert.That(english.Select(command => (string)command!["description"]!), Has.All.Not.Empty);
             Assert.That(russian.Select(command => (string)command!["command"]!), Is.EquivalentTo(PaymentCommands));
             Assert.That(
