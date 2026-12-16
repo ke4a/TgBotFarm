@@ -219,6 +219,28 @@ public class BotDashboardRenderTests
         }
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SettingsSaved_FromEitherCard_RecreatesThePaymentsCard(bool fromSettingsCard)
+    {
+        // Arrange
+        var cut = RenderInHost();
+        var payments = cut.FindComponent<Stub<DashboardPayments>>().Instance;
+        var saved = fromSettingsCard
+            ? cut.FindComponent<Stub<DashboardBotSettings>>().Instance.Parameters.Get(x => x.OnSaved)
+            : cut.FindComponent<Stub<DashboardWebhook>>().Instance.Parameters.Get(x => x.OnSettingsSaved);
+
+        // Act
+        await cut.InvokeAsync(() => saved.InvokeAsync());
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.FindComponent<Stub<DashboardPayments>>().Instance, Is.Not.SameAs(payments));
+            Assert.That(CardsInColumn(cut, 1), Is.EqualTo(new[] { "profile", "settings", "payments", "webhook", "stats" }));
+        }
+    }
+
     [Test]
     public async Task SettingsSaved_FromEitherCard_RecreatesBothCardsWithoutRenderError()
     {

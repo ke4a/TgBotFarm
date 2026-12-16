@@ -285,14 +285,14 @@ balance unavailable.
 
 ### Implementation for User Story 7
 
-- [ ] T073 [US7] Add `GetStarBalanceAsync` to `BotFarm.Core/Services/PaymentsService.cs`: calls `getMyStarBalance` through the bot's client and returns the whole Stars (ignoring the fractional part), `NotConfigured` when the bot has no usable token, and `Failed` with Telegram's error code when the call fails, logged with the exception and without any token.
-- [ ] T074 [P] [US7] Add the English, Russian and Ukrainian admin strings for the balance row (label, reload, unavailable until the bot is configured, could not be loaded, retry) to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`.
-- [ ] T075 [US7] Show the balance row with a reload button, the "unavailable" and "could not be loaded" states in `BotFarm.Shared/Components/DashboardPayments.razor` and `DashboardPayments.razor.cs`, loading it without blocking the rest of the card.
+- [X] T073 [US7] Add `GetStarBalanceAsync` to `BotFarm.Core/Services/PaymentsService.cs`: calls `getMyStarBalance` through the bot's client and returns the whole Stars (ignoring the fractional part), `NotConfigured` when the bot has no usable token, and `Failed` when the call fails, logged with the exception and without any token.
+- [X] T074 [P] [US7] Add the English, Russian and Ukrainian admin strings for the balance row (label, reload, unavailable until the bot is configured, could not be loaded, retry) to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`.
+- [X] T075 [US7] Show the balance row with a reload button, the "unavailable" and "could not be loaded" states in `BotFarm.Shared/Components/DashboardPayments.razor` and `DashboardPayments.razor.cs`, loading it without blocking the rest of the card.
 
 ### Tests for User Story 7
 
-- [ ] T076 [P] [US7] Cover the loaded amount, the not-configured result and a Telegram failure with the exception logged and no token in the log, in `tests/BotFarm.Core.UnitTests/Services/PaymentsServiceBalanceTests.cs`.
-- [ ] T077 [P] [US7] Cover the balance, the reload, the failure with retry and the not-configured state in `tests/BotFarm.Shared.UnitTests/Components/DashboardPaymentsTests.cs`.
+- [X] T076 [P] [US7] Cover the loaded amount, the not-configured result and a Telegram failure with the exception logged and no token in the log, in `tests/BotFarm.Core.UnitTests/Services/PaymentsServiceBalanceTests.cs`.
+- [X] T077 [P] [US7] Cover the balance, the reload, the failure with retry and the not-configured state in `tests/BotFarm.Shared.UnitTests/Components/DashboardPaymentsTests.cs`.
 
 **Checkpoint**: All user stories are complete.
 

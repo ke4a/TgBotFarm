@@ -349,3 +349,38 @@ Review findings and resolution:
   starts, but its update service cannot be built, so every update fails. The docs now say not to register them, and why.
 - NIT, left as is: `TestBotWebhookTests` has its own copy of the small `DonationsAre` helper, since each fixture owns
   its app.
+
+## Phase 9: User Story 7 - See the bot's Star balance
+
+Implementer decisions:
+- `PaymentsService` takes `IBotRegistry` (new constructor parameter) to reach the bot's client, as `BotProfileService`
+  does; `BotNotConfiguredException` from the client maps to `NotConfigured`. The three earlier test fixtures that build the
+  service pass a registry substitute.
+- `GetStarBalanceAsync` catches `RequestException`, `HttpRequestException` and `OperationCanceledException`, rethrows a
+  cancellation the caller requested, and logs any other failure at Error with the exception and the bot name. It logs
+  nothing for `NotConfigured`, and no log entry carries a token. `StarAmount.Amount` is returned whole.
+- T073 said `Failed` carries Telegram's error code; the Phase 1 decision (`StarBalanceResult.Failed` has no code) and the
+  data model say it does not, so the task text was corrected and the exception in the log carries the error.
+- The balance is the first row of the card and is independent of the settings: it shows while the settings cannot be read,
+  and a failed balance does not hide the settings. `OnInitializedAsync` starts the balance load without awaiting it, so the
+  settings rows appear as soon as they are read; a skeleton shows until Telegram answers.
+- Reload is a small `Color.Info` refresh icon button beside the amount, like the other cards' refresh buttons, disabled
+  while loading; the previous amount stays shown while it reloads. The failure shows the message and an outlined Retry
+  button; "unavailable" shows text only, since saving a token recreates the card.
+- Forward note from the Phase 5 review: `DashboardPayments` is keyed on `_settingsVersion` in `BotDashboard`, like the
+  Profile, Settings and Webhook cards, so saving a token from the Settings or Webhook card recreates it and reloads both the
+  settings and the balance. `BotDashboardRenderTests` covers it.
+- Admin keys `Payments.Balance`, `.LoadError`, `.Reload`, `.Retry`, `.Unavailable` exist in all three languages; the label
+  is "Balance, Stars" / "Баланс, Stars", like "Amounts, Stars".
+- The core balance tests were written before the service body but after the signature existed, so they were not run against
+  the `NotImplementedException` stub; the card tests were run first and failed on the missing elements.
+
+Review findings and resolution:
+- No blockers, no SHOULD-FIX.
+- SPEC-ISSUE, fixed: the contract's log table had no row for the balance read failure; "Balance read failed | Error
+  (exception attached) | bot" was added.
+- NITs, left as is: the fire-and-forget balance load has no catch-all, because the service already catches every failure
+  Telegram.Bot raises. The load is not cancelled when the card goes away, a single cheap call Blazor ignores once the
+  card is disposed. `Payments.Balance.Retry` repeats `Payments.Retry`, as T074 asked for a separate string.
+- The `@key` on the settings version was checked: nothing is lost while the Payments dialog is open, and the recreated
+  card reads the balance with the newly applied client.

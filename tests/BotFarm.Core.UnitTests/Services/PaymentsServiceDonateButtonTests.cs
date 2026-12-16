@@ -23,6 +23,7 @@ public class PaymentsServiceDonateButtonTests
         _store = Substitute.For<IPaymentSettingsStore>();
         _service = new PaymentsService(
             _store,
+            Substitute.For<IBotRegistry>(),
             new JsonLocalizationService(),
             new ManualTimeProvider(),
             new FakeLogger<PaymentsService>());

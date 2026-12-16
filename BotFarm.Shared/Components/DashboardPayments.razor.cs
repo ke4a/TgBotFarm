@@ -8,16 +8,19 @@ using Microsoft.Extensions.Localization;
 namespace BotFarm.Shared.Components;
 
 /// <summary>
-/// Shows whether the selected bot accepts donations and with which amounts, its payment support and its terms, and
-/// opens <see cref="PaymentSettingsDialog"/> to change them.
+/// Shows the selected bot's Star balance, whether it accepts donations and with which amounts, its payment support and
+/// its terms, and opens <see cref="PaymentSettingsDialog"/> to change them.
 /// </summary>
 /// <remarks>
 /// When the settings cannot be read the card offers no Edit button, so a save never overwrites settings it could not
-/// read. The payments service has already logged the read failure.
+/// read. The payments service has already logged the read failure. The balance loads on its own, so the rest of the
+/// card does not wait for Telegram.
 /// </remarks>
 public partial class DashboardPayments : DashboardComponentBase
 {
     private bool _loading = true;
+    private bool _balanceLoading;
+    private StarBalanceResult? _balance;
 
     [Inject] protected IPaymentsService PaymentsService { get; set; } = default!;
     [Inject] protected IStringLocalizer<DashboardPayments> L { get; set; } = default!;
@@ -30,7 +33,11 @@ public partial class DashboardPayments : DashboardComponentBase
     /// </summary>
     protected PaymentSettings? Settings { get; private set; }
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override Task OnInitializedAsync()
+    {
+        _ = LoadBalanceAsync();
+        return LoadAsync();
+    }
 
     // The default entry first, then the languages by code.
     private string TermsSummary(PaymentSettings settings) => settings.Terms.Count == 0
@@ -58,6 +65,24 @@ public partial class DashboardPayments : DashboardComponentBase
         {
             _loading = false;
         }
+    }
+
+    /// <summary>
+    /// Reads the bot's Star balance from Telegram. The previous balance stays shown while it loads.
+    /// </summary>
+    protected async Task LoadBalanceAsync()
+    {
+        _balanceLoading = true;
+        try
+        {
+            _balance = await PaymentsService.GetStarBalanceAsync(BotName);
+        }
+        finally
+        {
+            _balanceLoading = false;
+        }
+
+        StateHasChanged();
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+@using BotFarm.Core.Models
 @using Microsoft.AspNetCore.Components.Web
 @using MudBlazor
 
@@ -15,6 +16,51 @@
             </MudTooltip>
         }
     </MudStack>
+
+    <div class="stat-row">
+        <MudText Typo="Typo.body2" Class="stat-label">@L["Payments.Balance"]</MudText>
+        @switch (_balance)
+        {
+            case StarBalanceResult.Loaded loaded:
+                <span>
+                    <MudText Typo="Typo.body2" Class="stat-value payments-balance" Inline>@loaded.Amount</MudText>
+                    <MudTooltip Delay="500" Text="@L["Payments.Balance.Reload"]">
+                        <MudIconButton Class="payments-balance-reload"
+                                       Color="Color.Info"
+                                       Size="Size.Small"
+                                       Icon="@Icons.Material.Filled.Refresh"
+                                       Disabled="@_balanceLoading"
+                                       OnClick="LoadBalanceAsync"
+                                       aria-label="@L["Payments.Balance.Reload"]" />
+                    </MudTooltip>
+                </span>
+                break;
+            case StarBalanceResult.NotConfigured:
+                <MudText Typo="Typo.body2" Class="stat-value payments-balance-unavailable">
+                    @L["Payments.Balance.Unavailable"]
+                </MudText>
+                break;
+            case StarBalanceResult.Failed:
+                <MudText Typo="Typo.body2" Class="stat-value payments-balance-error">
+                    @L["Payments.Balance.LoadError"]
+                </MudText>
+                break;
+            default:
+                <div role="status" aria-label="@L["Common.Loading"]">
+                    <MudSkeleton Width="60px" Height="20px" />
+                </div>
+                break;
+        }
+    </div>
+    @if (_balance is StarBalanceResult.Failed)
+    {
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   Disabled="@_balanceLoading"
+                   OnClick="LoadBalanceAsync"
+                   Class="payments-balance-retry mb-2">@L["Payments.Balance.Retry"]</MudButton>
+    }
 
     @if (Settings is { } settings)
     {

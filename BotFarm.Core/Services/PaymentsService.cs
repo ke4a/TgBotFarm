@@ -4,6 +4,8 @@ using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Payments;
 using Microsoft.Extensions.Logging;
+using Telegram.Bot;
+using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types.ReplyMarkups;
 
 namespace BotFarm.Core.Services;
@@ -16,6 +18,7 @@ namespace BotFarm.Core.Services;
 internal sealed class PaymentsService : IPaymentsService
 {
     private readonly IPaymentSettingsStore _store;
+    private readonly IBotRegistry _botRegistry;
     private readonly ILocalizationService _localization;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentsService> _logger;
@@ -24,11 +27,13 @@ internal sealed class PaymentsService : IPaymentsService
 
     public PaymentsService(
         IPaymentSettingsStore store,
+        IBotRegistry botRegistry,
         ILocalizationService localization,
         TimeProvider timeProvider,
         ILogger<PaymentsService> logger)
     {
         _store = store;
+        _botRegistry = botRegistry;
         _localization = localization;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -121,9 +126,33 @@ internal sealed class PaymentsService : IPaymentsService
     }
 
     /// <inheritdoc />
-    public Task<StarBalanceResult> GetStarBalanceAsync(string botName, CancellationToken cancellationToken = default)
+    public async Task<StarBalanceResult> GetStarBalanceAsync(
+        string botName,
+        CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        TelegramBotClient client;
+        try
+        {
+            client = _botRegistry.GetService<IBotService>(botName).Client;
+        }
+        catch (BotNotConfiguredException)
+        {
+            return new StarBalanceResult.NotConfigured();
+        }
+
+        try
+        {
+            var balance = await client.GetMyStarBalance(cancellationToken).ConfigureAwait(false);
+            return new StarBalanceResult.Loaded(balance.Amount);
+        }
+        catch (Exception ex) when (ex is RequestException or HttpRequestException or OperationCanceledException)
+        {
+            // A request the caller cancelled is not a failed load.
+            cancellationToken.ThrowIfCancellationRequested();
+
+            _logger.LogError(ex, "Could not read the Star balance of bot {BotName}.", botName);
+            return new StarBalanceResult.Failed();
+        }
     }
 
     /// <inheritdoc />

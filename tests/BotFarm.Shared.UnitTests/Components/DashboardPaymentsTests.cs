@@ -14,7 +14,8 @@ namespace BotFarm.Shared.UnitTests.Components;
 
 /// <summary>
 /// Renders <see cref="DashboardPayments"/> and checks what it shows, that it offers no Edit button for settings it
-/// could not read, and that it opens the dialog and reloads after a save.
+/// could not read, that it opens the dialog and reloads after a save, and that it shows the Star balance without
+/// waiting for it.
 /// </summary>
 [TestFixture]
 public class DashboardPaymentsTests : AdminUiTestFixture
@@ -35,6 +36,8 @@ public class DashboardPaymentsTests : AdminUiTestFixture
         _context.Services.AddLogging();
         _context.AddAuthorization().SetAuthorized("admin");
         _payments = Substitute.For<IPaymentsService>();
+        _payments.GetStarBalanceAsync(TestBotName, Arg.Any<CancellationToken>())
+            .Returns(new StarBalanceResult.Loaded(120));
         _context.Services.AddSingleton(_payments);
         _context.Services.AddSingleton(Substitute.For<IBotControlService>());
         _context.Services.AddSingleton(Substitute.For<IBotRegistry>());
@@ -270,6 +273,139 @@ public class DashboardPaymentsTests : AdminUiTestFixture
 
         cut.WaitForNUnitAssertion(() =>
             Assert.That(cut.Find(".payments-donations").TextContent.Trim(), Is.EqualTo("On")));
+    }
+
+    [Test]
+    public void ShowsTheBalanceTelegramReports()
+    {
+        GivenSettings(new PaymentSettings { BotName = TestBotName });
+        _payments.GetStarBalanceAsync(TestBotName, Arg.Any<CancellationToken>())
+            .Returns(new StarBalanceResult.Loaded(1250));
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".payments-balance").TextContent.Trim(), Is.EqualTo("1250"));
+            Assert.That(cut.FindAll(".payments-balance-error, .payments-balance-retry, .payments-balance-unavailable"),
+                Is.Empty);
+        }
+    }
+
+    [Test]
+    public void Reload_ReadsTheBalanceAgainAndShowsTheNewAmount()
+    {
+        GivenSettings(new PaymentSettings { BotName = TestBotName });
+        var calls = 0;
+        _payments.GetStarBalanceAsync(TestBotName, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<StarBalanceResult>(new StarBalanceResult.Loaded(++calls == 1 ? 10 : 35)));
+        var cut = Render();
+        Assert.That(cut.Find(".payments-balance").TextContent.Trim(), Is.EqualTo("10"));
+
+        cut.Find(".payments-balance-reload").Click();
+
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(cut.Find(".payments-balance").TextContent.Trim(), Is.EqualTo("35")));
+    }
+
+    [Test]
+    public void Reload_IsOfferedWithTheTooltipLabelAndItsAccessibleName()
+    {
+        GivenSettings(new PaymentSettings { BotName = TestBotName });
+
+        var cut = Render();
+
+        Assert.That(cut.Find(".payments-balance-reload").GetAttribute("aria-label"), Is.EqualTo("Reload the balance"));
+    }
+
+    [Test]
+    public void WhenTelegramFails_ShowsTheBalanceErrorAndRetryInsteadOfANumber()
+    {
+        GivenSettings(new PaymentSettings { BotName = TestBotName });
+        _payments.GetStarBalanceAsync(TestBotName, Arg.Any<CancellationToken>())
+            .Returns(new StarBalanceResult.Failed());
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".payments-balance-error").TextContent.Trim(), Is.EqualTo("Could not load the balance"));
+            Assert.That(cut.Find(".payments-balance-retry").TextContent.Trim(), Is.EqualTo("Retry"));
+            Assert.That(cut.FindAll(".payments-balance, .payments-balance-reload"), Is.Empty);
+            Assert.That(cut.Find(".payments-donations").TextContent.Trim(), Is.EqualTo("Off"));
+        }
+    }
+
+    [Test]
+    public void BalanceRetry_ReadsTheBalanceAgainAndShowsItWhenTelegramAnswers()
+    {
+        GivenSettings(new PaymentSettings { BotName = TestBotName });
+        var calls = 0;
+        _payments.GetStarBalanceAsync(TestBotName, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<StarBalanceResult>(
+                ++calls == 1 ? new StarBalanceResult.Failed() : new StarBalanceResult.Loaded(42)));
+        var cut = Render();
+
+        cut.Find(".payments-balance-retry").Click();
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(cut.Find(".payments-balance").TextContent.Trim(), Is.EqualTo("42"));
+            Assert.That(cut.FindAll(".payments-balance-error, .payments-balance-retry"), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ForABotThatIsNotConfigured_ShowsTheBalanceAsUnavailableWithoutAReload()
+    {
+        GivenSettings(new PaymentSettings { BotName = TestBotName });
+        _payments.GetStarBalanceAsync(TestBotName, Arg.Any<CancellationToken>())
+            .Returns(new StarBalanceResult.NotConfigured());
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".payments-balance-unavailable").TextContent.Trim(),
+                Is.EqualTo("Unavailable until the bot is configured"));
+            Assert.That(cut.FindAll(".payments-balance, .payments-balance-reload, .payments-balance-retry"), Is.Empty);
+        }
+    }
+
+    [Test]
+    public void WhileTheBalanceLoads_ShowsTheSettingsWithoutWaitingForIt()
+    {
+        GivenSettings(new PaymentSettings { BotName = TestBotName });
+        var balance = new TaskCompletionSource<StarBalanceResult>();
+        _payments.GetStarBalanceAsync(TestBotName, Arg.Any<CancellationToken>()).Returns(balance.Task);
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".payments-donations").TextContent.Trim(), Is.EqualTo("Off"));
+            Assert.That(cut.FindAll(".payments-balance, .payments-balance-error, .payments-balance-unavailable"),
+                Is.Empty);
+        }
+
+        balance.SetResult(new StarBalanceResult.Loaded(5));
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(cut.Find(".payments-balance").TextContent.Trim(), Is.EqualTo("5")));
+    }
+
+    [Test]
+    public void WhenTheSettingsCannotBeRead_StillShowsTheBalance()
+    {
+        _payments.GetSettingsAsync(TestBotName, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<PaymentSettings>(new PersistenceException("The database is down.")));
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.Find(".payments-balance").TextContent.Trim(), Is.EqualTo("120"));
+            Assert.That(cut.Find(".payments-unavailable").TextContent.Trim(), Is.EqualTo("Could not load the payment settings"));
+        }
     }
 
     private static string NameOf(string code)
