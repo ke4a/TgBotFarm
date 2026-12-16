@@ -20,8 +20,16 @@ sources:
     resource: repo://BotFarm.Shared/Components/MetricsLink.razor
   - id: openwiki-source-9c5d9834a017d20667677a34
     resource: repo://BotFarm/appsettings.json
+  - id: openwiki-source-16cd45085d0d6ec961432a0a
+    resource: repo://BotFarm/Extensions/HealthCheckExtensions.cs
   - id: openwiki-source-0e49bf8c8f7c5dd7994da1bd
     resource: repo://BotFarm/Extensions/TelemetryExtensions.cs
+  - id: openwiki-source-68f4536635a50f4d8abdf12f
+    resource: repo://BotFarm/Logging/LogLevelController.cs
+  - id: openwiki-source-28081e19fa0768d84d8b5007
+    resource: repo://BotFarm/nlog.config
+  - id: openwiki-source-9e5e9e7e527f1876c29847e4
+    resource: repo://BotFarm/Program.cs
   - id: openwiki-source-1ae7fd43f45774af7b690491
     resource: repo://BotFarm/Telemetry/AppMemoryMetrics.cs
   - id: openwiki-source-cbf96fede522a8ae309f5a51
@@ -48,10 +56,10 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/Telemetry/DashboardDefinitionTests.cs
   - id: openwiki-source-94d5dc5377cfb917bc904df0
     resource: repo://tests/BotFarm.UnitTests/Telemetry/TelemetryRegistrationTests.cs
-generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
+generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-03T08:46:31.897Z
+    at: 2026-12-16T17:24:15.143Z
 ---
 
 # Metrics and Observability
@@ -82,7 +90,7 @@ All measurements carry only low-cardinality tags: the bot name and, depending on
 | `botfarm.commands` (`botfarm_commands_total`) | counter | `bot`, `command` | same, for updates of kind `command` |
 | `botfarm.update.outcomes` (`botfarm_update_outcomes_total`) | counter | `bot`, `outcome` = `failed`, `retried`, `dropped`, `duplicate`, `rejected` | `UpdateControllerBase` for deliveries that did not simply succeed |
 | `botfarm.bot.events` | counter | `bot`, `event` = `backup_created`, `backup_failed`, `backup_restored`, `restore_failed`, `backup_uploaded`, `bot_enabled`, `bot_disabled`, `pending_updates_dropped`, `settings_changed` | `MongoDbBackupService`, `BackupCopyWorker`, `BotControlCoordinator` |
-| `botfarm.memory.working_set`, `botfarm.memory.gc_heap`, `botfarm.memory.threshold` | observable gauges, bytes | none | `AppMemoryMetrics`, read at each collection |
+| `botfarm.memory.working_set`, `botfarm.memory.gc_heap`, `botfarm.memory.threshold` | observable gauges, bytes | none | `AppMemoryMetrics`, read at each collection; the threshold is the memory check's current value from App Settings |
 
 The export also includes .NET's built-in `System.Runtime` meter (GC, thread pool, CPU, process memory).
 
@@ -97,11 +105,21 @@ A backup that is cancelled is not counted. A restore from the SFTP server whose 
 - The app's endpoint wins over the standard variable. `/v1/metrics` (metrics) and `/v1/logs` (logs) are appended to `Telemetry:OtlpEndpoint` (trailing slashes trimmed); with only the standard variable, the exporter's own handling applies. Headers come from `Telemetry:OtlpHeaders`, falling back to `OTEL_EXPORTER_OTLP_HEADERS`. `OtlpExportSettings.ToString` omits the headers because they hold a credential.
 - Both exporters use OTLP HTTP/protobuf. Their HTTP client keeps idle connections for only 30 seconds, shorter than the export interval, so an export never reuses a connection the receiver has just closed.
 - A `PeriodicExportingMetricReader` exports every 60 seconds and on host stop. The resource is `service.name=BotFarm` with `service.version` set to the host's informational version.
-- Logs are exported in batches as they are written (`BatchLogRecordExportProcessor`), with the same resource. They follow the `Logging` configuration under the provider alias `OpenTelemetry`, so `Logging:OpenTelemetry:LogLevel` sets levels for the export alone (`appsettings.json` lowers `Microsoft.AspNetCore` to `Warning` there, keeping request logs out). Each record carries its formatted message and structured values. Log export failures are not logged, since those lines would go to the failing export too; a metric export outage reports the same endpoint.
+- Logs are exported in batches as they are written (`BatchLogRecordExportProcessor`), with the same resource. Only records at or above the minimum log level reach the export (see [Log level](#log-level)). Within that, they follow the `Logging` configuration under the provider alias `OpenTelemetry`, so `Logging:OpenTelemetry:LogLevel` sets levels for the export alone (`appsettings.json` lowers `Microsoft.AspNetCore` to `Warning` there, keeping request logs out). Each record carries its formatted message and structured values. Log export failures are not logged, since those lines would go to the failing export too; a metric export outage reports the same endpoint.
 - `LoggingMetricExporter` wraps the OTLP metric exporter and passes each result to `ExportFailureLog`, because the SDK reports failures only through its own event source. The log gets one warning when an outage starts and one information line when export recovers, naming only the endpoint's host, never its path, query or headers. The app keeps running while the receiver is down.
 - `TelemetryStartupService` is registered after the OpenTelemetry services so the meter provider is already listening. At startup it creates the `AppMemoryMetrics` gauges and records zero for every registered bot (enabled or not): each event, each kind, each outcome, and each key in the bot's `IUpdateService.CommandKeys` plus `(unknown)`. Idle bots therefore report zero instead of no data, and the first update after startup is counted as an increase. A bot whose update service cannot be resolved is logged and skipped.
 
 `TelemetryOptionsValidator` stops startup when `OtlpEndpoint` or `DashboardUrl` is set but is not an absolute `http` or `https` URL; its messages never include the headers.
+
+## Log level
+
+The minimum log level is set on the dashboard's App Settings page (Logging group) and applies without a restart. `LogLevelController`, created in `Program.Main` before the host exists, owns it:
+
+- It starts from the saved level in a local copy, `settings/log-level.json` under the data folder, so the level applies from the first log line even before the control database is reachable. Without a usable copy it uses `Logging:LogLevel:Default`, else Information.
+- It applies the level to NLog through the global diagnostics value `minLevel`, which `nlog.config` reads for the console and file rules, and to a logging-factory filter, which decides what the OpenTelemetry log export receives.
+- After the host is built it follows the saved Logging settings: each change updates both, rewrites the local copy (through a temporary file) or deletes it when the level is reset.
+
+A local copy that cannot be used is reported once the logger is available. See [App Settings](../architecture/app-settings.md).
 
 ## Grafana dashboard and links
 

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d85fd23ad7bd47b7c19023cc9d49620a022306b331f3829faefbbe17c9204be2",
+  "pageVersion": "sha256:01b4d706da1e2653a354b1966e114a77ee7bc20f5fa3d87b62e37c76c4781072",
   "claims": [
     {
       "id": "claim_9d1a3d202fe640bc8df3c87e8b8a1189",
       "statement": "UpdateMetrics creates the BotFarm meter with counters botfarm.updates (by bot and kind), botfarm.update.outcomes (by bot and outcome), botfarm.commands (by bot and command key) and the botfarm.update.duration histogram in seconds, and its recording methods swallow exceptions so measuring never affects update handling.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Telemetry/UpdateMetrics.cs#L15-L107",
-          "version": "repo-lines-v1:sha256:36c4eeec0e1076cff5314859e26912e88d0b22434dbd7fe94423005da5394b01:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxZmM2YTM4ZWE2Njc2NmM1OWE3ZDgyOWEwNjQxY2U1ZmVkZjVhYmIyMTM1ZmU5NDUzNjZjZjNhMzNmOTgwNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNTEwMTFjYmI2NmZmNjJmZDQzNGI2NTZmMzI2YmIwMzQzZWNiOWYzMGI5MmY3YmUzMmViOTQ5ZTcwYjA2ODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyMGYxM2QxNzhmNWRjMTY3MmFhYWE4NjY0Mzc1MmVmNzM5NDQxNWE4ZmM1NGUzNzY1ODVlZTVmYmM0ZGJiYWQifQ"
+          "resource": "repo://BotFarm.Core/Telemetry/UpdateMetrics.cs#L34-L107",
+          "version": "repo-lines-v1:sha256:f1b49f33838800dacbfc0812ceb938e17732158ba43ee7651305ee2bc5bac8ea:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwZDQxNzU4NDEzN2NiODYxNTM5MGM0ZmFhNWNjMzAxNzNjOGNjZGE1OTgzZDZhNDZhNzhiYjA4MzVlMjQ0ZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxN2UxMTgyNjM2OTI2NzYyNzExMzI4MDc5MGEyZWNmZGMxN2RjMjcyMGI1ZjkwN2QwZGZhMmEzMmMzMmUxZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2NzY2MjM5ODcxOWM0YjdjMDQ5ZjA4NjZiYzgyNTBkMmE2MzJhNThiOGNjYmVkNDZlZDY3MDMzYmNmNTEyYzAifQ"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Core/Telemetry/BotEventMetrics.cs",
-          "version": "repo-file-v1:sha256:50551f669d5cf3cbc3d1a4352fd0b1e7e0b14ef0335385efe6ec1c9e92890f5c"
+          "version": "repo-file-v1:sha256:e15e9c067c8887299bfe62749df5f1663ee89069d93ca20ddca54383110f7cdd"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Telemetry/BotEventMetricsTests.cs",
@@ -31,16 +31,16 @@
       "statement": "Export is registered only when Telemetry:OtlpEndpoint or OTEL_EXPORTER_OTLP_ENDPOINT is set; the app setting wins and gets /v1/metrics or /v1/logs appended per signal, headers come from Telemetry:OtlpHeaders or OTEL_EXPORTER_OTLP_HEADERS, and the exporters use HTTP/protobuf with a 30-second idle connection timeout.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/TelemetryExtensions.cs#L56-L82",
+          "resource": "repo://BotFarm/Extensions/TelemetryExtensions.cs#L35-L61",
           "version": "repo-lines-v1:sha256:73860e975a5410bf6bd297bd3b84ae7eedfbdfdb9183357883cee4335a73fa0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZTBiZmNkYzhlNjhkNzk0MjZkMjdjNDJjNDJiMDIzOTgyNjA2NjIxMDhlMDliMjM5MTc3YmE0YjgwMTYxMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyMTAzYmI5MjdmYzk1NGI2MTIzNWYyOWQwMzY3YzNkZDNhOGE0YWFlY2QzMjk3M2E5OTkyZWY5ZDkyYmQzZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxNGFiYTYyYjVkOTYzYjg0ODBkNzUyZWViZGI3MzY1MTM1MGFmZjA2MmI4MGY5OTljNTE2NmI0NmE2MWRkZTcifQ"
         },
         {
-          "resource": "repo://BotFarm/Telemetry/OtlpExportSettings.cs#L42-L90",
-          "version": "repo-lines-v1:sha256:88ec6c743373d572dcf0d29b4986950bbeada422043a687a837b48423dad4cbb:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNGExYTBiNTkwZjgyNGM4MTc5NDE0NTFjYWE3YTVhNDFhZjdhNzdkNThmZGU4MzVmM2I3MzU3OTUzMGNlNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5M2ZjOTc4OTQxNDA2MjMwOTZjYTlkYjcxNTQ0MjJkNDA0NGNkZGJmYzk1YWQ0MGRhYTc4NWY5YjkzNDJjZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzMDFiMzA5MmVjYjliMDJhNDI0ZTcyODNmMGE5OTIwZWE1ZDI3ZTZkODQxZjAyZWYxZjdlNzZlMjYzZDQ1MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5MjMxZGU3MDVkNTFjYjMzNTBjYTM4ZDM5MmFkOTRmOWQwYTM5NjAxNjcwYjgyMzYyMmQ2YTIwYWVkOWRjMzEifQ"
+          "resource": "repo://BotFarm/Telemetry/OtlpExportSettings.cs#L40-L82",
+          "version": "repo-lines-v1:sha256:2eea731a82f809c44364566da746d1326dcec6f1ed92cbec770992d7eca7a5fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNGExYTBiNTkwZjgyNGM4MTc5NDE0NTFjYWE3YTVhNDFhZjdhNzdkNThmZGU4MzVmM2I3MzU3OTUzMGNlNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5M2ZjOTc4OTQxNDA2MjMwOTZjYTlkYjcxNTQ0MjJkNDA0NGNkZGJmYzk1YWQ0MGRhYTc4NWY5YjkzNDJjZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzMDFiMzA5MmVjYjliMDJhNDI0ZTcyODNmMGE5OTIwZWE1ZDI3ZTZkODQxZjAyZWYxZjdlNzZlMjYzZDQ1MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5MjMxZGU3MDVkNTFjYjMzNTBjYTM4ZDM5MmFkOTRmOWQwYTM5NjAxNjcwYjgyMzYyMmQ2YTIwYWVkOWRjMzEifQ"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Telemetry/TelemetryRegistrationTests.cs",
-          "version": "repo-file-v1:sha256:0de4c0f6cdc0f646ae65835e66e66c5d2bf8150b3dbff41a0add9ca6d1ef571e"
+          "version": "repo-file-v1:sha256:595989e2978bb522d299e44380b69aaa056dfc3f9c9a6604bb0a6ee8e6e36e1d"
         }
       ]
     },
@@ -49,12 +49,12 @@
       "statement": "Metrics are exported every 60 seconds and on host stop with service.name BotFarm, including the UpdateMetrics meter and the System.Runtime meter, and app logs are exported in batches with the same resource.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/TelemetryExtensions.cs#L17-L101",
-          "version": "repo-lines-v1:sha256:2694f6e94ed67e4a403528ada83ca6939f174448ee90dae32d85e59b15bd44a9:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZjM0OWViODdiZmJjNDg1MzZjYzc3ZjdjYzUzODdjODkyZTM1MjZhN2YxOWMxOTMxMjkwYjI2YzI2MDQ5M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4NTZlYzM3YjRlMDc0NTAzYzA5Y2E5Y2E2OTdjYzM1ODI3YWQzYzdlZTI2YmZmZWUyYjllN2Y1ZjM1ZDE2NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YTU2N2FjZjRjMTBmYmQ0Y2YxYWViOThhZmRiNmJjODMzMjhmODAyNGIzMjAxMDAyMGQxN2RkOTUwYmU0NDQifQ"
+          "resource": "repo://BotFarm/Extensions/TelemetryExtensions.cs#L17-L88",
+          "version": "repo-lines-v1:sha256:9d7cdfc1535e4cbc3bce2d45f8d9ce88acbe1a9a6775850d8d2ec4707b298671:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZjM0OWViODdiZmJjNDg1MzZjYzc3ZjdjYzUzODdjODkyZTM1MjZhN2YxOWMxOTMxMjkwYjI2YzI2MDQ5M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4NTZlYzM3YjRlMDc0NTAzYzA5Y2E5Y2E2OTdjYzM1ODI3YWQzYzdlZTI2YmZmZWUyYjllN2Y1ZjM1ZDE2NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://tests/BotFarm.IntegrationTests/Host/TelemetryExportTests.cs",
-          "version": "repo-file-v1:sha256:3d8c4c94662a1d563a65b4cd94f1e46dc05e47f03e0ca2728c9d3d354a8c2d86"
+          "version": "repo-file-v1:sha256:e26e213d6bf9af806d3a50a994d76df15e3e0a36c3a23a69e040b9cf935329df"
         }
       ]
     },
@@ -64,11 +64,11 @@
       "evidence": [
         {
           "resource": "repo://BotFarm/Telemetry/ExportFailureLog.cs",
-          "version": "repo-file-v1:sha256:92e37d4de3f70f55a61b2fbf6f7e4fe293ea8e38b84ca0c7900c9380e100c467"
+          "version": "repo-file-v1:sha256:bd4d6482b30062546ab6cde2e60ac202a73003a0667204b9dd20e9b7df6188fd"
         },
         {
           "resource": "repo://BotFarm/Telemetry/LoggingMetricExporter.cs",
-          "version": "repo-file-v1:sha256:16ad3064caf94b1b247f3ac9f5769cc65d614dfa67912ddfac6fbdfc6c0723b1"
+          "version": "repo-file-v1:sha256:de960889eb71d2e4b38119a066ef457b8afa6acd9b3a7480ed51bc80851f306a"
         }
       ]
     },
@@ -77,22 +77,26 @@
       "statement": "At startup TelemetryStartupService creates the app memory gauges and records zero for every registered bot's events, update kinds, outcomes and command keys plus the unknown command key, skipping a bot whose update service cannot be resolved.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Telemetry/UpdateMetrics.cs#L109-L149",
-          "version": "repo-lines-v1:sha256:1fcb13e13ebfe6e9f08df7cdd388a88a59cb32e9ed1843c2e848c2859bed0aa7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://BotFarm.Core/Telemetry/UpdateMetrics.cs#L111-L147",
+          "version": "repo-lines-v1:sha256:da842f54cb0f7afca1bf9ffe006fddcb38a46084121395bbfd010e71c6aa9ea4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MWE1NWY1ZjI5NmYxZmRjNzM0NTFkZDdlZDk0NDBmNjY1Y2IwYWIwYjc2MmYwNTE5MWQ5NmEyNDE2ZDYxM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2NzY2MjM5ODcxOWM0YjdjMDQ5ZjA4NjZiYzgyNTBkMmE2MzJhNThiOGNjYmVkNDZlZDY3MDMzYmNmNTEyYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://BotFarm/Telemetry/TelemetryStartupService.cs",
-          "version": "repo-file-v1:sha256:8500be736323d6f5c999560db2a27e9a2240f1a11052aa0ed1b06eca03b39d1a"
+          "version": "repo-file-v1:sha256:502539463bc425829c453d71d5817259ba94f96931ee32a097f175f6987107ff"
         }
       ]
     },
     {
       "id": "claim_697d2af3105340849dd30a6833e6b21a",
-      "statement": "AppMemoryMetrics exposes observable gauges for working set, GC heap size and the memory health check threshold in bytes, read at each collection.",
+      "statement": "AppMemoryMetrics exposes observable gauges for working set, GC heap size and the memory health check threshold in bytes, read at each collection; the threshold follows the memory check options filled from App Settings.",
       "evidence": [
         {
+          "resource": "repo://BotFarm/Extensions/HealthCheckExtensions.cs#L44-L53",
+          "version": "repo-lines-v1:sha256:034390c0468c214ebfc9224100cc0e7d2dbbd2e6dfab897e9a19ecbbb226c097:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYTI1NzVhODdiNzViZWE2YjIzNzNlMWMxZThjYTE1OTdjYTEwYjgxYTlhZTkxZmMyNzVkNzI3MDE4ODA5ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NWQ0ZDMxZTIwOTcyNzhmZGYwYWFkZTViNjY2YTkzNGI4Mjg5MzYyNTM5NmI2ODIyZjQzNDUyYzIyY2EyNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1MzdhOTY5NmU3YWJiMzI2ZTk2ZjcxZTI5MDFkNDM5MjVkMGMyZDU1OGMxNDE5Njk2YjhmZGUyMDAxOWFiYzIifQ"
+        },
+        {
           "resource": "repo://BotFarm/Telemetry/AppMemoryMetrics.cs",
-          "version": "repo-file-v1:sha256:2bca015586522d8cbdd9080960160667e71d1e5feaa84912fb8babd6a3c69f55"
+          "version": "repo-file-v1:sha256:2df45bb118c5473763bb016a0816e334430755ffcefec7067ee825a5d487d03b"
         }
       ]
     },
@@ -101,8 +105,8 @@
       "statement": "TelemetryOptions validation stops startup when OtlpEndpoint or DashboardUrl is set but not an absolute http or https URL.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Telemetry/TelemetryOptions.cs#L33-L64",
-          "version": "repo-lines-v1:sha256:d58f2e6ffd4527eccbf94cd40ff0b44e900801d56f9fea998e2bce779e68ec55:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMTk3YjE5MDQ4M2YxYjcwZDQxNDEwNmFlNjEyYzk5ODdlMjczMjY3MDE1MGJjYTBjMmM5NzRmNzkzYzBhMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiMWM5MDk1MGFlYzdmZTliZTljNTAyM2M5NzgxYWNlZWYxYWU1MzlmNzNhY2I0ZDAxZTFjOWRmYmU2Mjc2NjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://BotFarm.Core/Telemetry/TelemetryOptions.cs#L36-L62",
+          "version": "repo-lines-v1:sha256:cde85b47293abfa5462beb5c5c6caf8d9717eb4b06104468332b5447e9a184d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4ZWNmNmJjNjc4ZGM4ZDQ3ZjljMGMwNmFkYzVjZDAzYzRlMzlhNjQ3NzI4N2E4MzJiZThkNzUxNjYyZjQzNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmODlmNWY5MzdjNGMxOTg0NDMwNzdlZmRjZjFmZTdjZTI5MmE5MGFmYzA4MWRlYmQyOWUwYjMxZTFiMTliZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -112,11 +116,11 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Core/Telemetry/MetricsLinks.cs",
-          "version": "repo-file-v1:sha256:b5a58a5f9f72d2f4af20d6ae3f2f5435fab4083a24798d4f109d38585786d603"
+          "version": "repo-file-v1:sha256:eb36df073b9cd7c851502f0f75b06ace21ce48b76105035868632d1740344fe5"
         },
         {
-          "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor#L1-L16",
-          "version": "repo-lines-v1:sha256:a8d60d663b377917db22197bcb6b034693d078f80bf68810142a025f5a5e3bf6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YWNjNzMzM2NiZjNkMjUxZWFlMTEzMDIyMWQ5ZDdmOTM4MDVmYjE0MzJkZWVjM2UwYjE3YzRmZDkyNjk3NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMDQyZDFjYmQ5NDNjNzliNjU3YzUxMTdjOTZjYjRlZGFiOGU1NTM4MTMzOGMwYWIwMzNiOWZiODJkOGNlZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjOTViNjAzNjk5NzEzODBlNTk1YjlkY2FlYTViNDcwZGE1YjliMTcxNTk0YTdlOWIyYjMzYmRlODY2YzY0M2EifQ"
+          "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor#L1-L10",
+          "version": "repo-lines-v1:sha256:486bd67dd5fb3eb63306ac8e79970362f61764d4ef4aa697157e95ec465c6b47:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YWNjNzMzM2NiZjNkMjUxZWFlMTEzMDIyMWQ5ZDdmOTM4MDVmYjE0MzJkZWVjM2UwYjE3YzRmZDkyNjk3NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMDQyZDFjYmQ5NDNjNzliNjU3YzUxMTdjOTZjYjRlZGFiOGU1NTM4MTMzOGMwYWIwMzNiOWZiODJkOGNlZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjOTViNjAzNjk5NzEzODBlNTk1YjlkY2FlYTViNDcwZGE1YjliMTcxNTk0YTdlOWIyYjMzYmRlODY2YzY0M2EifQ"
         },
         {
           "resource": "repo://BotFarm.Shared/Components/MetricsLink.razor",
@@ -148,7 +152,7 @@
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Telemetry/DashboardDefinitionTests.cs",
-          "version": "repo-file-v1:sha256:a27c3befd3049c7b38488b334e6a3cb9888a9f2ee16ea14a049c5cdd678477ca"
+          "version": "repo-file-v1:sha256:ef3c1ed86cce543a9441854c3e936c7d1b123eb75465d1772d271a03f0b05ce4"
         }
       ]
     },
@@ -157,12 +161,12 @@
       "statement": "Exported logs follow the Logging configuration under the OpenTelemetry provider alias, and appsettings.json lowers Microsoft.AspNetCore to Warning for that provider; log export failures are not logged.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/TelemetryExtensions.cs#L42-L50",
-          "version": "repo-lines-v1:sha256:9c1499ceaf630a38ac96b6fbde9f0b6cd198b97016e03f6915b959317c5a4729:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDJjNjEwMmY0MjQ2YzQ1NzgxYzAxYzkzYjg4NjUyMmQyNTZkZDAyNzdiMmVjNTFjYmZkOThmMjY1ODIyOTYxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNmNmVjMjdhNGFhNmU0NDUzMTAwMGIxYjZjMWU5YTI1YzkzNWVjMGQyNDM5YTZhOTkzMDY4NmI0YjA3Y2E2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWMzNThkNzYzZGJmYTg5OTU2ZjdmMzljOWUwMzNhYmYwZjJlNjVmMDg4OTYzZTQ1NjllYjk1MjhiMTA2MzkwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDk4ZmI4NmY4OTg3YTY5NWY0YWNhN2ZhMmNmN2QzOGM5NGNhOGE4MTY2YzI2YWFiODQ5OTM1YjUyNmIzZTMwNSJ9"
+          "resource": "repo://BotFarm/Extensions/TelemetryExtensions.cs#L28-L56",
+          "version": "repo-lines-v1:sha256:21035371b8050843d173edeea56fdc4a3953171f5fa052e234b33a4012fd11da:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NWM5M2U4OGMyMjgzYzg2MzQ0NGRlOGE1Yzg5ZDIwOTM0ZWI5M2YwMjY1OTBiNmI3M2Q3YTAzYjdlMmNkMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4MDU2ZGE2NWUyOWY0ZmUwMGIzYTA1ODJiZWI3MTM2MzJmOWNlMTU0YjdiMmMyYzQ4ZWRmMmYyMDA1Y2I2NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1MTE5MGJhN2YwNmQ5YTZjYjhjNTBkZGZiMDRhNDhkNjJkOWY5ZTc5NWJiYTE3YjAyM2FhY2Y4Yjc0NDYzNDUifQ"
         },
         {
-          "resource": "repo://BotFarm/appsettings.json#L22-L31",
-          "version": "repo-lines-v1:sha256:8a8889e55a9b334ee768e1f2b2f471027b5c4b211b598769724dfcf0c65aa36a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNDhhNWZhYWRmNGVmNzIwZjUwMTMyM2ZiNmYzZTg0NzY1ZTMzNjk1MWMyNDFkMDNkMzBhMzZhMjUzMTMwNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkOTMwNzE5MzU5NDI3NzBkYTU4YTJkNmQzMDVlMzU1ZWU2M2UyNjE4Y2FiMTQ1ZDM2ZTRjYzMwNTM2ZDAwNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMzA3NTEwNmQwNTYzZGIzOTU3NDM2Yzk2ZTVlZTcwNTg4Mzg1MjRjOGY5ZTQyOTdkNWY0MGNkMGNhM2ZhMzUifQ"
+          "resource": "repo://BotFarm/appsettings.json",
+          "version": "repo-file-v1:sha256:88815d4d0f08ab7573c314f3baa33cc897397549f4508162061f026fed2bb50f"
         }
       ]
     },
@@ -171,22 +175,36 @@
       "statement": "BackupCopyWorker records the BackupUploaded event only for an archive it actually uploaded and verified.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L250-L260",
-          "version": "repo-lines-v1:sha256:cc9a40e961b1914a2d343280172036ce0be229e7c3d4eb60bbf560a4bdffb4e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjMGI0NDhhODU2NGM3OGQ0NjZlOGNiZWI5MzUyYWMyNWFjN2VlYWMyNWE2ZDJjYzQwYzBlMDBkNGI3OGM1M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NjI2MTA5ZThkMGQxN2Y1Mjg2MDJiN2I1MmJkMTkxNDg5OTFlYThmM2VmYTg0OGYyNDYwNDVkZGFjN2RiNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1OGI0ZGY3ZDJjMGU4MmM4NjkzYmVhOWI2ZjBhZjZjMmZmN2UzY2Q5YjUxZGZhYmJkZGNkYTI1MmQ4MDY0OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NWUzZjA0NTg3MjAyNzUyYzNlM2M4OGQwYjIyZjMyODNjZmM5Y2E0NzRkZDBkZTBjMWVjODRmN2EyMWUzNTQifQ"
+          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L200-L230",
+          "version": "repo-lines-v1:sha256:6030cdbd0c52c8586fb11ca10b35328962dbf3e7706aa86eca5f2fde786dd34b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxZGQ5MzI3YjU0NTAyZjcxNDAzZTkxYTRkYzcwYTI4ODhhOTc0YjlmM2M2N2E1NTMxNzJhYmNkZjJiMDllYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5M2ZjOTc4OTQxNDA2MjMwOTZjYTlkYjcxNTQ0MjJkNDA0NGNkZGJmYzk1YWQ0MGRhYTc4NWY5YjkzNDJjZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNzQ0MmFiZDU4MWYyOTNhZmU1MzIyMjE2NTAwOWM4OWJkZGZkNGNkOTdhYmQ0ODY1ZWQ2MDM5MGFhMDFiOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyOTY1YWU1Mjg2YzYzOTEyZGY1YTk0OGYyODExZmE0M2M1YTVmZjNlMzdiOGE2NzZjMjY3YzBjMmI1NmNkZGIifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BackupCopyWorker.cs#L28-L34",
-          "version": "repo-lines-v1:sha256:566e8d002067206ab7741d111a035afb3c70c1c87dbab65f76eea793c122aacc:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRiZTc5Y2E2OGNlNjU3OWQxOTMwZmU2Y2E5NzhiMmM4YzAwMzA4NWNlYTY4YWYxYTNjZjgwZTVhZTBhZjFiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTMwZTA1OTNlYTRhZTU2YzMwOGNjYjcyYWMyMWZhMWNjMWUzOWUwYTNjN2NmZjhjNzhjNjZiMzZkYWM5YmMyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWIzYTBkMDJmOGE0MTQ1MmUzZjllZjlmMWUwNjY3MmQxODIxZjI5YWI5MDdmYjQ3M2NhOTA3Nzk0ZWZiODdiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDc3NzdhOTczZWRlNzIxNGI1M2E0MDEyZDhkMGQyMjQwODhjMjBjOTNlNzljMWViMzYyNDIzODUyMzc0NTAxYiJ9"
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BackupCopyWorkerTests.cs",
+          "version": "repo-file-v1:sha256:d651b213556772aa17c4e2898b25a904586f7538299272079ad3bac1c559f8a5"
+        }
+      ]
+    },
+    {
+      "id": "claim_0540905223ca482db1fc19fc83dd73cd",
+      "statement": "LogLevelController applies the minimum log level to NLog through the minLevel global diagnostics value and to a logging filter that decides what the OpenTelemetry log export receives, starting from a local copy in the settings folder (else Logging:LogLevel:Default, else Information) and following saved Logging app settings, rewriting or deleting the copy on each change.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Logging/LogLevelController.cs#L10-L129",
+          "version": "repo-lines-v1:sha256:cf292e37e9ac6faa9386432efefbc9e8616c4cbf2cfb5c7dd0fb80cd3c2ce81a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5YzE5N2IxOTA0ODNmMWI3MGQ0MTQxMDZhZTYxMmM5OTg3ZTI3MzI2NzAxNTBiY2EwYzJjOTc0Zjc5M2MwYTBlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlYjkzOTMxNzhjZThhZDIzNDJkMDU2ZTJhMjliNmIyZjljYWQ5M2VmZDc2MmNlZDg3YWMxY2ZlYzkxMjY5MjVkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
-          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BackupCopyWorkerTests.cs#L723-L740",
-          "version": "repo-lines-v1:sha256:c14ea356f1cc0d90eab529990cc70671e69e58f2c5e75a35f6b5df5cbd0c291a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1ZGMzNjgwZDQ4MTU2M2JlYjQxNTU2M2Y1MmU0NDM5MDc4MjVmNjUyYWUwMzc0ZmU5ODEyMWFjZGI1NDMyY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYjMxMjI4ODk1OTIwZWY5MDE3OTE3NjhiYmMyZTljOTk0ZjIyMTc3YTFlYzU0YjUwOTg1Y2I4ODNkMzg0MTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlMTE5YjYyZDVmYzg1YTYwN2ZhNWZmNWVkZmJiMzkwZjA4MDI3OWNkOGFkNmFjODAxZmViY2RiMzcwNzlhODYifQ"
+          "resource": "repo://BotFarm/Program.cs#L17-L29",
+          "version": "repo-lines-v1:sha256:9616c77bdd41033e69f7a4ccc82004824a7b8a0bc57c23be98b6bb0fe51478a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MGY1MThlNTU0ZWYwNDA3MDA5ZDAzOGMzMGJjYWUxZTE0YWE3M2I5MjZiNTc3YjNlNDU1MTVjYzNlNjE5MGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNjkxZGYwODJkYmU2NzFjY2YyOTJlNDVhMzlmYTljZTliODM1OTA0MzJlNWE0NmI0ODk5ZTAxMDM0MjE2ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmMzBiMjQwNzBiYjVmNzljNGZmMDBmNzEwZWM5ZmM0MjdkODZmNWU2ODdjYWNhNzM2ODMyYjBmZjNmMzUwYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3NDI1ODY5Nzc3ZDkyNTBmYjQ0MWUxM2FjNjRmNWNiNmM1MGEyZDhiNzI4ZWFhY2Q4NDFmMThmZTQyMzdiNzQifQ"
+        },
+        {
+          "resource": "repo://BotFarm/nlog.config",
+          "version": "repo-file-v1:sha256:9c55fadfaeadee6ce66d0615f725f103331f42bb049a47612d4fcc27ff00f3fc"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-03T08:46:31.897Z"
+    "at": "2026-12-16T17:24:15.143Z"
   }
 }

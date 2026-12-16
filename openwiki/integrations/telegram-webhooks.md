@@ -14,14 +14,12 @@ sources:
     resource: repo://BotFarm.Core/Helpers/ChatReachability.cs
   - id: openwiki-source-af0f35b3ce4f52d8a4d0417a
     resource: repo://BotFarm.Core/Helpers/TransientErrors.cs
+  - id: openwiki-source-06c01f5e5d0d64d6d046c258
+    resource: repo://BotFarm.Core/Services/BotConfigValidator.cs
   - id: openwiki-source-eac1d06e4926176426695fe7
     resource: repo://BotFarm.Core/Services/BotControlCoordinator.cs
   - id: openwiki-source-1d926748a20c3e7b9c558fe5
     resource: repo://BotFarm.Core/Services/BotWebhookInitializerService.cs
-  - id: openwiki-source-6a9a06440d9e4ee27b99fc01
-    resource: repo://BotFarm.Core/Services/MongoTransientErrorClassifier.cs
-  - id: openwiki-source-095e1e0df73ae8acb4a0ff4d
-    resource: repo://BotFarm.Core/Services/SshTransientErrorClassifier.cs
   - id: openwiki-source-ba905435b28d4d9a14061449
     resource: repo://BotFarm.Core/Services/TelegramBroadcastService.cs
   - id: openwiki-source-c431b57e452c6e5737ea444d
@@ -60,10 +58,10 @@ sources:
     resource: repo://tests/BotFarm.IntegrationTests/Host/WebhookPipelineTests.cs
   - id: openwiki-source-e2012c4a08961c92b5c9c92c
     resource: repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs
-generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
+generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-03T08:46:31.897Z
+    at: 2026-12-16T17:24:15.143Z
 ---
 
 # Telegram Webhook Integration
@@ -78,7 +76,7 @@ Webhook transitions are driven by `BotControlCoordinator`, not by configuration 
 <base-url>/api/<bot-name>/update
 ```
 
-After the webhook is set, `EnableAsync` registers the bot's Telegram command menus; a failed registration is logged and reported to the admin chat but does not fail the enable (see [Bot Runtime Lifecycle](../architecture/bot-runtime.md#command-menus)).
+After the webhook is set, `EnableAsync` registers the bot's Telegram command menus. It loads the bot's payment settings first, because they decide which payment commands the menus list; when they cannot be read the menus are built with payments off. A failed registration is logged and reported to the admin chat but does not fail the enable (see [Bot Runtime Lifecycle](../architecture/bot-runtime.md#command-menus)).
 
 `DisableAsync` delegates to `BotService.Pause`, which deletes the webhook and returns `false` after logging any non-cancellation failure. Caller cancellation is passed through every step. Resolution happens on every enable; nothing is cached across bots. If no resolver matches, the initializer throws, and the coordinator retries and eventually marks the bot `Error` with its gate closed. Webhook failures never delay HTTP startup.
 
@@ -97,7 +95,7 @@ The static resolver's HTTPS check does not apply to ngrok results, so the ngrok 
 
 ## Webhook secret token
 
-Every `SetWebhook` call passes a secret that Telegram echoes in the `X-Telegram-Bot-Api-Secret-Token` header. `WebhookSecretProvider` reads the bot's current `BotConfig`, which is filled from its stored settings (see [Bot Settings](../architecture/bot-settings.md)), and returns the custom webhook secret when one is stored. Telegram accepts 1–256 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`; the settings save rejects anything else, and an invalid value reaching the provider throws a message naming the bot. When no custom secret is stored, the provider derives a stable one: the unpadded base64url form of HMAC-SHA256, keyed by the bot token, over a fixed purpose string (43 characters). Changing the token therefore changes the derived secret; a save that changes the token or secret re-applies an enabled bot so Telegram gets the new one. A bot with neither a custom secret nor a token makes the provider throw `BotNotConfiguredException`. The secret is never logged.
+Every `SetWebhook` call passes a secret that Telegram echoes in the `X-Telegram-Bot-Api-Secret-Token` header. `WebhookSecretProvider` reads the bot's current `BotConfig`, which is filled from its stored settings (see [Bot Settings](../architecture/bot-settings.md)), and returns the custom webhook secret when one is stored. Telegram accepts 1–256 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`; the settings save rejects anything else (`BotConfigValidator.IsValidWebhookSecret`), so the provider returns a stored secret as it is. When no custom secret is stored, the provider derives a stable one: the unpadded base64url form of HMAC-SHA256, keyed by the bot token, over a fixed purpose string (43 characters). Changing the token therefore changes the derived secret; a save that changes the token or secret re-applies an enabled bot so Telegram gets the new one. A bot with neither a custom secret nor a token makes the provider throw `BotNotConfiguredException`. The secret is never logged.
 
 ## Handling a delivery
 
@@ -106,15 +104,16 @@ Each bot project has a small controller deriving from `UpdateControllerBase` (in
 1. **Secret check.** The request must carry exactly one non-empty secret header that matches the expected secret in constant time. Otherwise it logs (without either value) and returns **401**; the log is a warning while the bot can process updates and information while it is gated, since Telegram may still send the previous secret during a webhook secret change. A bot with no token has no secret to check and gets **503**, like a disabled bot.
 2. **Gate check.** If the bot is not `Applied` and enabled, it returns **503** without processing, so Telegram redelivers later.
 3. **Duplicate check.** `IUpdateDeliveryGuard.TryAcceptUpdate` records the update ID. An ID already accepted for this bot is acknowledged with **200** and not processed again.
-4. **Processing.** The update goes to `IUpdateService.ProcessUpdate`. Success clears any recorded failures and returns **200**.
+4. **Processing.** The update goes to `PaymentUpdateHandler` first, which handles donation pre-checkout queries, successful donation payments and typed donation amounts, and passes every other update to `IUpdateService.ProcessUpdate` (see [Telegram Star Payments](./telegram-stars-payments.md)). Success clears any recorded failures and returns **200**.
 5. **Temporary failure.** If `TransientErrors.IsTransient` matches the exception, the guard releases the ID so the next delivery is processed. The action logs a warning, alerts, and returns **503** so Telegram retries. On the fifth temporary failure (`MaxTransientAttempts`), it logs an error, alerts that the update was dropped, and returns **200** so one update cannot block the queue behind it.
-6. **Permanent failure.** Any other exception is logged and alerted, and the update is acknowledged with **200**.
+6. **Lost chat.** If `ChatReachability.IsUnreachable` matches (the bot was removed from or blocked in the chat), the failure is logged as a warning without an alert, since there is nothing for an administrator to act on, and the update is acknowledged with **200**.
+7. **Permanent failure.** Any other exception is logged as an error and alerted, and the update is acknowledged with **200**.
 
 Each request is also recorded in `UpdateMetrics`: a processed update (success or failure) is counted by its kind with the time from just after the duplicate check until handling ended, and a delivery that is rejected (401 or 503 gate), skipped as a duplicate, fails, is retried, or is dropped is counted by that outcome. Recording failures are logged as warnings and never change the response. See [Metrics and Observability](../operations/observability.md).
 
 Telegram gives a webhook request 60 seconds (`Constants.TelegramWebhookTimeout`). The bot's Telegram client times out its own Bot API requests after 25 seconds by default, so an update stalled on an outbound call fails as a temporary error and gets an answer before Telegram gives up on the delivery.
 
-`TransientErrors` searches the exception chain, including aggregate inner exceptions. It treats timeouts, HTTP, socket, and I/O errors, and Telegram API errors with code 429 or 5xx as temporary, plus anything a registered `ITransientErrorClassifier` recognizes: `MongoTransientErrorClassifier` adds MongoDB connection and execution-timeout errors, and `SshTransientErrorClassifier` adds SSH connection, timeout and lost-connection errors (used by [SFTP Backup Copies](./sftp-backup-copies.md)). A cancellation counts only when it wraps a timeout. Other Telegram rejections are permanent.
+`TransientErrors` searches the exception chain, including aggregate inner exceptions. It treats timeouts, HTTP, socket, and I/O errors, and Telegram API errors with code 429 or 5xx as temporary, along with MongoDB connection and execution-timeout errors and SSH/SFTP connection, timeout, proxy and lost-connection errors (used by [SFTP Backup Copies](./sftp-backup-copies.md)). The list is a fixed set of exception types in one place; there is no classifier registration. A cancellation counts only when it wraps a timeout. Other Telegram rejections are permanent.
 
 Error alerts go through `INotificationService` with the update's message for context. They are limited to one per minute per bot via `TryAcquireAlertSlot`. Sending is best-effort: the notification service logs a failed alert as a warning instead of throwing, so it never changes the response.
 
@@ -134,4 +133,4 @@ Error alerts go through `INotificationService` with the update's message for con
 
 ## Focused tests
 
-`UpdateControllerTests` cover metrics recording for each outcome and processed kind, the 401 rejection before the readiness check, the 503 gate (including a bot with no token), duplicate suppression, redelivery after 401/503, transient retries up to the drop limit, failure-count reset, permanent Telegram rejections, and alert throttling. `TelegramNotificationServiceTests` cover a failed alert being logged rather than thrown. `UpdateDeliveryGuardTests` cover windows, per-bot isolation, and capacity eviction. `WebhookSecretProviderTests` and `BotConfigValidatorTests` cover stored and derived secrets and the not-configured case. `TransientErrorsTests` covers classification and the dependency classifiers, and `ChatReachabilityTests` covers lost-access versus other errors. `TelegramBroadcastServiceTests` cover pacing, separating unreachable from failed chats, rate-limit waits and the attempt limit, progress, cancellation, and one broadcast per bot. `BotServiceTests` cover dropping pending updates with and without a registered webhook. `BotWebhookInitializerServiceTests` and the resolver tests cover the enable/disable order, resolver precedence, missing resolvers, HTTPS validation, the tunnel environment variables (`EnvironmentTunnelWebhookUrlResolverTests`), and ngrok retries. `WebhookPipelineTests` in `BotFarm.IntegrationTests` run the real host against a fake Telegram API: startup registers the webhook at the public URL with the secret, `/start` gets the welcome, a request without the secret is rejected, a repeated update is processed once, group commands are answered only when addressed to the bot, and updates are counted by kind and outcome. Operational configuration is in [Configuration and Operations](../operations/deployment.md).
+`UpdateControllerTests` cover metrics recording for each outcome and processed kind, the 401 rejection before the readiness check, the 503 gate (including a bot with no token), duplicate suppression, redelivery after 401/503, transient retries up to the drop limit, failure-count reset, permanent Telegram rejections, and alert throttling. `TelegramNotificationServiceTests` cover a failed alert being logged rather than thrown. `UpdateDeliveryGuardTests` cover windows, per-bot isolation, and capacity eviction. `WebhookSecretProviderTests` and `BotConfigValidatorTests` cover stored and derived secrets and the not-configured case. `TransientErrorsTests` covers classification, and `ChatReachabilityTests` covers lost-access versus other errors. `TelegramBroadcastServiceTests` cover pacing, separating unreachable from failed chats, rate-limit waits and the attempt limit, progress, cancellation, and one broadcast per bot. `BotServiceTests` cover dropping pending updates with and without a registered webhook. `BotWebhookInitializerServiceTests` and the resolver tests cover the enable/disable order, resolver precedence, missing resolvers, HTTPS validation, the tunnel environment variables (`EnvironmentTunnelWebhookUrlResolverTests`), and ngrok retries. `WebhookPipelineTests` in `BotFarm.IntegrationTests` run the real host against a fake Telegram API: startup registers the webhook at the public URL with the secret, `/start` gets the welcome, a request without the secret is rejected, a repeated update is processed once, group commands are answered only when addressed to the bot, and updates are counted by kind and outcome. Operational configuration is in [Configuration and Operations](../operations/deployment.md).

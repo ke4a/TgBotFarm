@@ -5,7 +5,7 @@ description: How the operator UI (dashboard, bot pages, sign-in and setup) choos
 tags: [localization, i18n, admin-ui, culture, blazor]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-03T08:46:31.897Z
+    at: 2026-12-16T17:24:15.143Z
 sources:
   - id: openwiki-source-4f8eb3642edddaf7956b6d05
     resource: repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs
@@ -21,8 +21,6 @@ sources:
     resource: repo://BotFarm.Core/Localization/TranslationFiles.cs
   - id: openwiki-source-32d040660ba266e85195778b
     resource: repo://BotFarm.Core/Services/JsonLocalizationService.cs
-  - id: openwiki-source-b4d82fa7a6133507fa36a6e9
-    resource: repo://BotFarm.Shared/Components/BotDashboard.razor
   - id: openwiki-source-4d54ab90f322b145293055bc
     resource: repo://BotFarm.Shared/Components/LanguagePicker.razor.cs
   - id: openwiki-source-ab46589d7ae650423477729b
@@ -51,12 +49,12 @@ sources:
     resource: repo://TestBot/Pages/TestBotDashboard.razor
   - id: openwiki-source-2490216e45d5bee4b169d769
     resource: repo://tests/BotFarm.TestKit/AdminLocalizationTestExtensions.cs
-generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
+generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
 ---
 
 # Admin UI Localization
 
-The admin UI — the Blazor dashboard, each bot's page, and the Razor account pages — runs in a language the operator picks. It ships in English (`en-US`), Russian (`ru-RU`) and Ukrainian (`uk-UA`). This is separate from the bots' own chat texts, which `ILocalizationService` serves from each bot's `Languages/` folder (see [Adding a Bot Module](../workflows/adding-a-bot.md)).
+The admin UI — the Blazor dashboard, each bot's page, and the Razor account pages — runs in a language the operator picks. It ships in English (`en-US`), Russian (`ru-RU`) and Ukrainian (`uk-UA`). This is separate from the bots' own chat texts, which `ILocalizationService` serves from each bot's `Languages/<bot>/` folder and the shared `Languages/Shared/` set in `BotFarm.Core` (see [Adding a Bot Module](../workflows/adding-a-bot.md)).
 
 ## Translation sets
 
@@ -66,9 +64,9 @@ Strings live in flat JSON files at `AdminLanguages/<set>/<culture>.json`. A **se
 | --- | --- | --- |
 | `BotFarm` | host project | account pages, the operational dashboard, the log viewer, Identity error texts |
 | `BotFarm.Shared` | shared component library | layout, navigation, shared dashboard cards, `LanguageName`, MudBlazor built-in texts |
-| `<BotName>` | each bot module | that bot's dashboard page texts (title, heading, logo alt text, footer) |
+| `<BotName>` | each bot module | that bot's dashboard page texts (title, heading, footer) |
 
-`JsonAdminStringLocalizerFactory` replaces the default `IStringLocalizerFactory`. It loads every set under `AdminLanguages` in the application base directory once, when it is created. It reads them through `TranslationFiles`, the same reader `JsonLocalizationService` uses for bot translations under `Languages/<bot>/<culture>.json`. Each file must be a JSON object with only string values; anything else throws `InvalidDataException`, so a broken file stops startup. Set and culture names compare ignoring case; keys compare exactly. `IStringLocalizer<T>` picks the set named after `T`'s assembly, so a component only needs `@inject IStringLocalizer<MyComponent> L`.
+`JsonAdminStringLocalizerFactory` replaces the default `IStringLocalizerFactory`. It loads every set under `AdminLanguages` in the application base directory once, when it is created. It reads them through `TranslationFiles`, the same reader `JsonLocalizationService` uses for bot translations under `Languages/<bot>/<culture>.json` and the shared `Languages/Shared/<culture>.json` set (a bot's own key overrides the shared one). Each file must be a JSON object with only string values; anything else throws `InvalidDataException`, so a broken file stops startup. Set and culture names compare ignoring case; keys compare exactly. `IStringLocalizer<T>` picks the set named after `T`'s assembly, so a component only needs `@inject IStringLocalizer<MyComponent> L`.
 
 A key resolves to the current UI culture's value, then the `en-US` value, then the key itself marked as not found. Missing keys are logged at Debug level once per set, culture and key.
 
@@ -110,11 +108,11 @@ Two pickers call it:
 
 ## Containers and ICU
 
-The Alpine runtime image normally runs in globalization-invariant mode, which supports no named culture. The `BotFarm/Dockerfile` base stage installs `icu-libs` and `icu-data-full` and sets `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false`. Without them, `AdminLanguageCatalog` cannot create `ru-RU`/`uk-UA` and startup fails with a message pointing at invariant mode. The same step installs `tzdata`, because the dashboard shows times in each viewer's browser time zone and `ScheduledJobs:TimeZone` names an IANA zone; the base image has none besides UTC. See [Configuration and Operations](../operations/deployment.md).
+The Alpine runtime image normally runs in globalization-invariant mode, which supports no named culture. The `BotFarm/Dockerfile` base stage installs `icu-libs` and `icu-data-full` and sets `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false`. Without them, `AdminLanguageCatalog` cannot create `ru-RU`/`uk-UA` and startup fails with a message pointing at invariant mode. The same step installs `tzdata`, because the dashboard shows times in each viewer's browser time zone and the backup time zone setting (see [App Settings](./app-settings.md)) names an IANA zone; the base image has none besides UTC. See [Configuration and Operations](../operations/deployment.md).
 
 ## Bot modules
 
-A bot module adds its own set at `<Bot>/AdminLanguages/<Bot>/<culture>.json`, with at least an `en-US` file plus any of the supported cultures it translates, and injects `IStringLocalizer<TheirPage>` in its dashboard page. The `templates/BotFarm.Bot` template and TestBot ship the `Page.Title`, `Page.Heading` and `Page.Footer` keys; the logo's alt text needs no key because the shared `BotDashboard` layout uses the bot name. Shared cards (`DashboardChats`, `DashboardStats`, `DashboardWebhook`, `DashboardBackups`) come already localized from `BotFarm.Shared`. See [Adding a Bot Module](../workflows/adding-a-bot.md).
+A bot module adds its own set at `<Bot>/AdminLanguages/<Bot>/<culture>.json`, with at least an `en-US` file plus any of the supported cultures it translates, and injects `IStringLocalizer<TheirPage>` in its dashboard page. The `templates/BotFarm.Bot` template and TestBot ship the `Page.Title`, `Page.Heading` and `Page.Footer` keys; the shared `BotDashboard` layout puts the bot name in the app bar title, so no key is needed for it. Shared cards (`DashboardBackups`, `DashboardChats`, `DashboardBotProfile`, `DashboardBotSettings`, `DashboardPayments`, `DashboardWebhook`, `DashboardStats`) and their dialogs come already localized from `BotFarm.Shared`. See [Adding a Bot Module](../workflows/adding-a-bot.md).
 
 ## Testing
 

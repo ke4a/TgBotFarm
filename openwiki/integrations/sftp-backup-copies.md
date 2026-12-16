@@ -3,16 +3,17 @@ type: integration
 title: SFTP Backup Copies
 description: How BotFarm copies each new backup archive to an SFTP server, verifies and prunes the copies, alerts on failures, merges server and remote backups into one list, restores or downloads SFTP-only backups, deletes from chosen places, and keeps SFTP secrets out of logs and views.
 tags: [integration, backups, sftp, ssh]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-03T08:46:31.897Z
 sources:
   - id: openwiki-source-f72f09a03a8e532dfd32102b
     resource: repo://BotFarm.Core/Abstractions/IBackupCatalog.cs
   - id: openwiki-source-27bd50c83e322d9d12df26ed
     resource: repo://BotFarm.Core/Abstractions/IRemoteCopyStatusStore.cs
+  - id: openwiki-source-af0f35b3ce4f52d8a4d0417a
+    resource: repo://BotFarm.Core/Helpers/TransientErrors.cs
   - id: openwiki-source-c071952f91fc4626427ff492
     resource: repo://BotFarm.Core/Models/BackupEntry.cs
+  - id: openwiki-source-0a8f4aadcf7eb30e259c5a60
+    resource: repo://BotFarm.Core/Services/AppSettingsOptions.cs
   - id: openwiki-source-6dd9c9a108c849f6b84c20de
     resource: repo://BotFarm.Core/Services/BackupCatalog.cs
   - id: openwiki-source-98c56e8428edd42144345e40
@@ -29,50 +30,45 @@ sources:
     resource: repo://BotFarm.Core/Services/SftpBackupStore.cs
   - id: openwiki-source-5498b0559deea5ac091751e1
     resource: repo://BotFarm.Core/Services/SftpOptions.cs
-  - id: openwiki-source-095e1e0df73ae8acb4a0ff4d
-    resource: repo://BotFarm.Core/Services/SshTransientErrorClassifier.cs
-  - id: openwiki-source-869318689d1886d1c379f12a
-    resource: repo://tests/BotFarm.Core.UnitTests/Services/BackupCopyWorkerTests.cs
-  - id: openwiki-source-2dae7d6c8c6c0c7b1c6b4e43
-    resource: repo://tests/BotFarm.Core.UnitTests/Services/MongoDbBackupServiceTests.cs
-  - id: openwiki-source-0af78b0c4e674c4b4fc43406
-    resource: repo://tests/BotFarm.IntegrationTests/Backups/SftpBackupStoreTests.cs
   - id: openwiki-source-e438b6ea641cd5119b384c2e
     resource: repo://tests/BotFarm.IntegrationTests/Host/SftpSecretExposureTests.cs
   - id: openwiki-source-f8f5ea69d25f98cb267dcc59
     resource: repo://tests/BotFarm.IntegrationTests/Host/SftpStartupTests.cs
-generated: { by: "claude-code", at: "2026-12-03T08:46:31.897Z" }
+generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-16T17:24:15.143Z
 ---
 
 # SFTP Backup Copies
 
-Backups are created on the server (see [Persistence and Backups](../architecture/persistence-and-backups.md)). When an SFTP server is configured, every new archive is also copied there automatically, so a copy survives if the server or its disk is lost. The code calls this off-server place "remote storage" whatever provider sits behind it; `IRemoteBackupStore` is the provider contract and `SftpBackupStore` the only implementation. Without SFTP settings, backups stay on the server exactly as before and nothing about copies is attempted or alerted.
+Backups are created on the server (see [Persistence and Backups](../architecture/persistence-and-backups.md)). When an SFTP server is set up on the dashboard, every new archive is also copied there automatically, so a copy survives if the server or its disk is lost. The code calls this off-server place "remote storage" whatever provider sits behind it; `IRemoteBackupStore` is the provider contract and `SftpBackupStore` the only implementation. Without an SFTP host, backups stay on the server and nothing about copies is attempted or alerted.
 
 ## Configuration
 
-`SftpOptions` binds the `Sftp` configuration section (in Docker Compose, the `SFTP_*` variables map to `Sftp__*`):
+The SFTP connection is an app settings group edited in the **Backup settings** dialog, opened from the pencil on the main dashboard's Backup copies card; it is not read from configuration, so `Sftp:*` keys or `SFTP_*` variables have no effect (see [App Settings](../architecture/app-settings.md)). `SftpOptionsSetup` fills `SftpOptions` from the saved settings, and `IOptionsMonitor` hands every operation the current values, so a change applies to the next connection without a restart:
 
 | Setting | Meaning |
 | --- | --- |
-| `Host`, `UserName` | Required. |
-| `Password`, `PrivateKey`, `PrivateKeyPath` | One is required. The key text in `PrivateKey` (an OpenSSH key, line breaks included) wins over the key file, and either key wins over the password. `PrivateKeyPassphrase` decrypts an encrypted key. |
-| `HostKeyFingerprint` | Required: the `SHA256:...` value `ssh-keygen -lf` prints. Only a server whose host key matches is trusted. |
+| `Host` | Turns copies on: `IsConfigured` is true exactly when a host is saved. |
+| `UserName`, `HostKeyFingerprint` | Required once a host is set. The fingerprint is the `SHA256:...` value `ssh-keygen -lf` prints; only a server whose host key matches is trusted. |
+| `Password` or `PrivateKey` | One is required once a host is set. The private key text (an OpenSSH key, line breaks included) wins over the password; `PrivateKeyPassphrase` decrypts an encrypted key. The validator checks on save that the key can be read. |
 | `Port` | Default 22. |
-| `RemoteFolder` | Default `botfarm-backups`; relative to the SFTP user's home folder unless absolute. |
+| `RemoteFolder` | Default `botfarm-backups`; relative to the SFTP user's home folder unless absolute; trimmed and stored without a trailing slash. |
 
-`MissingSetting` names the first required setting that is missing (for example `Sftp:Host`), and copies count as set up only when there is none. `Target` (`user@host:port/folder`) is the only description of the server that is shown or logged. Passwords, key text, key file contents and passphrases are secrets: they belong in environment variables, user secrets or mounted files and are never logged or displayed. Changing the settings to another server or folder takes effect after a restart; copies on the previous server are left there.
+The password, key text and passphrase are stored only in protected form with the host's key ring and never shown, logged or sent to the browser. `Target` (`user@host:port/folder`) is the only description of the server that is shown or logged. Moving to another server or folder leaves the copies on the previous one there.
 
-How many copies are kept per bot is `Backups:KeepRemote` (default 30, 1 to 365), read with `KeepOnServer` through `BackupRetention`.
+How many copies are kept per bot is `KeepRemote` (default 30, 1 to 365), saved with the backup schedule in the same dialog and read through `IOptionsMonitor<BackupRetentionOptions>`.
 
 ## The SFTP store
 
-`SftpBackupStore` opens a new SSH connection for every operation and closes it afterwards. During the handshake it compares the server's SHA256 host key fingerprint with the configured one and refuses any other key before anything is sent. A private key that cannot be read or decrypted fails before connecting.
+`SftpBackupStore` opens a new SSH connection for every operation, with the settings current at that moment, and closes it afterwards. During the handshake it compares the server's SHA256 host key fingerprint with the configured one and refuses any other key before anything is sent. A private key that cannot be read or decrypted fails before connecting with `PrivateKeyUnreadable`, keeping only the reader's exception type because its messages can quote key text.
 
 Copies are kept as `<RemoteFolder>/<BotName>/<archive>.zip`, each with `<archive>.zip.md5` holding the archive's MD5 as lowercase hex. An upload is written to `<archive>.zip.partial`; if its size differs from the local archive's, it is deleted and the upload fails with `ChecksumMismatch`. Otherwise the checksum file is written and the partial file is renamed over the copy with OpenSSH's `posix-rename` (or delete-then-rename when the server lacks it). A copy therefore appears under its final name, complete and with its checksum, in one step, so an interrupted upload never looks like a copy.
 
 Listing reads the `.zip` files of the bot's folder together with their checksum files; a copy without a checksum file lists with an empty MD5, and partial and foreign files are ignored. A missing bot folder lists as empty: only uploads and the access check create folders. Deleting removes a copy and its checksum file only, so files the farm did not create are never touched. `CheckAccess` signs in, creates the remote folder if it is missing, and confirms it can write there without leaving a test file.
 
-The store is the one place where SSH.NET errors become `BackupException` reasons: a rejected host key gives `HostKeyMismatch`; a rejected sign-in or denied permission `AccessRejected`; a missing file or folder `NotFound`; an error `TransientErrors` recognizes (through `SshTransientErrorClassifier`: connection, timeout and proxy errors, and SFTP failures reporting a lost connection) `Network`; a message containing "No space left on device" `StorageFull`; anything else `Unexpected`. Cancellation is never translated.
+The store is the one place where SSH.NET errors become `BackupException` reasons: a rejected host key gives `HostKeyMismatch`; a rejected sign-in or denied permission `AccessRejected`; a missing file or folder `NotFound`; an error `TransientErrors.IsTransient` recognizes (SSH connection and timeout errors, and SFTP failures reporting no or a lost connection) `Network`; a message containing "No space left on device" `StorageFull`; anything else `Unexpected`. Cancellation is never translated.
 
 ## Copying archives
 
@@ -103,7 +99,7 @@ Alerting is per bot. `AccessRejected`, `HostKeyMismatch` and `PrivateKeyUnreadab
 
 `CanCopyToRemote` is true for `ServerOnly` and `CopyFailed` entries while copies are set up, except for a backup older than the bot's oldest copy when the bot already has `KeepRemote` copies, because retention would delete the new copy at once.
 
-If the server's archives cannot be read, the list fails and remote storage is not read. Remote storage is read only while copies are set up, and never creates anything there. A remote read that fails or takes more than 10 seconds makes the list's `RemoteStatus` `Unavailable`: the server's archives are still listed, with their stored failures and running copies, and copies can still be requested. Without SFTP settings the status is `NotConnected`.
+If the server's archives cannot be read, the list fails and remote storage is not read. Remote storage is read only while copies are set up, and never creates anything there. The remote listing is cached for five minutes per bot and target in `HybridCache`; every upload or delete through the store drops that bot's entry, and the dashboard's refresh asks for a fresh read. A remote read that fails or takes more than 10 seconds makes the list's `RemoteStatus` `Unavailable`: the server's archives are still listed, with their stored failures and running copies, and copies can still be requested. Without an SFTP host the status is `NotConnected`.
 
 ## Restoring and downloading SFTP-only backups
 
@@ -117,10 +113,10 @@ If the server's archives cannot be read, the list fails and remote storage is no
 
 ## Status and connection check
 
-`RemoteStorageStatusService` combines the store's `Setup` (set up or not, the target, or the first missing setting) with the stored outcomes: the last success, and the latest failure when it is newer than the last success. `CheckConnection` runs `CheckAccess` and logs the target and the requesting administrator; without settings it fails with `NotConfigured` without contacting any server. The host's `BackupCopiesCard` on the main dashboard shows this: when not set up, the missing setting and where setup is described; when set up, the target, the last success and latest failure, and a **Check connection** action. Both retention limits are always shown, and the card still shows them when the status cannot be read.
+`RemoteStorageStatusService` combines the store's `Setup` (set up or not, and the target) with the stored outcomes: the last success, and the latest failure when it is newer than the last success. `CheckConnection` runs `CheckAccess` and logs the target and the requesting administrator; without settings it fails with `NotConfigured` without contacting any server. The host's `BackupCopiesCard` on the main dashboard shows this: when not set up, a note that copies are off; when set up, the target, the last success and latest failure, and a **Check connection** action. Its pencil button opens the Backup settings dialog. Both retention limits are always shown, and the card still shows them when the status cannot be read.
 
 ## Focused tests
 
-`BackupCopyWorkerTests` cover queue order and collapsing, skipping when not set up or when the archive is gone, matching existing copies, waiting for the backup's lock, recording outcomes, remote retention skipping held copies, and the once-per-bot settings alert. `BackupCatalogListTests`, `BackupCatalogDeleteTests` and `BackupCatalogDownloadTests` cover merging and locations, `CanCopyToRemote`, unavailable and slow remote storage, per-place delete outcomes and `Busy`, and verified downloads. `RemoteStorageStatusServiceTests`, `SftpOptionsTests` and `SshTransientErrorClassifierTests` cover the status, the settings rules and error classification; `BackupCopiesCardTests` render the card.
+`BackupCopyWorkerTests` cover queue order and collapsing, skipping when not set up or when the archive is gone, matching existing copies, waiting for the backup's lock, recording outcomes, remote retention skipping held copies, and the once-per-bot settings alert. `BackupCatalogListTests`, `BackupCatalogDeleteTests` and `BackupCatalogDownloadTests` cover merging and locations, `CanCopyToRemote`, unavailable and slow remote storage, per-place delete outcomes and `Busy`, and verified downloads. `RemoteStorageStatusServiceTests`, `SftpOptionsTests`, `SftpSettingsDocumentTests` and `TransientErrorsTests` cover the status, the settings and error classification; `BackupCopiesCardTests` render the card.
 
-`SftpBackupStoreTests` in `BotFarm.IntegrationTests` run the store against an `atmoz/sftp:alpine` container: upload with checksum, replacing a copy, listing that ignores partial and foreign files, missing folders, download, delete of a copy and its checksum only, the access check, password, key-file and key-text sign-in, a wrong fingerprint sending nothing, a wrong password and read-only folders as `AccessRejected`, and an unreachable server as `Network`. `SftpStartupTests` boot the host without SFTP settings and check that the status says not set up, backups stay local with no copy attempted, and the connection check contacts no server. `SftpSecretExposureTests` boot the host with SFTP secrets (password, then key text) and check that none appears in the status view, health output, telemetry, logs or alerts. See [Testing Strategy](../testing/strategy.md).
+`SftpBackupStoreTests` in `BotFarm.IntegrationTests` run the store against an `atmoz/sftp:alpine` container: upload with checksum, replacing a copy, listing that ignores partial and foreign files, missing folders, download, delete of a copy and its checksum only, the access check, password, key-file and key-text sign-in, a wrong fingerprint sending nothing, a wrong password and read-only folders as `AccessRejected`, and an unreachable server as `Network`. `SftpStartupTests` boot the host with SFTP and retention values only in configuration and check that they are ignored: the status says not set up, the retention defaults apply, backups stay local with no copy attempted, and the connection check contacts no server. `SftpSecretExposureTests` boot the host with saved SFTP secrets (password, then key text) and check that none appears in the status view, health output, telemetry, logs, alerts or pages. See [Testing Strategy](../testing/strategy.md).

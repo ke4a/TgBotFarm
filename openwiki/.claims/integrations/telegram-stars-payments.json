@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:4849e25ddfb95a0aa0fc1f40394db6df492eddc8e7b3af68bb8ad5e1b81caf03",
+  "claims": [
+    {
+      "id": "claim_49dc9ce0d1df40ddb9d1b5af4eb30327",
+      "statement": "AddBotPayments registers, per bot, the Donate callback handler, one RefundCallbackHandler per refund callback key, and the /donate, /terms, /support and /paysupport command handlers as keyed services.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L155-L185",
+          "version": "repo-lines-v1:sha256:eb988dcf54a3b02207810c110739cbc59d830baa9d59c563fe8088dbe7bcad93:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiZTNiZTdmMzYxYjUyZjFkNGYyNWM0NDFlNjg3OTMzYzQ4MzUyNmM2MzFjOWU1MTBmZjU2ZDUzOGVmYzA3YzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzYjFhMzIxYWE2MzhjMmM5YWIwNjE5NjI1ZTQwOGUzODViNzgwYWM4NjhmZjlhNjRlY2VhMDg5NGQ4OGZjMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmZjA2ZGE2NDU1Mzc1Y2VmZTBlNjYzZDRhM2E2ZmUxMmVlNjAzYzYyMzBhMTI3ZWZkNWNkZGJiM2JjZDQ5OTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bccc0552496f46efa6b6766ed34d21cd",
+      "statement": "Saving payment settings sorts amounts, trims contact and terms, drops empty terms, forces payment support on while donations are on, and rejects settings with no amounts, too many amounts, out-of-range or duplicate amounts, a missing or too long contact, or too long terms.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L170-L210",
+          "version": "repo-lines-v1:sha256:bbeb3dc6201393055f93129e11a96ae5c0618ac77c0aa7e3633fff0e387ae40e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NWExZDNjNGRhZTYzYjU5M2EwMzllYjMxMmFiMDBlMzQyMmFmZDVlYTIzYzZiN2Y2OWExZDY5ZDMyZmNkOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiZWZmODM5MjIyOWQ3YjRlNTYxNzhjNzAyZWZjYmRmNTEwMmI5ZGU5NmMzODdiZTBhYThkNjIzNWE5NWFmZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxZjg1MTZkN2U0YzVmYTA0OGM1ZTJlOWY0ODdlNGNiMWE5ZDUxNWFmY2E1NWEzYTczNTg0ZGUyNTAzNjU0OTUifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L70-L126",
+          "version": "repo-lines-v1:sha256:796752eb89c1407cf907a3ae3a340a8268cf16abaa5e75acb2a58001c7115936:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2YTVkZjk5MjYwZTJlMmUzZTBlYmQ5NmFjYTJhYmQ5MDFlNjBhMmUxNjRjMjI3NGFiMWZiNTk1ODEwNjc1MWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNjU5ZGM0MDhlYTVlNTUwM2Y5ZWY5ODA2YTlhODJjYzdjMWUwOTIwYzgyZDkxYzlkNTZkYzNjZWYyNmMyMWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_34c86a9661f34d3b876cb1e34c56c484",
+      "statement": "PaymentsService caches each bot's settings after the first successful read until a save replaces them; failed reads are not cached, and update flows treat an unreadable store as payments being off.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Payments/PaymentsServiceExtensions.cs#L16-L29",
+          "version": "repo-lines-v1:sha256:7c0690974515ccaf9400dff27302bfe406e78471ea589bc70bd9981d34598d00:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmZWZmNjIyYTNlZDQ1YTE3YzEwZGI4N2IwYzQ2NDk5OWQ0MWFiOGFlNTU4ZjNmNTA0NGU0YzBmZTk3ZDkwMzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlYTcxNmMzOTFlMjcyYTg4OGQyY2FmZjYwNDI1ZjdhOTdlOGVmZDg3NzI4NmNjNjg2ZWU0ZTcyZGUzMzk1YjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L43-L67",
+          "version": "repo-lines-v1:sha256:7e37d53bf46ec93b584af07f3c04d3593ad7288d13134464cfc7eecc514b293f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjYmQzMTQ3MDA4M2NhZDA1OTllMGYyYzZjNjI3NzRiNTdmOWFkNjlkMzk4YTlmZTNjODc5MDczMGRjYjUxNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhOWZjZTI5MzVmNjcyYjIzMzliMjcyNWMxMmRhOTEzYzUzN2YyOTA3ODg1Njg4ZGVkNWI1MjJiZGRlNjZjY2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc4e751abd72414b99a8184be53485a1",
+      "statement": "Donation invoice links use the XTR currency with payload donation:<chatId>, are created concurrently one per amount, laid out three buttons per row, and any failed link replaces the keyboard with a failure text.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Payments/DonationMessages.cs#L46-L121",
+          "version": "repo-lines-v1:sha256:3a42d8a662b1cb676c67ea7cd7bff2a851fa90ef94c3c2575b093f39a5b831ff:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1OTI4ZWE4NDdhMzYxNzkyNjc0NTc3YmQwNDk2OWYyY2U0OGI5ZTk1MTAwYTgzZjNmMzNmYjAzYzhlOGMwYmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1ZmE5YTFkYjViMmY0MTViYWQ5OTJiNjQ5MTY5ZGY0NWIyYzM5MTQ2MWU0MTMzM2M3YzUxOTkwYjU4MTE5ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_44789f71a1c14b49900713d65060f0f4",
+      "statement": "PaymentUpdateHandler runs before the bot's update service: it answers donation pre-checkout queries (approving only while donations are on), announces successful donations, answers typed donation amounts, and passes all other updates on.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Controllers/UpdateControllerBase.cs#L87-L109",
+          "version": "repo-lines-v1:sha256:295dbb0944875d0f12aa9a52d7da1541302ac288a933d87a5eae51d18a82c054:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMjBkNWY2NzAzMjBjODM0NzRmMDdjNDRkY2E5N2E1ZDgwMGIxYTcyMmYyMmNkZjdmMGNjYzYxZWUzN2M5YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YjM5ZmNiMzdiZjA4NzRiM2IwZjA1M2MxYjkxNmYxZTM1YzFkYTA5MDkwY2M5ZDJhYTAxMmNlMDBlOWIwOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjYTVlOWEyMzFlNTE4YTQwOTQ3ZTMxMjdmZWI3ZTUxMTEwNTBiMDJlZTYzNmFiOGQ4NzIwYTlmNWI5MmMxYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlNDQ0ZDVhMWM5OGFhMTVjNmQ4NGJiNTFjMmEzMWEyYWJiNjAzNjM4YWNlODBjZmU3NDI2MGI4MmIzYjM0MTUifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Payments/PaymentUpdateHandler.cs#L47-L134",
+          "version": "repo-lines-v1:sha256:2eb2849f20c4e5de675f6df108306baa052b833c76052a3f8ad4ad202106c608:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjNGYwNTQ1YmUwZGE3NzIxYjRmOGFlNmYzY2JiMzY2MTJlZGRjN2FjZDA5N2UyZjZlMzg5OTJhZTRkNTVjMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiMmRlNWQ2NjMyNDAzY2YxNDE2NDFmOGI1YzA2NjdlZDI4YTYzNzZiMTMzNjliZDk0NmFhNDlmODgyYTIzOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlMWIzOTg3ODlmMDY2NzVlY2MwMDIzNjg0YTM2Y2VhODJjMWFjMzZiZjdmN2Q2M2M1NzgzNDNjNDNmNTA3OWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_446b585f11fd48c19b5258cca6fae31b",
+      "statement": "A successful donation is logged and, when the bot has an admin chat, announced there silently with amount, donor link, chat name, payment ID and a Refund button.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Payments/PaymentUpdateHandler.cs#L136-L177",
+          "version": "repo-lines-v1:sha256:48354b2513f6ba79b6a36749d207ed43cb5c88a40c7afc43056dfafe848264c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMDI1ODNhOTc1NDk4ZjFlNTUzYjVhMjQ5ZmMxZjFmOTZkMjg2MjRmYzU1MGYyZTVjM2M1ZmNjYTAxNWUwZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyZTAxZWQ5ZjU4OWIzYTVhMDI2MGYyODAwOTRlNDZiZGI3MWQxMzM5NDFlMzdlNzk0NGNkODdhNzI2YmUzNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmOThjMGE2N2M2YzkyMWVlM2U2NzZiMjY4ZWQ0ZTJmYTM5NWE5ZTg1N2U1MjExNjFkZDNlYTIxNDdkOTM5YjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_186d448b07e1438cb58511ae1fc4973d",
+      "statement": "Refund buttons act only in the bot's admin chat; Refund asks for confirmation, Confirm calls RefundStarPayment and marks the notice with the refunding administrator, already-refunded payments are marked as such, and other errors are posted while the Refund button is restored.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Payments/RefundCallbackHandler.cs#L63-L183",
+          "version": "repo-lines-v1:sha256:b8877b71eef84af283c4bcccabd714f86a841c2883bb747724213d7f19c7bbe9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmOWY4YWVlNTRiNzQwZDYzYWI3MWU1NmE1ZGY2ZjU5ZTNlOGRmNTI5OTczZDY5MWQzZTBlMjVjNjg0NGZiZTA3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMWYyMWNmZjI3YzdlNzliNTAyMjcwODg0MTI0MDM5OTcxZmRkMDY1MjQ5MzRmYWQyZjUxODFkZThkNDg0YjA3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1MjQzODQ4MmIxMmI0Nzg0ZDNjNTBhMTg2YzAwMzM0MDZhNmY4MTQ4NDU1YjA4ZjEwM2ZkODNiNTg5MzEwOGJlIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_d7558bcc80944107ad32d552e129b3d3",
+      "statement": "/terms and the support commands are available only while payment support is on and reply ephemerally; /terms falls back from the chat language to the default terms entry and then the TermsDefault text with the support contact.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Payments/SupportCommandHandler.cs#L44-L60",
+          "version": "repo-lines-v1:sha256:4e5cd25569a15d8bf956096d2f9f6512f53dc51f0e66d0a54646d0d6dda7e9b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjdmNGZjOTI2OWI3MDY0MDZkZTg5MWI2NTM0NWM3NWFkZTk0OWJjZDY3NjM1YzFmZDIyNWRlOGJlMjkzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MWM2NTU2MmIyNGEzYzhmMTg5Y2MxZWNmZjRiY2FhYzc1YzUyNmRlMjQwZDk4Y2I5N2UzMmNmODY5M2I5MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Payments/TermsCommandHandler.cs#L30-L48",
+          "version": "repo-lines-v1:sha256:4ed3d7cc951b22d2cd1d27e31efa7960d55214b099ae486a02c95c87e8e8a811:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNDNkYjg4OWI0NDZmZTY5NjMxMjA4YThjMDE0NTQyMzM2Y2I5MzgwYjFmMWZjYjA1YmJjNjA5YjFmMTczMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0ZTM3MjgzZjk2NGZkODBkNDlkNzY5MDdlMTA5MTM1N2FiMzY0ZTQ4NmFjYjczMWRjNzBmNmFlYzczY2EyZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e1ab55fed7340a59a4929ba69ade579",
+      "statement": "Typed donation amounts are handled only for ephemeral or private-chat non-command text; in groups replies must target a bot message with an invoice button, and amounts must be whole numbers within the donation limits.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Payments/DonationReplies.cs#L34-L88",
+          "version": "repo-lines-v1:sha256:0aceff52256a2ee1d978da9db69bfd9545a51cd3b2d98966da2cca5082069cfe:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhZWQwMDRlNGU0MzUyZjU0OWJlYTBmMWY1OGYwNDBiZDI5OWYxNDIxZTIxNThlMzE0NzZlYjE0MmE3YmIyYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2NDRmZjlhNjk5MWMxNzA4Y2ExZjg2MDdiY2JmNWM4ZGU5ZDIyZjc3M2EwNjNiNjc1ZGQ1MjI5ZTlhYmI4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_60f2c285c7664ff3930c8c34fa7782b4",
+      "statement": "After payment settings are saved, the dialog re-registers the bot's command menus when the bot can process updates.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Shared/Components/PaymentSettingsDialog.razor.cs#L208-L220",
+          "version": "repo-lines-v1:sha256:3d7e3668c0f198322b884545d92a45d6b48dfe67e2d0cc32d1ec59b0d2797eb8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNGUxYTZmZDY0MzU0MDhlOTU0NDk3ZjZmMzNlMzBlNmJhOGRiYjA5ZGJkZTRhMmE0ZjRlNmVhOTRlOTBlYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNDhlOTE1MzMxYTRhMDZjOGM5MTI0ODE2YWIyNmJkZTg4NjlkMzM5YmYzNjEzYmY5NjE2ZTQyNWI2NDlhNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxN2E0MjI2MWI0N2E2ZTZlZTMzZTQ0OTMyY2VlZmZhYWRkYjA3NDVkNTE5NzI0YWRjYTBlOTcxMzNhZmRmNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwMmE5MjA3ZWZmZWFkZjRmOTc4YmU1MzZmYmVhZjEzOTkzZjIxM2ViOTY0ZWZiNjQ1MDcxMjZmODIyZDMzNDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_51528d05fffd4f8abffd774fba478744",
+      "statement": "GetStarBalanceAsync returns NotConfigured, Loaded or Failed instead of throwing for Telegram request failures.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L129-L156",
+          "version": "repo-lines-v1:sha256:83bef69fca052e9e5c31f442bc2688e46f67e2585601c7dca21a1831eefefd1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZmE5ZTNlMGY2NGM5Y2MzY2I0YWNmMTkzNWJlNmIyZjI5ZDBmODI5NTEyOWY1N2RhMTE1NTdiMzhjYTg5YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlNGVjNWNiNzg1NDg0NTExNmU4NWMxMTY4NzNiYmI3MWExODNlMDJmZDQ2YTVlNDJlMzNmMDhjNGRmOGRiNDkifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-16T17:24:15.143Z"
+  }
+}
