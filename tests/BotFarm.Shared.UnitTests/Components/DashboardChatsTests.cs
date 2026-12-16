@@ -318,8 +318,11 @@ public class DashboardChatsTests : AdminUiTestFixture
 
         await cut.InvokeAsync(() => HeaderButton(cut, "Refresh").ClickAsync(new MouseEventArgs()));
 
-        cut.WaitForNUnitAssertion(() => Assert.That(RequestedChatIds(), Has.Count.EqualTo(4)));
-        Assert.That(Rows(cut).Select(r => r.Name), Is.EqualTo(new[] { "Chat 1", "Chat 2" }));
+        cut.WaitForNUnitAssertion(() =>
+        {
+            Assert.That(RequestedChatIds(), Has.Count.EqualTo(4));
+            Assert.That(Rows(cut).Select(r => r.Name), Is.EqualTo(new[] { "Chat 1", "Chat 2" }));
+        });
     }
 
     [Test]
@@ -776,12 +779,13 @@ public class DashboardChatsTests : AdminUiTestFixture
         var cut = Render();
 
         cut.WaitForNUnitAssertion(() => Assert.That(Rows(cut), Has.Count.EqualTo(2)));
+        // The warning follows the last name without another render, so it is polled for.
+        Assert.That(
+            () => Snackbars().Select(s => (s.Message, s.Severity)),
+            Is.EqualTo(new[] { (NotConfigured, Severity.Warning) }).After(5000, 20));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Rows(cut).Select(row => row.Available), Is.All.False);
-            Assert.That(
-                Snackbars().Select(s => (s.Message, s.Severity)),
-                Is.EqualTo(new[] { (NotConfigured, Severity.Warning) }));
             Assert.That(_logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Error), Is.Empty);
         }
     }

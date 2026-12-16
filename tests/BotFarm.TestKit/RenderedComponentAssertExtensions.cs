@@ -10,7 +10,17 @@ namespace BotFarm.TestKit;
 public static class RenderedComponentAssertExtensions
 {
     /// <summary>
-    /// Re-runs <paramref name="assertion"/> after each render until it passes or <paramref name="timeout"/> runs out.
+    /// How long a wait lasts when no timeout is given.
+    /// </summary>
+    /// <remarks>
+    /// bUnit's one-second default is too short on busy CI runners, where background work such as loading chat names
+    /// can take longer to finish. A passing wait still returns at once.
+    /// </remarks>
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Re-runs <paramref name="assertion"/> after each render until it passes or <paramref name="timeout"/>, by default
+    /// <see cref="DefaultTimeout"/>, runs out.
     /// Use this, not bUnit's <c>WaitForAssertion</c>, with NUnit assertions.
     /// </summary>
     /// <remarks>
@@ -31,6 +41,6 @@ public static class RenderedComponentAssertExtensions
                     assertion();
                 }
             },
-            timeout);
+            timeout ?? DefaultTimeout);
     }
 }
