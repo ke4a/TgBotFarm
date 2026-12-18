@@ -117,7 +117,7 @@ As a bot developer, I want to add my bot's own buttons to the config dialog, eac
 
 ### Key Entities
 
-- **Config button**: A setting shown on the main screen of the config dialog. Has a label, who may use it (everyone or administrators), whether it is currently available, and the handling that runs when it is pressed. Shared buttons come with every bot; a bot adds its own.
+- **Config button**: A setting shown on the main screen of the config dialog. Has a label, who may use it (everyone or administrators), whether it is currently available, and what happens when it is pressed: the bot's own handling, or, for a toggle, switching its state (see specs/011-config-toggles). Shared buttons come with every bot; a bot adds its own.
 - **Screen**: What the dialog message shows at a moment: a text and buttons. The main screen lists the config buttons; a nested screen belongs to one config button and has a Back button leading to the main screen or to another of that button's screens.
 
 ## Success Criteria
