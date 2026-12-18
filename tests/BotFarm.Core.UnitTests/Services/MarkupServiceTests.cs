@@ -282,6 +282,57 @@ public class MarkupServiceTests
     }
 
     [Test]
+    public void GenerateConfigMarkup_WithToggleThatIsOn_ShowsTheOnMarkerAndCarriesTheOffState()
+    {
+        ArrangeConfigTexts();
+        var toggle = CreateConfigToggle("sound", "ToggleLabel");
+
+        var result = _markupService.GenerateConfigMarkup(
+            "en", [toggle], new Dictionary<string, bool> { ["sound"] = true });
+
+        var button = result.InlineKeyboard.First().Last();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(button.Text, Is.EqualTo("\u2705 Sound"));
+            Assert.That(button.CallbackData, Is.EqualTo("sound:0"));
+        }
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_WithToggleThatIsOff_ShowsTheOffMarkerAndCarriesTheOnState()
+    {
+        ArrangeConfigTexts();
+        var toggle = CreateConfigToggle("sound", "ToggleLabel");
+
+        var result = _markupService.GenerateConfigMarkup(
+            "en", [toggle], new Dictionary<string, bool> { ["sound"] = false });
+
+        var button = result.InlineKeyboard.First().Last();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(button.Text, Is.EqualTo("\u274C Sound"));
+            Assert.That(button.CallbackData, Is.EqualTo("sound:1"));
+        }
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_LeavesOutUnavailableToggles()
+    {
+        ArrangeConfigTexts();
+        var toggle = CreateConfigToggle("sound", "ToggleLabel", isAvailable: false);
+
+        var result = _markupService.GenerateConfigMarkup("en", [toggle], NoToggleStates);
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
+    }
+
+    [Test]
     public void AddConfigBackButton_AppendsLocalizedBackRowLeadingToTheMainScreen()
     {
         ArrangeConfigTexts();
@@ -326,6 +377,7 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString("TestBot", "ConfigBackButton", "en").Returns("Back button");
         _localizationService.GetLocalizedString("TestBot", "FirstLabel", "en").Returns("First label");
         _localizationService.GetLocalizedString("TestBot", "SecondLabel", "en").Returns("Second label");
+        _localizationService.GetLocalizedString("TestBot", "ToggleLabel", "en").Returns("Sound");
         _localizationService.GetLocalizedString("TestBot", "LongLabel", "en").Returns("🗑 Sixteen letter");
         _localizationService.GetLocalizedString("TestBot", "FitLabel", "en").Returns("🗑 Fifteen lette");
     }
@@ -337,6 +389,15 @@ public class MarkupServiceTests
         button.LabelKey.Returns(labelKey);
         button.IsAvailable.Returns(isAvailable);
         return button;
+    }
+
+    private static IConfigToggle CreateConfigToggle(string callbackKey, string labelKey, bool isAvailable = true)
+    {
+        var toggle = Substitute.For<IConfigToggle>();
+        toggle.CallbackKey.Returns(callbackKey);
+        toggle.LabelKey.Returns(labelKey);
+        toggle.IsAvailable.Returns(isAvailable);
+        return toggle;
     }
 
     private void AssertLastRowIsBack(InlineKeyboardMarkup keyboard)

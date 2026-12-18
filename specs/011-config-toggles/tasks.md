@@ -46,9 +46,9 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 **Independent Test**: In a bot with a toggle, `/config` shows ✅ or ❌ matching the setting; pressing it shows the opposite marker in the same message.
 
-- [ ] T006 [P] [US1] Add tests in `tests/BotFarm.Core.UnitTests/Services/MarkupServiceTests.cs`: a toggle that is on gets `"✅ <text>"` and `"<key>:0"`; a toggle that is off gets `"❌ <text>"` and `"<key>:1"`; an unavailable toggle is left out
-- [ ] T007 [US1] In `BotFarm.Core/Base/UpdateService.cs`, route a press whose handler is an `IConfigToggle` (after the existing availability check and `IsRefusedAsAdminOnly`) to a new private `SwitchToggle`: parse `1`/`0` from the parameter, call `SetOn(message.Chat.Id, target)`, log at Information with user (`user.Describe()`), chat title and ID, callback key and new state, then call `ShowConfig`
-- [ ] T008 [US1] Add tests in `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs`:
+- [X] T006 [P] [US1] Add tests in `tests/BotFarm.Core.UnitTests/Services/MarkupServiceTests.cs`: a toggle that is on gets `"✅ <text>"` and `"<key>:0"`; a toggle that is off gets `"❌ <text>"` and `"<key>:1"`; an unavailable toggle is left out
+- [X] T007 [US1] In `BotFarm.Core/Base/UpdateService.cs`, route a press whose handler is an `IConfigToggle` (after the existing availability check and `IsRefusedAsAdminOnly`) to a new private `SwitchToggle`: parse `1`/`0` from the parameter, call `SetOn(message.Chat.Id, target)`, log at Information with user (`user.Describe()`), chat title and ID, callback key and new state, then call `ShowConfig`
+- [X] T008 [US1] Add tests in `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs`:
   - `/config` reads `IsOn` with the command's chat ID and passes the states to `GenerateConfigMarkup`;
   - the `config` callback (Back) reads fresh states;
   - a press with `:0` calls `SetOn(chatId, false)` and a press with `:1` calls `SetOn(chatId, true)`, then edits the same message to the main screen and answers the callback;
@@ -66,8 +66,8 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 **Independent Test**: Two dialogs show a toggle as off; pressing it on both leaves it on.
 
-- [ ] T009 [US2] In `SwitchToggle` in `BotFarm.Core/Base/UpdateService.cs`, treat a parameter other than `1` or `0` (including empty) as invalid: log a warning like the unsupported-language case, answer the callback, and neither save nor edit
-- [ ] T010 [US2] Add tests in `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs`:
+- [X] T009 [US2] In `SwitchToggle` in `BotFarm.Core/Base/UpdateService.cs`, treat a parameter other than `1` or `0` (including empty) as invalid: log a warning like the unsupported-language case, answer the callback, and neither save nor edit
+- [X] T010 [US2] Add tests in `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs`:
   - two presses with the same stale `:1` data both call `SetOn(chatId, true)` and never `SetOn(chatId, false)`;
   - an admin-only toggle pressed by a non-admin in a group shows the `OnlyAdmins` alert and `SetOn` is not called;
   - an unavailable toggle press is answered silently and `SetOn` is not called;

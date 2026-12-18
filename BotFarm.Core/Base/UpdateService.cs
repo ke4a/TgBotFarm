@@ -167,8 +167,10 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
                 Constants.Callbacks.LanguageSet => SetLanguage(update.CallbackQuery.Id, callbackMessage, user,
                     parameter),
                 Constants.Callbacks.ConfigClose => CloseConfig(update.CallbackQuery.Id, callbackMessage, user),
-                _ => HandleCallback(callbackKey, update.CallbackQuery.Id, callbackMessage, user, parameter,
-                    language)
+                _ => pressedHandler is IConfigToggle toggle
+                    ? SwitchToggle(toggle, update.CallbackQuery.Id, callbackMessage, user, parameter, language)
+                    : HandleCallback(callbackKey, update.CallbackQuery.Id, callbackMessage, user, parameter,
+                        language)
             });
         }
         else if (update.Type == UpdateType.Message
@@ -283,6 +285,42 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
         }
 
         return states;
+    }
+
+    /// <summary>
+    /// Saves the state a toggle's button carries (<c>1</c> for on, <c>0</c> for off), shows the main screen again in the
+    /// callback message and acknowledges the callback. A press carrying any other state is acknowledged and changes
+    /// nothing.
+    /// </summary>
+    private async Task SwitchToggle(
+        IConfigToggle toggle, string callbackId, Message message, User user, string parameter, string language)
+    {
+        if (parameter is not ("1" or "0"))
+        {
+            Logger.LogWarning(
+                "{LogPrefix} Ignored toggle '{CallbackKey}' pressed by {User} in chat '{ChatTitle}' ({ChatId}) with the invalid state '{Parameter}'.",
+                Identity.LogPrefix,
+                toggle.CallbackKey,
+                user.Describe(),
+                message.Chat.Title,
+                message.Chat.Id,
+                parameter);
+            await BotService.Client.TryAnswerCallbackQuery(callbackId, Logger);
+            return;
+        }
+
+        var isOn = parameter == "1";
+        await toggle.SetOn(message.Chat.Id, isOn);
+        Logger.LogInformation(
+            "{LogPrefix} Toggle '{CallbackKey}' switched to {IsOn} by {User} in chat '{ChatTitle}' ({ChatId}).",
+            Identity.LogPrefix,
+            toggle.CallbackKey,
+            isOn,
+            user.Describe(),
+            message.Chat.Title,
+            message.Chat.Id);
+
+        await ShowConfig(callbackId, message, language);
     }
 
     /// <summary>

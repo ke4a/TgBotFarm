@@ -1198,6 +1198,283 @@ public class UpdateServiceTests
         }
     }
 
+    [Test]
+    public async Task ProcessUpdate_WithConfigCommandAndToggles_ReadsStatesWithTheChatIdAndPassesThemToTheMarkup()
+    {
+        var on = CreateConfigToggle("sound", isOn: true);
+        var off = CreateConfigToggle("night", isOn: false);
+        var unavailable = CreateConfigToggle("hidden", isOn: true);
+        unavailable.IsAvailable.Returns(false);
+        var service = CreateService([], [on, CreateConfigButton("clear"), off, unavailable]);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            message: CreateCommandMessage(Constants.Commands.Config, ChatType.Private)));
+
+        await on.Received(1).IsOn(TestChatId);
+        await off.Received(1).IsOn(TestChatId);
+        await unavailable.DidNotReceiveWithAnyArgs().IsOn(default);
+        _markupService.Received(1).GenerateConfigMarkup(
+            "uk",
+            Arg.Any<IEnumerable<IConfigButton>>(),
+            Arg.Is<IReadOnlyDictionary<string, bool>>(states =>
+                states.Count == 2 && states["sound"] && !states["night"]));
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigCallbackAndToggles_ReadsFreshStates()
+    {
+        var toggle = CreateConfigToggle("sound", isOn: true);
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", Constants.Callbacks.Config, message)));
+
+        await toggle.Received(1).IsOn(TestChatId);
+        _markupService.Received(1).GenerateConfigMarkup(
+            "uk",
+            Arg.Any<IEnumerable<IConfigButton>>(),
+            Arg.Is<IReadOnlyDictionary<string, bool>>(states => states.Count == 1 && states["sound"]));
+    }
+
+    [TestCase("sound:0", false, true)]
+    [TestCase("sound:1", true, false)]
+    [TestCase("sound:0", false, false)]
+    [TestCase("sound:1", true, true)]
+    public async Task ProcessUpdate_WithTogglePress_SavesTheCarriedStateAndRedrawsTheMainScreenInPlace(
+        string data, bool expected, bool storedState)
+    {
+        var toggle = CreateConfigToggle("sound", isOn: storedState);
+        var service = CreateService([], [toggle]);
+        var markup = new InlineKeyboardMarkup();
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+        _localizationService.GetLocalizedString(TestBotName, "ConfigPrompt", "uk").Returns("Settings");
+        _markupService.GenerateConfigMarkup("uk", Arg.Any<IEnumerable<IConfigButton>>(), Arg.Any<IReadOnlyDictionary<string, bool>>())
+            .Returns(markup);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", data, message)));
+
+        await toggle.Received(1).SetOn(TestChatId, expected);
+        var edit = GetSingleRequest(_mockClient, "EditMessageTextRequest");
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(edit, "MessageId"), Is.EqualTo(5));
+            Assert.That(GetPropertyValue(edit, "Text"), Is.EqualTo("Settings"));
+            Assert.That(GetPropertyValue(edit, "ReplyMarkup"), Is.SameAs(markup));
+            Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+            Assert.That(SentRequestNames(), Does.Not.Contain("SendMessageRequest"));
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithTogglePress_SavesBeforeReadingTheStatesForTheRedraw()
+    {
+        var events = new List<string>();
+        var toggle = CreateConfigToggle("sound");
+        toggle.SetOn(default, default).ReturnsForAnyArgs(_ =>
+        {
+            events.Add("save");
+            return Task.CompletedTask;
+        });
+        toggle.IsOn(default).ReturnsForAnyArgs(_ =>
+        {
+            events.Add("read");
+            return Task.FromResult(true);
+        });
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "sound:1", message)));
+
+        Assert.That(events, Is.EqualTo(new[] { "save", "read" }));
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithTogglePress_LogsTheSwitchAtInformation()
+    {
+        var toggle = CreateConfigToggle("sound");
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "sound:1", message)));
+
+        var entry = _logger.LoggedEntries().Single(entry => entry.Contains("sound"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Level, Is.EqualTo(LogLevel.Information));
+            Assert.That(entry.Contains(TestUserId.ToString()), Is.True);
+            Assert.That(entry.Contains(TestChatId.ToString()), Is.True);
+            Assert.That(entry["IsOn"], Is.EqualTo(true));
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithAdminOnlyTogglePressInPrivateChat_SwitchesWithoutAdminLookup()
+    {
+        var toggle = CreateConfigToggle("sound");
+        toggle.AdminOnly.Returns(true);
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "sound:1", message)));
+
+        await toggle.Received(1).SetOn(TestChatId, true);
+        Assert.That(SentRequestNames(), Does.Not.Contain("GetChatAdministratorsRequest"));
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithTheSameStaleTogglePressTwice_NeverSwitchesTheSettingBack()
+    {
+        var toggle = CreateConfigToggle("sound", isOn: true);
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        foreach (var callbackId in new[] { "callback-1", "callback-2" })
+        {
+            await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+                callbackQuery: TelegramMessageFactory.CreateCallbackQuery(callbackId, "sound:1", message)));
+        }
+
+        await toggle.Received(2).SetOn(TestChatId, true);
+        await toggle.DidNotReceive().SetOn(TestChatId, false);
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithAdminOnlyTogglePressFromNonAdministrator_ShowsTheAlertAndSavesNothing()
+    {
+        var toggle = CreateConfigToggle("sound");
+        toggle.AdminOnly.Returns(true);
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Supergroup);
+        SetChatAdministrators(TelegramMessageFactory.CreateUser(11111));
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+        _localizationService.GetLocalizedString(TestBotName, "OnlyAdmins", "uk").Returns("Only admins");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", "sound:1", message, TelegramMessageFactory.CreateUser(24680))));
+
+        await toggle.DidNotReceiveWithAnyArgs().SetOn(default, default);
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(answer, "Text"), Is.EqualTo("Only admins"));
+            Assert.That(GetPropertyValue(answer, "ShowAlert"), Is.EqualTo(true));
+            Assert.That(SentRequestNames(), Does.Not.Contain("EditMessageTextRequest"));
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithUnavailableTogglePress_AnswersWithoutTextAndSavesNothing()
+    {
+        var toggle = CreateConfigToggle("sound");
+        toggle.IsAvailable.Returns(false);
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "sound:1", message)));
+
+        await toggle.DidNotReceiveWithAnyArgs().SetOn(default, default);
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(answer, "Text"), Is.Null);
+            Assert.That(SentRequestNames(), Is.EqualTo(new[] { "AnswerCallbackQueryRequest" }));
+        }
+    }
+
+    [TestCase("sound")]
+    [TestCase("sound:")]
+    [TestCase("sound:2")]
+    [TestCase("sound:on")]
+    public async Task ProcessUpdate_WithTogglePressThatCarriesNoValidState_AnswersAndChangesNothing(string data)
+    {
+        var toggle = CreateConfigToggle("sound");
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", data, message)));
+
+        await toggle.DidNotReceiveWithAnyArgs().SetOn(default, default);
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+            Assert.That(SentRequestNames(), Is.EqualTo(new[] { "AnswerCallbackQueryRequest" }));
+            Assert.That(_logger.LoggedEntries().Any(entry => entry.Level == LogLevel.Warning), Is.True);
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WhenReadingAToggleStateFailsOnTheConfigCommand_SendsNothingAndThrows()
+    {
+        var failure = new InvalidOperationException("read failed");
+        var toggle = CreateConfigToggle("sound");
+        toggle.IsOn(default).ThrowsAsyncForAnyArgs(failure);
+        var service = CreateService([], [toggle]);
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => service.ProcessUpdate(
+            TelegramMessageFactory.CreateUpdate(
+                message: CreateCommandMessage(Constants.Commands.Config, ChatType.Private))));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(thrown, Is.SameAs(failure));
+            Assert.That(SentRequestNames(), Does.Not.Contain("SendMessageRequest"));
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WhenReadingAToggleStateFailsAfterAPress_EditsNothingAndThrows()
+    {
+        var failure = new InvalidOperationException("read failed");
+        var toggle = CreateConfigToggle("sound");
+        toggle.IsOn(default).ThrowsAsyncForAnyArgs(failure);
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => service.ProcessUpdate(
+            TelegramMessageFactory.CreateUpdate(
+                callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "sound:1", message))));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(thrown, Is.SameAs(failure));
+            Assert.That(SentRequestNames(), Does.Not.Contain("EditMessageTextRequest"));
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WhenSavingAToggleStateFails_EditsNothingAndThrows()
+    {
+        var failure = new InvalidOperationException("save failed");
+        var toggle = CreateConfigToggle("sound");
+        toggle.SetOn(default, default).ThrowsAsyncForAnyArgs(failure);
+        var service = CreateService([], [toggle]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => service.ProcessUpdate(
+            TelegramMessageFactory.CreateUpdate(
+                callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "sound:1", message))));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(thrown, Is.SameAs(failure));
+            Assert.That(SentRequestNames(), Does.Not.Contain("EditMessageTextRequest"));
+        }
+    }
+
     private void SetChatAdministrators(params User[] administrators)
     {
         _mockClient.SendRequest(Arg.Any<GetChatAdministratorsRequest>(), Arg.Any<CancellationToken>())
@@ -1236,6 +1513,15 @@ public class UpdateServiceTests
         button.CallbackKey.Returns(callbackKey);
         button.IsAvailable.Returns(true);
         return button;
+    }
+
+    private static IConfigToggle CreateConfigToggle(string callbackKey, bool isOn = false)
+    {
+        var toggle = Substitute.For<IConfigToggle>();
+        toggle.CallbackKey.Returns(callbackKey);
+        toggle.IsAvailable.Returns(true);
+        toggle.IsOn(default).ReturnsForAnyArgs(isOn);
+        return toggle;
     }
 
     private static ICallbackHandler CreateCallbackHandler(string callbackKey)
