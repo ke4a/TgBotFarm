@@ -23,16 +23,18 @@ public class TestBotMarkupService : MarkupService, ITestBotMarkupService
     }
 
     /// <summary>
-    /// Builds the yes/no confirmation keyboard for clearing stored chat data.
+    /// Builds the confirmation keyboard for clearing stored chat data: Yes, No (which returns to the config main
+    /// screen) and Back.
     /// </summary>
     public InlineKeyboardMarkup GenerateClearChatDataMarkup(string language)
     {
-        return new InlineKeyboardMarkup()
+        var keyboard = new InlineKeyboardMarkup()
             .AddButton(
                 LocalizationService.GetLocalizedString(Name, "Yes", language),
                 $"{Constants.Callbacks.ChatDataClear}:yes")
             .AddButton(
                 LocalizationService.GetLocalizedString(Name, "No", language),
-                $"{Constants.Callbacks.ChatDataClear}:no");
+                BotFarm.Core.Constants.Callbacks.Config);
+        return AddConfigBackButton(keyboard, language);
     }
 }

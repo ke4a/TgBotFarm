@@ -22,8 +22,8 @@ public class BotWebhookInitializerService(
     ILogger<BotWebhookInitializerService> logger) : IBotWebhookInitializer
 {
     /// <summary>
-    /// Initializes the bot, sets its webhook and registers its command menus. A failed menu registration is reported to
-    /// the bot's admin chat but doesn't fail enabling.
+    /// Initializes the bot, checks that its update service can be built, sets its webhook and registers its command
+    /// menus. A failed menu registration is reported to the bot's admin chat but doesn't fail enabling.
     /// </summary>
     public async Task EnableAsync(IBotService botService, CancellationToken cancellationToken = default)
     {
@@ -31,6 +31,12 @@ public class BotWebhookInitializerService(
 
         await botService.Initialize(cancellationToken);
         var baseUrl = await ResolveBaseUrl(webHookUrl, cancellationToken);
+        using (var scope = scopeFactory.CreateScope())
+        {
+            // Building the update service surfaces handler key clashes now, instead of when the first update arrives.
+            scope.ServiceProvider.GetRequiredKeyedService<IUpdateService>(botService.Name);
+        }
+
         await botService.InitializeWebHook($"{baseUrl}/api/{botService.Name}/update", cancellationToken);
         await RegisterCommandMenusAsync(botService, cancellationToken);
     }

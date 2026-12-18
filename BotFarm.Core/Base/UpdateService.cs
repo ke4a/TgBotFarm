@@ -32,6 +32,16 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     private readonly IReadOnlyDictionary<string, ICallbackHandler> _callbackHandlers;
     private readonly IReadOnlyList<IConfigButton> _configButtons;
 
+    private static readonly string[] ReservedKeys =
+    [
+        Constants.Commands.Start,
+        Constants.Commands.Config,
+        Constants.Callbacks.Config,
+        Constants.Callbacks.ConfigLanguage,
+        Constants.Callbacks.ConfigClose,
+        Constants.Callbacks.LanguageSet
+    ];
+
     public string Name => Identity.Name;
     public bool CanProcessUpdates => _botControlService.CanProcessUpdates(Name);
 
@@ -59,9 +69,9 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
         DatabaseService = databaseService;
         LocalizationService = localizationService;
         MarkupService = markupService;
-        _commandHandlers = (commandHandlers ?? []).ToDictionary(h => h.Command);
+        _commandHandlers = ToHandlerDictionary(commandHandlers ?? [], h => h.Command, "command");
         var callbackHandlerList = (callbackHandlers ?? []).ToList();
-        _callbackHandlers = callbackHandlerList.ToDictionary(h => h.CallbackKey);
+        _callbackHandlers = ToHandlerDictionary(callbackHandlerList, h => h.CallbackKey, "callback");
         _configButtons = callbackHandlerList.OfType<IConfigButton>().ToList();
         CommandKeys = new[] { Constants.Commands.Start, Constants.Commands.Config }
             .Concat(_commandHandlers.Keys)
@@ -136,6 +146,13 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
 
             var language = await DatabaseService.GetChatLanguage<TChatSettings>(callbackMessage.Chat.Id);
             var user = update.CallbackQuery.From;
+
+            if (_callbackHandlers.TryGetValue(callbackKey, out var pressedHandler)
+                && pressedHandler is IConfigButton { IsAvailable: false })
+            {
+                await BotService.Client.TryAnswerCallbackQuery(update.CallbackQuery.Id, Logger);
+                return;
+            }
 
             if (await IsRefusedAsAdminOnly(callbackKey, update.CallbackQuery.Id, callbackMessage, user, language))
             {
@@ -436,6 +453,29 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
             LocalizationService.GetLocalizedString(Name, "OnlyAdmins", language),
             showAlert: true);
         return true;
+    }
+
+    private Dictionary<string, THandler> ToHandlerDictionary<THandler>(
+        IEnumerable<THandler> handlers, Func<THandler, string> keyOf, string kind)
+    {
+        var dictionary = new Dictionary<string, THandler>();
+        foreach (var handler in handlers)
+        {
+            var key = keyOf(handler);
+            if (ReservedKeys.Contains(key))
+            {
+                throw new InvalidOperationException(
+                    $"Bot '{Identity.Name}' registers the {kind} key '{key}', which the platform reserves.");
+            }
+
+            if (!dictionary.TryAdd(key, handler))
+            {
+                throw new InvalidOperationException(
+                    $"Bot '{Identity.Name}' registers the {kind} key '{key}' more than once.");
+            }
+        }
+
+        return dictionary;
     }
 
     private bool IsRoutedCommand(string command)

@@ -65,3 +65,28 @@ Telegram lists them with their user IDs and a press carries the real user.
 
 Review: no blockers or should-fix findings. Nits: the anonymous-administrator test listed in T018 was
 missing and is added; `_callbackHandlers` is looked up twice per press, left as is.
+
+## Phase 5: User Story 3
+
+Implementer decisions:
+- The availability check sits in `ProcessUpdate` just before `IsRefusedAsAdminOnly`.
+- The constructor builds both key dictionaries through `ToHandlerDictionary`, which throws
+  `InvalidOperationException` ("Bot 'X' registers the command|callback key 'K' more than once." or
+  "... which the platform reserves."). One reserved set (`/start`, `/config`, `config`,
+  `config-language`, `config-close`, `language-set`) applies to commands and callbacks; the core payment
+  keys every bot gets take part in the duplicate check.
+- `BotWebhookInitializerService.EnableAsync` resolves the update service after `Initialize` and the
+  base URL, before the webhook is set.
+- TestBot's button label is `ClearChatDataButton` ("🗑 Clear chat data"); any parameter other than
+  `yes` shows the confirmation screen.
+- The test helper `CreateConfigButton` sets `IsAvailable` to true, because NSubstitute returns false
+  for default interface members.
+
+Deviations from plan.md: none in code. The reviewer raised a SPEC-ISSUE: plan.md, research R7 and
+T021/T026 named `InitializeAsync`; with the user's approval they now say `EnableAsync`.
+
+Review: no blockers or should-fix findings. Nits fixed: a duplicate config-button test removed; a
+TestBot test renamed to match the screen it checks. Nits left: the duplicate-key message says "more
+than once" when a bot key matches a core payment key; a `/clearchatdata` prompt sent earlier shows the
+new confirmation screen when its No is pressed; a clash is retried three times after network calls;
+one test asserts text its own stub supplies.

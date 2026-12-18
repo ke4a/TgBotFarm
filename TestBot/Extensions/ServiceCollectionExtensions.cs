@@ -19,7 +19,6 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<ITestBotMarkupService, TestBotMarkupService>()
                 .AddKeyedScoped<IUpdateService, TestBotUpdateService>(Constants.Name)
-                .AddKeyedScoped<ICommandHandler, ClearChatDataCommandHandler>(Constants.Name)
                 .AddKeyedScoped<ICommandHandler, GetLastGifCommandHandler>(Constants.Name)
                 .AddKeyedScoped<ICallbackHandler, ClearChatDataCallbackHandler>(Constants.Name)
                 .AddSingleton<TestBotDatabaseService>()

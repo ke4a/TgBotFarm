@@ -239,17 +239,48 @@ public class UpdateServiceTests
     }
 
     [Test]
-    public void Constructor_WithDuplicateCommandHandlers_Throws()
+    public void Constructor_WithDuplicateCommandHandlers_ThrowsNamingTheBotAndTheKey()
     {
-        var first = Substitute.For<ICommandHandler>();
-        first.Command.Returns("/test");
-        first.IsAvailable.Returns(true);
-        var second = Substitute.For<ICommandHandler>();
-        second.Command.Returns("/test");
-        second.IsAvailable.Returns(true);
+        var exception = Assert.Throws<InvalidOperationException>(() => CreateService(
+            [CreateCommandHandler("/test"), CreateCommandHandler("/test")], []));
 
-        Assert.Throws<ArgumentException>(() => new TestUpdateService(_botService, _botControlService, _logger,
-            _databaseService, _localizationService, _markupService, [first, second], []));
+        Assert.That(exception?.Message, Does.Contain(TestBotName).And.Contain("/test"));
+    }
+
+    [Test]
+    public void Constructor_WithDuplicateCallbackHandlers_ThrowsNamingTheBotAndTheKey()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => CreateService(
+            [], [CreateConfigButton("clear"), CreateCallbackHandler("clear")]));
+
+        Assert.That(exception?.Message, Does.Contain(TestBotName).And.Contain("clear"));
+    }
+
+    [TestCase("/start")]
+    [TestCase("/config")]
+    [TestCase("config")]
+    [TestCase("config-language")]
+    [TestCase("config-close")]
+    [TestCase("language-set")]
+    public void Constructor_WithCommandHandlerUsingAReservedKey_ThrowsNamingTheBotAndTheKey(string key)
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => CreateService([CreateCommandHandler(key)], []));
+
+        Assert.That(exception?.Message, Does.Contain(TestBotName).And.Contain(key));
+    }
+
+    [TestCase("/start")]
+    [TestCase("/config")]
+    [TestCase("config")]
+    [TestCase("config-language")]
+    [TestCase("config-close")]
+    [TestCase("language-set")]
+    public void Constructor_WithCallbackHandlerUsingAReservedKey_ThrowsNamingTheBotAndTheKey(string key)
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => CreateService(
+            [], [CreateConfigButton(key)]));
+
+        Assert.That(exception?.Message, Does.Contain(TestBotName).And.Contain(key));
     }
 
     [Test]
@@ -1137,6 +1168,36 @@ public class UpdateServiceTests
         Assert.That(SentRequestNames(), Does.Not.Contain("GetChatAdministratorsRequest"));
     }
 
+    [TestCase("")]
+    [TestCase("screen-2")]
+    public async Task ProcessUpdate_WithUnavailableConfigButtonPress_AnswersWithoutTextAndSkipsTheHandler(
+        string parameter)
+    {
+        var button = CreateConfigButton("clear");
+        button.AdminOnly.Returns(true);
+        button.IsAvailable.Returns(false);
+        var service = CreateService([], [button]);
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Group);
+        SetChatAdministrators(TelegramMessageFactory.CreateUser(11111));
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", parameter.Length == 0 ? "clear" : $"clear:{parameter}", message,
+                TelegramMessageFactory.CreateUser(24680))));
+
+        await button.DidNotReceiveWithAnyArgs().Handle(default!, default!, default!, default!, default!);
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+            Assert.That(GetPropertyValue(answer, "Text"), Is.Null);
+            Assert.That(GetPropertyValue(answer, "ShowAlert"), Is.Null.Or.EqualTo(false));
+            Assert.That(SentRequestNames(), Is.EqualTo(new[] { "AnswerCallbackQueryRequest" }));
+        }
+    }
+
     private void SetChatAdministrators(params User[] administrators)
     {
         _mockClient.SendRequest(Arg.Any<GetChatAdministratorsRequest>(), Arg.Any<CancellationToken>())
@@ -1173,7 +1234,15 @@ public class UpdateServiceTests
     {
         var button = Substitute.For<IConfigButton>();
         button.CallbackKey.Returns(callbackKey);
+        button.IsAvailable.Returns(true);
         return button;
+    }
+
+    private static ICallbackHandler CreateCallbackHandler(string callbackKey)
+    {
+        var handler = Substitute.For<ICallbackHandler>();
+        handler.CallbackKey.Returns(callbackKey);
+        return handler;
     }
 
     private static ICommandHandler CreateCommandHandler(string command)

@@ -4,12 +4,11 @@
   "No": "Ні",
   "DataCleared": "Дані чату видалено.",
   "AreYouSureClear": "Ви впевнені, що хочете видалити дані чату?",
-  "OnlyAdminsClear": "Тільки адміністратори можуть видаляти дані чату.",
   "ChooseLanguage": "Оберіть мову для бота.",
   "NowISpeak": "Тепер я розмовляю українською!",
   "NoGifsFound": "Гіфок від вас не знайдено.",
   "Welcome": "Я можу надіслати вам гіфку, яку ви використовували останньою.",
   "StartCommandDescription": "Показати, що я вмію",
-  "ClearChatDataCommandDescription": "Видалити дані цього чату",
+  "ClearChatDataButton": "🗑 Видалити дані чату",
   "GetLastGifCommandDescription": "Надіслати вашу останню гіфку"
 }

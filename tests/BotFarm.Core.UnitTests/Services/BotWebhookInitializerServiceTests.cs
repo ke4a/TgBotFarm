@@ -26,6 +26,7 @@ public class BotWebhookInitializerServiceTests
     private IPaymentsService _paymentsService = null!;
     private ServiceProvider? _serviceProvider;
     private List<ICommandHandler> _commandHandlers = null!;
+    private Func<IServiceProvider, object?, IUpdateService> _createUpdateService = null!;
 
     [SetUp]
     public void SetUp()
@@ -38,6 +39,7 @@ public class BotWebhookInitializerServiceTests
         _notificationService = Substitute.For<INotificationService>();
         _paymentsService = Substitute.For<IPaymentsService>();
         _commandHandlers = [];
+        _createUpdateService = (_, _) => Substitute.For<IUpdateService>();
     }
 
     [TearDown]
@@ -54,6 +56,8 @@ public class BotWebhookInitializerServiceTests
         {
             services.AddKeyedSingleton("TestBot", handler);
         }
+
+        services.AddKeyedScoped("TestBot", _createUpdateService);
 
         _serviceProvider = services.BuildServiceProvider();
         return new BotWebhookInitializerService(_serviceProvider.GetRequiredService<IOptionsMonitor<WebhookOptions>>(), resolvers,
@@ -152,6 +156,44 @@ public class BotWebhookInitializerServiceTests
         var sut = CreateSut(BuildConfiguration("unknown-provider"), []);
 
         Assert.ThrowsAsync<InvalidOperationException>(() => sut.EnableAsync(bot));
+    }
+
+    [Test]
+    public async Task EnableAsync_ResolvesTheUpdateServiceBeforeSettingTheWebhook()
+    {
+        var (bot, _) = CreateBot();
+        var calls = new List<string>();
+        _createUpdateService = (_, _) =>
+        {
+            calls.Add("update service");
+            return Substitute.For<IUpdateService>();
+        };
+        bot.InitializeWebHook(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            calls.Add("webhook");
+            return Task.CompletedTask;
+        });
+        var sut = CreateSut(BuildConfiguration("https://example.com"), [CreateResolver()]);
+
+        await sut.EnableAsync(bot);
+
+        Assert.That(calls, Is.EqualTo(new[] { "update service", "webhook" }));
+    }
+
+    [Test]
+    public async Task EnableAsync_WhenTheUpdateServiceCannotBeBuilt_FailsWithoutSettingTheWebhook()
+    {
+        var (bot, _) = CreateBot();
+        _createUpdateService = (_, _) => throw new InvalidOperationException("Bot 'TestBot' clashes on '/start'.");
+        var sut = CreateSut(BuildConfiguration("https://example.com"), [CreateResolver()]);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EnableAsync(bot));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception?.Message, Does.Contain("/start"));
+            await bot.DidNotReceiveWithAnyArgs().InitializeWebHook(default!);
+        }
     }
 
     [Test]

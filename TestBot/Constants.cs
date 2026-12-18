@@ -9,7 +9,6 @@ public static class Constants
 
     public struct Commands
     {
-        public const string ClearChatData = "/clearchatdata";
         public const string GetLastGif = "/getlastgif";
     }
 

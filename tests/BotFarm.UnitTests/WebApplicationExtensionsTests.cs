@@ -206,7 +206,7 @@ public class WebApplicationExtensionsTests
                 services.GetKeyedServices<ICommandHandler>(TestBot.Constants.Name).Select(handler => handler.Command),
                 Is.EquivalentTo(new[]
                 {
-                    TestBot.Constants.Commands.ClearChatData, TestBot.Constants.Commands.GetLastGif,
+                    TestBot.Constants.Commands.GetLastGif,
                     "/donate", "/terms", "/support", "/paysupport"
                 }));
             Assert.That(
@@ -245,7 +245,7 @@ public class WebApplicationExtensionsTests
             Assert.That(testBotGroupMenu.Commands.Select(command => command.Command),
                 Is.EqualTo(new[] { "config", "getlastgif" }));
             Assert.That(testBotAdminMenu.Commands.Select(command => command.Command),
-                Is.EqualTo(new[] { "config", "clearchatdata", "getlastgif" }));
+                Is.EqualTo(new[] { "config", "getlastgif" }));
         }
     }
 

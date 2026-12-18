@@ -71,7 +71,7 @@
 
 - **Decision**: The `UpdateService` constructor throws an `InvalidOperationException` naming the key
   when command or callback keys are duplicated, or when one equals a built-in (`/start`, `/config`,
-  `config`, `config-language`, `config-close`, `language-set`). `BotWebhookInitializerService.InitializeAsync`
+  `config`, `config-language`, `config-close`, `language-set`). `BotWebhookInitializerService.EnableAsync`
   resolves the bot's keyed `IUpdateService` in a scope before it sets the webhook. A clash therefore
   fails enabling the bot: the coordinator marks it as Error, and the log names the clash.
 - **Rationale**: The constructor already builds the key dictionaries, and duplicates already throw

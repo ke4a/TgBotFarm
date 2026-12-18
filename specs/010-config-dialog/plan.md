@@ -34,7 +34,7 @@ start. TestBot moves "clear chat data" into the dialog as the example. Research 
   - `UpdateService`: routing, permission checks, availability, clashes, Close fallback;
   - `MarkupService`: main screen, language list, Back;
   - `BotCommandMenu`;
-  - `BotWebhookInitializerService`: a clash fails `InitializeAsync`.
+  - `BotWebhookInitializerService`: a clash fails `EnableAsync`.
 - `TestBot.UnitTests` for the clear-chat-data button.
 - `BotFarm.UnitTests` language key parity for the shared keys.
 - No test calls Telegram.
