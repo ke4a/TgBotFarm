@@ -1,5 +1,6 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Extensions;
+using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
 using BotFarm.Core.Telemetry;
 using Microsoft.Extensions.Logging;
@@ -135,6 +136,11 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
 
             var language = await DatabaseService.GetChatLanguage<TChatSettings>(callbackMessage.Chat.Id);
             var user = update.CallbackQuery.From;
+
+            if (await IsRefusedAsAdminOnly(callbackKey, update.CallbackQuery.Id, callbackMessage, user, language))
+            {
+                return;
+            }
 
             await (callbackKey switch
             {
@@ -395,6 +401,41 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
         return _callbackHandlers.TryGetValue(callbackKey, out var handler)
             ? handler.Handle(callbackId, message, user, parameter, language)
             : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Refuses a press that only administrators may make when the user is not one: answers the callback with an
+    /// alert and logs the press.
+    /// </summary>
+    /// <returns><see langword="true"/> when the press was refused and must not be handled.</returns>
+    private async Task<bool> IsRefusedAsAdminOnly(string callbackKey, string callbackId, Message message, User user,
+        string language)
+    {
+        var isAdminOnly = callbackKey is Constants.Callbacks.ConfigLanguage
+                              or Constants.Callbacks.LanguageSet
+                              or Constants.Callbacks.ConfigClose
+                          || (_callbackHandlers.TryGetValue(callbackKey, out var handler)
+                              && handler is IConfigButton { AdminOnly: true });
+        if (!isAdminOnly
+            || await TgUserAuthorizationHelper.IsFromAdminOrPrivate(message, BotService, Logger, user))
+        {
+            return false;
+        }
+
+        Logger.LogInformation(
+            "{LogPrefix} Refused the admin-only callback '{CallbackKey}' pressed by {User} in chat '{ChatTitle}' ({ChatId}).",
+            Identity.LogPrefix,
+            callbackKey,
+            user.Describe(),
+            message.Chat.Title,
+            message.Chat.Id);
+
+        await BotService.Client.TryAnswerCallbackQuery(
+            callbackId,
+            Logger,
+            LocalizationService.GetLocalizedString(Name, "OnlyAdmins", language),
+            showAlert: true);
+        return true;
     }
 
     private bool IsRoutedCommand(string command)

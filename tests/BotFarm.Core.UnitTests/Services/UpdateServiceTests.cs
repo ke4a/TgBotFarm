@@ -956,6 +956,203 @@ public class UpdateServiceTests
         }
     }
 
+    [TestCase(Constants.Callbacks.ConfigLanguage, "")]
+    [TestCase(Constants.Callbacks.LanguageSet, "uk-UA")]
+    [TestCase(Constants.Callbacks.ConfigClose, "")]
+    public async Task ProcessUpdate_WithAdminOnlyBuiltInCallbackFromNonAdministrator_RefusesWithAnAlert(
+        string key, string parameter)
+    {
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Supergroup);
+        var user = TelegramMessageFactory.CreateUser(24680);
+        SetChatAdministrators(TelegramMessageFactory.CreateUser(11111));
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+        _localizationService.GetAvailableLanguages(TestBotName).Returns(["en-US", "uk-UA"]);
+        _localizationService.GetLocalizedString(TestBotName, "OnlyAdmins", "uk").Returns("Only admins");
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", parameter.Length == 0 ? key : $"{key}:{parameter}", message, user)));
+
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        await _databaseService.DidNotReceiveWithAnyArgs().SetChatLanguage<TestChatSettings>(default, default!);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+            Assert.That(GetPropertyValue(answer, "Text"), Is.EqualTo("Only admins"));
+            Assert.That(GetPropertyValue(answer, "ShowAlert"), Is.EqualTo(true));
+            Assert.That(
+                SentRequestNames(),
+                Is.EquivalentTo(new[] { "GetChatAdministratorsRequest", "AnswerCallbackQueryRequest" }));
+            Assert.That(_logger.LoggedEntries().Any(entry => entry.Level == LogLevel.Information), Is.True);
+        }
+    }
+
+    [TestCase("")]
+    [TestCase("screen-2")]
+    public async Task ProcessUpdate_WithAdminOnlyConfigButtonFromNonAdministrator_RefusesWithoutCallingTheHandler(
+        string parameter)
+    {
+        var button = CreateConfigButton("clear");
+        button.AdminOnly.Returns(true);
+        var service = CreateService([], [button]);
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Group);
+        SetChatAdministrators(TelegramMessageFactory.CreateUser(11111));
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+        _localizationService.GetLocalizedString(TestBotName, "OnlyAdmins", "uk").Returns("Only admins");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", parameter.Length == 0 ? "clear" : $"clear:{parameter}", message,
+                TelegramMessageFactory.CreateUser(24680))));
+
+        await button.DidNotReceiveWithAnyArgs().Handle(default!, default!, default!, default!, default!);
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(answer, "Text"), Is.EqualTo("Only admins"));
+            Assert.That(GetPropertyValue(answer, "ShowAlert"), Is.EqualTo(true));
+        }
+    }
+
+    [TestCase("")]
+    [TestCase("screen-2")]
+    public async Task ProcessUpdate_WithAdminOnlyConfigButtonFromAdministrator_CallsTheHandler(string parameter)
+    {
+        var button = CreateConfigButton("clear");
+        button.AdminOnly.Returns(true);
+        var service = CreateService([], [button]);
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Supergroup);
+        var user = TelegramMessageFactory.CreateUser(24680);
+        SetChatAdministrators(user);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", parameter.Length == 0 ? "clear" : $"clear:{parameter}", message, user)));
+
+        await button.Received(1).Handle("callback-1", message, user, parameter, "uk");
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithAdminOnlyConfigButtonFromAnonymousAdministrator_CallsTheHandler()
+    {
+        var button = CreateConfigButton("clear");
+        button.AdminOnly.Returns(true);
+        var service = CreateService([], [button]);
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Supergroup);
+        var user = TelegramMessageFactory.CreateUser(24680);
+        _mockClient.SendRequest(Arg.Any<GetChatAdministratorsRequest>(), Arg.Any<CancellationToken>())
+            .Returns([new ChatMemberAdministrator { User = user, IsAnonymous = true }]);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "clear", message, user)));
+
+        await button.Received(1).Handle("callback-1", message, user, string.Empty, "uk");
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithAdminOnlyConfigButtonInPrivateChat_CallsTheHandlerWithoutAdminLookup()
+    {
+        var button = CreateConfigButton("clear");
+        button.AdminOnly.Returns(true);
+        var service = CreateService([], [button]);
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+        var user = TelegramMessageFactory.CreateUser(TestUserId);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "clear:x", message, user)));
+
+        await button.Received(1).Handle("callback-1", message, user, "x", "uk");
+        Assert.That(SentRequestNames(), Does.Not.Contain("GetChatAdministratorsRequest"));
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigButtonThatIsNotAdminOnly_CallsTheHandlerForAnyone()
+    {
+        var button = CreateConfigButton("open");
+        button.AdminOnly.Returns(false);
+        var service = CreateService([], [button]);
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Supergroup);
+        var user = TelegramMessageFactory.CreateUser(24680);
+        SetChatAdministrators(TelegramMessageFactory.CreateUser(11111));
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", "open", message, user)));
+
+        await button.Received(1).Handle("callback-1", message, user, string.Empty, "uk");
+        Assert.That(SentRequestNames(), Does.Not.Contain("GetChatAdministratorsRequest"));
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithAdminOnlyBuiltInCallbackFromAdministrator_Handles()
+    {
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Supergroup);
+        var user = TelegramMessageFactory.CreateUser(24680);
+        SetChatAdministrators(user);
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", Constants.Callbacks.ConfigClose, message, user)));
+
+        var delete = GetSingleRequest(_mockClient, "DeleteMessageRequest");
+        Assert.That(GetPropertyValue(delete, "MessageId"), Is.EqualTo(5));
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithAdminOnlyBuiltInCallbackInPrivateChat_HandlesWithoutAdminLookup()
+    {
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", Constants.Callbacks.ConfigClose, message)));
+
+        GetSingleRequest(_mockClient, "DeleteMessageRequest");
+        Assert.That(SentRequestNames(), Does.Not.Contain("GetChatAdministratorsRequest"));
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigCallbackFromNonAdministrator_ShowsTheMainScreen()
+    {
+        var message = TelegramMessageFactory.CreateMessage(
+            TestChatId, TestUserId, messageId: 5, chatType: ChatType.Supergroup);
+        SetChatAdministrators(TelegramMessageFactory.CreateUser(11111));
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", Constants.Callbacks.Config, message, TelegramMessageFactory.CreateUser(24680))));
+
+        var edit = GetSingleRequest(_mockClient, "EditMessageTextRequest");
+        Assert.That(GetPropertyValue(edit, "MessageId"), Is.EqualTo(5));
+        Assert.That(SentRequestNames(), Does.Not.Contain("GetChatAdministratorsRequest"));
+    }
+
+    private void SetChatAdministrators(params User[] administrators)
+    {
+        _mockClient.SendRequest(Arg.Any<GetChatAdministratorsRequest>(), Arg.Any<CancellationToken>())
+            .Returns(administrators.Select(administrator => (ChatMember)new ChatMemberOwner { User = administrator })
+                                   .ToArray());
+    }
+
+    private List<string> SentRequestNames()
+    {
+        return _mockClient.ReceivedCalls()
+                          .SelectMany(call => call.GetArguments())
+                          .Where(argument => argument?.GetType().Name.EndsWith("Request") == true)
+                          .Select(argument => argument!.GetType().Name)
+                          .ToList();
+    }
+
     private void RecordDataMoves(long fromChatId, long toChatId)
     {
         _databaseService.MigrateChat(fromChatId, toChatId).Returns(_ =>

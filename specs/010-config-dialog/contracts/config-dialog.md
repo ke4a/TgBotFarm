@@ -37,6 +37,8 @@ The bot must:
 
 - answer the callback query, as callback handlers do today;
 - check permissions itself in handlers that use other callback keys.
+- when it overrides `ProcessUpdate`, pass callback queries to `base.ProcessUpdate`, or check admin
+  rights itself.
 
 ## `IMarkupService` additions
 

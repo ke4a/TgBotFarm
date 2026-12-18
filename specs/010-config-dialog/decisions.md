@@ -48,3 +48,20 @@ navigation button at nearly the same moment make the second Telegram edit fail a
 the same as a double press on the language list before this feature; the new methods could be private;
 some language-set tests overlap; the Back label language in `GenerateLanguageMarkup` is covered only
 through `AddConfigBackButton`.
+
+## Phase 4: User Story 2
+
+Implementer decisions:
+- The check is a private `IsRefusedAsAdminOnly`, called in `ProcessUpdate` before the callback key is
+  routed, because the built-in keys never reach `HandleCallback`. A refused press is logged at
+  Information with the key, user and chat; the alert uses the chat's stored language.
+
+Deviations from plan.md: the check sits in `ProcessUpdate`, not in `HandleCallback` as research R3
+first said. The reviewer raised this as a SPEC-ISSUE; with the user's approval R3, T017, T019, T028
+and the contract now place the check in `ProcessUpdate`, put the availability check (T019) just
+before it, and tell bots that override `ProcessUpdate` to pass callback queries to the base method or
+check admin rights themselves. R3's FR-009 rationale now says anonymous administrators pass because
+Telegram lists them with their user IDs and a press carries the real user.
+
+Review: no blockers or should-fix findings. Nits: the anonymous-administrator test listed in T018 was
+missing and is added; `_callbackHandlers` is looked up twice per press, left as is.

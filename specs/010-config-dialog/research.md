@@ -23,21 +23,27 @@
 
 ## R3 - Permission check
 
-- **Decision**: Before calling a handler, `HandleCallback` checks the key. If the handler is an
-  `IConfigButton` with `AdminOnly`, or the key is one of the admin-only built-ins (`config-language`,
-  `language-set`, `config-close`), it calls `TgUserAuthorizationHelper.IsFromAdminOrPrivate(message,
-  BotService, Logger, user)`. On refusal it answers the callback with the shared `OnlyAdmins` text as an
-  alert, and nothing else happens. Every press of the key is checked, whatever the parameter, so nested
-  screens that reuse the key are covered.
-- **Rationale**: One check, in the one place every press passes through. It uses the helper that
-  already counts private chats and anonymous admins as administrators (FR-009).
+- **Decision**: `ProcessUpdate` checks every callback key before it routes the press to a built-in or
+  to `HandleCallback`. If the handler is an `IConfigButton` with `AdminOnly`, or the key is one of the
+  admin-only built-ins (`config-language`, `language-set`, `config-close`), it calls
+  `TgUserAuthorizationHelper.IsFromAdminOrPrivate(message, BotService, Logger, user)` with the user who
+  pressed. On refusal it answers the callback with the shared `OnlyAdmins` text as an alert, and nothing
+  else happens. Every press of the key is checked, whatever the parameter, so nested screens that reuse
+  the key are covered. A bot that overrides `ProcessUpdate` passes callback queries to the base method,
+  or checks admin rights itself.
+- **Rationale**: One check, in the one place every press passes through; built-in keys never reach
+  `HandleCallback`. The helper counts the private-chat user as an administrator. A press always carries
+  the real user, and Telegram's administrator list includes anonymous administrators with their user
+  IDs, so they pass the ordinary check (FR-009).
 - **Alternatives considered**: Leaving the check to each handler. The spec requires the platform to do
-  it.
+  it. Checking in each protected helper, to cover bots that override `ProcessUpdate`: no bot does, and
+  the guide tells those that do what to keep.
 
 ## R4 - Unavailable buttons
 
 - **Decision**: The main screen leaves out buttons whose `IsAvailable` is false. A press of an
-  unavailable button's key is answered with no text, and its handler is not called.
+  unavailable button's key is answered with no text, and its handler is not called. `ProcessUpdate`
+  checks availability before the permission check (R3), so an unavailable button never shows the alert.
 - **Rationale**: This mirrors `ICommandHandler.IsAvailable` and is the cheapest way to make presses on
   older dialogs do nothing.
 

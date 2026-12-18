@@ -68,8 +68,8 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 **Independent Test**: As a non-administrator in a group, press Language and Close: an alert appears and the message is unchanged; as an administrator and in a private chat both work.
 
-- [ ] T017 [US2] In `HandleCallback` in `BotFarm.Core/Base/UpdateService.cs`, before calling a handler, run `TgUserAuthorizationHelper.IsFromAdminOrPrivate(message, BotService, Logger, user)` when the key is `config-language`, `language-set` or `config-close`, or the handler is an `IConfigButton` with `AdminOnly`; on refusal answer the callback query with the `OnlyAdmins` text and `show_alert` true, log the refused press, and do nothing else
-- [ ] T018 [US2] Add tests in `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs`: non-admin refused with the alert for each admin-only built-in and nothing edited or saved; admin, private-chat user and anonymous admin allowed; `config` and Back allowed for anyone
+- [X] T017 [US2] In `ProcessUpdate` in `BotFarm.Core/Base/UpdateService.cs`, before routing a callback to a built-in or to `HandleCallback`, run `TgUserAuthorizationHelper.IsFromAdminOrPrivate(message, BotService, Logger, user)` when the key is `config-language`, `language-set` or `config-close`, or the handler is an `IConfigButton` with `AdminOnly`; on refusal answer the callback query with the `OnlyAdmins` text and `show_alert` true, log the refused press, and do nothing else
+- [X] T018 [US2] Add tests in `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs`: non-admin refused with the alert for each admin-only built-in and nothing edited or saved; admin, private-chat user and anonymous admin (listed by `getChatAdministrators` with `IsAnonymous`) allowed; `config` and Back allowed for anyone
 
 **Checkpoint**: Admin-only built-ins are protected; stories 1 and 2 pass together.
 
@@ -81,7 +81,7 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 **Independent Test**: In TestBot, Clear chat data appears on the main screen, opens a confirmation with Back, is refused for non-administrators, and `/clearchatdata` no longer exists.
 
-- [ ] T019 [US3] In `HandleCallback` in `BotFarm.Core/Base/UpdateService.cs`, for an `IConfigButton` whose `IsAvailable` is false, answer the callback query with no text and do not call `Handle`. This check runs for every press of its key and before the permission check (T017), so an unavailable button never shows the alert
+- [ ] T019 [US3] In `ProcessUpdate` in `BotFarm.Core/Base/UpdateService.cs`, just before the permission check, for an `IConfigButton` whose `IsAvailable` is false, answer the callback query with no text and do not call `Handle`. This check runs for every press of its key so an unavailable button never shows the alert
 - [ ] T020 [US3] In the `UpdateService` constructor in `BotFarm.Core/Base/UpdateService.cs`, throw `InvalidOperationException` naming the key when two command keys or two callback keys are equal, or one equals `/start`, `/config`, `config`, `config-language`, `config-close` or `language-set`. The coordinator logs the failure when enabling the bot
 - [ ] T021 [US3] In `BotFarm.Core/Services/BotWebhookInitializerService.cs`, resolve the bot's keyed `IUpdateService` in a scope in `InitializeAsync` before the webhook is set, so a constructor clash fails enabling the bot
 - [ ] T022 [US3] Convert `TestBot/Handlers/Callbacks/ClearChatDataCallbackHandler.cs` into an `IConfigButton` (`AdminOnly` true, `LabelKey` for the button label): the empty-parameter press shows the confirmation screen with Yes, No and Back; Yes clears and shows `DataCleared` with `AddConfigBackButton`; No carries the `config` callback data, so the platform shows the main screen; remove its own admin check
@@ -97,7 +97,7 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T028 [P] Update `docs/creating-a-bot.md`: describe `/config`, the built-in language button, `IConfigButton` registration as a keyed `ICallbackHandler`, `AddConfigBackButton`, the clash rules, that a config button's `LabelKey` must exist in the bot's language files; replace the `/changelanguage`, `ChangeLanguage` and `ChangeLanguageCommandDescription` references; rewrite the `ClearChatDataCommandDescription` and `ClearChatDataCallbackHandler` examples to match TestBot's config button
+- [ ] T028 [P] Update `docs/creating-a-bot.md`: describe `/config`, the built-in language button, `IConfigButton` registration as a keyed `ICallbackHandler`, `AddConfigBackButton`, the clash rules, that a config button's `LabelKey` must exist in the bot's language files, that a bot overriding `ProcessUpdate` passes callback queries to `base.ProcessUpdate` or checks admin rights itself; replace the `/changelanguage`, `ChangeLanguage` and `ChangeLanguageCommandDescription` references; rewrite the `ClearChatDataCommandDescription` and `ClearChatDataCallbackHandler` examples to match TestBot's config button
 - [ ] T029 [P] Update `templates/BotFarm.Bot/BotTemplate/Constants.cs` (the comment naming `/start` and `/changelanguage` becomes `/start` and `/config`), and add a short comment in `templates/BotFarm.Bot/BotTemplate/Extensions/ServiceCollectionExtensions.cs` saying that a config button is an `IConfigButton` registered as a keyed `ICallbackHandler`, pointing to `docs/creating-a-bot.md`
 - [ ] T030 Run `git grep -il changelanguage -- ':!openwiki' ':!specs'` and fix any remaining reference; then build the solution and run `dotnet test` for `tests/BotFarm.Core.UnitTests`, `tests/TestBot.UnitTests` and `tests/BotFarm.UnitTests` (see quickstart.md)
 - [ ] T031 Walk through the manual checks in `specs/010-config-dialog/quickstart.md` against a running TestBot
@@ -110,7 +110,7 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 - **Phase 2** needs Phase 1. T004 before T005; T006 needs T001; T007 is independent.
 - **US1 (Phase 3)** needs Phase 2. T008 before T009 and T010 (same file). T011, T012, T014, T015 and T016 are independent files and can run in parallel with each other once T008-T010 settle the API; T013 follows T008-T010.
 - **US2 (Phase 4)** needs T008-T010 (same file as US1); T018 follows T017.
-- **US3 (Phase 5)** needs Phase 2 and US2's T017 (same `HandleCallback`). T019 and T020 follow T017 (same file); T019 places the availability check before T017's permission check. T021 needs T020. T022 needs T003 and T005. T023, T024, T025, T026 and T027 are different files and can run in parallel after their code tasks.
+- **US3 (Phase 5)** needs Phase 2 and US2's T017 (same `ProcessUpdate`). T019 and T020 follow T017 (same file); T019 places the availability check before T017's permission check. T021 needs T020. T022 needs T003 and T005. T023, T024, T025, T026 and T027 are different files and can run in parallel after their code tasks.
 - **Polish** needs all stories; T028 and T029 can run in parallel; T030 is last before T031.
 
 ### Parallel Example
