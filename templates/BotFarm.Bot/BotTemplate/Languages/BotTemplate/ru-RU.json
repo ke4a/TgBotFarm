@@ -3,6 +3,5 @@
   "ChooseLanguage": "Выберите язык для бота.",
   "NowISpeak": "Теперь я говорю по-русски!",
   "Welcome": "Привет! Я BotTemplate.",
-  "StartCommandDescription": "Показать, что я умею",
-  "ChangeLanguageCommandDescription": "Сменить язык бота"
+  "StartCommandDescription": "Показать, что я умею"
 }

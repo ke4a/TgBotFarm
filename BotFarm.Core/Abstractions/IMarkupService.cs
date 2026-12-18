@@ -8,8 +8,19 @@ namespace BotFarm.Core.Abstractions;
 public interface IMarkupService : INamedService
 {
     /// <summary>
-    /// Creates the inline keyboard used to switch a chat's language, with a button for each language available to
-    /// this bot.
+    /// Creates the keyboard of the config dialog's language screen: a button for each language available to this bot,
+    /// followed by a Back button.
     /// </summary>
-    InlineKeyboardMarkup GenerateChangeLanguageMarkup();
+    InlineKeyboardMarkup GenerateLanguageMarkup(string language);
+
+    /// <summary>
+    /// Creates the keyboard of the config dialog's main screen, one button per row: Language, the available
+    /// <paramref name="buttons"/> in the given order, and Close.
+    /// </summary>
+    InlineKeyboardMarkup GenerateConfigMarkup(string language, IEnumerable<IConfigButton> buttons);
+
+    /// <summary>Adds a localized Back button as the keyboard's last row.</summary>
+    /// <param name="backCallbackData">Where Back leads; the config main screen when null.</param>
+    InlineKeyboardMarkup AddConfigBackButton(
+        InlineKeyboardMarkup keyboard, string language, string? backCallbackData = null);
 }

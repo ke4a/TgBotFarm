@@ -10,7 +10,6 @@
   "NoGifsFound": "No GIFs found from you.",
   "Welcome": "I can send you the last GIF you used.",
   "StartCommandDescription": "Show what I can do",
-  "ChangeLanguageCommandDescription": "Change the bot language",
   "ClearChatDataCommandDescription": "Clear this chat's data",
   "GetLastGifCommandDescription": "Send your last GIF again"
 }

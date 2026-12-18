@@ -24,7 +24,7 @@ public abstract class MarkupService : IMarkupService
     }
 
     /// <inheritdoc />
-    public InlineKeyboardMarkup GenerateChangeLanguageMarkup()
+    public InlineKeyboardMarkup GenerateLanguageMarkup(string language)
     {
         var keyboard = new InlineKeyboardMarkup();
         var languages = LocalizationService.GetAvailableLanguages(Name).ToList();
@@ -41,6 +41,36 @@ public abstract class MarkupService : IMarkupService
                                     $"{Constants.Callbacks.LanguageSet}:{languages[i]}");
         }
 
-        return keyboard;
+        return AddConfigBackButton(keyboard, language);
+    }
+
+    /// <inheritdoc />
+    public InlineKeyboardMarkup GenerateConfigMarkup(string language, IEnumerable<IConfigButton> buttons)
+    {
+        var keyboard = new InlineKeyboardMarkup()
+            .AddNewRow()
+            .AddButton(
+                LocalizationService.GetLocalizedString(Name, "ConfigLanguageButton", language),
+                Constants.Callbacks.ConfigLanguage);
+
+        foreach (var button in buttons.Where(button => button.IsAvailable))
+        {
+            keyboard = keyboard.AddNewRow().AddButton(
+                LocalizationService.GetLocalizedString(Name, button.LabelKey, language),
+                button.CallbackKey);
+        }
+
+        return keyboard.AddNewRow().AddButton(
+            LocalizationService.GetLocalizedString(Name, "ConfigCloseButton", language),
+            Constants.Callbacks.ConfigClose);
+    }
+
+    /// <inheritdoc />
+    public InlineKeyboardMarkup AddConfigBackButton(
+        InlineKeyboardMarkup keyboard, string language, string? backCallbackData = null)
+    {
+        return keyboard.AddNewRow().AddButton(
+            LocalizationService.GetLocalizedString(Name, "ConfigBackButton", language),
+            backCallbackData ?? Constants.Callbacks.Config);
     }
 }

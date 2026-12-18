@@ -10,7 +10,6 @@
   "NoGifsFound": "Гіфок від вас не знайдено.",
   "Welcome": "Я можу надіслати вам гіфку, яку ви використовували останньою.",
   "StartCommandDescription": "Показати, що я вмію",
-  "ChangeLanguageCommandDescription": "Змінити мову бота",
   "ClearChatDataCommandDescription": "Видалити дані цього чату",
   "GetLastGifCommandDescription": "Надіслати вашу останню гіфку"
 }

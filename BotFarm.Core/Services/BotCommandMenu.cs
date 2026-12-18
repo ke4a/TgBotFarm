@@ -29,13 +29,13 @@ public static partial class BotCommandMenu
     /// <summary>Language file key of the <c>/start</c> description.</summary>
     public const string StartDescriptionKey = "StartCommandDescription";
 
-    /// <summary>Language file key of the <c>/changelanguage</c> description.</summary>
-    public const string ChangeLanguageDescriptionKey = "ChangeLanguageCommandDescription";
+    /// <summary>Language file key of the <c>/config</c> description.</summary>
+    public const string ConfigDescriptionKey = "ConfigCommandDescription";
 
     private static readonly MenuEntry[] SharedCommands =
     [
         new(Constants.Commands.Start, StartDescriptionKey, CommandVisibility.PrivateChats, false),
-        new(Constants.Commands.ChangeLanguage, ChangeLanguageDescriptionKey, CommandVisibility.Everyone, false)
+        new(Constants.Commands.Config, ConfigDescriptionKey, CommandVisibility.Everyone, false)
     ];
 
     /// <summary>

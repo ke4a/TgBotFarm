@@ -17,3 +17,16 @@ Deviations from plan.md: none. The build fails until Phase 3 removes the remaini
 
 Review: no blockers or should-fix findings. One nit: the `IsAvailable` summary did not mention
 presses on the button's nested screens; reworded in `IConfigButton.cs` and the contract.
+
+## Phase 2: Foundational
+
+Implementer decisions:
+- `BotCommandMenu.ChangeLanguageDescriptionKey` is renamed `ConfigDescriptionKey` (value `ConfigCommandDescription`).
+- `GenerateConfigMarkup` and `AddConfigBackButton` read the labels from the shared keys `ConfigLanguageButton`,
+  `ConfigCloseButton` and `ConfigBackButton` through the bot's localization service, so a bot can override them.
+
+Deviations from plan.md: none. BotFarm.Core does not build until Phase 3 updates `UpdateService.cs`.
+
+Review: no blockers or should-fix findings. Nits: the UTF-8 BOM dropped from `IMarkupService.cs` was
+restored; a `LabelKey` missing from every language file makes `/config` fail to send, which only a
+typo by the bot author causes, so no code was added and the guide (T028) says the key must exist.
