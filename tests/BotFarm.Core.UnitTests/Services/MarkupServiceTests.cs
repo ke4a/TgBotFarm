@@ -2,6 +2,7 @@ using BotFarm.Core.Abstractions;
 using BotFarm.Core.Base;
 using BotFarm.Core.Models;
 using NSubstitute;
+using Telegram.Bot.Types.ReplyMarkups;
 
 namespace BotFarm.Core.UnitTests.Services;
 
@@ -22,7 +23,7 @@ public class MarkupServiceTests
     }
 
     [Test]
-    public void GenerateChangeLanguageMarkup_WithEvenNumberOfLanguages_ReturnsCorrectLayout()
+    public void GenerateLanguageMarkup_WithEvenNumberOfLanguages_ReturnsCorrectLayout()
     {
         // Arrange
         const string botName = "TestBot";
@@ -34,13 +35,13 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString(botName, "Language", "de").Returns("Deutsch");
 
         // Act
-        var result = _markupService.GenerateChangeLanguageMarkup();
+        var result = _markupService.GenerateLanguageMarkup("en");
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
-            Assert.That(result.InlineKeyboard.Count(), Is.EqualTo(2));
+            Assert.That(result.InlineKeyboard.Count(), Is.EqualTo(3));
         }
 
         // First row
@@ -67,11 +68,13 @@ public class MarkupServiceTests
             Assert.That(secondRow?[1].CallbackData, Is.EqualTo($"{Constants.Callbacks.LanguageSet}:de"));
         }
 
+        AssertLastRowIsBack(result);
+
         _localizationService.Received(1).GetAvailableLanguages(botName);
     }
 
     [Test]
-    public void GenerateChangeLanguageMarkup_WithOddNumberOfLanguages_ReturnsCorrectLayout()
+    public void GenerateLanguageMarkup_WithOddNumberOfLanguages_ReturnsCorrectLayout()
     {
         // Arrange
         const string botName = "TestBot";
@@ -82,13 +85,13 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString(botName, "Language", "fr").Returns(French);
 
         // Act
-        var result = _markupService.GenerateChangeLanguageMarkup();
+        var result = _markupService.GenerateLanguageMarkup("en");
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
-            Assert.That(result.InlineKeyboard.Count(), Is.EqualTo(2));
+            Assert.That(result.InlineKeyboard.Count(), Is.EqualTo(3));
         }
 
         // First row
@@ -112,10 +115,12 @@ public class MarkupServiceTests
             Assert.That(secondRow?[0].Text, Is.EqualTo(French));
             Assert.That(secondRow?[0].CallbackData, Is.EqualTo($"{Constants.Callbacks.LanguageSet}:fr"));
         }
+
+        AssertLastRowIsBack(result);
     }
 
     [Test]
-    public void GenerateChangeLanguageMarkup_WithSingleLanguage_ReturnsSingleButtonMarkup()
+    public void GenerateLanguageMarkup_WithSingleLanguage_ReturnsSingleButtonMarkup()
     {
         // Arrange
         const string botName = "TestBot";
@@ -124,17 +129,139 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString(botName, "Language", "en").Returns("English");
 
         // Act
-        var result = _markupService.GenerateChangeLanguageMarkup();
+        var result = _markupService.GenerateLanguageMarkup("en");
         var firstRow = result.InlineKeyboard?.FirstOrDefault()?.ToList();
 
         // Assert
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
-            Assert.That(result.InlineKeyboard?.Count(), Is.EqualTo(1));
+            Assert.That(result.InlineKeyboard?.Count(), Is.EqualTo(2));
             Assert.That(firstRow, Has.Count.EqualTo(1));
             Assert.That(firstRow?[0].Text, Is.EqualTo("English"));
             Assert.That(firstRow?[0].CallbackData, Is.EqualTo($"{Constants.Callbacks.LanguageSet}:en"));
+        }
+
+        AssertLastRowIsBack(result);
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_ListsLanguageThenBotButtonsThenClose_OnePerRow()
+    {
+        // Arrange
+        ArrangeConfigTexts();
+        var first = CreateConfigButton("first", "FirstLabel");
+        var second = CreateConfigButton("second", "SecondLabel");
+
+        // Act
+        var result = _markupService.GenerateConfigMarkup("en", [first, second]);
+
+        // Assert
+        var rows = result.InlineKeyboard.Select(row => row.ToList()).ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rows, Has.Count.EqualTo(4));
+            Assert.That(rows.All(row => row.Count == 1), Is.True);
+            Assert.That(rows[0][0].Text, Is.EqualTo("Language button"));
+            Assert.That(rows[0][0].CallbackData, Is.EqualTo(Constants.Callbacks.ConfigLanguage));
+            Assert.That(rows[1][0].Text, Is.EqualTo("First label"));
+            Assert.That(rows[1][0].CallbackData, Is.EqualTo("first"));
+            Assert.That(rows[2][0].Text, Is.EqualTo("Second label"));
+            Assert.That(rows[2][0].CallbackData, Is.EqualTo("second"));
+            Assert.That(rows[3][0].Text, Is.EqualTo("Close button"));
+            Assert.That(rows[3][0].CallbackData, Is.EqualTo(Constants.Callbacks.ConfigClose));
+        }
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_WithoutBotButtons_ListsLanguageAndClose()
+    {
+        ArrangeConfigTexts();
+
+        var result = _markupService.GenerateConfigMarkup("en", []);
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Single().CallbackData),
+            Is.EqualTo(new[] { Constants.Callbacks.ConfigLanguage, Constants.Callbacks.ConfigClose }));
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_LeavesOutUnavailableButtons()
+    {
+        ArrangeConfigTexts();
+        var available = CreateConfigButton("first", "FirstLabel");
+        var unavailable = CreateConfigButton("second", "SecondLabel", isAvailable: false);
+
+        var result = _markupService.GenerateConfigMarkup("en", [available, unavailable]);
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Single().CallbackData),
+            Is.EqualTo(new[] { Constants.Callbacks.ConfigLanguage, "first", Constants.Callbacks.ConfigClose }));
+    }
+
+    [Test]
+    public void AddConfigBackButton_AppendsLocalizedBackRowLeadingToTheMainScreen()
+    {
+        ArrangeConfigTexts();
+        var keyboard = new InlineKeyboardMarkup().AddNewRow().AddButton("Existing", "existing");
+
+        var result = _markupService.AddConfigBackButton(keyboard, "en");
+
+        var rows = result.InlineKeyboard.Select(row => row.ToList()).ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rows, Has.Count.EqualTo(2));
+            Assert.That(rows[0].Single().CallbackData, Is.EqualTo("existing"));
+            Assert.That(rows[1].Single().Text, Is.EqualTo("Back button"));
+            Assert.That(rows[1].Single().CallbackData, Is.EqualTo(Constants.Callbacks.Config));
+        }
+    }
+
+    [Test]
+    public void AddConfigBackButton_WithBackCallbackData_LeadsThere()
+    {
+        ArrangeConfigTexts();
+
+        var result = _markupService.AddConfigBackButton(new InlineKeyboardMarkup(), "en", "screen:one");
+
+        Assert.That(result.InlineKeyboard.Single().Single().CallbackData, Is.EqualTo("screen:one"));
+    }
+
+    [Test]
+    public void AddConfigBackButton_UsesTheGivenLanguageForTheLabel()
+    {
+        _localizationService.GetLocalizedString("TestBot", "ConfigBackButton", "uk").Returns("Назад");
+
+        var result = _markupService.AddConfigBackButton(new InlineKeyboardMarkup(), "uk");
+
+        Assert.That(result.InlineKeyboard.Single().Single().Text, Is.EqualTo("Назад"));
+    }
+
+    private void ArrangeConfigTexts()
+    {
+        _localizationService.GetLocalizedString("TestBot", "ConfigLanguageButton", "en").Returns("Language button");
+        _localizationService.GetLocalizedString("TestBot", "ConfigCloseButton", "en").Returns("Close button");
+        _localizationService.GetLocalizedString("TestBot", "ConfigBackButton", "en").Returns("Back button");
+        _localizationService.GetLocalizedString("TestBot", "FirstLabel", "en").Returns("First label");
+        _localizationService.GetLocalizedString("TestBot", "SecondLabel", "en").Returns("Second label");
+    }
+
+    private static IConfigButton CreateConfigButton(string callbackKey, string labelKey, bool isAvailable = true)
+    {
+        var button = Substitute.For<IConfigButton>();
+        button.CallbackKey.Returns(callbackKey);
+        button.LabelKey.Returns(labelKey);
+        button.IsAvailable.Returns(isAvailable);
+        return button;
+    }
+
+    private void AssertLastRowIsBack(InlineKeyboardMarkup keyboard)
+    {
+        var lastRow = keyboard.InlineKeyboard.Last().ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(lastRow, Has.Count.EqualTo(1));
+            Assert.That(lastRow[0].CallbackData, Is.EqualTo(Constants.Callbacks.Config));
         }
     }
 

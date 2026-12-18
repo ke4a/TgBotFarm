@@ -685,7 +685,7 @@ public class UpdateControllerTests
         var service = CreateTestBotUpdateService();
 
         await Post(service, 1, CommandMessage("/start", ChatType.Private));
-        await Post(service, 2, CommandMessage("/changelanguage", ChatType.Private));
+        await Post(service, 2, CommandMessage("/config", ChatType.Private));
         await Post(service, 3, CommandMessage(Constants.Commands.GetLastGif, ChatType.Private));
         await Post(service, 4, CommandMessage("/foo", ChatType.Private));
 
@@ -694,7 +694,7 @@ public class UpdateControllerTests
             Assert.That(CommandCounts(), Is.EquivalentTo(new Dictionary<string, long>
             {
                 ["start"] = 1,
-                ["changelanguage"] = 1,
+                ["config"] = 1,
                 ["getlastgif"] = 1,
                 [BotFarm.Core.Constants.Telemetry.UnknownCommand] = 1
             }));

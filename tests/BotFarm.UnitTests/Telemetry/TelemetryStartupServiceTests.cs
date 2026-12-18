@@ -33,8 +33,8 @@ public class TelemetryStartupServiceTests
         services.AddSingleton<BotEventMetrics>();
         services.AddSingleton(Substitute.For<IOptionsMonitor<MemoryCheckOptions>>());
         services.AddSingleton<AppMemoryMetrics>();
-        AddUpdateService(services, EnabledBot, canProcessUpdates: true, ["start", "changelanguage", "getlastgif"]);
-        AddUpdateService(services, DisabledBot, canProcessUpdates: false, ["start", "changelanguage"]);
+        AddUpdateService(services, EnabledBot, canProcessUpdates: true, ["start", "config", "getlastgif"]);
+        AddUpdateService(services, DisabledBot, canProcessUpdates: false, ["start", "config"]);
         _provider = services.BuildServiceProvider();
 
         var meterFactory = _provider.GetRequiredService<IMeterFactory>();
@@ -65,8 +65,8 @@ public class TelemetryStartupServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(CommandsOf(EnabledBot),
-                Is.EquivalentTo(new[] { "start", "changelanguage", "getlastgif", "(unknown)" }));
-            Assert.That(CommandsOf(DisabledBot), Is.EquivalentTo(new[] { "start", "changelanguage", "(unknown)" }));
+                Is.EquivalentTo(new[] { "start", "config", "getlastgif", "(unknown)" }));
+            Assert.That(CommandsOf(DisabledBot), Is.EquivalentTo(new[] { "start", "config", "(unknown)" }));
             Assert.That(MeasurementsOf(_updates, EnabledBot), Has.Count.EqualTo(3));
             Assert.That(MeasurementsOf(_updates, DisabledBot), Has.Count.EqualTo(3));
             Assert.That(MeasurementsOf(_outcomes, EnabledBot), Has.Count.EqualTo(5));

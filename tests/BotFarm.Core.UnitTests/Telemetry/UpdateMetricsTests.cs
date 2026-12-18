@@ -115,7 +115,7 @@ public class UpdateMetricsTests
     [Test]
     public void RecordZeros_AddsZeroForEveryKindOutcomeAndCommandKey()
     {
-        _metrics.RecordZeros(BotName, ["start", "changelanguage", "getlastgif"]);
+        _metrics.RecordZeros(BotName, ["start", "config", "getlastgif"]);
 
         var updates = _updates.GetMeasurementSnapshot();
         var outcomes = _outcomes.GetMeasurementSnapshot();
@@ -129,7 +129,7 @@ public class UpdateMetricsTests
             Assert.That(outcomes.Select(m => m.Tags["outcome"]),
                 Is.EquivalentTo(new[] { "failed", "retried", "dropped", "duplicate", "rejected" }));
             Assert.That(commands.Select(m => m.Tags["command"]),
-                Is.EquivalentTo(new[] { "start", "changelanguage", "getlastgif", Constants.Telemetry.UnknownCommand }));
+                Is.EquivalentTo(new[] { "start", "config", "getlastgif", Constants.Telemetry.UnknownCommand }));
             Assert.That(updates.Concat(outcomes).Concat(commands).Select(m => m.Tags["bot"]), Is.All.EqualTo(BotName));
             Assert.That(_duration.GetMeasurementSnapshot(), Is.Empty);
         }

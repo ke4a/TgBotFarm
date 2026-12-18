@@ -22,8 +22,8 @@ public class BotCommandMenuTests
         {
             [(BotCommandMenu.StartDescriptionKey, "en-US")] = "Start",
             [(BotCommandMenu.StartDescriptionKey, "uk-UA")] = "Почати",
-            [(BotCommandMenu.ChangeLanguageDescriptionKey, "en-US")] = "Change language",
-            [(BotCommandMenu.ChangeLanguageDescriptionKey, "uk-UA")] = "Змінити мову",
+            [(BotCommandMenu.ConfigDescriptionKey, "en-US")] = "Config",
+            [(BotCommandMenu.ConfigDescriptionKey, "uk-UA")] = "Налаштування",
             [("ClearDescription", "en-US")] = "Clear chat data",
             [("ClearDescription", "uk-UA")] = "Видалити дані",
             [("GifDescription", "en-US")] = "Last GIF",
@@ -92,11 +92,11 @@ public class BotCommandMenuTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Names(lists, BotCommandScopeType.Default, null),
-                Is.EqualTo(new[] { "start", "changelanguage", "getlastgif", "clearchatdata", "secret" }));
+                Is.EqualTo(new[] { "start", "config", "getlastgif", "clearchatdata", "secret" }));
             Assert.That(Names(lists, BotCommandScopeType.AllGroupChats, null),
-                Is.EqualTo(new[] { "changelanguage", "getlastgif" }));
+                Is.EqualTo(new[] { "config", "getlastgif" }));
             Assert.That(Names(lists, BotCommandScopeType.AllChatAdministrators, null),
-                Is.EqualTo(new[] { "changelanguage", "getlastgif", "clearchatdata" }));
+                Is.EqualTo(new[] { "config", "getlastgif", "clearchatdata" }));
         }
     }
 
@@ -110,9 +110,9 @@ public class BotCommandMenuTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Descriptions(lists, BotCommandScopeType.AllGroupChats, null),
-                Is.EqualTo(new[] { "Change language", "Last GIF" }));
+                Is.EqualTo(new[] { "Config", "Last GIF" }));
             Assert.That(Descriptions(lists, BotCommandScopeType.AllGroupChats, "uk"),
-                Is.EqualTo(new[] { "Змінити мову", "Остання гіфка" }));
+                Is.EqualTo(new[] { "Налаштування", "Остання гіфка" }));
         }
     }
 
@@ -132,9 +132,9 @@ public class BotCommandMenuTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Names(lists, BotCommandScopeType.Default, "en"), Is.EqualTo(new[] { "start", "changelanguage" }));
+            Assert.That(Names(lists, BotCommandScopeType.Default, "en"), Is.EqualTo(new[] { "start", "config" }));
             Assert.That(Names(lists, BotCommandScopeType.Default, "uk"),
-                Is.EqualTo(new[] { "changelanguage", "getlastgif" }));
+                Is.EqualTo(new[] { "config", "getlastgif" }));
         }
     }
 
@@ -211,7 +211,7 @@ public class BotCommandMenuTests
     [Test]
     public void Build_WithMoreThanMaxCommandsInAList_Throws()
     {
-        // With /start and /changelanguage, private chats get MaxCommands + 1 commands.
+        // With /start and /config, private chats get MaxCommands + 1 commands.
         var handlers = Enumerable.Range(0, BotCommandMenu.MaxCommands - 1)
             .Select(index => CreateHandler($"/command{index}", "GifDescription", CommandVisibility.GroupAdmins))
             .ToArray();

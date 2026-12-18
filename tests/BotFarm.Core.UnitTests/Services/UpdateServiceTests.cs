@@ -5,9 +5,13 @@ using BotFarm.Core.Telemetry;
 using BotFarm.TestKit;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Telegram.Bot;
+using Telegram.Bot.Exceptions;
+using Telegram.Bot.Requests;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
+using Telegram.Bot.Types.ReplyMarkups;
 using static BotFarm.TestKit.TelegramRequestAssertHelpers;
 
 namespace BotFarm.Core.UnitTests.Services;
@@ -225,19 +229,6 @@ public class UpdateServiceTests
         }
     }
 
-    [Test]
-    public async Task ChangeLanguage_WithoutSenderUser_SendsLanguagePrompt()
-    {
-        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId);
-        message.From = null;
-        _localizationService.GetLocalizedString(TestBotName, "ChooseLanguage", "en").Returns("Choose");
-
-        await _service.TestChangeLanguage(message, "en");
-
-        var request = GetSingleRequest(_mockClient, "SendMessageRequest");
-        Assert.That(GetPropertyValue(request, "Text"), Is.EqualTo("Choose"));
-    }
-
     [TestCase(true)]
     [TestCase(false)]
     public void CanProcessUpdates_AsksTheControlServiceForThisBot(bool canProcess)
@@ -245,26 +236,6 @@ public class UpdateServiceTests
         _botControlService.CanProcessUpdates(TestBotName).Returns(canProcess);
 
         Assert.That(_service.CanProcessUpdates, Is.EqualTo(canProcess));
-    }
-
-    [Test]
-    public async Task ChangeLanguage_RepliesToMessageWithLanguageKeyboard()
-    {
-        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 77);
-        var markup = new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup();
-        _markupService.GenerateChangeLanguageMarkup().Returns(markup);
-        _localizationService.GetLocalizedString(TestBotName, "ChooseLanguage", "en").Returns("Choose");
-
-        await _service.TestChangeLanguage(message, "en");
-
-        var request = GetSingleRequest(_mockClient, "SendMessageRequest");
-        var replyParameters = GetPropertyValue(request, "ReplyParameters") as ReplyParameters;
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(GetPropertyValue(request, "ChatId")?.ToString(), Is.EqualTo(TestChatId.ToString()));
-            Assert.That(GetPropertyValue(request, "ReplyMarkup"), Is.SameAs(markup));
-            Assert.That(replyParameters?.MessageId, Is.EqualTo(77));
-        }
     }
 
     [Test]
@@ -459,19 +430,6 @@ public class UpdateServiceTests
 
         var request = GetSingleRequest(_mockClient, "SendMessageRequest");
         Assert.That(GetPropertyValue(request, "Text"), Is.EqualTo("Welcome!"));
-    }
-
-    [Test]
-    public async Task ProcessUpdate_WithChangeLanguageCommand_SendsLanguagePromptInChatLanguage()
-    {
-        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
-        _localizationService.GetLocalizedString(TestBotName, "ChooseLanguage", "uk").Returns("Choose");
-
-        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
-            message: CreateCommandMessage(Constants.Commands.ChangeLanguage, ChatType.Private)));
-
-        var request = GetSingleRequest(_mockClient, "SendMessageRequest");
-        Assert.That(GetPropertyValue(request, "Text"), Is.EqualTo("Choose"));
     }
 
     [Test]
@@ -692,7 +650,7 @@ public class UpdateServiceTests
     }
 
     [TestCase("/start", "start")]
-    [TestCase("/changelanguage", "changelanguage")]
+    [TestCase("/config", "config")]
     [TestCase("/test", "test")]
     [TestCase("/nope", Constants.Telemetry.UnknownCommand)]
     public void Describe_CommandInPrivateChat_IsACommandWithItsKey(string text, string expectedKey)
@@ -808,7 +766,194 @@ public class UpdateServiceTests
     {
         var service = CreateService([CreateCommandHandler("/test"), CreateCommandHandler("/GetLastGif")], []);
 
-        Assert.That(service.CommandKeys, Is.EquivalentTo(new[] { "start", "changelanguage", "test", "getlastgif" }));
+        Assert.That(service.CommandKeys, Is.EquivalentTo(new[] { "start", "config", "test", "getlastgif" }));
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigCommand_RepliesWithTheMainScreenInChatLanguage()
+    {
+        var button = CreateConfigButton("clear");
+        var other = Substitute.For<ICallbackHandler>();
+        other.CallbackKey.Returns("other");
+        var later = CreateConfigButton("later");
+        var service = CreateService([], [button, other, later]);
+        var markup = new InlineKeyboardMarkup();
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+        _localizationService.GetLocalizedString(TestBotName, "ConfigPrompt", "uk").Returns("Settings");
+        _markupService.GenerateConfigMarkup("uk", Arg.Any<IEnumerable<IConfigButton>>()).Returns(markup);
+        var command = CreateCommandMessage(Constants.Commands.Config, ChatType.Private);
+        command.Id = 77;
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(message: command));
+
+        var request = GetSingleRequest(_mockClient, "SendMessageRequest");
+        var replyParameters = GetPropertyValue(request, "ReplyParameters") as ReplyParameters;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(request, "ChatId")?.ToString(), Is.EqualTo(TestChatId.ToString()));
+            Assert.That(GetPropertyValue(request, "Text"), Is.EqualTo("Settings"));
+            Assert.That(GetPropertyValue(request, "ReplyMarkup"), Is.SameAs(markup));
+            Assert.That(replyParameters?.MessageId, Is.EqualTo(77));
+            Assert.That(
+                _markupService.ReceivedCalls().Single(call => call.GetMethodInfo().Name == "GenerateConfigMarkup")
+                    .GetArguments()[1],
+                Is.EqualTo(new[] { button, later }));
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigCommandWithoutSenderUser_StillRepliesAndLogsOpening()
+    {
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("en");
+        var command = CreateCommandMessage(Constants.Commands.Config, ChatType.Private);
+        command.From = null;
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(message: command));
+
+        GetSingleRequest(_mockClient, "SendMessageRequest");
+        Assert.That(_logger.LoggedEntries().Where(entry => entry.Level == LogLevel.Information), Is.Not.Empty);
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigCallback_EditsTheMessageToTheMainScreenInChatLanguage()
+    {
+        var button = CreateConfigButton("clear");
+        var service = CreateService([], [button]);
+        var markup = new InlineKeyboardMarkup();
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+        _localizationService.GetLocalizedString(TestBotName, "ConfigPrompt", "uk").Returns("Settings");
+        _markupService.GenerateConfigMarkup("uk", Arg.Is<IEnumerable<IConfigButton>>(buttons => buttons.SequenceEqual(new[] { button })))
+            .Returns(markup);
+
+        await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery("callback-1", Constants.Callbacks.Config, message)));
+
+        var edit = GetSingleRequest(_mockClient, "EditMessageTextRequest");
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(edit, "MessageId"), Is.EqualTo(5));
+            Assert.That(GetPropertyValue(edit, "Text"), Is.EqualTo("Settings"));
+            Assert.That(GetPropertyValue(edit, "ReplyMarkup"), Is.SameAs(markup));
+            Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigLanguageCallback_EditsTheMessageToTheLanguageList()
+    {
+        var markup = new InlineKeyboardMarkup();
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
+        _localizationService.GetLocalizedString(TestBotName, "ChooseLanguage", "uk").Returns("Choose");
+        _markupService.GenerateLanguageMarkup("uk").Returns(markup);
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", Constants.Callbacks.ConfigLanguage, message)));
+
+        var edit = GetSingleRequest(_mockClient, "EditMessageTextRequest");
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(edit, "MessageId"), Is.EqualTo(5));
+            Assert.That(GetPropertyValue(edit, "Text"), Is.EqualTo("Choose"));
+            Assert.That(GetPropertyValue(edit, "ReplyMarkup"), Is.SameAs(markup));
+            Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithLanguageSetCallback_ConfirmsInTheNewLanguageWithBack()
+    {
+        var back = new InlineKeyboardMarkup();
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("en-US");
+        _localizationService.GetAvailableLanguages(TestBotName).Returns(["en-US", "uk-UA"]);
+        _localizationService.GetLocalizedString(TestBotName, "NowISpeak", "uk-UA").Returns("Now Ukrainian");
+        _markupService.AddConfigBackButton(Arg.Any<InlineKeyboardMarkup>(), "uk-UA").Returns(back);
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", $"{Constants.Callbacks.LanguageSet}:uk-UA", message)));
+
+        var edit = GetSingleRequest(_mockClient, "EditMessageTextRequest");
+        await _databaseService.Received(1).SetChatLanguage<TestChatSettings>(TestChatId, "uk-UA");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(edit, "MessageId"), Is.EqualTo(5));
+            Assert.That(GetPropertyValue(edit, "Text"), Is.EqualTo("Now Ukrainian"));
+            Assert.That(GetPropertyValue(edit, "ReplyMarkup"), Is.SameAs(back));
+            Assert.That(_logger.LoggedEntries().Any(entry => entry.Level == LogLevel.Information), Is.True);
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithLanguageSetCallbackForAnUnsupportedLanguage_ChangesNothing()
+    {
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+        _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("en-US");
+        _localizationService.GetAvailableLanguages(TestBotName).Returns(["en-US", "uk-UA"]);
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", $"{Constants.Callbacks.LanguageSet}:zz", message)));
+
+        await _databaseService.DidNotReceiveWithAnyArgs().SetChatLanguage<TestChatSettings>(default, default!);
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+        Assert.That(
+            _mockClient.ReceivedCalls().SelectMany(call => call.GetArguments())
+                .Any(argument => argument?.GetType().Name == "EditMessageTextRequest"),
+            Is.False);
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigCloseCallback_DeletesTheMessageAndAnswersCallback()
+    {
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", Constants.Callbacks.ConfigClose, message)));
+
+        var delete = GetSingleRequest(_mockClient, "DeleteMessageRequest");
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(delete, "ChatId")?.ToString(), Is.EqualTo(TestChatId.ToString()));
+            Assert.That(GetPropertyValue(delete, "MessageId"), Is.EqualTo(5));
+            Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+            Assert.That(
+                _mockClient.ReceivedCalls().SelectMany(call => call.GetArguments())
+                    .Any(argument => argument?.GetType().Name == "EditMessageReplyMarkupRequest"),
+                Is.False);
+        }
+    }
+
+    [Test]
+    public async Task ProcessUpdate_WithConfigCloseCallbackWhenDeleteIsRefused_RemovesTheKeyboardAndLogsTheRefusal()
+    {
+        var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
+        var refusal = new ApiRequestException("Bad Request: message can't be deleted", 400);
+        _mockClient.SendRequest(Arg.Any<DeleteMessageRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(refusal);
+
+        await _service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(
+            callbackQuery: TelegramMessageFactory.CreateCallbackQuery(
+                "callback-1", Constants.Callbacks.ConfigClose, message)));
+
+        var edit = GetSingleRequest(_mockClient, "EditMessageReplyMarkupRequest");
+        var answer = GetSingleRequest(_mockClient, "AnswerCallbackQueryRequest");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(GetPropertyValue(edit, "MessageId"), Is.EqualTo(5));
+            Assert.That(GetPropertyValue(edit, "ReplyMarkup"), Is.Null);
+            Assert.That(GetPropertyValue(answer, "CallbackQueryId"), Is.EqualTo("callback-1"));
+            Assert.That(
+                _logger.LoggedEntries().Where(entry => ReferenceEquals(entry.Exception, refusal)),
+                Has.Exactly(1).Items);
+        }
     }
 
     private void RecordDataMoves(long fromChatId, long toChatId)
@@ -825,6 +970,13 @@ public class UpdateServiceTests
     {
         return new TestUpdateService(_botService, _botControlService, _logger, _databaseService,
             _localizationService, _markupService, commandHandlers, callbackHandlers);
+    }
+
+    private static IConfigButton CreateConfigButton(string callbackKey)
+    {
+        var button = Substitute.For<IConfigButton>();
+        button.CallbackKey.Returns(callbackKey);
+        return button;
     }
 
     private static ICommandHandler CreateCommandHandler(string command)
@@ -885,11 +1037,6 @@ public class UpdateServiceTests
         public static bool TestTryParseCallbackData(string? data, out string key, out string parameter)
         {
             return TryParseCallbackData(data, out key, out parameter);
-        }
-
-        public async Task TestChangeLanguage(Message message, string language)
-        {
-            await ChangeLanguage(message, language);
         }
 
         public async Task TestWelcome(long chatId)

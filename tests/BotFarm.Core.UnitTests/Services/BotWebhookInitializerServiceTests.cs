@@ -246,7 +246,7 @@ public class BotWebhookInitializerServiceTests
             Assert.That(requests, Has.Count.EqualTo(6));
             Assert.That(adminRequest.Commands.Select(command => (command.Command, command.Description)), Is.EqualTo(new[]
             {
-                ("changelanguage", "ChangeLanguageCommandDescription text"),
+                ("config", "ConfigCommandDescription text"),
                 ("clearchatdata", "ClearDescription text")
             }));
             await _notificationService.DidNotReceiveWithAnyArgs().SendErrorNotification(default!, default!);

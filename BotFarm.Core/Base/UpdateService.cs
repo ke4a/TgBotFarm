@@ -4,8 +4,10 @@ using BotFarm.Core.Models;
 using BotFarm.Core.Telemetry;
 using Microsoft.Extensions.Logging;
 using Telegram.Bot;
+using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
+using Telegram.Bot.Types.ReplyMarkups;
 
 namespace BotFarm.Core.Base;
 
@@ -27,6 +29,7 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     private readonly IBotControlService _botControlService;
     private readonly IReadOnlyDictionary<string, ICommandHandler> _commandHandlers;
     private readonly IReadOnlyDictionary<string, ICallbackHandler> _callbackHandlers;
+    private readonly IReadOnlyList<IConfigButton> _configButtons;
 
     public string Name => Identity.Name;
     public bool CanProcessUpdates => _botControlService.CanProcessUpdates(Name);
@@ -56,8 +59,10 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
         LocalizationService = localizationService;
         MarkupService = markupService;
         _commandHandlers = (commandHandlers ?? []).ToDictionary(h => h.Command);
-        _callbackHandlers = (callbackHandlers ?? []).ToDictionary(h => h.CallbackKey);
-        CommandKeys = new[] { Constants.Commands.Start, Constants.Commands.ChangeLanguage }
+        var callbackHandlerList = (callbackHandlers ?? []).ToList();
+        _callbackHandlers = callbackHandlerList.ToDictionary(h => h.CallbackKey);
+        _configButtons = callbackHandlerList.OfType<IConfigButton>().ToList();
+        CommandKeys = new[] { Constants.Commands.Start, Constants.Commands.Config }
             .Concat(_commandHandlers.Keys)
             .Select(ToCommandKey)
             .Where(key => key.Length > 0)
@@ -112,7 +117,7 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
 
             await (command switch
             {
-                Constants.Commands.ChangeLanguage => ChangeLanguage(message, language),
+                Constants.Commands.Config => OpenConfig(message, language),
                 Constants.Commands.Start => Welcome(message.Chat.Id),
                 _ => HandleCommand(command, message, language)
             });
@@ -133,8 +138,12 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
 
             await (callbackKey switch
             {
+                Constants.Callbacks.Config => ShowConfig(update.CallbackQuery.Id, callbackMessage, language),
+                Constants.Callbacks.ConfigLanguage => ShowLanguages(update.CallbackQuery.Id, callbackMessage,
+                    language),
                 Constants.Callbacks.LanguageSet => SetLanguage(update.CallbackQuery.Id, callbackMessage, user,
                     parameter),
+                Constants.Callbacks.ConfigClose => CloseConfig(update.CallbackQuery.Id, callbackMessage, user),
                 _ => HandleCallback(callbackKey, update.CallbackQuery.Id, callbackMessage, user, parameter,
                     language)
             });
@@ -205,12 +214,12 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
     }
 
     /// <summary>
-    /// Sends the standard language chooser prompt in response to a change-language command.
+    /// Sends the config dialog's main screen as a reply to the command message.
     /// </summary>
-    protected async Task ChangeLanguage(Message message, string language)
+    protected async Task OpenConfig(Message message, string language)
     {
         Logger.LogInformation(
-            "{LogPrefix} Chat language change requested by {User} in chat '{ChatTitle}' ({ChatId}).",
+            "{LogPrefix} Config dialog opened by {User} in chat '{ChatTitle}' ({ChatId}).",
             Identity.LogPrefix,
             message.From.Describe(),
             message.Chat.Title,
@@ -218,14 +227,77 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
 
         await BotService.Client.SendMessage(
             message.Chat.Id,
-            LocalizationService.GetLocalizedString(Name, "ChooseLanguage", language),
+            LocalizationService.GetLocalizedString(Name, "ConfigPrompt", language),
             replyParameters: message.MessageId,
-            replyMarkup: MarkupService.GenerateChangeLanguageMarkup());
+            replyMarkup: MarkupService.GenerateConfigMarkup(language, _configButtons));
     }
 
     /// <summary>
-    /// Saves the chat's new language, updates the original callback message and acknowledges the callback. A language
-    /// the bot has no translation for is not saved.
+    /// Shows the config dialog's main screen in the callback message and acknowledges the callback.
+    /// </summary>
+    protected async Task ShowConfig(string callbackId, Message message, string language)
+    {
+        await BotService.Client.EditMessageText(
+            message.Chat.Id,
+            message.MessageId,
+            LocalizationService.GetLocalizedString(Name, "ConfigPrompt", language),
+            replyMarkup: MarkupService.GenerateConfigMarkup(language, _configButtons));
+
+        await BotService.Client.TryAnswerCallbackQuery(callbackId, Logger);
+    }
+
+    /// <summary>
+    /// Shows the language list in the callback message and acknowledges the callback.
+    /// </summary>
+    protected async Task ShowLanguages(string callbackId, Message message, string language)
+    {
+        await BotService.Client.EditMessageText(
+            message.Chat.Id,
+            message.MessageId,
+            LocalizationService.GetLocalizedString(Name, "ChooseLanguage", language),
+            replyMarkup: MarkupService.GenerateLanguageMarkup(language));
+
+        await BotService.Client.TryAnswerCallbackQuery(callbackId, Logger);
+    }
+
+    /// <summary>
+    /// Deletes the config dialog message, or removes its keyboard when Telegram refuses to delete it, and acknowledges
+    /// the callback.
+    /// </summary>
+    /// <remarks>
+    /// Telegram does not let bots delete some messages once they are old, so an old dialog can only lose its keyboard.
+    /// </remarks>
+    protected async Task CloseConfig(string callbackId, Message message, User user)
+    {
+        try
+        {
+            await BotService.Client.DeleteMessage(message.Chat.Id, message.MessageId);
+            Logger.LogInformation(
+                "{LogPrefix} Config dialog closed by {User} in chat '{ChatTitle}' ({ChatId}).",
+                Identity.LogPrefix,
+                user.Describe(),
+                message.Chat.Title,
+                message.Chat.Id);
+        }
+        catch (ApiRequestException exception)
+        {
+            Logger.LogWarning(
+                exception,
+                "{LogPrefix} Telegram refused to delete the config dialog closed by {User} in chat '{ChatTitle}' ({ChatId}). Removing its keyboard instead.",
+                Identity.LogPrefix,
+                user.Describe(),
+                message.Chat.Title,
+                message.Chat.Id);
+
+            await BotService.Client.EditMessageReplyMarkup(message.Chat.Id, message.MessageId);
+        }
+
+        await BotService.Client.TryAnswerCallbackQuery(callbackId, Logger);
+    }
+
+    /// <summary>
+    /// Saves the chat's new language, confirms it in that language with a Back button in the callback message and
+    /// acknowledges the callback. A language the bot has no translation for is not saved.
     /// </summary>
     protected async Task SetLanguage(string callbackId, Message message, User user, string newLanguage)
     {
@@ -256,7 +328,8 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
         await BotService.Client.EditMessageText(
             message.Chat.Id,
             message.MessageId,
-            LocalizationService.GetLocalizedString(Name, "NowISpeak", newLanguage));
+            LocalizationService.GetLocalizedString(Name, "NowISpeak", newLanguage),
+            replyMarkup: MarkupService.AddConfigBackButton(new InlineKeyboardMarkup(), newLanguage));
 
         await BotService.Client.TryAnswerCallbackQuery(callbackId, Logger);
     }
@@ -326,7 +399,7 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
 
     private bool IsRoutedCommand(string command)
     {
-        return command is Constants.Commands.Start or Constants.Commands.ChangeLanguage
+        return command is Constants.Commands.Start or Constants.Commands.Config
                || (_commandHandlers.TryGetValue(command, out var handler) && handler.IsAvailable);
     }
 
