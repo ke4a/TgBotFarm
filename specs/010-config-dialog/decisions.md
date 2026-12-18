@@ -90,3 +90,22 @@ TestBot test renamed to match the screen it checks. Nits left: the duplicate-key
 than once" when a bot key matches a core payment key; a `/clearchatdata` prompt sent earlier shows the
 new confirmation screen when its No is pressed; a clash is retried three times after network calls;
 one test asserts text its own stub supplies.
+
+## Phase 6: Polish
+
+Implementer decisions:
+- The guide's `DescriptionKey`/`Visibility` example uses a made-up `/stats` command shown to group
+  administrators, because TestBot no longer has an admin-only command.
+- The guide lists `OpenConfig`, `ShowConfig`, `ShowLanguages`, `CloseConfig` and `SetLanguage` among the
+  protected helpers, and states the `ProcessUpdate` override rule once, in the routing paragraph.
+- The integration tests were not run: Docker is not available on this machine. T031 (manual
+  walkthrough against a live bot) is left to the user.
+
+Deviations from plan.md: none.
+
+Review: two should-fix findings, both fixed in one round: the guide said a `LabelKey` missing from one
+language file breaks `/config` in that language (it falls back to the en-US label), and that all dialog
+texts come from the shared files (the language screen's `ChooseLanguage`, `NowISpeak` and `Language`
+come from the bot's own files). Nits fixed: placeholder constructor in the handler snippet, the
+duplicated override rule, line wrapping, "are built in". The T030 nit did not apply: the build and the
+three test projects ran in this phase.

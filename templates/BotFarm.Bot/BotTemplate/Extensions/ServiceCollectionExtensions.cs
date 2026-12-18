@@ -14,6 +14,8 @@ public static class ServiceCollectionExtensions
     /// Adds BotTemplate services and keyed registrations.
     /// Command and callback handlers are registered as keyed <see cref="ICommandHandler"/> and
     /// <see cref="ICallbackHandler"/> services under <see cref="Constants.Name"/>.
+    /// A config button (an entry of the <c>/config</c> dialog) is an <see cref="IConfigButton"/> registered as a keyed
+    /// <see cref="ICallbackHandler"/>; see docs/creating-a-bot.md.
     /// </summary>
     public static IServiceCollection AddBotTemplateServices(this IServiceCollection services)
     {

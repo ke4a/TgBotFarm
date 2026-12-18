@@ -75,8 +75,10 @@ public class TestBotUpdateService : UpdateService<TestBotChatSettings>
 ```
 
 If a bot needs different routing, it can override `ProcessUpdate` entirely and reuse the protected
-helpers (`HandleCommand`, `HandleCallback`, `TryParseCallbackData`, `Welcome`, `ChangeLanguage`,
-`SetLanguage`).
+helpers (`HandleCommand`, `HandleCallback`, `TryParseCallbackData`, `Welcome`, `OpenConfig`, `ShowConfig`,
+`ShowLanguages`, `CloseConfig`, `SetLanguage`). An override should pass callback queries to
+`base.ProcessUpdate`: the platform's availability and admin checks for config buttons (see
+[Config dialog](#config-dialog)) and the built-in Language, Close and language-set callbacks run there.
 
 Implement bot-specific commands/callbacks as separate classes. Each command handler implements `ICommandHandler`
 (`string Command { get; }`, `Task Handle(Message message, string language)`);
@@ -100,9 +102,108 @@ public class GetLastGifCommandHandler : ICommandHandler
 services.AddKeyedScoped<ICommandHandler, GetLastGifCommandHandler>(Constants.Name);
 ```
 
-The two shared framework commands (`/start`, `/changelanguage`) and the
-`language-set` callback remain built-in via the protected `Welcome`/`ChangeLanguage`/
-`SetLanguage` helpers on `UpdateService<TChatSettings>` — no handler class needed for those.
+The two shared framework commands (`/start`, `/config`) and the callbacks of the config dialog and the
+language list are built in via the protected helpers on `UpdateService<TChatSettings>` - no handler class needed
+for those. Their keys are reserved (see [Config dialog](#config-dialog)).
+
+### Config dialog
+
+`/config` opens the bot's settings dialog, one message with a button per row: the built-in **Language** button, the
+bot's own config buttons in registration order, and **Close**. Language lists the bot's languages and switches the
+chat to the one pressed; Close deletes the dialog message, or removes its keyboard when Telegram no longer lets the
+bot delete it. The Language and Close buttons are for the chat's administrators (and anyone in a private chat). The labels and
+texts of the main screen, the Back, Close and Language buttons and the alert come from the shared language files, which
+a bot can override in its own. The language screen uses the `ChooseLanguage`, `NowISpeak` and `Language` keys (the
+last is each language's own name), which the bot's own `Languages/<BotName>/*.json` files must provide.
+
+A bot adds a button to the dialog with a callback handler that implements `IConfigButton`, an `ICallbackHandler`
+with three more members:
+
+- `LabelKey` - the key of the button's label in the bot's `Languages/<BotName>/<locale>.json` files. The key must
+  be in every language file of the bot. A language without it shows the `en-US` label; when there is no text anywhere,
+  the dialog fails to open.
+- `AdminOnly` - `true` when only administrators (and anyone in a private chat) may press the button and the buttons
+  on its screens. Other users get an alert "Only administrators can do this."
+- `IsAvailable` - `true` by default. While it is `false`, the button is left out of the dialog, and pressing it or a
+  button on its screens does nothing.
+
+Register it like any callback handler, as a keyed `ICallbackHandler`. Nothing else is needed for the button to appear:
+
+```csharp
+services.AddKeyedScoped<ICallbackHandler, ClearChatDataCallbackHandler>(Constants.Name);
+```
+
+The button's `CallbackKey` is the callback data its press sends. TestBot's button asks for confirmation before it
+clears the chat's data:
+
+```csharp
+public class ClearChatDataCallbackHandler : IConfigButton
+{
+    public ClearChatDataCallbackHandler(/* only the dependencies this button needs */) { }
+
+    public string CallbackKey => Constants.Callbacks.ChatDataClear;
+
+    public string LabelKey => "ClearChatDataButton";
+
+    public bool AdminOnly => true;
+
+    public async Task Handle(string callbackId, Message message, User user, string parameter, string language)
+    {
+        if (parameter == "yes")
+        {
+            await _databaseService.ClearChatData(message.Chat.Id);
+            await _botService.Client.EditMessageText(
+                message.Chat.Id,
+                message.MessageId,
+                _localizationService.GetLocalizedString(_identity.Name, "DataCleared", language),
+                replyMarkup: _markupService.AddConfigBackButton(new InlineKeyboardMarkup(), language));
+        }
+        else
+        {
+            await _botService.Client.EditMessageText(
+                message.Chat.Id,
+                message.MessageId,
+                _localizationService.GetLocalizedString(_identity.Name, "AreYouSureClear", language),
+                replyMarkup: _markupService.GenerateClearChatDataMarkup(language));
+        }
+
+        await _botService.Client.TryAnswerCallbackQuery(callbackId, _logger);
+    }
+}
+```
+
+A button's screens are shown by editing the dialog message in place: call `EditMessageText` on the callback's
+`message`, not `SendMessage`, so the dialog stays one message. Give the screen's buttons callback data with the same
+key and a parameter (`chatdata-clear:yes`), so the platform's checks below apply to them.
+
+`MarkupService.AddConfigBackButton(keyboard, language, backCallbackData)` adds a localized **Back** button as the
+keyboard's last row. Without `backCallbackData` it leads to the dialog's main screen; for a deeper screen, pass the
+callback data of the screen above it. TestBot's confirmation keyboard sends **No** to the main screen
+(`Constants.Callbacks.Config` from `BotFarm.Core`), and adds Back:
+
+```csharp
+public InlineKeyboardMarkup GenerateClearChatDataMarkup(string language)
+{
+    var keyboard = new InlineKeyboardMarkup()
+        .AddButton(
+            LocalizationService.GetLocalizedString(Name, "Yes", language),
+            $"{Constants.Callbacks.ChatDataClear}:yes")
+        .AddButton(
+            LocalizationService.GetLocalizedString(Name, "No", language),
+            BotFarm.Core.Constants.Callbacks.Config);
+    return AddConfigBackButton(keyboard, language);
+}
+```
+
+For every press of a config button's key, `UpdateService` checks availability and, for `AdminOnly` buttons, admin
+rights, before it calls the handler, so `Handle` does not repeat them. Presses of any other callback key reach the
+handler without a check: a handler that is not an `IConfigButton`, or a button's screen that uses another key, checks
+permissions itself.
+
+Command and callback keys must be unique among the bot's handlers. A handler that registers the same key as another
+handler, or one of the keys the platform reserves (`/start`, `/config`, `config`, `config-language`, `config-close`,
+`language-set`), makes enabling the bot fail, which shows as Error. The clash is found when the bot is enabled, not
+when the first update arrives.
 
 ### Command menu
 
@@ -115,18 +216,21 @@ with `setMyCommands`. A command handler takes part by setting two optional membe
   administrators and private chats) or `PrivateChats`. This only affects the menu; the handler still checks
   permissions itself.
 
+For example, a handler for a made-up `/stats` command that only group administrators see:
+
 ```csharp
-public string DescriptionKey => "ClearChatDataCommandDescription";
+public string DescriptionKey => "StatsCommandDescription";
 
 public CommandVisibility Visibility => CommandVisibility.GroupAdmins;
 ```
 
-The shared commands read their descriptions from the `StartCommandDescription` (private chats only) and
-`ChangeLanguageCommandDescription` (everyone) keys. The menu is registered for each language file, under the
-language's two-letter code, and once without a language code using the `en-US` texts. Command names must be 1-32
-lowercase letters, digits or underscores, descriptions at most 256 characters, and each menu at most 100 commands;
-`BotCommandMenu.Build` throws when a bot breaks these limits, so a unit test that builds the bot's menus catches it.
-If registration fails at runtime, the bot keeps running and an error alert is sent to its admin chat.
+The shared commands read their descriptions from the `StartCommandDescription` key in the bot's language files
+(private chats only) and from the `ConfigCommandDescription` key in the shared language files (everyone). The menu
+is registered for each language file, under the language's two-letter code, and once without a language code using the
+`en-US` texts. Command names must be 1-32 lowercase letters, digits or underscores, descriptions at most 256
+characters, and each menu at most 100 commands; `BotCommandMenu.Build` throws when a bot breaks these limits, so a
+unit test that builds the bot's menus catches it. If registration fails at runtime, the bot keeps running and an
+error alert is sent to its admin chat.
 
 ## 3. Create update controller
 
