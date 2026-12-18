@@ -50,7 +50,7 @@ InlineKeyboardMarkup AddConfigBackButton(
 ```
 
 `GenerateConfigMarkup(string language, IEnumerable<IConfigButton> buttons)` builds the main screen's
-keyboard (Language, the given buttons, Close), and the update service uses it. `GenerateChangeLanguageMarkup()` becomes `GenerateLanguageMarkup(string language)`. It returns the
+keyboard (Language and the given buttons two per row, a label over 15 characters on a row of its own, then Close on its own row), and the update service uses it. `GenerateChangeLanguageMarkup()` becomes `GenerateLanguageMarkup(string language)`. It returns the
 language buttons followed by Back.
 
 ## Removed
@@ -68,7 +68,7 @@ language buttons followed by Back.
 
 | User action | Bot call |
 |---|---|
-| `/config` (anyone) | `sendMessage` replying to the command: `ConfigPrompt` text, one button per row: Language, bot buttons, Close |
+| `/config` (anyone) | `sendMessage` replying to the command: `ConfigPrompt` text; Language and bot buttons two per row (a label over 15 characters alone), then Close on its own row |
 | Language (admin) | `editMessageText`: `ChooseLanguage` with the language buttons and Back; `answerCallbackQuery` |
 | Language pick (admin) | Chat language saved; `editMessageText`: `NowISpeak` in the new language with Back; `answerCallbackQuery` |
 | Back | `editMessageText`: the main screen in the chat's language; `answerCallbackQuery` |

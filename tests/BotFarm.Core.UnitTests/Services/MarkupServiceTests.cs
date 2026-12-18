@@ -146,7 +146,7 @@ public class MarkupServiceTests
     }
 
     [Test]
-    public void GenerateConfigMarkup_ListsLanguageThenBotButtonsThenClose_OnePerRow()
+    public void GenerateConfigMarkup_ListsLanguageThenBotButtonsTwoPerRow_ThenCloseOnItsOwnRow()
     {
         // Arrange
         ArrangeConfigTexts();
@@ -160,17 +160,37 @@ public class MarkupServiceTests
         var rows = result.InlineKeyboard.Select(row => row.ToList()).ToList();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(rows, Has.Count.EqualTo(4));
-            Assert.That(rows.All(row => row.Count == 1), Is.True);
+            Assert.That(rows, Has.Count.EqualTo(3));
+            Assert.That(rows.Select(row => row.Count), Is.EqualTo(new[] { 2, 1, 1 }));
             Assert.That(rows[0][0].Text, Is.EqualTo("Language button"));
             Assert.That(rows[0][0].CallbackData, Is.EqualTo(Constants.Callbacks.ConfigLanguage));
-            Assert.That(rows[1][0].Text, Is.EqualTo("First label"));
-            Assert.That(rows[1][0].CallbackData, Is.EqualTo("first"));
-            Assert.That(rows[2][0].Text, Is.EqualTo("Second label"));
-            Assert.That(rows[2][0].CallbackData, Is.EqualTo("second"));
-            Assert.That(rows[3][0].Text, Is.EqualTo("Close button"));
-            Assert.That(rows[3][0].CallbackData, Is.EqualTo(Constants.Callbacks.ConfigClose));
+            Assert.That(rows[0][1].Text, Is.EqualTo("First label"));
+            Assert.That(rows[0][1].CallbackData, Is.EqualTo("first"));
+            Assert.That(rows[1][0].Text, Is.EqualTo("Second label"));
+            Assert.That(rows[1][0].CallbackData, Is.EqualTo("second"));
+            Assert.That(rows[2][0].Text, Is.EqualTo("Close button"));
+            Assert.That(rows[2][0].CallbackData, Is.EqualTo(Constants.Callbacks.ConfigClose));
         }
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_WithEvenButtonCount_FillsEveryRowWithTwo()
+    {
+        ArrangeConfigTexts();
+        var first = CreateConfigButton("first", "FirstLabel");
+        var second = CreateConfigButton("second", "SecondLabel");
+        var third = CreateConfigButton("third", "SecondLabel");
+
+        var result = _markupService.GenerateConfigMarkup("en", [first, second, third]);
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage, "first" },
+                new[] { "second", "third" },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
     }
 
     [Test]
@@ -186,6 +206,62 @@ public class MarkupServiceTests
     }
 
     [Test]
+    public void GenerateConfigMarkup_WithLongLabel_GivesItARowOfItsOwnAndKeepsTheOrder()
+    {
+        ArrangeConfigTexts();
+        var first = CreateConfigButton("first", "FirstLabel");
+        var longOne = CreateConfigButton("long", "LongLabel");
+        var second = CreateConfigButton("second", "SecondLabel");
+
+        var result = _markupService.GenerateConfigMarkup("en", [first, longOne, second]);
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage, "first" },
+                new[] { "long" },
+                new[] { "second" },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_WithLongLabelAfterAnUnpairedButton_PutsBothOnRowsOfTheirOwn()
+    {
+        ArrangeConfigTexts();
+        var longOne = CreateConfigButton("long", "LongLabel");
+
+        var result = _markupService.GenerateConfigMarkup("en", [longOne]);
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage },
+                new[] { "long" },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_WithLabelOfExactlyTheLimit_PairsIt()
+    {
+        ArrangeConfigTexts();
+        var fit = CreateConfigButton("fit", "FitLabel");
+
+        var result = _markupService.GenerateConfigMarkup("en", [fit]);
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage, "fit" },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
+    }
+
+    [Test]
     public void GenerateConfigMarkup_LeavesOutUnavailableButtons()
     {
         ArrangeConfigTexts();
@@ -195,8 +271,12 @@ public class MarkupServiceTests
         var result = _markupService.GenerateConfigMarkup("en", [available, unavailable]);
 
         Assert.That(
-            result.InlineKeyboard.Select(row => row.Single().CallbackData),
-            Is.EqualTo(new[] { Constants.Callbacks.ConfigLanguage, "first", Constants.Callbacks.ConfigClose }));
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage, "first" },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
     }
 
     [Test]
@@ -244,6 +324,8 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString("TestBot", "ConfigBackButton", "en").Returns("Back button");
         _localizationService.GetLocalizedString("TestBot", "FirstLabel", "en").Returns("First label");
         _localizationService.GetLocalizedString("TestBot", "SecondLabel", "en").Returns("Second label");
+        _localizationService.GetLocalizedString("TestBot", "LongLabel", "en").Returns("🗑 Sixteen letter");
+        _localizationService.GetLocalizedString("TestBot", "FitLabel", "en").Returns("🗑 Fifteen lette");
     }
 
     private static IConfigButton CreateConfigButton(string callbackKey, string labelKey, bool isAvailable = true)

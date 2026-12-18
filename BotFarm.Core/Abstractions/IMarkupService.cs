@@ -14,8 +14,8 @@ public interface IMarkupService : INamedService
     InlineKeyboardMarkup GenerateLanguageMarkup(string language);
 
     /// <summary>
-    /// Creates the keyboard of the config dialog's main screen, one button per row: Language, the available
-    /// <paramref name="buttons"/> in the given order, and Close.
+    /// Creates the keyboard of the config dialog's main screen: Language and the available <paramref name="buttons"/>
+    /// in the given order, two per row except that a long label gets a row of its own, then Close on a row of its own.
     /// </summary>
     InlineKeyboardMarkup GenerateConfigMarkup(string language, IEnumerable<IConfigButton> buttons);
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using Telegram.Bot.Types.ReplyMarkups;
@@ -9,6 +10,9 @@ namespace BotFarm.Core.Base;
 /// </summary>
 public abstract class MarkupService : IMarkupService
 {
+    /// <summary>The longest config label that still fits in half a row on a phone screen.</summary>
+    private const int MaxPairedLabelLength = 15;
+
     protected readonly ILocalizationService LocalizationService;
     protected readonly BotIdentity Identity;
 
@@ -47,17 +51,43 @@ public abstract class MarkupService : IMarkupService
     /// <inheritdoc />
     public InlineKeyboardMarkup GenerateConfigMarkup(string language, IEnumerable<IConfigButton> buttons)
     {
-        var keyboard = new InlineKeyboardMarkup()
-            .AddNewRow()
-            .AddButton(
-                LocalizationService.GetLocalizedString(Name, "ConfigLanguageButton", language),
-                Constants.Callbacks.ConfigLanguage);
-
-        foreach (var button in buttons.Where(button => button.IsAvailable))
-        {
-            keyboard = keyboard.AddNewRow().AddButton(
+        var settings = buttons
+            .Where(button => button.IsAvailable)
+            .Select(button => InlineKeyboardButton.WithCallbackData(
                 LocalizationService.GetLocalizedString(Name, button.LabelKey, language),
-                button.CallbackKey);
+                button.CallbackKey))
+            .Prepend(InlineKeyboardButton.WithCallbackData(
+                LocalizationService.GetLocalizedString(Name, "ConfigLanguageButton", language),
+                Constants.Callbacks.ConfigLanguage));
+
+        var keyboard = new InlineKeyboardMarkup();
+        InlineKeyboardButton? unpaired = null;
+        foreach (var button in settings)
+        {
+            if (new StringInfo(button.Text).LengthInTextElements > MaxPairedLabelLength)
+            {
+                if (unpaired is not null)
+                {
+                    keyboard = keyboard.AddNewRow(unpaired);
+                    unpaired = null;
+                }
+
+                keyboard = keyboard.AddNewRow(button);
+            }
+            else if (unpaired is null)
+            {
+                unpaired = button;
+            }
+            else
+            {
+                keyboard = keyboard.AddNewRow(unpaired, button);
+                unpaired = null;
+            }
+        }
+
+        if (unpaired is not null)
+        {
+            keyboard = keyboard.AddNewRow(unpaired);
         }
 
         return keyboard.AddNewRow().AddButton(

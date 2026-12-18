@@ -108,8 +108,10 @@ for those. Their keys are reserved (see [Config dialog](#config-dialog)).
 
 ### Config dialog
 
-`/config` opens the bot's settings dialog, one message with a button per row: the built-in **Language** button, the
-bot's own config buttons in registration order, and **Close**. Language lists the bot's languages and switches the
+`/config` opens the bot's settings dialog, one message whose buttons are laid out two per row: the built-in
+**Language** button, then the bot's own config buttons in registration order, and **Close** on a row of its own. A
+label longer than 15 characters in the chat's language gets a full-width row of its own, so Telegram does not cut it
+on narrow phone screens; shorter labels share a row. Language lists the bot's languages and switches the
 chat to the one pressed; Close deletes the dialog message, or removes its keyboard when Telegram no longer lets the
 bot delete it. The Language and Close buttons are for the chat's administrators (and anyone in a private chat). The labels and
 texts of the main screen, the Back, Close and Language buttons and the alert come from the shared language files, which
