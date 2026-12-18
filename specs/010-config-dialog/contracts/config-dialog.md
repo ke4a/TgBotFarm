@@ -12,7 +12,7 @@ public interface IConfigButton : ICallbackHandler
     /// <summary>Whether only administrators may press the button and the buttons on its screens.</summary>
     bool AdminOnly { get; }
 
-    /// <summary>Whether the button is shown; presses of an unavailable button do nothing.</summary>
+    /// <summary>Whether the button is shown; presses of it and of the buttons on its screens do nothing while it is unavailable.</summary>
     bool IsAvailable => true;
 }
 ```

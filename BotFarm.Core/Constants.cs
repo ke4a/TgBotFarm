@@ -20,12 +20,15 @@ public class Constants
     public struct Commands
     {
         public const string Start = "/start";
-        public const string ChangeLanguage = "/changelanguage";
+        public const string Config = "/config";
     }
 
     public struct Callbacks
     {
         public const string LanguageSet = "language-set";
+        public const string Config = "config";
+        public const string ConfigLanguage = "config-language";
+        public const string ConfigClose = "config-close";
     }
 
     /// <summary>

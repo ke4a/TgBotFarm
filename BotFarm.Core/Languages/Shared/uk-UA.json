@@ -22,5 +22,11 @@
   "DonateCommandDescription": "Підтримати бота зірками Telegram",
   "TermsCommandDescription": "Показати умови донатів і платежів",
   "SupportCommandDescription": "Показати, як отримати допомогу",
-  "PaySupportCommandDescription": "Показати, куди звертатися щодо платежів і повернень"
+  "PaySupportCommandDescription": "Показати, куди звертатися щодо платежів і повернень",
+  "ConfigCommandDescription": "Відкрити налаштування бота",
+  "ConfigPrompt": "Налаштування бота",
+  "ConfigLanguageButton": "🌐 Мова",
+  "ConfigBackButton": "⬅️ Назад",
+  "ConfigCloseButton": "✖️ Закрити",
+  "OnlyAdmins": "Це можуть робити лише адміністратори."
 }

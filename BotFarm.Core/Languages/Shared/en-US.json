@@ -22,5 +22,11 @@
   "DonateCommandDescription": "Support the bot with Telegram Stars",
   "TermsCommandDescription": "Show the terms of donations and payments",
   "SupportCommandDescription": "Show how to get help",
-  "PaySupportCommandDescription": "Show how to ask about payments and refunds"
+  "PaySupportCommandDescription": "Show how to ask about payments and refunds",
+  "ConfigCommandDescription": "Open the bot settings",
+  "ConfigPrompt": "Bot settings",
+  "ConfigLanguageButton": "🌐 Language",
+  "ConfigBackButton": "⬅️ Back",
+  "ConfigCloseButton": "✖️ Close",
+  "OnlyAdmins": "Only administrators can do this."
 }

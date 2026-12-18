@@ -21,9 +21,9 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 **Purpose**: Shared names and texts every story uses.
 
-- [ ] T001 [P] Add `Constants.Commands.Config = "/config"` and `Constants.Callbacks.Config = "config"`, `ConfigLanguage = "config-language"`, `ConfigClose = "config-close"`; remove `Constants.Commands.ChangeLanguage`; keep `LanguageSet` in `BotFarm.Core/Constants.cs`
-- [ ] T002 [P] Add the shared keys `ConfigCommandDescription`, `ConfigPrompt`, `ConfigLanguageButton`, `ConfigBackButton`, `ConfigCloseButton` and `OnlyAdmins` in en-US, ru-RU and uk-UA in `BotFarm.Core/Languages/Shared/en-US.json`, `BotFarm.Core/Languages/Shared/ru-RU.json` and `BotFarm.Core/Languages/Shared/uk-UA.json` (skip any key that already exists)
-- [ ] T003 [P] Create `IConfigButton : ICallbackHandler` with `LabelKey`, `AdminOnly` and `bool IsAvailable => true` in `BotFarm.Core/Abstractions/IConfigButton.cs`, as in contracts/config-dialog.md
+- [X] T001 [P] Add `Constants.Commands.Config = "/config"` and `Constants.Callbacks.Config = "config"`, `ConfigLanguage = "config-language"`, `ConfigClose = "config-close"`; remove `Constants.Commands.ChangeLanguage`; keep `LanguageSet` in `BotFarm.Core/Constants.cs`
+- [X] T002 [P] Add the shared keys `ConfigCommandDescription`, `ConfigPrompt`, `ConfigLanguageButton`, `ConfigBackButton`, `ConfigCloseButton` and `OnlyAdmins` in en-US, ru-RU and uk-UA in `BotFarm.Core/Languages/Shared/en-US.json`, `BotFarm.Core/Languages/Shared/ru-RU.json` and `BotFarm.Core/Languages/Shared/uk-UA.json` (skip any key that already exists)
+- [X] T003 [P] Create `IConfigButton : ICallbackHandler` with `LabelKey`, `AdminOnly` and `bool IsAvailable => true` in `BotFarm.Core/Abstractions/IConfigButton.cs`, as in contracts/config-dialog.md
 
 ---
 
