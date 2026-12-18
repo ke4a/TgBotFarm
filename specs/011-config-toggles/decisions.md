@@ -38,3 +38,23 @@ stored state opposite to the carried target, so a read-and-flip design would als
 include a stored state equal to the target and still expect the carried state to be saved. Nits left as
 they are: `IsAvailable` read twice (as in Phases 1-2), and the warning logs the raw parameter, which only a
 tampered client can choose and which is at most 64 bytes.
+
+## Phases 5-6: User Story 3 and Polish
+
+Implementer decisions:
+- The guide's example is a hypothetical previews setting of a bot called MyBot (`MyBotChatSettings`,
+  `MyBotDatabaseService`), off by default and admin-only; TestBot has no toggle.
+- The toggle clash test covers the four callback reserved keys; `/start` and `/config` are already
+  covered by the config-button clash test, and both use the same reserved-key list.
+- The new MarkupService length tests use a surrogate-pair emoji, so counting UTF-16 chars instead of text
+  elements would fail them.
+
+Deviations from plan.md: none.
+
+Review: one should-fix, fixed in one round: the guide's `ProcessUpdate` override rule now lists toggle
+presses, which only `base.ProcessUpdate` handles. Nits fixed: the example is marked hypothetical with
+neutral names, and the template's doc comment keeps a one-sentence summary with the notes in remarks.
+Nit left as it is: the toggle reserved-key test skips `/start` and `/config`.
+
+T015 ran after the code changes (build clean; 1656, 83 and 492 tests pass); the review fixes were docs
+and comments only. T016 (manual walkthrough) needs a bot with a toggle and is left to the user.

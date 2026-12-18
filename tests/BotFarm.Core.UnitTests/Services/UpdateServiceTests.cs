@@ -284,6 +284,27 @@ public class UpdateServiceTests
     }
 
     [Test]
+    public void Constructor_WithToggleSharingAnotherCallbackHandlersKey_ThrowsNamingTheBotAndTheKey()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => CreateService(
+            [], [CreateCallbackHandler("clear"), CreateConfigToggle("clear")]));
+
+        Assert.That(exception?.Message, Does.Contain(TestBotName).And.Contain("clear"));
+    }
+
+    [TestCase("config")]
+    [TestCase("config-language")]
+    [TestCase("config-close")]
+    [TestCase("language-set")]
+    public void Constructor_WithToggleUsingAReservedKey_ThrowsNamingTheBotAndTheKey(string key)
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => CreateService(
+            [], [CreateConfigToggle(key)]));
+
+        Assert.That(exception?.Message, Does.Contain(TestBotName).And.Contain(key));
+    }
+
+    [Test]
     public async Task ProcessUpdate_WithCommandInPrivateChat_DispatchesToRegisteredHandler()
     {
         var handler = CreateCommandHandler("/test");

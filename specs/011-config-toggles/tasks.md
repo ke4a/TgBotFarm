@@ -85,22 +85,22 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 **Independent Test**: Following the guide, a bot adds a toggle backed by one chat setting, and it appears in registration order with its state.
 
-- [ ] T011 [P] [US3] Add tests in `tests/BotFarm.Core.UnitTests/Services/MarkupServiceTests.cs`: toggles mixed with plain buttons keep their order between Language and Close; the marker counts toward the pairing length (a 13-character label is paired, a 14-character label gets its own row once the 2-character marker is added)
-- [ ] T012 [P] [US3] Add a test in `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs`: a toggle whose key equals a reserved key, or another handler's key, makes the constructor throw, as for other callback handlers
-- [ ] T013 [P] [US3] In `docs/creating-a-bot.md`, add a "Toggle buttons" subsection to the config dialog section:
+- [X] T011 [P] [US3] Add tests in `tests/BotFarm.Core.UnitTests/Services/MarkupServiceTests.cs`: toggles mixed with plain buttons keep their order between Language and Close; the marker counts toward the pairing length (a 13-character label is paired, a 14-character label gets its own row once the 2-character marker is added)
+- [X] T012 [P] [US3] Add a test in `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs`: a toggle whose key equals a reserved key, or another handler's key, makes the constructor throw, as for other callback handlers
+- [X] T013 [P] [US3] In `docs/creating-a-bot.md`, add a "Toggle buttons" subsection to the config dialog section:
   - what a toggle is and how it shows its state;
   - a minimal example: a `bool` property on the bot's chat settings, two database service methods built on `GetChatSettings` and `UpdateChatSettings`, and an `IConfigToggle` that calls them;
   - registration as a keyed `ICallbackHandler`, like other config buttons;
   - that a toggle key must leave 2 bytes for `:1` within the 64-byte callback data limit;
   - that its `LabelKey` text is shown after the marker, which counts toward the 15-character pairing limit;
   - when to use a toggle (one on/off setting) instead of a button with nested screens (more than two values, or an action with a confirmation)
-- [ ] T014 [P] [US3] Extend the config-button comment in `templates/BotFarm.Bot/BotTemplate/Extensions/ServiceCollectionExtensions.cs` to name `IConfigToggle` for on/off settings
+- [X] T014 [P] [US3] Extend the config-button comment in `templates/BotFarm.Bot/BotTemplate/Extensions/ServiceCollectionExtensions.cs` to name `IConfigToggle` for on/off settings
 
 ---
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T015 Run `dotnet build BotFarm.sln -warnaserror`, `dotnet test tests/BotFarm.Core.UnitTests`, `dotnet test tests/TestBot.UnitTests` and `dotnet test tests/BotFarm.UnitTests`
+- [X] T015 Run `dotnet build BotFarm.sln -warnaserror`, `dotnet test tests/BotFarm.Core.UnitTests`, `dotnet test tests/TestBot.UnitTests` and `dotnet test tests/BotFarm.UnitTests`
 - [ ] T016 Manual walkthrough in quickstart.md (needs a bot with a toggle; left to the user)
 
 ---

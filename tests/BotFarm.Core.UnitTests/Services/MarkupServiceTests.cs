@@ -333,6 +333,64 @@ public class MarkupServiceTests
     }
 
     [Test]
+    public void GenerateConfigMarkup_WithTogglesMixedWithButtons_KeepsTheirOrderBetweenLanguageAndClose()
+    {
+        ArrangeConfigTexts();
+        var first = CreateConfigButton("first", "FirstLabel");
+        var toggle = CreateConfigToggle("sound", "ToggleLabel");
+        var second = CreateConfigButton("second", "SecondLabel");
+
+        var result = _markupService.GenerateConfigMarkup(
+            "en", [first, toggle, second], new Dictionary<string, bool> { ["sound"] = true });
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage, "first" },
+                new[] { "sound:0", "second" },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_WithToggleLabelOfThirteenTextElements_PairsItAfterTheMarker()
+    {
+        ArrangeConfigTexts();
+        var toggle = CreateConfigToggle("sound", "FitToggleLabel");
+
+        var result = _markupService.GenerateConfigMarkup(
+            "en", [toggle], new Dictionary<string, bool> { ["sound"] = true });
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage, "sound:0" },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
+    }
+
+    [Test]
+    public void GenerateConfigMarkup_WithToggleLabelOfFourteenTextElements_GivesItARowOfItsOwnAfterTheMarker()
+    {
+        ArrangeConfigTexts();
+        var toggle = CreateConfigToggle("sound", "LongToggleLabel");
+
+        var result = _markupService.GenerateConfigMarkup(
+            "en", [toggle], new Dictionary<string, bool> { ["sound"] = false });
+
+        Assert.That(
+            result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
+            Is.EqualTo(new[]
+            {
+                new[] { Constants.Callbacks.ConfigLanguage },
+                new[] { "sound:1" },
+                new[] { Constants.Callbacks.ConfigClose },
+            }));
+    }
+
+    [Test]
     public void AddConfigBackButton_AppendsLocalizedBackRowLeadingToTheMainScreen()
     {
         ArrangeConfigTexts();
@@ -380,6 +438,8 @@ public class MarkupServiceTests
         _localizationService.GetLocalizedString("TestBot", "ToggleLabel", "en").Returns("Sound");
         _localizationService.GetLocalizedString("TestBot", "LongLabel", "en").Returns("🗑 Sixteen letter");
         _localizationService.GetLocalizedString("TestBot", "FitLabel", "en").Returns("🗑 Fifteen lette");
+        _localizationService.GetLocalizedString("TestBot", "FitToggleLabel", "en").Returns("🔊 Eleven char");
+        _localizationService.GetLocalizedString("TestBot", "LongToggleLabel", "en").Returns("🔊 Eleven chars");
     }
 
     private static IConfigButton CreateConfigButton(string callbackKey, string labelKey, bool isAvailable = true)

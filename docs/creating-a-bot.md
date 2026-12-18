@@ -78,7 +78,9 @@ If a bot needs different routing, it can override `ProcessUpdate` entirely and r
 helpers (`HandleCommand`, `HandleCallback`, `TryParseCallbackData`, `Welcome`, `OpenConfig`, `ShowConfig`,
 `ShowLanguages`, `CloseConfig`, `SetLanguage`). An override should pass callback queries to
 `base.ProcessUpdate`: the platform's availability and admin checks for config buttons (see
-[Config dialog](#config-dialog)) and the built-in Language, Close and language-set callbacks run there.
+[Config dialog](#config-dialog)), the handling of toggle presses and the built-in Language, Close and language-set
+callbacks run there. `HandleCallback` alone does not handle a toggle press: it reaches the toggle's empty `Handle`,
+which saves nothing and never answers the press.
 
 Implement bot-specific commands/callbacks as separate classes. Each command handler implements `ICommandHandler`
 (`string Command { get; }`, `Task Handle(Message message, string language)`);
@@ -206,6 +208,102 @@ Command and callback keys must be unique among the bot's handlers. A handler tha
 handler, or one of the keys the platform reserves (`/start`, `/config`, `config`, `config-language`, `config-close`,
 `language-set`), makes enabling the bot fail, which shows as Error. The clash is found when the bot is enabled, not
 when the first update arrives.
+
+#### Toggle buttons
+
+A toggle is a config button for one on/off chat setting. The bot says only how to read and save the setting; the
+platform shows the state, handles the press and redraws the dialog. A toggle implements `IConfigToggle`, which is an
+`IConfigButton` (with `LabelKey`, `AdminOnly` and `IsAvailable` as above) plus two methods:
+
+- `IsOn(long chatId)` - whether the setting is on in the chat.
+- `SetOn(long chatId, bool on)` - saves the setting for the chat.
+
+There is no `Handle` to write: the platform handles the press in `base.ProcessUpdate`. The main screen shows the toggle's label as `✅ <text>` when the setting is on and
+`❌ <text>` when it is off, the same in every bot; the text is the `LabelKey` text in the chat's language. A press
+saves the opposite state and redraws the main screen in place. The button carries the state it switches to
+(`<CallbackKey>:1` or `<CallbackKey>:0`), so two near-simultaneous presses on the same dialog leave the setting in
+the state both buttons showed instead of flipping it back. The availability and admin checks above apply to a toggle
+as to any config button.
+
+The example is a hypothetical previews setting of a bot called MyBot (TestBot has no toggle). It keeps the
+setting in the bot's chat settings. Add a `bool` property to the bot's chat settings class (a chat without a
+settings document reads as off):
+
+```csharp
+public class MyBotChatSettings : ChatSettings
+{
+    public bool PreviewsEnabled { get; set; }
+}
+```
+
+Add two methods to the bot's database service, built on the protected `GetChatSettings<TSettings>` (which returns
+`null` when the chat has no settings yet) and `UpdateChatSettings<TSettings>` (which creates the settings when they are
+missing), and declare them on the bot's database service interface:
+
+```csharp
+public class MyBotDatabaseService : MongoDbDatabaseService, IMyBotDatabaseService
+{
+    // constructor and the rest of the bot's database operations
+
+    public async Task<bool> GetPreviewsEnabled(long chatId)
+    {
+        var settings = await GetChatSettings<MyBotChatSettings>(chatId);
+        return settings?.PreviewsEnabled ?? false;
+    }
+
+    public async Task SetPreviewsEnabled(long chatId, bool enabled)
+    {
+        await UpdateChatSettings(
+            chatId,
+            Builders<MyBotChatSettings>.Update.Set(x => x.PreviewsEnabled, enabled));
+    }
+}
+```
+
+The toggle calls them:
+
+```csharp
+public class PreviewsToggle : IConfigToggle
+{
+    private readonly IMyBotDatabaseService _databaseService;
+
+    public PreviewsToggle(IMyBotDatabaseService databaseService)
+    {
+        _databaseService = databaseService;
+    }
+
+    public string CallbackKey => Constants.Callbacks.Previews;
+
+    public string LabelKey => "PreviewsButton";
+
+    public bool AdminOnly => true;
+
+    public Task<bool> IsOn(long chatId) => _databaseService.GetPreviewsEnabled(chatId);
+
+    public Task SetOn(long chatId, bool on) => _databaseService.SetPreviewsEnabled(chatId, on);
+}
+```
+
+Register it like any config button, as a keyed `ICallbackHandler`. Toggles and other buttons can be mixed; they
+appear in registration order:
+
+```csharp
+services.AddKeyedScoped<ICallbackHandler, PreviewsToggle>(Constants.Name);
+```
+
+Things to keep in mind:
+
+- Telegram allows 64 bytes of callback data, and a press sends `<CallbackKey>:1` or `<CallbackKey>:0`, so the key
+  must leave 2 bytes free. Toggle keys follow the same uniqueness rules as other callback keys.
+- The `LabelKey` text must be in every language file of the bot, as for other config buttons. The marker and its
+  space count toward the 15-character limit for sharing a row, so a text of 14 characters or more gets a row of its
+  own.
+- `IsOn` runs for every available toggle each time the main screen is drawn, so keep it cheap. When it throws, the
+  dialog is not drawn.
+
+Use a toggle when the setting has exactly two values and a press needs no confirmation. Use a button with nested
+screens when the setting has more than two values, needs input, or is an action that should ask for confirmation, as
+TestBot's clear-data button does.
 
 ### Command menu
 
