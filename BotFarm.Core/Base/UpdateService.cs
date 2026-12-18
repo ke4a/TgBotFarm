@@ -252,7 +252,8 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
             message.Chat.Id,
             LocalizationService.GetLocalizedString(Name, "ConfigPrompt", language),
             replyParameters: message.MessageId,
-            replyMarkup: MarkupService.GenerateConfigMarkup(language, _configButtons));
+            replyMarkup: MarkupService.GenerateConfigMarkup(
+                language, _configButtons, await ReadToggleStates(message.Chat.Id)));
     }
 
     /// <summary>
@@ -264,9 +265,24 @@ public abstract class UpdateService<TChatSettings> : IUpdateService
             message.Chat.Id,
             message.MessageId,
             LocalizationService.GetLocalizedString(Name, "ConfigPrompt", language),
-            replyMarkup: MarkupService.GenerateConfigMarkup(language, _configButtons));
+            replyMarkup: MarkupService.GenerateConfigMarkup(
+                language, _configButtons, await ReadToggleStates(message.Chat.Id)));
 
         await BotService.Client.TryAnswerCallbackQuery(callbackId, Logger);
+    }
+
+    /// <summary>
+    /// Reads the state of each available toggle in the chat, keyed by callback key.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, bool>> ReadToggleStates(long chatId)
+    {
+        var states = new Dictionary<string, bool>();
+        foreach (var toggle in _configButtons.OfType<IConfigToggle>().Where(toggle => toggle.IsAvailable))
+        {
+            states[toggle.CallbackKey] = await toggle.IsOn(chatId);
+        }
+
+        return states;
     }
 
     /// <summary>

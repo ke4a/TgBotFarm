@@ -12,6 +12,8 @@ public class MarkupServiceTests
     private const string Spanish = "Espa\u00F1ol";
     private const string French = "Fran\u00E7ais";
 
+    private static readonly IReadOnlyDictionary<string, bool> NoToggleStates = new Dictionary<string, bool>();
+
     private TestMarkupService _markupService = null!;
     private ILocalizationService _localizationService = null!;
 
@@ -154,7 +156,7 @@ public class MarkupServiceTests
         var second = CreateConfigButton("second", "SecondLabel");
 
         // Act
-        var result = _markupService.GenerateConfigMarkup("en", [first, second]);
+        var result = _markupService.GenerateConfigMarkup("en", [first, second], NoToggleStates);
 
         // Assert
         var rows = result.InlineKeyboard.Select(row => row.ToList()).ToList();
@@ -181,7 +183,7 @@ public class MarkupServiceTests
         var second = CreateConfigButton("second", "SecondLabel");
         var third = CreateConfigButton("third", "SecondLabel");
 
-        var result = _markupService.GenerateConfigMarkup("en", [first, second, third]);
+        var result = _markupService.GenerateConfigMarkup("en", [first, second, third], NoToggleStates);
 
         Assert.That(
             result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
@@ -198,7 +200,7 @@ public class MarkupServiceTests
     {
         ArrangeConfigTexts();
 
-        var result = _markupService.GenerateConfigMarkup("en", []);
+        var result = _markupService.GenerateConfigMarkup("en", [], NoToggleStates);
 
         Assert.That(
             result.InlineKeyboard.Select(row => row.Single().CallbackData),
@@ -213,7 +215,7 @@ public class MarkupServiceTests
         var longOne = CreateConfigButton("long", "LongLabel");
         var second = CreateConfigButton("second", "SecondLabel");
 
-        var result = _markupService.GenerateConfigMarkup("en", [first, longOne, second]);
+        var result = _markupService.GenerateConfigMarkup("en", [first, longOne, second], NoToggleStates);
 
         Assert.That(
             result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
@@ -232,7 +234,7 @@ public class MarkupServiceTests
         ArrangeConfigTexts();
         var longOne = CreateConfigButton("long", "LongLabel");
 
-        var result = _markupService.GenerateConfigMarkup("en", [longOne]);
+        var result = _markupService.GenerateConfigMarkup("en", [longOne], NoToggleStates);
 
         Assert.That(
             result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
@@ -250,7 +252,7 @@ public class MarkupServiceTests
         ArrangeConfigTexts();
         var fit = CreateConfigButton("fit", "FitLabel");
 
-        var result = _markupService.GenerateConfigMarkup("en", [fit]);
+        var result = _markupService.GenerateConfigMarkup("en", [fit], NoToggleStates);
 
         Assert.That(
             result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),
@@ -268,7 +270,7 @@ public class MarkupServiceTests
         var available = CreateConfigButton("first", "FirstLabel");
         var unavailable = CreateConfigButton("second", "SecondLabel", isAvailable: false);
 
-        var result = _markupService.GenerateConfigMarkup("en", [available, unavailable]);
+        var result = _markupService.GenerateConfigMarkup("en", [available, unavailable], NoToggleStates);
 
         Assert.That(
             result.InlineKeyboard.Select(row => row.Select(button => button.CallbackData).ToArray()),

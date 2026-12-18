@@ -21,7 +21,7 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 **Purpose**: The toggle contract every story uses.
 
-- [ ] T001 Create `IConfigToggle : IConfigButton` with `Task<bool> IsOn(long chatId)`, `Task SetOn(long chatId, bool on)` and a default explicit implementation `Task ICallbackHandler.Handle(...) => Task.CompletedTask` in `BotFarm.Core/Abstractions/IConfigToggle.cs`, as in contracts/config-toggles.md
+- [X] T001 Create `IConfigToggle : IConfigButton` with `Task<bool> IsOn(long chatId)`, `Task SetOn(long chatId, bool on)` and a default explicit implementation `Task ICallbackHandler.Handle(...) => Task.CompletedTask` in `BotFarm.Core/Abstractions/IConfigToggle.cs`, as in contracts/config-toggles.md
 
 ---
 
@@ -31,10 +31,10 @@ Doc comments written by these tasks: a `<summary>` of 1-2 sentences describing t
 
 **CRITICAL**: No user story work can begin until this phase is complete. The solution does not build between T002 and T005.
 
-- [ ] T002 Add the parameter `IReadOnlyDictionary<string, bool> toggleStates` to `GenerateConfigMarkup` in `BotFarm.Core/Abstractions/IMarkupService.cs`, with the doc comment from the contract
-- [ ] T003 In `BotFarm.Core/Base/MarkupService.cs`, build each available `IConfigToggle`'s button from `toggleStates[toggle.CallbackKey]`: label `"✅ " + text` with callback data `"<CallbackKey>:0"` when on, `"❌ " + text` with `"<CallbackKey>:1"` when off; other buttons unchanged. Keep the markers as private constants; the labels go through the existing pairing rule with the marker included
-- [ ] T004 In `BotFarm.Core/Base/UpdateService.cs`, add a private method that reads `IsOn(chatId)` for each available toggle in `_configButtons`, one after another, and returns the states keyed by callback key; use it in `OpenConfig` and `ShowConfig` with the message's chat ID and pass the result to `GenerateConfigMarkup`. Do not catch exceptions from `IsOn`
-- [ ] T005 Update the existing calls and substitutes of `GenerateConfigMarkup` in `tests/BotFarm.Core.UnitTests/Services/MarkupServiceTests.cs` (pass an empty dictionary) and `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs` (match any third argument)
+- [X] T002 Add the parameter `IReadOnlyDictionary<string, bool> toggleStates` to `GenerateConfigMarkup` in `BotFarm.Core/Abstractions/IMarkupService.cs`, with the doc comment from the contract
+- [X] T003 In `BotFarm.Core/Base/MarkupService.cs`, build each available `IConfigToggle`'s button from `toggleStates[toggle.CallbackKey]`: label `"✅ " + text` with callback data `"<CallbackKey>:0"` when on, `"❌ " + text` with `"<CallbackKey>:1"` when off; other buttons unchanged. Keep the markers as private constants; the labels go through the existing pairing rule with the marker included
+- [X] T004 In `BotFarm.Core/Base/UpdateService.cs`, add a private method that reads `IsOn(chatId)` for each available toggle in `_configButtons`, one after another, and returns the states keyed by callback key; use it in `OpenConfig` and `ShowConfig` with the message's chat ID and pass the result to `GenerateConfigMarkup`. Do not catch exceptions from `IsOn`
+- [X] T005 Update the existing calls and substitutes of `GenerateConfigMarkup` in `tests/BotFarm.Core.UnitTests/Services/MarkupServiceTests.cs` (pass an empty dictionary) and `tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs` (match any third argument)
 
 **Checkpoint**: `dotnet build BotFarm.sln -warnaserror` is clean and all existing tests pass.
 

@@ -811,7 +811,7 @@ public class UpdateServiceTests
         var markup = new InlineKeyboardMarkup();
         _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
         _localizationService.GetLocalizedString(TestBotName, "ConfigPrompt", "uk").Returns("Settings");
-        _markupService.GenerateConfigMarkup("uk", Arg.Any<IEnumerable<IConfigButton>>()).Returns(markup);
+        _markupService.GenerateConfigMarkup("uk", Arg.Any<IEnumerable<IConfigButton>>(), Arg.Any<IReadOnlyDictionary<string, bool>>()).Returns(markup);
         var command = CreateCommandMessage(Constants.Commands.Config, ChatType.Private);
         command.Id = 77;
 
@@ -854,7 +854,7 @@ public class UpdateServiceTests
         var message = TelegramMessageFactory.CreateMessage(TestChatId, TestUserId, messageId: 5);
         _databaseService.GetChatLanguage<TestChatSettings>(TestChatId).Returns("uk");
         _localizationService.GetLocalizedString(TestBotName, "ConfigPrompt", "uk").Returns("Settings");
-        _markupService.GenerateConfigMarkup("uk", Arg.Is<IEnumerable<IConfigButton>>(buttons => buttons.SequenceEqual(new[] { button })))
+        _markupService.GenerateConfigMarkup("uk", Arg.Is<IEnumerable<IConfigButton>>(buttons => buttons.SequenceEqual(new[] { button })), Arg.Any<IReadOnlyDictionary<string, bool>>())
             .Returns(markup);
 
         await service.ProcessUpdate(TelegramMessageFactory.CreateUpdate(

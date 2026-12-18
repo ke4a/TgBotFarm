@@ -13,6 +13,9 @@ public abstract class MarkupService : IMarkupService
     /// <summary>The longest config label that still fits in half a row on a phone screen.</summary>
     private const int MaxPairedLabelLength = 15;
 
+    private const string OnMarker = "✅";
+    private const string OffMarker = "❌";
+
     protected readonly ILocalizationService LocalizationService;
     protected readonly BotIdentity Identity;
 
@@ -49,13 +52,12 @@ public abstract class MarkupService : IMarkupService
     }
 
     /// <inheritdoc />
-    public InlineKeyboardMarkup GenerateConfigMarkup(string language, IEnumerable<IConfigButton> buttons)
+    public InlineKeyboardMarkup GenerateConfigMarkup(
+        string language, IEnumerable<IConfigButton> buttons, IReadOnlyDictionary<string, bool> toggleStates)
     {
         var settings = buttons
             .Where(button => button.IsAvailable)
-            .Select(button => InlineKeyboardButton.WithCallbackData(
-                LocalizationService.GetLocalizedString(Name, button.LabelKey, language),
-                button.CallbackKey))
+            .Select(button => CreateConfigButton(button, language, toggleStates))
             .Prepend(InlineKeyboardButton.WithCallbackData(
                 LocalizationService.GetLocalizedString(Name, "ConfigLanguageButton", language),
                 Constants.Callbacks.ConfigLanguage));
@@ -93,6 +95,21 @@ public abstract class MarkupService : IMarkupService
         return keyboard.AddNewRow().AddButton(
             LocalizationService.GetLocalizedString(Name, "ConfigCloseButton", language),
             Constants.Callbacks.ConfigClose);
+    }
+
+    private InlineKeyboardButton CreateConfigButton(
+        IConfigButton button, string language, IReadOnlyDictionary<string, bool> toggleStates)
+    {
+        var text = LocalizationService.GetLocalizedString(Name, button.LabelKey, language);
+        if (button is not IConfigToggle)
+        {
+            return InlineKeyboardButton.WithCallbackData(text, button.CallbackKey);
+        }
+
+        // The button carries the state it switches to, so a stale press cannot flip the setting back.
+        return toggleStates[button.CallbackKey]
+            ? InlineKeyboardButton.WithCallbackData($"{OnMarker} {text}", $"{button.CallbackKey}:0")
+            : InlineKeyboardButton.WithCallbackData($"{OffMarker} {text}", $"{button.CallbackKey}:1");
     }
 
     /// <inheritdoc />
