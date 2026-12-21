@@ -82,7 +82,7 @@ Backup copies are set up when the host, the user name, a password or a private k
 
 ### Checking the connection
 
-The Backup copies card on the main dashboard shows whether copies are set up, the server, and the last successful and failed copy. **Check connection** tests the settings without waiting for a backup: the app signs in, creates the remote folder if it is missing, writes and deletes a small test file, and reports success or the reason it failed.
+The Backup copies card on the main dashboard shows whether copies are set up, the server, and the last successful and failed copy. **Check connection**, an icon button in the card header, tests the settings without waiting for a backup: the app signs in, creates the remote folder if it is missing, writes and deletes a small test file, and reports success or the reason it failed.
 
 ### How copies are made
 

@@ -1,9 +1,20 @@
 @using BotFarm.Core.Services
 
 <MudPaper Elevation="0" Class="card backup-copies-card">
-    <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header">
+    <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header card-header--wrap">
         <MudText Typo="Typo.h6">@L["BackupCopies.Title"]</MudText>
         <MudStack Row Spacing="1">
+            @if (_view?.Setup.IsConfigured == true)
+            {
+                <MudTooltip Delay="500" Text="@L["BackupCopies.CheckConnection"]">
+                    <MudIconButton Class="backup-copies-check"
+                                   Color="Color.Primary"
+                                   Icon="@Icons.Material.Filled.NetworkCheck"
+                                   Disabled="@_checking"
+                                   OnClick="CheckConnection"
+                                   aria-label="@L["BackupCopies.CheckConnection"]" />
+                </MudTooltip>
+            }
             <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
                 <MudIconButton Color="Color.Info"
                                Icon="@Icons.Material.Filled.Refresh"
@@ -82,16 +93,4 @@
         <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.KeepRemote"]</MudText>
         <MudText Typo="Typo.body2" Class="stat-value backup-copies-keep-remote">@L["BackupCopies.KeepCount", Retention.CurrentValue.KeepRemote]</MudText>
     </div>
-
-    @if (_view?.Setup.IsConfigured == true)
-    {
-        <MudButton Class="backup-copies-check mt-2"
-                   Variant="Variant.Outlined"
-                   Color="Color.Primary"
-                   StartIcon="@Icons.Material.Outlined.CloudSync"
-                   Disabled="@_checking"
-                   OnClick="CheckConnection">
-            @L["BackupCopies.CheckConnection"]
-        </MudButton>
-    }
 </MudPaper>

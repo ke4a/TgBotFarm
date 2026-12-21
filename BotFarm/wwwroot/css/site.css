@@ -123,6 +123,15 @@
     min-height: 40px;
 }
 
+/* In a narrow card the buttons move to their own line, still aligned right. */
+.card-header--wrap {
+    flex-wrap: wrap;
+}
+
+.card-header--wrap > :last-child {
+    margin-left: auto;
+}
+
 .card .mud-table {
     background: transparent;
     margin: 0 -20px -20px;

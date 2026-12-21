@@ -220,6 +220,17 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     }
 
     [Test]
+    public void WhenSetUp_HasTheConnectionCheckInTheHeader()
+    {
+        SetUpConfigured();
+
+        var cut = Render();
+
+        var buttons = cut.FindAll(".card-header button").Select(button => button.GetAttribute("aria-label")).ToList();
+        Assert.That(buttons, Is.EqualTo(new[] { "Check connection", "Refresh backup copy status", "Edit backup settings" }));
+    }
+
+    [Test]
     public void NightlyBackupRow_ShowsTheTimeAndTimeZone()
     {
         var cut = Render();
