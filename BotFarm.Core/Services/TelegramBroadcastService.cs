@@ -1,4 +1,5 @@
 using BotFarm.Core.Abstractions;
+using BotFarm.Core.Exceptions;
 using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
 using System.Collections.Concurrent;
@@ -74,7 +75,7 @@ internal sealed class TelegramBroadcastService : IBroadcastService
         var client = _botRegistry.GetService<IBotService>(botName).Client;
         if (!_runningBots.TryAdd(botName, 0))
         {
-            throw new InvalidOperationException($"A message to all chats of bot '{botName}' is still being sent.");
+            throw new BotControlBusyException(botName);
         }
 
         try

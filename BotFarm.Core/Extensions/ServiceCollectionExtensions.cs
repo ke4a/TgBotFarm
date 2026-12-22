@@ -100,6 +100,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IBotWebhookInitializer, BotWebhookInitializerService>()
             .AddSingleton(serviceProvider => new ControlDatabase(() =>
                 serviceProvider.GetRequiredService<IMongoClient>().GetDatabase(ControlDatabase.Name)))
+            .AddSingleton<IAdminHistory, MongoAdminHistory>()
             .AddSingleton<IBotControlStateStore, MongoBotControlStateStore>()
             .AddSingleton<IBotSettingsStore, MongoBotSettingsStore>()
             .AddSingleton<IPaymentSettingsStore, MongoPaymentSettingsStore>()

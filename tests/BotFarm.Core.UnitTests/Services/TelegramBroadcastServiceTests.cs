@@ -195,7 +195,7 @@ public class TelegramBroadcastServiceTests
         _client.SendRequest(Arg.Any<SendMessageRequest>(), Arg.Any<CancellationToken>()).Returns(pending.Task);
 
         var first = _service.Broadcast(TestBotName, [1], Text);
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.Broadcast(TestBotName, [2], Text));
+        var ex = await Assert.ThrowsAsync<BotControlBusyException>(() => _service.Broadcast(TestBotName, [2], Text));
         pending.SetResult(new Message { Chat = new Chat { Id = 1 } });
         var firstResult = await first;
 

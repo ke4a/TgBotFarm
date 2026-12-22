@@ -60,7 +60,7 @@ A Telegram error code, when there is one, is added to the details as `telegram-e
 |---------|--------|--------|
 | Everything succeeded; a backup to delete was already gone | Done | – |
 | Settings stored, but the bot could not be brought in line; on/off state stored, but not applied | Partial | `NotApplied` |
-| The database could not be read or written, for any action | Failed | `StoreUnavailable` |
+| The database could not be read or written, for any action except backups | Failed | `StoreUnavailable` |
 | New token could not be verified because Telegram did not answer | Failed | `Unreachable` |
 | Retry did not bring the bot in line | Failed | `NotApplied` |
 | Broadcast or cleanup reached only some chats | Partial | `SomeChatsFailed` |

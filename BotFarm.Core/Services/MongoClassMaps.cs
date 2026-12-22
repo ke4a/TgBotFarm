@@ -73,6 +73,29 @@ public static class MongoClassMaps
                     .SetSerializer(new EnumSerializer<BackupOperationFailure>(BsonType.String));
             });
 
+            Map<AdminHistoryEntry>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.GetMemberMap(entry => entry.Administrator).SetIgnoreIfNull(true);
+                map.GetMemberMap(entry => entry.TelegramUserId).SetIgnoreIfNull(true);
+                map.GetMemberMap(entry => entry.BotName).SetIgnoreIfNull(true);
+                map.GetMemberMap(entry => entry.Target).SetIgnoreIfNull(true);
+                map.GetMemberMap(entry => entry.TargetName).SetIgnoreIfNull(true);
+                map.GetMemberMap(entry => entry.Result)
+                    .SetSerializer(new EnumSerializer<AdminHistoryResult>(BsonType.String));
+                map.GetMemberMap(entry => entry.Reason).SetIgnoreIfNull(true);
+                map.GetMemberMap(entry => entry.Details)
+                    .SetShouldSerializeMethod(entry => ((AdminHistoryEntry)entry).Details.Count > 0);
+            });
+
+            Map<AdminHistoryDetail>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.MapCreator(detail => new AdminHistoryDetail(detail.Code, detail.Value));
+            });
+
             Map<AppSettingsDocument>(map =>
             {
                 map.MapIdMember(document => document.Group).SetSerializer(new AppSettingsGroupSerializer());

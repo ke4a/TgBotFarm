@@ -83,6 +83,9 @@ public class MongoDbBackupServiceTests
     public async Task TearDown()
     {
         await SettingsCollection().DeleteOneAsync(Builders<BsonDocument>.Filter.Eq("_id", _bot.BotName));
+        await MongoServer.Client.GetDatabase(ControlDatabase.Name)
+            .GetCollection<BsonDocument>(MongoAdminHistory.CollectionName)
+            .DeleteManyAsync(Builders<BsonDocument>.Filter.Eq("BotName", _bot.BotName));
         await _bot.DisposeAsync();
         _dataDirectory.Dispose();
     }
@@ -217,6 +220,29 @@ public class MongoDbBackupServiceTests
                 Is.False);
         }
     }
+
+    [Test]
+    public async Task RestoreBackup_KeepsTheHistoryEntriesMadeBeforeIt()
+    {
+        var history = new MongoAdminHistory(
+            new ControlDatabase(() => MongoServer.Client.GetDatabase(ControlDatabase.Name)),
+            TimeProvider.System,
+            NullLogger<MongoAdminHistory>.Instance);
+        await Database.GetCollection<BsonDocument>(ItemsCollection).InsertOneAsync(Item(1, "a"));
+        await history.RecordAsync(HistoryEntry(AdminActions.BackupCreate));
+        var fileName = await BackupAsync();
+        await history.RecordAsync(HistoryEntry(AdminActions.ChatDelete));
+
+        await _backupService.RestoreBackup(fileName, _bot.BotName);
+
+        var entries = (await history.FindAsync(new AdminHistoryFilter { BotName = _bot.BotName })).Entries;
+        Assert.That(
+            entries.Select(entry => entry.Action),
+            Is.EquivalentTo(new[] { AdminActions.BackupCreate, AdminActions.ChatDelete }));
+    }
+
+    private AdminHistoryEntry HistoryEntry(string action) =>
+        new() { BotName = _bot.BotName, Action = action, Result = AdminHistoryResult.Done };
 
     private static IMongoCollection<BsonDocument> SettingsCollection() =>
         MongoServer.Client.GetDatabase(ControlDatabase.Name)

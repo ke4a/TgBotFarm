@@ -71,6 +71,23 @@ public class CoreServicesDependencyInjectionTests
     }
 
     [Test]
+    public void AddCoreServices_RegistersTheAdminHistoryAsASingleton()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddCoreServices(new ConfigurationBuilder().Build(), Substitute.For<IHostEnvironment>());
+
+        using var provider = services.BuildServiceProvider();
+
+        var history = provider.GetRequiredService<IAdminHistory>();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history, Is.InstanceOf<MongoAdminHistory>());
+            Assert.That(provider.GetRequiredService<IAdminHistory>(), Is.SameAs(history));
+        }
+    }
+
+    [Test]
     public void AddCoreServices_RegistersThePaymentServicesAsSingletons()
     {
         var services = new ServiceCollection();

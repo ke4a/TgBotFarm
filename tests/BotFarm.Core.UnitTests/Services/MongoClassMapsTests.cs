@@ -423,6 +423,101 @@ public class MongoClassMapsTests
             }));
     }
 
+    [Test]
+    public void AdminHistoryEntry_RoundTripsWithTheResultAsText()
+    {
+        var entry = new AdminHistoryEntry
+        {
+            AtUtc = UpdatedAt,
+            Administrator = "Jane Doe",
+            TelegramUserId = 123456,
+            BotName = "TestBot",
+            Action = AdminActions.ChatDelete,
+            Target = "-100200",
+            TargetName = "Group",
+            Result = AdminHistoryResult.Partial,
+            Reason = AdminActions.Reasons.SomeChatsFailed,
+            Details =
+            [
+                new AdminHistoryDetail(AdminActions.Details.Sent, "2"),
+                new AdminHistoryDetail(AdminActions.Details.Failed, "1")
+            ]
+        };
+
+        var document = entry.ToBsonDocument();
+        var restored = BsonSerializer.Deserialize<AdminHistoryEntry>(document);
+
+        var expected = new BsonDocument
+        {
+            { "AtUtc", new BsonDateTime(UpdatedAt) },
+            { "Administrator", "Jane Doe" },
+            { "TelegramUserId", 123456L },
+            { "BotName", "TestBot" },
+            { "Action", "chat.delete" },
+            { "Target", "-100200" },
+            { "TargetName", "Group" },
+            { "Result", "Partial" },
+            { "Reason", "SomeChatsFailed" },
+            {
+                "Details", new BsonArray
+                {
+                    new BsonDocument { { "Code", "sent" }, { "Value", "2" } },
+                    new BsonDocument { { "Code", "failed" }, { "Value", "1" } }
+                }
+            }
+        };
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(document, Is.EqualTo(expected));
+            Assert.That(restored.Details, Is.EqualTo(entry.Details));
+            Assert.That(restored with { Details = entry.Details }, Is.EqualTo(entry));
+        }
+    }
+
+    [Test]
+    public void AdminHistoryEntry_WithoutOptionalValues_LeavesThemOut()
+    {
+        var entry = new AdminHistoryEntry
+        {
+            AtUtc = UpdatedAt,
+            Action = AdminActions.AppShutdown,
+            Result = AdminHistoryResult.Requested
+        };
+
+        var document = entry.ToBsonDocument();
+        var restored = BsonSerializer.Deserialize<AdminHistoryEntry>(document);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(document.Names, Is.EquivalentTo(new[] { "AtUtc", "Action", "Result" }));
+            Assert.That(restored.Details, Is.Empty);
+            Assert.That(restored with { Details = entry.Details }, Is.EqualTo(entry));
+        }
+    }
+
+    [Test]
+    public void AdminHistoryEntry_DeserializesUnknownFieldsAndActionCodes()
+    {
+        var document = new BsonDocument
+        {
+            { "_id", ObjectId.GenerateNewId() },
+            { "AtUtc", new BsonDateTime(UpdatedAt) },
+            { "Action", "future.action" },
+            { "Result", "Done" },
+            { "Details", new BsonArray { new BsonDocument { { "Code", "new" }, { "Value", "1" }, { "Extra", true } } } },
+            { "RemovedField", true }
+        };
+
+        var entry = BsonSerializer.Deserialize<AdminHistoryEntry>(document);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Action, Is.EqualTo("future.action"));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Details, Is.EqualTo(new[] { new AdminHistoryDetail("new", "1") }));
+        }
+    }
+
     private sealed class ExtendedChatSettings : ChatSettings
     {
         public string? Theme { get; set; }
