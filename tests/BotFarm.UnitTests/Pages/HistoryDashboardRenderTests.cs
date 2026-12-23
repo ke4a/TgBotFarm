@@ -17,7 +17,7 @@ using NSubstitute;
 namespace BotFarm.UnitTests.Pages;
 
 /// <summary>
-/// Renders the history page and checks how it lists, translates and pages the entries.
+/// Renders the history page and checks how it lists, translates, filters and pages the entries.
 /// </summary>
 [TestFixture]
 public class HistoryDashboardRenderTests : AdminUiTestFixture
@@ -26,6 +26,7 @@ public class HistoryDashboardRenderTests : AdminUiTestFixture
 
     private BunitContext _context = default!;
     private IAdminHistory _history = default!;
+    private IRenderedComponent<MudPopoverProvider> _popover = default!;
 
     [SetUp]
     public void SetUp()
@@ -38,6 +39,8 @@ public class HistoryDashboardRenderTests : AdminUiTestFixture
 
         _history = Substitute.For<IAdminHistory>();
         _context.Services.AddSingleton(_history);
+        _context.Services.AddSingleton(Module("TestBot"));
+        _context.Services.AddSingleton(Module("OtherBot"));
         Returns();
     }
 
@@ -330,6 +333,299 @@ public class HistoryDashboardRenderTests : AdminUiTestFixture
         }
     }
 
+    [Test]
+    public void Filters_ByDefaultSelectAll()
+    {
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Selected(cut, "bot"), Is.EqualTo("All"));
+            Assert.That(Selected(cut, "type"), Is.EqualTo("All"));
+            Assert.That(cut.Find(".history-filter-problems input").HasAttribute("checked"), Is.False);
+        }
+    }
+
+    [Test]
+    public void BotFilter_OffersAllAppAndEveryInstalledBot()
+    {
+        var cut = Render();
+
+        Assert.That(Choices(cut, "bot"), Is.EqualTo(new[] { "All", "App", "TestBot", "OtherBot" }));
+    }
+
+    [Test]
+    public void ActionTypeFilter_OffersAllAndTheNineTypes()
+    {
+        var cut = Render();
+
+        Assert.That(Choices(cut, "type"), Is.EqualTo(new[]
+        {
+            "All", "Settings", "Bot control", "Messages", "Chats", "Bot profile", "Backups", "Access", "Refunds",
+            "Application"
+        }));
+    }
+
+    [TestCase("TestBot", "TestBot")]
+    [TestCase("App", "")]
+    public void BotFilter_ListsTheEntriesOfTheChoice(string choice, string botName)
+    {
+        var cut = Render();
+        _history.ClearReceivedCalls();
+
+        Choose(cut, "bot", choice);
+
+        Assert.That(Selected(cut, "bot"), Is.EqualTo(choice));
+        AssertLoadedOnce(new AdminHistoryFilter { BotName = botName });
+    }
+
+    [Test]
+    public void BotFilter_BackToAll_ListsEveryEntry()
+    {
+        var cut = Render();
+        Choose(cut, "bot", "TestBot");
+        _history.ClearReceivedCalls();
+
+        Choose(cut, "bot", "All");
+
+        AssertLoadedOnce(new AdminHistoryFilter());
+    }
+
+    [Test]
+    public void ActionTypeFilter_ListsTheEntriesOfTheType()
+    {
+        var cut = Render();
+        _history.ClearReceivedCalls();
+
+        Choose(cut, "type", "Backups");
+
+        Assert.That(Selected(cut, "type"), Is.EqualTo("Backups"));
+        AssertLoadedOnce(new AdminHistoryFilter { ActionType = AdminActions.Types.Backup });
+    }
+
+    [Test]
+    public void ProblemsOnly_ListsTheProblemsUntilSwitchedOff()
+    {
+        var cut = Render();
+        _history.ClearReceivedCalls();
+
+        SwitchProblemsOnly(cut, true);
+
+        AssertLoadedOnce(new AdminHistoryFilter { ProblemsOnly = true });
+        _history.ClearReceivedCalls();
+
+        SwitchProblemsOnly(cut, false);
+
+        AssertLoadedOnce(new AdminHistoryFilter());
+    }
+
+    [Test]
+    public void Filters_Together_AllApply()
+    {
+        var cut = Render();
+
+        Choose(cut, "bot", "OtherBot");
+        Choose(cut, "type", "Chats");
+        _history.ClearReceivedCalls();
+        SwitchProblemsOnly(cut, true);
+
+        AssertLoadedOnce(new AdminHistoryFilter
+        {
+            BotName = "OtherBot",
+            ActionType = AdminActions.Types.Chat,
+            ProblemsOnly = true
+        });
+    }
+
+    [TestCase("bot")]
+    [TestCase("type")]
+    [TestCase("problems")]
+    public void Filter_ChangedOnALaterPage_LoadsTheFirstPageOnce(string filter)
+    {
+        ReturnsPagesOf(25);
+        var cut = Render();
+        cut.Find("button[aria-label='Next page']").Click();
+        cut.WaitForNUnitAssertion(() => Assert.That(Cell(Rows(cut)[0], "Admin"), Is.EqualTo("skipped 10")));
+        _history.ClearReceivedCalls();
+
+        switch (filter)
+        {
+            case "bot":
+                Choose(cut, "bot", "TestBot");
+                break;
+            case "type":
+                Choose(cut, "type", "Chats");
+                break;
+            default:
+                SwitchProblemsOnly(cut, true);
+                break;
+        }
+
+        cut.WaitForNUnitAssertion(() => Assert.That(Cell(Rows(cut)[0], "Admin"), Is.EqualTo("skipped 0")));
+        _history.ReceivedWithAnyArgs(1).FindAsync(default!);
+        _history.Received(1).FindAsync(Arg.Any<AdminHistoryFilter>(), 0, 10, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Filter_Changed_LeavesTheAddressAsItIs()
+    {
+        NavigateTo("/dashboard/history?bot=TestBot");
+        var cut = Render();
+
+        Choose(cut, "bot", "OtherBot");
+
+        Assert.That(Navigation.Uri, Does.EndWith("/dashboard/history?bot=TestBot"));
+    }
+
+    [Test]
+    public void Address_WithABot_OpensFilteredToIt()
+    {
+        NavigateTo("/dashboard/history?bot=TestBot");
+
+        var cut = Render();
+
+        Assert.That(Selected(cut, "bot"), Is.EqualTo("TestBot"));
+        AssertLoadedOnce(new AdminHistoryFilter { BotName = "TestBot" });
+    }
+
+    [Test]
+    public void Address_WithABotThatIsNotInstalled_AddsItToTheChoices()
+    {
+        NavigateTo("/dashboard/history?bot=OldBot");
+
+        var cut = Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Selected(cut, "bot"), Is.EqualTo("OldBot"));
+            Assert.That(Choices(cut, "bot"), Is.EqualTo(new[] { "All", "App", "TestBot", "OtherBot", "OldBot" }));
+        }
+
+        AssertLoadedOnce(new AdminHistoryFilter { BotName = "OldBot" });
+    }
+
+    [Test]
+    public async Task Address_ChangedToOneWithoutABot_ClearsOnlyTheBotFilter()
+    {
+        ReturnsPagesOf(25);
+        NavigateTo("/dashboard/history?bot=TestBot");
+        var cut = Render();
+        SwitchProblemsOnly(cut, true);
+        cut.Find("button[aria-label='Next page']").Click();
+        cut.WaitForNUnitAssertion(() => Assert.That(Cell(Rows(cut)[0], "Admin"), Is.EqualTo("skipped 10")));
+        _history.ClearReceivedCalls();
+
+        await cut.InvokeAsync(() => NavigateTo("/dashboard/history"));
+
+        cut.WaitForNUnitAssertion(() => Assert.That(Cell(Rows(cut)[0], "Admin"), Is.EqualTo("skipped 0")));
+        Assert.That(Selected(cut, "bot"), Is.EqualTo("All"));
+        _ = _history.ReceivedWithAnyArgs(1).FindAsync(default!);
+        _ = _history.Received(1).FindAsync(
+            new AdminHistoryFilter { ProblemsOnly = true }, 0, 10, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Parameters_SetAgainAtTheSameAddress_KeepTheChosenBot()
+    {
+        NavigateTo("/dashboard/history?bot=TestBot");
+        var cut = Render();
+        Choose(cut, "bot", "OtherBot");
+        _history.ClearReceivedCalls();
+
+        // The layout does this when it learns the browser's time zone.
+        await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(ParameterView.Empty));
+
+        Assert.That(Selected(cut, "bot"), Is.EqualTo("OtherBot"));
+        _ = _history.DidNotReceiveWithAnyArgs().FindAsync(default!);
+    }
+
+    [Test]
+    public void Render_WithAFilterThatMatchesNothing_SaysSo()
+    {
+        var cut = Render();
+
+        SwitchProblemsOnly(cut, true);
+
+        var table = cut.Find(".history-table").TextContent;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(table, Does.Contain("Nothing matches the filters"));
+            Assert.That(table, Does.Not.Contain("No actions recorded yet"));
+        }
+
+        SwitchProblemsOnly(cut, false);
+
+        Assert.That(cut.Find(".history-table").TextContent, Does.Contain("No actions recorded yet"));
+    }
+
+    [Test]
+    public void Filter_WhoseLoadFails_ShowsOnlyTheError()
+    {
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<AdminHistoryFilter>(0).ProblemsOnly
+                ? Task.FromException<AdminHistoryPage>(new PersistenceException("driver internals"))
+                : Task.FromResult(new AdminHistoryPage([Entry(AdminActions.BotEnable)], 25)));
+        var cut = Render();
+
+        SwitchProblemsOnly(cut, true);
+
+        var table = cut.Find(".history-table").TextContent;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(table, Does.Contain("Failed to load the history."));
+            Assert.That(table, Does.Not.Contain("Nothing matches the filters"));
+            Assert.That(table, Does.Not.Contain("No actions recorded yet"));
+            // The count read without the filter says nothing about the filtered entries.
+            Assert.That(table, Does.Not.Contain("of 25"));
+        }
+    }
+
+    [Test]
+    public async Task Filter_ChangedWhileLoading_DropsWhatTheSupersededLoadReads()
+    {
+        // The load finishes although it was cancelled, as a read that was already answered does.
+        var superseded = new TaskCompletionSource<AdminHistoryPage>();
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(
+                _ => superseded.Task,
+                _ => Task.FromException<AdminHistoryPage>(new PersistenceException("driver internals")));
+        var cut = Render();
+        SwitchProblemsOnly(cut, true);
+
+        await cut.InvokeAsync(() => superseded.SetResult(new AdminHistoryPage(
+            [Entry(AdminActions.BotEnable) with { Administrator = "stale" }], 25)));
+        cut.Render();
+
+        var table = cut.Find(".history-table").TextContent;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(table, Does.Contain("Failed to load the history."));
+            Assert.That(table, Does.Not.Contain("stale"));
+        }
+    }
+
+    [Test]
+    public async Task Filter_ChangedWhileLoading_ShowsNoErrorWhenTheSupersededLoadFails()
+    {
+        var superseded = new TaskCompletionSource<AdminHistoryPage>();
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(
+                _ => superseded.Task,
+                _ => Task.FromResult(new AdminHistoryPage(
+                    [Entry(AdminActions.BotEnable) with { Administrator = "alice" }], 1)));
+        var cut = Render();
+        SwitchProblemsOnly(cut, true);
+
+        await cut.InvokeAsync(() => superseded.SetException(new PersistenceException("driver internals")));
+        cut.Render();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Cell(Rows(cut)[0], "Admin"), Is.EqualTo("alice"));
+            Assert.That(_context.Services.GetRequiredService<ISnackbar>().ShownSnackbars, Is.Empty);
+        }
+    }
+
     private static AdminHistoryEntry Entry(string action) => new()
     {
         AtUtc = At,
@@ -341,9 +637,58 @@ public class HistoryDashboardRenderTests : AdminUiTestFixture
         _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(new AdminHistoryPage(entries, entries.Length));
 
+    private static IBotModule Module(string name)
+    {
+        var module = Substitute.For<IBotModule>();
+        module.Name.Returns(name);
+        return module;
+    }
+
+    // Each page names the entries it skipped, so the rows show which page was read.
+    private void ReturnsPagesOf(int total) =>
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(call => new AdminHistoryPage(
+                [Entry(AdminActions.BotEnable) with { Administrator = $"skipped {call.ArgAt<int>(1)}" }],
+                total));
+
+    private void AssertLoadedOnce(AdminHistoryFilter filter)
+    {
+        _history.ReceivedWithAnyArgs(1).FindAsync(default!);
+        _history.Received(1).FindAsync(filter, 0, 10, Arg.Any<CancellationToken>());
+    }
+
+    private NavigationManager Navigation => _context.Services.GetRequiredService<NavigationManager>();
+
+    private void NavigateTo(string address) => Navigation.NavigateTo(address);
+
+    private IReadOnlyList<IElement> Items(IRenderedComponent<HistoryDashboard> cut, string filter)
+    {
+        cut.Find($".history-filter-{filter}").MouseDown();
+        _popover.WaitForNUnitAssertion(() => Assert.That(_popover.FindAll(".mud-list-item"), Is.Not.Empty));
+        return _popover.FindAll(".mud-list-item");
+    }
+
+    // Picking the selected choice again closes the list without changing the filter.
+    private string[] Choices(IRenderedComponent<HistoryDashboard> cut, string filter)
+    {
+        var selected = Selected(cut, filter);
+        var choices = Items(cut, filter).Select(item => item.TextContent.Trim()).ToArray();
+        _popover.FindAll(".mud-list-item").Single(item => item.TextContent.Trim() == selected).Click();
+        return choices;
+    }
+
+    private void Choose(IRenderedComponent<HistoryDashboard> cut, string filter, string choice) =>
+        Items(cut, filter).Single(item => item.TextContent.Trim() == choice).Click();
+
+    private static void SwitchProblemsOnly(IRenderedComponent<HistoryDashboard> cut, bool on) =>
+        cut.Find(".history-filter-problems input").Change(on);
+
+    private static string? Selected(IRenderedComponent<HistoryDashboard> cut, string filter) =>
+        cut.Find($".history-filter-{filter} input").GetAttribute("value");
+
     private IRenderedComponent<HistoryDashboard> Render(DisplayTimeZone? timeZone = null)
     {
-        _context.Render<MudPopoverProvider>();
+        _popover = _context.Render<MudPopoverProvider>();
         return _context.Render<HistoryDashboard>(parameters => parameters
             .AddCascadingValue(timeZone ?? new DisplayTimeZone(TimeZoneInfo.Utc)));
     }

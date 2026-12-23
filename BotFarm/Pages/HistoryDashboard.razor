@@ -14,6 +14,34 @@
             </MudTooltip>
         </MudStack>
 
+        <MudGrid Spacing="3" Class="mb-1">
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="string" Value="_filter.BotName!" ValueChanged="SelectBot" ToStringFunc="BotChoiceText"
+                           Label="@L["History.Filter.Bot"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense Class="history-filter-bot">
+                    <MudSelectItem T="string" Value="@((string)null!)" />
+                    <MudSelectItem T="string" Value="@string.Empty" />
+                    @foreach (var bot in BotChoices)
+                    {
+                        <MudSelectItem T="string" Value="@bot" />
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="string" Value="_filter.ActionType!" ValueChanged="SelectActionType" ToStringFunc="ActionTypeChoiceText"
+                           Label="@L["History.Filter.ActionType"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense Class="history-filter-type">
+                    <MudSelectItem T="string" Value="@((string)null!)" />
+                    @foreach (var type in AdminActions.Types.All)
+                    {
+                        <MudSelectItem T="string" Value="@type" />
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3" Class="d-flex align-center">
+                <MudSwitch T="bool" Value="_filter.ProblemsOnly" ValueChanged="ShowProblemsOnly" Color="Color.Primary"
+                           Label="@L["History.Filter.ProblemsOnly"]" Class="history-filter-problems" />
+            </MudItem>
+        </MudGrid>
+
         <MudTable @ref="_table" T="AdminHistoryEntry" ServerData="LoadPage" Dense Hover="true" RowsPerPage="10" Class="history-table">
             <HeaderContent>
                 <MudTh>@L["History.Column.Time"]</MudTh>
@@ -42,7 +70,7 @@
                 </MudTd>
             </RowTemplate>
             <NoRecordsContent>
-                <MudText Typo="Typo.body2" Class="cell-muted">@L[_loadFailed ? "History.LoadError" : "History.Empty"]</MudText>
+                <MudText Typo="Typo.body2" Class="cell-muted">@EmptyText</MudText>
             </NoRecordsContent>
             <PagerContent>
                 <MudTablePager PageSizeOptions="@_pageSizeOptions" RowsPerPageString="@L["Common.Pager.RowsPerPage"]" InfoFormat="@L["Common.Pager.Info"]" />

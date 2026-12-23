@@ -1,11 +1,13 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Shared.Components;
+using BotFarm.TestKit;
 using Bunit;
 using Bunit.Rendering;
 using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Sections;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 
@@ -16,7 +18,7 @@ namespace BotFarm.Shared.UnitTests.Components;
 /// standard cards, the bot's extra content, the title and the footer.
 /// </summary>
 [TestFixture]
-public class BotDashboardRenderTests
+public class BotDashboardRenderTests : AdminUiTestFixture
 {
     private const string TestBotName = "TestBot";
     private const string MetricsUrl = "http://localhost:3000/d/botfarm/botfarm?var-bot=TestBot";
@@ -29,6 +31,7 @@ public class BotDashboardRenderTests
     {
         _context = new BunitContext();
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _context.Services.AddAdminLocalizationForTests();
         _context.Services.AddMudServices();
         // The cards need MongoDB and Telegram services; the dashboard only places them.
         StubCard<DashboardBackups>("backups", p => p.Get(x => x.BotName));
@@ -115,9 +118,45 @@ public class BotDashboardRenderTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(cut.FindAll("[data-link='metrics']"), Is.Empty);
-            Assert.That(cut.Find("#actions").InnerHtml.Trim(), Is.Empty);
+            Assert.That(cut.FindAll("#actions a").Select(link => link.ClassName), Has.One.Contains("history-link"));
             Assert.That(cut.FindAll(".mud-grid-item"), Has.Count.EqualTo(2));
         }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Render_ShowsTheBotsHistoryLinkInTheAppBarActions(bool withMetrics)
+    {
+        // Arrange
+        _metricsLinks.ForBot(TestBotName).Returns(withMetrics ? MetricsUrl : null);
+
+        // Act
+        var cut = RenderInHost();
+
+        // Assert
+        var link = cut.Find("#actions a.history-link");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(link.GetAttribute("href"), Is.EqualTo("/dashboard/history?bot=TestBot"));
+            Assert.That(link.GetAttribute("aria-label"), Is.EqualTo("History"));
+            Assert.That(link.HasAttribute("target"), Is.False);
+            Assert.That(cut.FindAll("a.history-link"), Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void Render_WithDashboardAddress_PutsTheHistoryLinkBeforeTheMetricsLink()
+    {
+        // Arrange
+        _metricsLinks.ForBot(TestBotName).Returns(MetricsUrl);
+
+        // Act
+        var cut = RenderInHost();
+
+        // Assert
+        Assert.That(
+            cut.FindAll("#actions a").Select(link => link.GetAttribute("href")),
+            Is.EqualTo(new[] { "/dashboard/history?bot=TestBot", MetricsUrl }));
     }
 
     [Test]
@@ -279,8 +318,10 @@ public class BotDashboardRenderTests
 
     // The dashboard writes its title, app bar actions and footer through <SectionContent>, which renders only where
     // SectionOutlets exist, as they do in MainLayout.
-    private IRenderedComponent<ContainerFragment> RenderInHost(params (string Name, object Value)[] parameters) =>
-        _context.Render(builder =>
+    private IRenderedComponent<ContainerFragment> RenderInHost(params (string Name, object Value)[] parameters)
+    {
+        _context.Render<MudPopoverProvider>();
+        return _context.Render(builder =>
         {
             builder.AddContent(1, Outlet("title", "TitleSection"));
             builder.AddContent(8, Outlet("actions", "ActionsSection"));
@@ -296,6 +337,7 @@ public class BotDashboardRenderTests
             builder.CloseElement();
             builder.AddContent(7, Outlet("footer", "FooterSection"));
         });
+    }
 
     private static RenderFragment Outlet(string id, string sectionName) => builder =>
     {

@@ -1,14 +1,22 @@
 @using Microsoft.AspNetCore.Components.Sections
 @inject IMetricsLinks Links
+@inject IStringLocalizer<BotDashboard> L
 
 <SectionContent SectionName="TitleSection">@BotName</SectionContent>
 
-@if (Links.ForBot(BotName) is { Length: > 0 } metricsUrl)
-{
-    <SectionContent SectionName="ActionsSection">
+<SectionContent SectionName="ActionsSection">
+    <MudTooltip Delay="500" Text="@L["History.Link"]">
+        <MudIconButton Icon="@Icons.Material.Outlined.History"
+                       Color="Color.Inherit"
+                       Href="@($"/dashboard/history?bot={Uri.EscapeDataString(BotName)}")"
+                       Class="history-link"
+                       aria-label="@L["History.Link"]" />
+    </MudTooltip>
+    @if (Links.ForBot(BotName) is { Length: > 0 } metricsUrl)
+    {
         <MetricsLink Href="@metricsUrl" />
-    </SectionContent>
-}
+    }
+</SectionContent>
 <MudItem xs="12" sm="8">
     <MudStack Spacing="4">
         <DashboardBackups BotName="@BotName" />
@@ -45,8 +53,8 @@
     private int _settingsVersion;
 
     /// <summary>
-    /// The bot the cards operate on, also shown as the app bar title and selected in the monitoring dashboard the
-    /// Metrics link above the cards opens.
+    /// The bot the cards operate on, also shown as the app bar title and preselected by the History and Metrics links
+    /// in the app bar.
     /// </summary>
     [Parameter, EditorRequired]
     public string BotName { get; set; } = string.Empty;

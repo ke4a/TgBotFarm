@@ -291,6 +291,7 @@
   "Common.Size": "Розмір",
   "Common.TelegramRejected": "Telegram відхилив запит (код {0}).",
   "Common.TelegramUnreachable": "Не вдалося зв’язатися з Telegram.",
+  "History.Link": "Історія",
   "LanguagePicker.Label": "Мова інтерфейсу",
   "Metrics.Link": "Метрики",
   "MudAlert_Close": "Закрити",

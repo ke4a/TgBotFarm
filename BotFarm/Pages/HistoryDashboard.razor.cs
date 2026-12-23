@@ -8,7 +8,7 @@ using MudBlazor;
 namespace BotFarm.Pages;
 
 /// <summary>
-/// History page, which lists the administrator actions, newest first.
+/// History page, which lists the administrator actions, newest first, filtered by bot, action type and problems.
 /// </summary>
 public partial class HistoryDashboard
 {
@@ -21,23 +21,92 @@ public partial class HistoryDashboard
     private MudTable<AdminHistoryEntry>? _table;
     private bool _loadFailed;
     private int _totalCount;
+    private AdminHistoryFilter _filter = new();
+    private string? _appliedAddressBot;
 
+    /// <summary>
+    /// The bot the page address asks for.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "bot")] private string? AddressBot { get; set; }
+
+    [Inject] private IEnumerable<IBotModule> BotModules { get; set; } = default!;
     [Inject] private IAdminHistory History { get; set; } = default!;
     [Inject] private ILogger<HistoryDashboard> Logger { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IStringLocalizer<HistoryDashboard> L { get; set; } = default!;
 
+    // The address's bot is offered even when it is not installed, so its entries can be seen.
+    private IEnumerable<string> BotChoices =>
+        BotModules.Select(module => module.Name).Union(string.IsNullOrEmpty(AddressBot) ? [] : [AddressBot]);
+
+    private string EmptyText =>
+        _loadFailed ? L["History.LoadError"]
+        : _filter == new AdminHistoryFilter() ? L["History.Empty"]
+        : L["History.NoMatches"];
+
+    // Parameters are also set again when the layout learns the time zone, which must not undo a chosen bot.
+    protected override Task OnParametersSetAsync()
+    {
+        if (AddressBot == _appliedAddressBot)
+        {
+            return Task.CompletedTask;
+        }
+
+        _appliedAddressBot = AddressBot;
+        return ApplyFilter(_filter with { BotName = AddressBot });
+    }
+
     private Task Refresh() => _table!.ReloadServerData();
+
+    private Task SelectBot(string? botName) => ApplyFilter(_filter with { BotName = botName });
+
+    private Task SelectActionType(string? actionType) => ApplyFilter(_filter with { ActionType = actionType });
+
+    private Task ShowProblemsOnly(bool problemsOnly) => ApplyFilter(_filter with { ProblemsOnly = problemsOnly });
+
+    private Task ApplyFilter(AdminHistoryFilter filter)
+    {
+        _filter = filter;
+        // The count of the previous filter's entries says nothing about these if their load fails.
+        _totalCount = 0;
+
+        // Before the table is rendered, its first load is still to come.
+        if (_table is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (_table.CurrentPage == 0)
+        {
+            return _table.ReloadServerData();
+        }
+
+        // A table that changes its page loads by itself.
+        _table.NavigateTo(Page.First);
+        return Task.CompletedTask;
+    }
+
+    private string BotChoiceText(string? botName) => botName switch
+    {
+        null => L["History.Filter.All"],
+        "" => L["History.Filter.App"],
+        _ => botName
+    };
+
+    private string ActionTypeChoiceText(string? actionType) =>
+        actionType is null ? L["History.Filter.All"] : Text("Type", actionType);
 
     private async Task<TableData<AdminHistoryEntry>> LoadPage(TableState state, CancellationToken cancellationToken)
     {
         try
         {
             var page = await History.FindAsync(
-                new AdminHistoryFilter(),
+                _filter,
                 state.Page * state.PageSize,
                 state.PageSize,
                 cancellationToken);
+            // What a superseded load read must not change what the newer one left behind.
+            cancellationToken.ThrowIfCancellationRequested();
             _loadFailed = false;
             _totalCount = page.TotalCount;
             return new TableData<AdminHistoryEntry> { Items = page.Entries, TotalItems = page.TotalCount };

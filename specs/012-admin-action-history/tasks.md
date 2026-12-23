@@ -174,19 +174,19 @@ Rules for every task here (contracts/recording.md caller rules): inject `IAdminH
 
 ### Implementation
 
-- [ ] T044 [P] [US2] Add the filter labels, choices and "Nothing matches the filters" to `BotFarm/AdminLanguages/BotFarm/en-US.json`, `ru-RU.json` and `uk-UA.json`
-- [ ] T045 [P] [US2] Add the History link text to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`
-- [ ] T046 [US2] Add the filters above the table in `BotFarm/Pages/HistoryDashboard.razor` and `.razor.cs` (FR-015, FR-017, research R14):
+- [x] T044 [P] [US2] Add the filter labels, choices and "Nothing matches the filters" to `BotFarm/AdminLanguages/BotFarm/en-US.json`, `ru-RU.json` and `uk-UA.json`
+- [x] T045 [P] [US2] Add the History link text to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`
+- [x] T046 [US2] Add the filters above the table in `BotFarm/Pages/HistoryDashboard.razor` and `.razor.cs` (FR-015, FR-017, research R14):
   - Bot: All, App, each installed bot; Action type: All and the nine types; Problems only;
   - changing a filter reloads from the first page and leaves the address as it is;
   - the `bot` query parameter is applied when the address changes, and a bot that is not installed is added to the choices;
   - "Nothing matches the filters" when a filter is set and no entry matches
-- [ ] T047 [P] [US2] In `BotFarm.Shared/Components/BotDashboard.razor`, add a History icon button to the app bar before the Metrics link, opening `/dashboard/history?bot=<name>`, shown with or without a Metrics link (FR-016)
+- [x] T047 [P] [US2] In `BotFarm.Shared/Components/BotDashboard.razor`, add a History icon button to the app bar before the Metrics link, opening `/dashboard/history?bot=<name>`, shown with or without a Metrics link (FR-016)
 
 ### Tests
 
-- [ ] T048 [P] [US2] Add tests in `tests/BotFarm.UnitTests/Pages/HistoryDashboardRenderTests.cs`: each filter and their combination reach `FindAsync`, with "App" as the empty bot name; a change returns to the first page; `?bot=` preselects, including a bot that is not installed; opening the address without it clears the bot filter; the two empty messages
-- [ ] T049 [P] [US2] Add tests in `tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs`: the History link targets the bot, with and without a Metrics link, and comes before it
+- [x] T048 [P] [US2] Add tests in `tests/BotFarm.UnitTests/Pages/HistoryDashboardRenderTests.cs`: each filter and their combination reach `FindAsync`, with "App" as the empty bot name; a change returns to the first page; `?bot=` preselects, including a bot that is not installed; opening the address without it clears the bot filter; the two empty messages
+- [x] T049 [P] [US2] Add tests in `tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs`: the History link targets the bot, with and without a Metrics link, and comes before it
 
 **Checkpoint**: Build and tests pass.
 

@@ -94,3 +94,20 @@ Review: no blockers.
 - Nit fixed: the SFTP fingerprint reason uses the words of the Backups card in Russian and Ukrainian.
 - Nits left as they are: a cleared secret is "Очищено" in the history and "Удалить" in the settings dialog;
   `AdminHistoryTextTests` checks every language, although the key parity test already compares them.
+
+## Phase 5: Filters and bot links
+
+Implementer decisions:
+- A filter change goes to the first page, which makes the table load by itself, or reloads when already there. Either
+  way there is one load.
+- A load replaced by a newer one is dropped even if its read finishes, so it cannot change the newer one's message
+  or count.
+- A filter change resets the remembered total, so a failed filtered load does not show the previous count.
+- A new address changes only the bot filter; action type and "Problems only" stay.
+- The History button is written directly in `BotDashboard.razor`, without a component of its own.
+
+Deviations from plan.md: none.
+
+Review: no blockers and nothing to fix.
+- Nits left as they are: a bot chosen in the filter stays when History is clicked in the main navigation, because
+  the address does not change; `History.Link` has the same text as `Nav.History`.

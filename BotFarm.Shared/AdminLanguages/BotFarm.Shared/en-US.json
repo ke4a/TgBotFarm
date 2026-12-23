@@ -291,6 +291,7 @@
   "Common.Size": "Size",
   "Common.TelegramRejected": "Telegram rejected the request (code {0}).",
   "Common.TelegramUnreachable": "Telegram could not be reached.",
+  "History.Link": "History",
   "LanguagePicker.Label": "Interface language",
   "Metrics.Link": "Metrics",
   "MudAlert_Close": "Close",
