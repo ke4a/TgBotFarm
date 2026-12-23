@@ -21,6 +21,7 @@ internal sealed class PaymentsService : IPaymentsService
     private readonly IBotRegistry _botRegistry;
     private readonly ILocalizationService _localization;
     private readonly TimeProvider _timeProvider;
+    private readonly IAdminHistory _history;
     private readonly ILogger<PaymentsService> _logger;
 
     private readonly ConcurrentDictionary<string, PaymentSettings> _settings = new(StringComparer.Ordinal);
@@ -30,12 +31,14 @@ internal sealed class PaymentsService : IPaymentsService
         IBotRegistry botRegistry,
         ILocalizationService localization,
         TimeProvider timeProvider,
+        IAdminHistory history,
         ILogger<PaymentsService> logger)
     {
         _store = store;
         _botRegistry = botRegistry;
         _localization = localization;
         _timeProvider = timeProvider;
+        _history = history;
         _logger = logger;
     }
 
@@ -101,6 +104,20 @@ internal sealed class PaymentsService : IPaymentsService
             return new PaymentSettingsSaveResult.Rejected(problems);
         }
 
+        var changedFields = ChangedFields(current, settings).ToList();
+        // Null when no field changes, which is not part of the history.
+        var historyEntry = changedFields.Count > 0
+            ? new AdminHistoryEntry
+            {
+                Administrator = administrator,
+                BotName = botName,
+                Action = AdminActions.SettingsSave,
+                Target = "Payments",
+                Result = AdminHistoryResult.Done,
+                Details = [.. changedFields.Select(field => new AdminHistoryDetail(AdminActions.Details.Changed, field))]
+            }
+            : null;
+
         try
         {
             await _store.UpsertAsync(settings, cancellationToken);
@@ -112,6 +129,15 @@ internal sealed class PaymentsService : IPaymentsService
                 "Could not store the payment settings of bot {BotName} for {Administrator}.",
                 botName,
                 administrator);
+            if (historyEntry is not null)
+            {
+                await _history.RecordAsync(historyEntry with
+                {
+                    Result = AdminHistoryResult.Failed,
+                    Reason = AdminActions.Reasons.StoreUnavailable
+                });
+            }
+
             return new PaymentSettingsSaveResult.Rejected(
                 [new PaymentSettingsProblem(PaymentSettingsProblemKind.StoreUnavailable)]);
         }
@@ -121,7 +147,12 @@ internal sealed class PaymentsService : IPaymentsService
             "Payment settings of bot {BotName} were saved by {Administrator}. Changed: {ChangedFields}.",
             botName,
             administrator,
-            DescribeChanges(ChangedFields(current, settings)));
+            DescribeChanges(changedFields));
+        if (historyEntry is not null)
+        {
+            await _history.RecordAsync(historyEntry);
+        }
+
         return new PaymentSettingsSaveResult.Saved(settings);
     }
 
@@ -214,10 +245,9 @@ internal sealed class PaymentsService : IPaymentsService
         return problem.Language is null ? problem.Kind.ToString() : $"{problem.Kind} ('{problem.Language}')";
     }
 
-    private static string DescribeChanges(IEnumerable<string> fields)
+    private static string DescribeChanges(IReadOnlyCollection<string> fields)
     {
-        var list = fields.ToList();
-        return list.Count == 0 ? "no fields" : string.Join(", ", list);
+        return fields.Count == 0 ? "no fields" : string.Join(", ", fields);
     }
 
     private static IEnumerable<string> ChangedFields(PaymentSettings before, PaymentSettings after)

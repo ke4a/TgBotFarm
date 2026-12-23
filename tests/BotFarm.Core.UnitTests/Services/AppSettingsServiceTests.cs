@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
@@ -23,6 +26,8 @@ public class AppSettingsServiceTests
     private AppSettingsProvider _provider = null!;
     private AppSettingsService _sut = null!;
     private List<AppSettingsDocument> _written = null!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
 
     [SetUp]
     public void SetUp()
@@ -37,7 +42,10 @@ public class AppSettingsServiceTests
         _logs = new FakeLogCollector();
         _protector = TestAppSettingsProtector.Create();
         _provider = new AppSettingsProvider(_store, _validator, _protector, new FakeLogger<AppSettingsProvider>(_logs));
-        _sut = new AppSettingsService(_provider, _store, _validator, _protector, _clock, new FakeLogger<AppSettingsService>(_logs));
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _sut = new AppSettingsService(_provider, _store, _validator, _protector, _clock, _history, new FakeLogger<AppSettingsService>(_logs));
     }
 
     [Test]
@@ -647,6 +655,223 @@ public class AppSettingsServiceTests
                 Is.EquivalentTo(new[] { ("Password", "cleared"), ("PrivateKeyPassphrase", "cleared") }));
             Assert.That(text, Does.Not.Contain("password-value").And.Not.Contain("passphrase-value"));
         }
+    }
+
+    [TestCase(AppSettingsGroup.Backups)]
+    [TestCase(AppSettingsGroup.Sftp)]
+    [TestCase(AppSettingsGroup.App)]
+    [TestCase(AppSettingsGroup.Logging)]
+    public async Task SaveAsync_WhenEverySettingOfAGroupChanges_RecordsEachSettableNameButNoProtectedSecret(
+        AppSettingsGroup group)
+    {
+        await LoadAsync();
+        var document = AppSettingsDocument.Empty(group);
+        // Read from the type, so a setting added later is expected here as well.
+        var settings = document.GetType()
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(property => property.CanWrite && !property.Name.StartsWith("Protected", StringComparison.Ordinal))
+            .ToList();
+        foreach (var property in settings)
+        {
+            var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+            property.SetValue(
+                document,
+                type == typeof(string) ? "value" : Convert.ChangeType(1, type, CultureInfo.InvariantCulture));
+        }
+
+        await _sut.SaveAsync(document, "alice");
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("alice"));
+            Assert.That(entry.BotName, Is.Null);
+            Assert.That(entry.Action, Is.EqualTo(AdminActions.SettingsSave));
+            Assert.That(entry.Target, Is.EqualTo(group.ToString()));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(
+                entry.Details,
+                Is.EqualTo(settings.Select(property => new AdminHistoryDetail("changed", property.Name))));
+        }
+    }
+
+    [Test]
+    public async Task SaveAsync_RecordsOnlyTheSettingsThatDiffer()
+    {
+        await LoadAsync(new BackupSettingsDocument { Version = 1, KeepOnServer = 3, KeepRemote = 40 });
+
+        await _sut.SaveAsync(new BackupSettingsDocument { Version = 1, KeepOnServer = 3, KeepRemote = 50 }, "alice");
+
+        Assert.That(_entries.Single().Details, Is.EqualTo(new[] { new AdminHistoryDetail("changed", "KeepRemote") }));
+    }
+
+    [Test]
+    public async Task SaveAsync_RecordsReplacedAndClearedSecretsByName()
+    {
+        await LoadAsync(new SftpSettingsDocument
+        {
+            Version = 2,
+            Host = "sftp.example.com",
+            ProtectedPassword = _protector.ProtectSftpSecret("the-password"),
+            ProtectedPrivateKey = _protector.ProtectSftpSecret("the-key")
+        });
+
+        await _sut.SaveAsync(
+            _sut.GetSettings(AppSettingsGroup.Sftp),
+            "alice",
+            new SftpSecretChanges(
+                SecretChange.Replace("new-password"),
+                SecretChange.Clear,
+                SecretChange.Replace("new-passphrase")));
+
+        Assert.That(_entries.Single().Details, Is.EqualTo(new[]
+        {
+            new AdminHistoryDetail("replaced", "Password"),
+            new AdminHistoryDetail("cleared", "PrivateKey"),
+            new AdminHistoryDetail("replaced", "PrivateKeyPassphrase")
+        }));
+    }
+
+    [TestCase(AppSettingsGroup.Backups)]
+    [TestCase(AppSettingsGroup.App)]
+    [TestCase(AppSettingsGroup.Logging)]
+    public async Task ResetAsync_RecordsTheResetOfTheGroup(AppSettingsGroup group)
+    {
+        AppSettingsDocument stored = group switch
+        {
+            AppSettingsGroup.Backups => new BackupSettingsDocument { Version = 2, KeepOnServer = 3 },
+            AppSettingsGroup.App => new AppGroupSettingsDocument { Version = 2, RestartEveryHours = 24 },
+            _ => new LoggingSettingsDocument { Version = 2, MinimumLevel = "Debug" }
+        };
+        await LoadAsync(stored);
+
+        await _sut.ResetAsync(group, 2, "alice");
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("alice"));
+            Assert.That(entry.Action, Is.EqualTo(AdminActions.SettingsReset));
+            Assert.That(entry.Target, Is.EqualTo(group.ToString()));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Details.Select(detail => detail.Code), Is.EqualTo(new[] { "changed" }));
+        }
+    }
+
+    [Test]
+    public async Task ResetAsync_OfTheSftpGroup_RecordsTheChangedSettingsAndTheClearedSecrets()
+    {
+        await LoadAsync(new SftpSettingsDocument
+        {
+            Version = 3,
+            Host = "sftp.example.com",
+            ProtectedPassword = _protector.ProtectSftpSecret("the-password")
+        });
+
+        await _sut.ResetAsync(AppSettingsGroup.Sftp, 3, "alice");
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Target, Is.EqualTo("Sftp"));
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("changed", "Host"),
+                new AdminHistoryDetail("cleared", "Password")
+            }));
+        }
+    }
+
+    [Test]
+    public async Task ResetAsync_OfInvalidSettings_IsRecorded()
+    {
+        await LoadInvalidAsync(new BackupSettingsDocument { Version = 3, KeepOnServer = 400 });
+
+        await _sut.ResetAsync(AppSettingsGroup.Backups, 3, "alice");
+
+        Assert.That(_entries.Single().Result, Is.EqualTo(AdminHistoryResult.Done));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task SaveOrReset_WhenTheStoreFails_RecordsItAsFailed(bool reset)
+    {
+        await LoadAsync(new BackupSettingsDocument { Version = 2, KeepOnServer = 3 });
+        _store.ReplaceAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new PersistenceException("The store is down."));
+        _store.DeleteAsync(Arg.Any<AppSettingsGroup>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new PersistenceException("The store is down."));
+
+        await (reset
+            ? _sut.ResetAsync(AppSettingsGroup.Backups, 2, "alice")
+            : _sut.SaveAsync(new BackupSettingsDocument { Version = 2, KeepOnServer = 9 }, "alice"));
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Action, Is.EqualTo(reset ? AdminActions.SettingsReset : AdminActions.SettingsSave));
+            Assert.That(entry.Target, Is.EqualTo("Backups"));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo("StoreUnavailable"));
+        }
+    }
+
+    [Test]
+    public async Task SaveAndReset_BeforeTheFirstLoad_RecordNothing()
+    {
+        await _sut.SaveAsync(new BackupSettingsDocument { KeepOnServer = 9 }, "alice");
+        await _sut.ResetAsync(AppSettingsGroup.Backups, 0, "alice");
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveAndReset_WithAConflictAnInvalidValueOrNothingToChange_RecordNothing()
+    {
+        await LoadAsync(new BackupSettingsDocument { Version = 2, KeepOnServer = 3 });
+
+        await _sut.SaveAsync(new BackupSettingsDocument { Version = 1, KeepOnServer = 9 }, "alice");
+        await _sut.ResetAsync(AppSettingsGroup.Backups, 1, "alice");
+        await _sut.SaveAsync(new BackupSettingsDocument { Version = 2, KeepOnServer = 3 }, "alice");
+        await _sut.ResetAsync(AppSettingsGroup.App, 0, "alice");
+        _validator.Validate(Arg.Any<AppSettingsDocument>(), Arg.Any<SftpSecrets>())
+            .Returns([new AppSettingsFieldFailure("KeepOnServer", "Use a whole number from 1 to 365.")]);
+        await _sut.SaveAsync(new BackupSettingsDocument { Version = 2, KeepOnServer = 0 }, "alice");
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveAndReset_RecordNoSettingValueAndNoSecret()
+    {
+        await LoadAsync();
+        await _sut.SaveAsync(
+            new SftpSettingsDocument
+            {
+                Host = "host-value.example.test",
+                Port = 2222,
+                UserName = "user-value",
+                RemoteFolder = "folder-value",
+                HostKeyFingerprint = "fingerprint-value"
+            },
+            "alice",
+            new SftpSecretChanges(
+                SecretChange.Replace("password-value"),
+                SecretChange.Replace("key-value"),
+                SecretChange.Replace("passphrase-value")));
+        var stored = (SftpSettingsDocument)_written.Single();
+
+        await _sut.ResetAsync(AppSettingsGroup.Sftp, 1, "alice");
+
+        Assert.That(_entries, Has.Count.EqualTo(2));
+        Assert.That(
+            JsonSerializer.Serialize(_entries),
+            Does.Not.Contain("-value")
+                .And.Not.Contain("2222")
+                .And.Not.Contain(stored.ProtectedPassword!)
+                .And.Not.Contain(stored.ProtectedPrivateKey!)
+                .And.Not.Contain(stored.ProtectedPrivateKeyPassphrase!));
     }
 
     private async Task LoadAsync(params AppSettingsDocument[] documents)

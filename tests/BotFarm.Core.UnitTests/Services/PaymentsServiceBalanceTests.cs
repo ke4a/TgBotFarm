@@ -37,6 +37,7 @@ public class PaymentsServiceBalanceTests
             registry,
             new JsonLocalizationService(),
             new ManualTimeProvider(),
+            Substitute.For<IAdminHistory>(),
             _logger);
     }
 

@@ -25,6 +25,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
     private readonly IBotControlStateStore _stateStore;
     private readonly IBotWebhookInitializer _webhookInitializer;
     private readonly INotificationService _notificationService;
+    private readonly IAdminHistory _history;
     private readonly ILogger<BotControlCoordinator> _logger;
     private readonly BotEventMetrics _eventMetrics;
     private readonly IReadOnlyDictionary<string, IBotService> _botServices;
@@ -38,6 +39,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         IBotRegistry botRegistry,
         IBotWebhookInitializer webhookInitializer,
         INotificationService notificationService,
+        IAdminHistory history,
         ILogger<BotControlCoordinator> logger,
         BotEventMetrics eventMetrics)
     {
@@ -46,6 +48,7 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         _stateStore = stateStore;
         _webhookInitializer = webhookInitializer;
         _notificationService = notificationService;
+        _history = history;
         _logger = logger;
         _eventMetrics = eventMetrics;
         _botServices = botRegistry.GetServicesForAllBots<IBotService>().ToDictionary(bot => bot.Name, StringComparer.Ordinal);
@@ -299,6 +302,12 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
                 case TelegramTokenVerification.RejectedByTelegram:
                     return Rejected(BotSettingsRejection.RejectedByTelegram);
                 default:
+                    await RecordSaveAsync(
+                        botName,
+                        change,
+                        GetChangedSettingNames(change, current),
+                        AdminHistoryResult.Failed,
+                        AdminActions.Reasons.Unreachable);
                     return Rejected(BotSettingsRejection.TelegramUnreachable);
             }
 
@@ -335,6 +344,12 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
         {
             RestoreUngated(gated, previous);
             LogFailure(botName, exception);
+            await RecordSaveAsync(
+                botName,
+                change,
+                changedSettings,
+                AdminHistoryResult.Failed,
+                AdminActions.Reasons.StoreUnavailable);
             return Rejected(BotSettingsRejection.StoreUnavailable);
         }
         catch
@@ -383,6 +398,15 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
             _statuses[botName] = status;
             LogFailure(botName, exception);
         }
+
+        var notApplied = (tokenChanged || webhookSecretChanged || previous.Status == BotRuntimeState.NotConfigured)
+                         && status.Status is BotRuntimeState.Error or BotRuntimeState.Unknown;
+        await RecordSaveAsync(
+            botName,
+            change,
+            changedSettings,
+            notApplied ? AdminHistoryResult.Partial : AdminHistoryResult.Done,
+            notApplied ? AdminActions.Reasons.NotApplied : null);
 
         return new BotSettingsSaveResult.Saved(GetView(botName), status, verifiedUsername);
     }
@@ -517,6 +541,39 @@ public sealed class BotControlCoordinator : IBotControlService, IBotSettingsServ
                 break;
         }
     }
+
+    private Task RecordSaveAsync(
+        string botName,
+        BotSettingsChange change,
+        IReadOnlyCollection<string> changedSettings,
+        AdminHistoryResult result,
+        string? reason)
+    {
+        if (changedSettings.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _history.RecordAsync(new AdminHistoryEntry
+        {
+            Administrator = change.ChangedBy,
+            BotName = botName,
+            Action = AdminActions.SettingsSave,
+            Target = "Bot",
+            Result = result,
+            Reason = reason,
+            Details = [.. changedSettings.Select(name => new AdminHistoryDetail(DetailCode(name, change), name))]
+        });
+    }
+
+    private static string DetailCode(string settingName, BotSettingsChange change) => settingName switch
+    {
+        nameof(BotConfig.Token) => AdminActions.Details.Replaced,
+        nameof(BotConfig.WebhookSecret) => string.IsNullOrEmpty(change.WebhookSecret)
+            ? AdminActions.Details.Cleared
+            : AdminActions.Details.Replaced,
+        _ => AdminActions.Details.Changed
+    };
 
     // A submitted token always counts as changed, since secrets are not compared.
     private static List<string> GetChangedSettingNames(BotSettingsChange change, BotSettingsView current)

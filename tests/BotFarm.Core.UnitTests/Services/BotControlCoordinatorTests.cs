@@ -53,6 +53,7 @@ public class BotControlCoordinatorTests
             BotRegistryFactory.CreateSubstitute(_botService),
             _webhookInitializer,
             _notificationService,
+            Substitute.For<IAdminHistory>(),
             Substitute.For<ILogger<BotControlCoordinator>>(),
             _eventMetrics);
         await _sut.InitializeAsync();
@@ -75,6 +76,7 @@ public class BotControlCoordinatorTests
             registry,
             _webhookInitializer,
             _notificationService,
+            Substitute.For<IAdminHistory>(),
             Substitute.For<ILogger<BotControlCoordinator>>(),
             _eventMetrics);
 

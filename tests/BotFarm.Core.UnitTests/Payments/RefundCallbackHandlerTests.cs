@@ -29,6 +29,8 @@ public class RefundCallbackHandlerTests
     private IBotService _botService = null!;
     private JsonLocalizationService _localization = null!;
     private TestOptionsMonitor<BotConfig> _configs = null!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
 
     [SetUp]
     public void SetUp()
@@ -37,13 +39,16 @@ public class RefundCallbackHandlerTests
         _botService = Substitute.For<IBotService>();
         _botService.Name.Returns(BotName);
         _botService.Client.Returns(_telegram.Client);
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
         _logger = new FakeLogger<RefundCallbackHandler>();
         _localization = new JsonLocalizationService();
         _configs = new TestOptionsMonitor<BotConfig>(new BotConfig { AdminChatId = AdminChatId });
     }
 
     private RefundCallbackHandler HandlerFor(string key) =>
-        new(key, _botService, _configs, _localization, _logger);
+        new(key, _botService, _configs, _localization, _history, _logger);
 
     private static Message Notice(long chatId = AdminChatId)
     {
@@ -329,5 +334,93 @@ public class RefundCallbackHandlerTests
         Assert.ThrowsAsync<Telegram.Bot.Exceptions.ApiRequestException>(() => Press(PaymentCallbacks.Refund));
 
         AssertCallbackAnswered();
+    }
+
+    [Test]
+    public async Task Confirm_WhenTelegramAccepts_RecordsTheRefundByTheTelegramUser()
+    {
+        await Press(PaymentCallbacks.RefundConfirm);
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("Bob Admin"));
+            Assert.That(entry.TelegramUserId, Is.EqualTo(AdministratorId));
+            Assert.That(entry.BotName, Is.EqualTo(BotName));
+            Assert.That(entry.Action, Is.EqualTo(AdminActions.RefundDonation));
+            Assert.That(entry.Target, Is.EqualTo("4242"));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.EqualTo(new[] { new AdminHistoryDetail("stars", "50") }));
+        }
+    }
+
+    [TestCase("Bad Request: CHARGE_ALREADY_REFUNDED", "AlreadyRefunded")]
+    [TestCase("Bad Request: not enough Stars", "RefusedByTelegram")]
+    public async Task Confirm_WhenTelegramRefuses_RecordsAFailedRefund(string description, string reason)
+    {
+        _telegram.Refuse("refundStarPayment", description);
+
+        await Press(PaymentCallbacks.RefundConfirm);
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo(reason));
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("stars", "50"),
+                new AdminHistoryDetail("telegram-error", "400")
+            }));
+        }
+    }
+
+    [TestCase(PaymentCallbacks.Refund, AdminChatId)]
+    [TestCase(PaymentCallbacks.RefundCancel, AdminChatId)]
+    [TestCase(PaymentCallbacks.RefundConfirm, OtherChatId)]
+    public async Task Handle_WithoutARefundRequest_RecordsNothing(string key, long chatId)
+    {
+        await Press(key, chatId);
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task Confirm_WithUnreadableData_RecordsNothing()
+    {
+        await HandlerFor(PaymentCallbacks.RefundConfirm)
+            .Handle(CallbackId, Notice(), new User { Id = AdministratorId, FirstName = "Bob" }, "unreadable", "en-US");
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public void Confirm_WhenTelegramCannotBeReached_RecordsNothing()
+    {
+        _telegram.Respond("refundStarPayment", _ => throw new HttpRequestException("Connection refused"));
+
+        Assert.That(
+            async () => await Press(PaymentCallbacks.RefundConfirm),
+            Throws.InstanceOf<Telegram.Bot.Exceptions.RequestException>());
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Confirm_WhenEditingTheNoticeFails_HasRecordedTheRefund(bool refused)
+    {
+        if (refused)
+        {
+            _telegram.Refuse("refundStarPayment", "Bad Request: CHARGE_ALREADY_REFUNDED");
+        }
+
+        _telegram.Refuse("editMessageText");
+
+        Assert.ThrowsAsync<Telegram.Bot.Exceptions.ApiRequestException>(() => Press(PaymentCallbacks.RefundConfirm));
+
+        Assert.That(
+            _entries.Single().Result,
+            Is.EqualTo(refused ? AdminHistoryResult.Failed : AdminHistoryResult.Done));
     }
 }

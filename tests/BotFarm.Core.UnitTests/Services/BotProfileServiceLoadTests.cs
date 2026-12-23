@@ -59,7 +59,7 @@ public class BotProfileServiceLoadTests
 
         _logger = new FakeLogger<BotProfileService>();
         _service = new BotProfileService(
-            botRegistry, settingsService, _localizationService, TimeProvider.System, _logger);
+            botRegistry, settingsService, _localizationService, TimeProvider.System, Substitute.For<IAdminHistory>(), _logger);
     }
 
     private void UseHandler(HttpMessageHandler handler, TimeSpan? timeout = null)

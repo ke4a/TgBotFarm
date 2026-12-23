@@ -25,7 +25,7 @@ public class PaymentsServiceSettingsTests
     {
         _store = Substitute.For<IPaymentSettingsStore>();
         _logger = new FakeLogger<PaymentsService>();
-        _service = new PaymentsService(_store, Substitute.For<IBotRegistry>(), new JsonLocalizationService(), new ManualTimeProvider(), _logger);
+        _service = new PaymentsService(_store, Substitute.For<IBotRegistry>(), new JsonLocalizationService(), new ManualTimeProvider(), Substitute.For<IAdminHistory>(), _logger);
     }
 
     [Test]

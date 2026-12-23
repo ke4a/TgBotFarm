@@ -143,7 +143,9 @@ errors keep going to the update controller, which asks Telegram to deliver the p
 recorded.
 
 **Rationale**: Recording each delivery would give one refund several entries. If every delivery fails, the
-refund has no entry, only the existing error log.
+refund has no entry, only the existing error log. A delivery repeated because the notice could not be updated
+records Telegram's new answer, usually "already refunded"; its reason explains the extra entry, so there is no
+state to detect repeats.
 
 ## R14. Filter in the page address
 

@@ -43,6 +43,7 @@ public class AppSettingsAuditLogTests
             validator,
             _protector,
             TimeProvider.System,
+            Substitute.For<IAdminHistory>(),
             new FakeLogger<AppSettingsService>(_logs));
     }
 

@@ -26,6 +26,7 @@ public class PaymentsServiceDonateButtonTests
             Substitute.For<IBotRegistry>(),
             new JsonLocalizationService(),
             new ManualTimeProvider(),
+            Substitute.For<IAdminHistory>(),
             new FakeLogger<PaymentsService>());
     }
 

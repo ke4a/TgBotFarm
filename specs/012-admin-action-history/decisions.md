@@ -23,3 +23,28 @@ Review: no blockers.
 - Nits left as they are: `RecordAsync` limits the write with both a token and `WaitAsync`, which also covers a
   driver call that does not react to the token; the first remarks sentence of `MongoAdminHistory`.
 - For T042: the test must also fail for a code missing from `AdminActions.All`.
+
+## Phase 2: Recording in services
+
+Implementer decisions:
+- `AppSettingsDocument.NamesOfSettingsDifferingFrom` compares two documents of a group.
+- `SecretChanges` in `AppSettingsService` decides replaced or cleared for both the log and the history.
+- Detail order: changed settings, then secrets; profile fields in field order; `telegram-error` last.
+- A profile entry takes its reason and `telegram-error` from the first failed field.
+- Texts saved before the profile dialog was closed give a `Done` entry that lists only the saved fields.
+- A save or reset over an invalid stored group is recorded even without details, because it changes what is
+  stored.
+- Entries are recorded inside the locks of the settings services. While the history cannot be written, another
+  action on the same bot or group can wait or be refused as busy for up to 5 seconds.
+
+Deviations from plan.md: none.
+
+Review: no blockers.
+- Should-fix: a refund can get a second entry when Telegram delivers the press again because the notice could
+  not be updated. Accepted by the user and added to the spec's edge cases; no code change.
+- Spec issue: FR-004 and T017 disagreed about a bot settings save while the stored settings are unread. By the
+  user's decision nothing is recorded; failed writes and an unreachable Telegram are recorded where they happen.
+- Nits left as they are: entries recorded inside the locks; `SettingNames` next to `Describe` in
+  `BotProfileService`; the reset of an invalid group has no details.
+- Found while verifying: a new test waited out Telegram's retry delay for 120 seconds; it now uses a delay the
+  client does not wait for.

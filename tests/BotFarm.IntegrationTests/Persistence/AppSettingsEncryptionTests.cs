@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
 using BotFarm.TestKit;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using NSubstitute;
 
 namespace BotFarm.IntegrationTests.Persistence;
 
@@ -196,6 +198,7 @@ public class AppSettingsEncryptionTests
             validator,
             protector,
             TimeProvider.System,
+            Substitute.For<IAdminHistory>(),
             NullLogger<AppSettingsService>.Instance);
         return (provider, service);
     }

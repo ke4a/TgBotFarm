@@ -36,6 +36,8 @@ public class BotProfileServicePhotoTests
     private IBotService _botService = default!;
     private FakeLogger<BotProfileService> _logger = default!;
     private BotProfileService _service = default!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
 
     [SetUp]
     public void SetUp()
@@ -56,11 +58,15 @@ public class BotProfileServicePhotoTests
         botRegistry.GetService<IBotService>(TestBotName).Returns(_botService);
 
         _logger = new FakeLogger<BotProfileService>();
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
         _service = new BotProfileService(
             botRegistry,
             Substitute.For<IBotSettingsService>(),
             Substitute.For<ILocalizationService>(),
             new ManualTimeProvider(),
+            _history,
             _logger);
     }
 
@@ -710,6 +716,71 @@ public class BotProfileServicePhotoTests
         string Path,
         string Body,
         IReadOnlyList<(string? FileName, byte[] Bytes)> Files);
+
+    [TestCase(false, AdminActions.ProfilePhotoSet)]
+    [TestCase(true, AdminActions.ProfilePhotoRemove)]
+    public async Task PhotoChange_Accepted_IsRecordedAsDone(bool remove, string action)
+    {
+        await (remove
+            ? _service.RemovePhotoAsync(TestBotName, "alice")
+            : _service.SetPhotoAsync(TestBotName, Jpeg, "alice"));
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("alice"));
+            Assert.That(entry.BotName, Is.EqualTo(TestBotName));
+            Assert.That(entry.Action, Is.EqualTo(action));
+            Assert.That(entry.Target, Is.Null);
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.Empty);
+        }
+    }
+
+    [TestCase(false, "setMyProfilePhoto")]
+    [TestCase(true, "removeMyProfilePhoto")]
+    public async Task PhotoChange_Refused_IsRecordedAsFailedWithTheTelegramError(bool remove, string method)
+    {
+        Answer(method, () => TelegramError(400, "Bad Request"));
+
+        await (remove
+            ? _service.RemovePhotoAsync(TestBotName, "alice")
+            : _service.SetPhotoAsync(TestBotName, Jpeg, "alice"));
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo("RefusedByTelegram"));
+            Assert.That(entry.Details, Is.EqualTo(new[] { new AdminHistoryDetail("telegram-error", "400") }));
+        }
+    }
+
+    [Test]
+    public async Task SetPhotoAsync_CancelledByTheCaller_RecordsNothing()
+    {
+        var requested = NeverAnswer("setMyProfilePhoto");
+        using var cancellation = new CancellationTokenSource();
+
+        var change = _service.SetPhotoAsync(TestBotName, Jpeg, "alice", cancellation.Token);
+        await requested;
+        await cancellation.CancelAsync();
+
+        Assert.That(async () => await change, Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task PhotoChange_WithARejectedPhotoOrWithoutAUsableToken_RecordsNothing()
+    {
+        await _service.SetPhotoAsync(TestBotName, [1, 2, 3], "alice");
+        _botService.Client.Returns(_ => throw new BotNotConfiguredException(TestBotName));
+        await _service.SetPhotoAsync(TestBotName, Jpeg, "alice");
+        await _service.RemovePhotoAsync(TestBotName, "alice");
+
+        Assert.That(_entries, Is.Empty);
+    }
 
     private sealed class RecordingHandler(BotProfileServicePhotoTests fixture) : HttpMessageHandler
     {

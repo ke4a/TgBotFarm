@@ -14,6 +14,7 @@ internal sealed class AppSettingsService(
     IAppSettingsValidator validator,
     AppSettingsProtector protector,
     TimeProvider timeProvider,
+    IAdminHistory history,
     ILogger<AppSettingsService> logger) : IAppSettingsService
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -88,6 +89,18 @@ internal sealed class AppSettingsService(
                 }
             }
 
+            // Null for a reset that changes nothing, which is not part of the history.
+            var entry = current.IsInvalid || !document.HasSameSettingsAs(current.Document)
+                ? new AdminHistoryEntry
+                {
+                    Administrator = userName,
+                    Action = settings is null ? AdminActions.SettingsReset : AdminActions.SettingsSave,
+                    Target = group.ToString(),
+                    Result = AdminHistoryResult.Done,
+                    Details = DescribeChanges(current.Document, document)
+                }
+                : null;
+
             var action = settings is null ? "reset" : "saved";
             try
             {
@@ -98,6 +111,15 @@ internal sealed class AppSettingsService(
             catch (Exception exception) when (PersistenceFailures.Is(exception))
             {
                 logger.LogWarning(exception, "Settings of group {Group} could not be {Action}.", group, action);
+                if (entry is not null)
+                {
+                    await history.RecordAsync(entry with
+                    {
+                        Result = AdminHistoryResult.Failed,
+                        Reason = AdminActions.Reasons.StoreUnavailable
+                    });
+                }
+
                 return new AppSettingsSaveResult.Failed($"The settings could not be {action}.");
             }
 
@@ -111,11 +133,19 @@ internal sealed class AppSettingsService(
                 logger.LogInformation("Settings of group {Group} were saved by {Administrator}: {Settings}", group, userName, document);
             }
 
-            if (current.Document is SftpSettingsDocument before && document is SftpSettingsDocument after)
+            foreach (var (secret, change) in SecretChanges(current.Document, document))
             {
-                LogSecret(userName, "Password", before.ProtectedPassword, after.ProtectedPassword);
-                LogSecret(userName, "PrivateKey", before.ProtectedPrivateKey, after.ProtectedPrivateKey);
-                LogSecret(userName, "PrivateKeyPassphrase", before.ProtectedPrivateKeyPassphrase, after.ProtectedPrivateKeyPassphrase);
+                logger.LogInformation(
+                    "Secret {Secret} of group {Group} was {Action} by {Administrator}.",
+                    secret,
+                    AppSettingsGroup.Sftp,
+                    change,
+                    userName);
+            }
+
+            if (entry is not null)
+            {
+                await history.RecordAsync(entry);
             }
 
             return new AppSettingsSaveResult.Saved(Visible(document));
@@ -159,18 +189,35 @@ internal sealed class AppSettingsService(
             : change.Kind == SecretChangeKind.Clear ? (null, null)
             : (storedProtected, storedPlain);
 
-    private void LogSecret(string userName, string secret, string? before, string? after)
+    private static IReadOnlyList<AdminHistoryDetail> DescribeChanges(
+        AppSettingsDocument before,
+        AppSettingsDocument after) =>
+    [
+        .. after.NamesOfSettingsDifferingFrom(before)
+            .Select(name => new AdminHistoryDetail(AdminActions.Details.Changed, name)),
+        .. SecretChanges(before, after).Select(secret => new AdminHistoryDetail(secret.Change, secret.Name))
+    ];
+
+    // The change of each secret that was replaced or cleared, as a detail code of the history.
+    private static IEnumerable<(string Name, string Change)> SecretChanges(
+        AppSettingsDocument before,
+        AppSettingsDocument after)
     {
-        var action = after is null ? (before is null ? null : "cleared") : (after == before ? null : "replaced");
-        if (action is not null)
+        if (before is not SftpSettingsDocument old || after is not SftpSettingsDocument updated)
         {
-            logger.LogInformation(
-                "Secret {Secret} of group {Group} was {Action} by {Administrator}.",
-                secret,
-                AppSettingsGroup.Sftp,
-                action,
-                userName);
+            return [];
         }
+
+        return new[]
+            {
+                (Name: "Password", Old: old.ProtectedPassword, New: updated.ProtectedPassword),
+                (Name: "PrivateKey", Old: old.ProtectedPrivateKey, New: updated.ProtectedPrivateKey),
+                (Name: "PrivateKeyPassphrase", Old: old.ProtectedPrivateKeyPassphrase, New: updated.ProtectedPrivateKeyPassphrase)
+            }
+            .Where(secret => secret.Old != secret.New)
+            .Select(secret => (
+                secret.Name,
+                secret.New is null ? AdminActions.Details.Cleared : AdminActions.Details.Replaced));
     }
 
     private static AppSettingsDocument Visible(AppSettingsDocument document) =>

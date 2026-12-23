@@ -25,6 +25,7 @@ internal sealed class RefundCallbackHandler : ICallbackHandler
     private readonly IBotService _botService;
     private readonly IOptionsMonitor<BotConfig> _botConfigs;
     private readonly ILocalizationService _localization;
+    private readonly IAdminHistory _history;
     private readonly ILogger<RefundCallbackHandler> _logger;
 
     public RefundCallbackHandler(
@@ -32,12 +33,14 @@ internal sealed class RefundCallbackHandler : ICallbackHandler
         IBotService botService,
         IOptionsMonitor<BotConfig> botConfigs,
         ILocalizationService localization,
+        IAdminHistory history,
         ILogger<RefundCallbackHandler> logger)
     {
         CallbackKey = callbackKey;
         _botService = botService;
         _botConfigs = botConfigs;
         _localization = localization;
+        _history = history;
         _logger = logger;
     }
 
@@ -133,7 +136,16 @@ internal sealed class RefundCallbackHandler : ICallbackHandler
                 chargeId,
                 exception.Message);
 
-            if (exception.Message.Contains(AlreadyRefundedError, StringComparison.Ordinal))
+            var alreadyRefunded = exception.Message.Contains(AlreadyRefundedError, StringComparison.Ordinal);
+            await RecordRefundAsync(
+                administrator,
+                donorId,
+                amount,
+                AdminHistoryResult.Failed,
+                alreadyRefunded ? AdminActions.Reasons.AlreadyRefunded : AdminActions.Reasons.RefusedByTelegram,
+                exception.ErrorCode);
+
+            if (alreadyRefunded)
             {
                 await MarkNoticeAsync(client, notice, _localization.GetLocalizedString(botName, "DonationAlreadyRefunded", language));
             }
@@ -162,6 +174,7 @@ internal sealed class RefundCallbackHandler : ICallbackHandler
             donorId,
             administrator.Describe(),
             chargeId);
+        await RecordRefundAsync(administrator, donorId, amount, AdminHistoryResult.Done);
 
         await MarkNoticeAsync(
             client,
@@ -170,6 +183,36 @@ internal sealed class RefundCallbackHandler : ICallbackHandler
                 CultureInfo.InvariantCulture,
                 _localization.GetLocalizedString(botName, "DonationRefundedBy", language),
                 PaymentUpdateHandler.DisplayName(administrator)));
+    }
+
+    private Task RecordRefundAsync(
+        User administrator,
+        long donorId,
+        int amount,
+        AdminHistoryResult result,
+        string? reason = null,
+        int? telegramError = null)
+    {
+        List<AdminHistoryDetail> details =
+            [new(AdminActions.Details.Stars, amount.ToString(CultureInfo.InvariantCulture))];
+        if (telegramError is { } errorCode)
+        {
+            details.Add(new AdminHistoryDetail(
+                AdminActions.Details.TelegramError,
+                errorCode.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        return _history.RecordAsync(new AdminHistoryEntry
+        {
+            Administrator = PaymentUpdateHandler.DisplayName(administrator),
+            TelegramUserId = administrator.Id,
+            BotName = _botService.Name,
+            Action = AdminActions.RefundDonation,
+            Target = donorId.ToString(CultureInfo.InvariantCulture),
+            Result = result,
+            Reason = reason,
+            Details = details
+        });
     }
 
     // Adding a line at the end leaves the entities of the notice where they are; omitting the keyboard removes it.

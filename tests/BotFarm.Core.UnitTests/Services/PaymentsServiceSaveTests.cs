@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
@@ -21,6 +22,8 @@ public class PaymentsServiceSaveTests
     private FakeLogger<PaymentsService> _logger = null!;
     private ManualTimeProvider _time = null!;
     private PaymentsService _service = null!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
 
     [SetUp]
     public void SetUp()
@@ -28,7 +31,10 @@ public class PaymentsServiceSaveTests
         _store = Substitute.For<IPaymentSettingsStore>();
         _logger = new FakeLogger<PaymentsService>();
         _time = new ManualTimeProvider(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
-        _service = new PaymentsService(_store, Substitute.For<IBotRegistry>(), new JsonLocalizationService(), _time, _logger);
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _service = new PaymentsService(_store, Substitute.For<IBotRegistry>(), new JsonLocalizationService(), _time, _history, _logger);
     }
 
     private static PaymentSettingsChange ValidChange() => new()
@@ -372,5 +378,72 @@ public class PaymentsServiceSaveTests
             Assert.That(entry.Message, Does.Contain(Administrator));
             Assert.That(entry.Message, Does.Contain(nameof(PaymentSettingsProblemKind.NoAmounts)));
         }
+    }
+
+    [Test]
+    public async Task SaveAsync_RecordsTheNamesOfTheChangedSettings()
+    {
+        await Save(ValidChange());
+        _entries.Clear();
+
+        await Save(ValidChange() with { DonationAmounts = [7] });
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo(Administrator));
+            Assert.That(entry.BotName, Is.EqualTo(BotName));
+            Assert.That(entry.Action, Is.EqualTo(AdminActions.SettingsSave));
+            Assert.That(entry.Target, Is.EqualTo("Payments"));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.EqualTo(new[] { new AdminHistoryDetail("changed", "DonationAmounts") }));
+        }
+    }
+
+    [Test]
+    public async Task SaveAsync_WhenTheStoreFails_RecordsItAsFailed()
+    {
+        _store.UpsertAsync(Arg.Any<PaymentSettings>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new PersistenceException("Could not store."));
+
+        await Save(ValidChange());
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Target, Is.EqualTo("Payments"));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo("StoreUnavailable"));
+            Assert.That(entry.Details, Is.Not.Empty);
+        }
+    }
+
+    [Test]
+    public async Task SaveAsync_WithRejectedValuesOrNoChange_RecordsNothing()
+    {
+        await Save(ValidChange() with { DonationAmounts = [] });
+        Assert.That(_entries, Is.Empty);
+
+        await Save(ValidChange());
+        _entries.Clear();
+        await Save(ValidChange());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveAsync_RecordsNoAmountContactOrTerms()
+    {
+        await Save(ValidChange() with
+        {
+            DonationAmounts = [4321],
+            SupportContact = "contact-value",
+            Terms = new Dictionary<string, string> { [string.Empty] = "terms-value" }
+        });
+
+        Assert.That(
+            JsonSerializer.Serialize(_entries.Single()),
+            Does.Not.Contain("4321").And.Not.Contain("contact-value").And.Not.Contain("terms-value"));
     }
 }

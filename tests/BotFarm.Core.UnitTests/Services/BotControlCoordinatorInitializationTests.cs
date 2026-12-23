@@ -456,6 +456,7 @@ public class BotControlCoordinatorInitializationTests
             BotRegistryFactory.CreateSubstitute([.. bots]),
             initializer ?? CreateInitializer(bots),
             Substitute.For<INotificationService>(),
+            Substitute.For<IAdminHistory>(),
             logger ?? Substitute.For<ILogger<BotControlCoordinator>>(),
             TestMetrics.BotEvents());
 

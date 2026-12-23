@@ -92,6 +92,7 @@ As an authenticated dashboard administrator, I want to download the filtered his
 - The application stops while an action is running: that action might have no entry.
 - The administrator closes the bot profile dialog while it is saving: texts saved before that are recorded; a photo or behavior settings change that was interrupted has no entry, because its outcome is unknown.
 - Telegram gives no final answer to a refund, even after its repeated deliveries: the refund has no entry, and the application log has the error.
+- Telegram answers a refund, but the notice in the admin chat cannot be updated for a moment: Telegram delivers the press again, and the refund can get another entry, Failed because it was already refunded or refused again. If the first answer was lost on the way, only the "already refunded" entry is there.
 - The history cannot be loaded: the page shows an error and Refresh tries again.
 - A bot was removed from the installation: its entries stay until they expire and are listed while no bot is selected.
 - A chat was deleted: its earlier entries keep its ID, and its name if it was known, until they expire.
@@ -118,7 +119,7 @@ As an authenticated dashboard administrator, I want to download the filtered his
 
 #### Recording
 
-- **FR-001**: The system MUST record one entry for each action in the Recorded actions table that an administrator performs, except for the interrupted and unanswered actions listed under Edge Cases. Settings groups saved together, and profile texts and behavior settings saved together, are separate actions.
+- **FR-001**: The system MUST record one entry for each action in the Recorded actions table that an administrator performs, except for the interrupted, unanswered and repeatedly delivered actions listed under Edge Cases. Settings groups saved together, and profile texts and behavior settings saved together, are separate actions.
 - **FR-002**: Each entry MUST have the time, the administrator, the action and the result and, where they apply, the bot, the target, a detail as listed in the table, and the reason for a Partial or Failed result.
 - **FR-003**: The result MUST be one of: Done, when everything the action covers succeeded; Partial, when only some of it did, including settings or a bot state that were saved but could not be applied; Failed, when none of it did; Requested, for a shutdown and for a backup copy, which finish after the action returns.
 - **FR-004**: An action that never started MUST NOT be recorded: a cancelled confirmation, a change rejected because its values are invalid or outdated, a save or reset that changes nothing, a cleanup that finds no unreachable chat, or an action refused because the bot or backup is busy, the bot is not configured, or the saved settings have not been read yet.

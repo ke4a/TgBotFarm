@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
@@ -36,6 +37,8 @@ public class BotControlCoordinatorSettingsTests
     private BotControlCoordinator _sut = default!;
     private ServiceProvider _metricsProvider = default!;
     private MetricCollector<long> _events = default!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
 
     [SetUp]
     public void SetUp()
@@ -55,6 +58,9 @@ public class BotControlCoordinatorSettingsTests
         _metricsProvider = new ServiceCollection().AddMetrics().BuildServiceProvider();
         var meterFactory = _metricsProvider.GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>();
         _events = new MetricCollector<long>(meterFactory, UpdateMetrics.MeterName, "botfarm.bot.events");
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
         _sut = new BotControlCoordinator(
             _settings,
             _verifier,
@@ -62,6 +68,7 @@ public class BotControlCoordinatorSettingsTests
             BotRegistryFactory.CreateSubstitute(_bot),
             _initializer,
             Substitute.For<INotificationService>(),
+            _history,
             Substitute.For<ILogger<BotControlCoordinator>>(),
             new BotEventMetrics(meterFactory));
     }
@@ -962,6 +969,222 @@ public class BotControlCoordinatorSettingsTests
     public void SaveForAnUnregisteredBot_Throws()
     {
         Assert.ThrowsAsync<ArgumentException>(() => _sut.SaveAsync("Unknown", new BotSettingsChange()));
+    }
+
+    [Test]
+    public async Task SaveOfEverySetting_RecordsEachNameAsReplacedOrChanged()
+    {
+        await InitializeAsync(desiredEnabled: true, configured: true);
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange
+        {
+            Token = Token,
+            AdminChatId = 43,
+            WebhookSecret = "custom-secret",
+            Emoji = "🚀",
+            ChangedBy = "admin"
+        });
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("admin"));
+            Assert.That(entry.BotName, Is.EqualTo(BotName));
+            Assert.That(entry.Action, Is.EqualTo(AdminActions.SettingsSave));
+            Assert.That(entry.Target, Is.EqualTo("Bot"));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("replaced", "Token"),
+                new AdminHistoryDetail("changed", "AdminChatId"),
+                new AdminHistoryDetail("replaced", "WebhookSecret"),
+                new AdminHistoryDetail("changed", "Emoji")
+            }));
+        }
+    }
+
+    [Test]
+    public async Task SaveThatGivesUpACustomWebhookSecret_RecordsItAsCleared()
+    {
+        await InitializeAsync(desiredEnabled: true, configured: true, customWebhookSecret: true);
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { UseDerivedWebhookSecret = true, ChangedBy = "admin" });
+
+        Assert.That(
+            _entries.Single().Details,
+            Is.EqualTo(new[] { new AdminHistoryDetail("cleared", "WebhookSecret") }));
+    }
+
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task SaveThatCannotBeApplied_IsRecordedAsPartial(bool changeToken, bool changeWebhookSecret)
+    {
+        await InitializeAsync(desiredEnabled: true, configured: true);
+        _initializer.EnableAsync(_bot, Arg.Any<CancellationToken>()).ThrowsAsync(new NotSupportedException());
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange
+        {
+            Token = changeToken ? Token : null,
+            WebhookSecret = changeWebhookSecret ? "custom-secret" : null
+        });
+
+        AssertRecorded(AdminHistoryResult.Partial, "NotApplied");
+    }
+
+    [Test]
+    public async Task SaveThatCompletesANotConfiguredBotThatCannotBeTurnedOn_IsRecordedAsPartial()
+    {
+        await InitializeAsync(desiredEnabled: true);
+        _initializer.EnableAsync(_bot, Arg.Any<CancellationToken>()).ThrowsAsync(new NotSupportedException());
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token, AdminChatId = 42 });
+
+        AssertRecorded(AdminHistoryResult.Partial, "NotApplied");
+    }
+
+    [Test]
+    public async Task SaveThatLeavesTheStateOfANotConfiguredBotUnknown_IsRecordedAsPartial()
+    {
+        await InitializeAsync(desiredEnabled: true);
+        _stateStore.FailReads = true;
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token, AdminChatId = 42 });
+
+        Assume.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Unknown));
+        AssertRecorded(AdminHistoryResult.Partial, "NotApplied");
+    }
+
+    [Test]
+    public async Task EmojiSave_OnABotThatFailedToTurnOn_IsRecordedAsDone()
+    {
+        await InitializeAsync(desiredEnabled: false, configured: true);
+        _initializer.EnableAsync(_bot, Arg.Any<CancellationToken>()).ThrowsAsync(new NotSupportedException());
+        await _sut.SetEnabledAsync(BotName, true);
+        Assume.That(_sut.GetStatuses().Single().Status, Is.EqualTo(BotRuntimeState.Error));
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Emoji = "🚀" });
+
+        AssertRecorded(AdminHistoryResult.Done, null);
+    }
+
+    [Test]
+    public async Task SaveThatCannotBeStored_IsRecordedAsFailed()
+    {
+        await InitializeAsync(desiredEnabled: false, configured: true);
+        _settings.PersistException = new PersistenceException("write failed");
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { AdminChatId = 43 });
+
+        AssertRecorded(AdminHistoryResult.Failed, "StoreUnavailable");
+        Assert.That(_entries.Single().Details, Is.EqualTo(new[] { new AdminHistoryDetail("changed", "AdminChatId") }));
+    }
+
+    [Test]
+    public async Task SaveWhenSettingsStillCannotBeRead_RecordsNothing()
+    {
+        _settings.LoadFails = true;
+        await InitializeAsync(desiredEnabled: false, configured: true);
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { AdminChatId = 43 });
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveOfATokenThatCannotBeVerified_IsRecordedAsFailed()
+    {
+        await InitializeAsync(desiredEnabled: false, configured: true);
+        _verifier.VerifyAsync(OtherToken, Arg.Any<CancellationToken>())
+            .Returns(new TelegramTokenVerification.TelegramUnreachable());
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Token = OtherToken });
+
+        AssertRecorded(AdminHistoryResult.Failed, "Unreachable");
+        Assert.That(_entries.Single().Details, Is.EqualTo(new[] { new AdminHistoryDetail("replaced", "Token") }));
+    }
+
+    [Test]
+    public async Task RefusedUnconfirmedAndUnchangedSaves_RecordNothing()
+    {
+        await InitializeAsync(desiredEnabled: false, configured: true);
+        _verifier.VerifyAsync("111:REJECTED-TOKEN", Arg.Any<CancellationToken>())
+            .Returns(new TelegramTokenVerification.RejectedByTelegram());
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Emoji = "🤖✨" });
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Token = "111:REJECTED-TOKEN" });
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Token = OtherToken });
+        await _sut.SaveAsync(BotName, new BotSettingsChange { AdminChatId = 42 });
+        _settings.PersistException = new DuplicateKeyException("Simulated duplicate Telegram bot.");
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token });
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveWhileTheBotIsBusy_RecordsNothing()
+    {
+        await InitializeAsync(desiredEnabled: false, configured: true);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var maintenance = _sut.RunWithUpdatesPausedAsync(BotName, async _ =>
+        {
+            await release.Task;
+            return true;
+        });
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Emoji = "🤖" });
+
+        release.SetResult();
+        await maintenance;
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task TokenSaveWhileTheBotIsPending_RecordsNothing()
+    {
+        _settings.Stored = new BotSettingsView
+        {
+            BotName = BotName,
+            State = BotSettingsState.Configured,
+            HasToken = true,
+            TelegramBotId = TelegramBotId,
+            AdminChatId = 42
+        };
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange { Token = Token });
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveEntries_HoldNoSettingValue()
+    {
+        await InitializeAsync(desiredEnabled: false, configured: true);
+
+        await _sut.SaveAsync(BotName, new BotSettingsChange
+        {
+            Token = Token,
+            AdminChatId = 4321,
+            WebhookSecret = "custom-secret",
+            Emoji = "X"
+        });
+
+        Assert.That(
+            _entries.Single().Details.Select(detail => detail.Value),
+            Is.EqualTo(new[] { "Token", "AdminChatId", "WebhookSecret", "Emoji" }));
+        Assert.That(
+            JsonSerializer.Serialize(_entries),
+            Does.Not.Contain(Token).And.Not.Contain("4321").And.Not.Contain("custom-secret"));
+    }
+
+    private void AssertRecorded(AdminHistoryResult result, string? reason)
+    {
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(result));
+            Assert.That(entry.Reason, Is.EqualTo(reason));
+        }
     }
 
     // Forgets the calls made during initialization, so tests see only their own.

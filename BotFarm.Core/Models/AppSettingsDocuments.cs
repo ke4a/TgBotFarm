@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using Microsoft.Extensions.Logging;
 
@@ -51,6 +52,17 @@ public abstract record AppSettingsDocument
     /// </summary>
     internal bool HasSameSettingsAs(AppSettingsDocument other) =>
         this with { Version = other.Version, UpdatedAtUtc = other.UpdatedAtUtc, UpdatedBy = other.UpdatedBy } == other;
+
+    /// <summary>
+    /// The names of the group's settings whose values differ from those of <paramref name="other"/>, a document of the
+    /// same group. Protected secrets are left out.
+    /// </summary>
+    internal IEnumerable<string> NamesOfSettingsDifferingFrom(AppSettingsDocument other) =>
+        GetType()
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(property => property.CanWrite && !property.Name.StartsWith("Protected", StringComparison.Ordinal))
+            .Where(property => !Equals(property.GetValue(this), property.GetValue(other)))
+            .Select(property => property.Name);
 
     /// <summary>Rises by one with every save and reset, which shows whether settings read earlier are still current.</summary>
     public long Version { get; init; }

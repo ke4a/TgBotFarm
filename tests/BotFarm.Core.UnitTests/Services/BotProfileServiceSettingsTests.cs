@@ -28,6 +28,8 @@ public class BotProfileServiceSettingsTests
     private IBotService _botService = default!;
     private FakeLogger<BotProfileService> _logger = default!;
     private BotProfileService _service = default!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
 
     [SetUp]
     public void SetUp()
@@ -51,11 +53,15 @@ public class BotProfileServiceSettingsTests
         localizationService.GetAvailableLanguages(TestBotName).Returns(["en-US", "uk-UA"]);
 
         _logger = new FakeLogger<BotProfileService>();
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
         _service = new BotProfileService(
             botRegistry,
             Substitute.For<IBotSettingsService>(),
             localizationService,
             new ManualTimeProvider(),
+            _history,
             _logger);
     }
 
@@ -390,6 +396,83 @@ public class BotProfileServiceSettingsTests
             await _botService.DidNotReceiveWithAnyArgs().DropPendingUpdates();
             _botService.DidNotReceive().ReloadClient();
         }
+    }
+
+    [Test]
+    public async Task SaveSettingsAsync_Accepted_RecordsTheSentSettingsWithoutTheirValues()
+    {
+        await _service.SaveSettingsAsync(TestBotName, new BotProfileSettingsChange
+        {
+            CanJoinGroups = false,
+            CanReadAllGroupMessages = true,
+            SupportsInlineQueries = true,
+            ChangedBy = Administrator
+        });
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo(Administrator));
+            Assert.That(entry.BotName, Is.EqualTo(TestBotName));
+            Assert.That(entry.Action, Is.EqualTo(AdminActions.ProfileSettings));
+            Assert.That(entry.Target, Is.Null);
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("changed", "CanJoinGroups"),
+                new AdminHistoryDetail("changed", "CanReadAllGroupMessages"),
+                new AdminHistoryDetail("changed", "SupportsInlineQueries")
+            }));
+        }
+    }
+
+    [Test]
+    public async Task SaveSettingsAsync_Refused_IsRecordedAsFailed()
+    {
+        Answer("setMySettings", () => TelegramError(400, "Bad Request"));
+
+        await _service.SaveSettingsAsync(TestBotName, new BotProfileSettingsChange { CanJoinGroups = true });
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo("RefusedByTelegram"));
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("not-changed", "CanJoinGroups"),
+                new AdminHistoryDetail("telegram-error", "400")
+            }));
+        }
+    }
+
+    [Test]
+    public async Task SaveSettingsAsync_WithNothingToSendOrWithoutAUsableToken_RecordsNothing()
+    {
+        await _service.SaveSettingsAsync(TestBotName, new BotProfileSettingsChange());
+        _botService.Client.Returns(_ => throw new BotNotConfiguredException(TestBotName));
+        await _service.SaveSettingsAsync(TestBotName, new BotProfileSettingsChange { CanJoinGroups = true });
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveSettingsAsync_CancelledByTheCaller_RecordsNothing()
+    {
+        using var cancellation = new CancellationTokenSource();
+        _answers["setMySettings"] = async token =>
+        {
+            await cancellation.CancelAsync();
+            token.ThrowIfCancellationRequested();
+            return Result("true");
+        };
+
+        Assert.That(
+            async () => await _service.SaveSettingsAsync(
+                TestBotName, new BotProfileSettingsChange { CanJoinGroups = true }, cancellation.Token),
+            Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(_entries, Is.Empty);
     }
 
     private static string Json(bool value) => value ? "true" : "false";

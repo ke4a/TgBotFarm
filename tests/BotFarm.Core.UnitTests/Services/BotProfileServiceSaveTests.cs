@@ -36,6 +36,8 @@ public class BotProfileServiceSaveTests
     private ManualTimeProvider _timeProvider = default!;
     private FakeLogger<BotProfileService> _logger = default!;
     private BotProfileService _service = default!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
 
     [SetUp]
     public void SetUp()
@@ -71,7 +73,10 @@ public class BotProfileServiceSaveTests
 
         _timeProvider = new ManualTimeProvider();
         _logger = new FakeLogger<BotProfileService>();
-        _service = new BotProfileService(botRegistry, settingsService, localizationService, _timeProvider, _logger);
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _service = new BotProfileService(botRegistry, settingsService, localizationService, _timeProvider, _history, _logger);
     }
 
     private void Answer(string method, Func<HttpResponseMessage> answer) =>
@@ -699,6 +704,154 @@ public class BotProfileServiceSaveTests
             await _botService.DidNotReceiveWithAnyArgs().DropPendingUpdates();
             _botService.DidNotReceive().ReloadClient();
         }
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_AllSaved_RecordsTheTextsOfTheDefaultEntry()
+    {
+        await SaveCompleted(AllTexts());
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo(Administrator));
+            Assert.That(entry.BotName, Is.EqualTo(TestBotName));
+            Assert.That(entry.Action, Is.EqualTo(AdminActions.ProfileTexts));
+            Assert.That(entry.Target, Is.Null);
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("changed", "Name"),
+                new AdminHistoryDetail("changed", "ShortDescription"),
+                new AdminHistoryDetail("changed", "Description")
+            }));
+        }
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_Language_RecordsTheLanguageCodeAsTheTarget()
+    {
+        await SaveCompleted(Change(name: NewName, languageCode: "ru"));
+
+        Assert.That(_entries.Single().Target, Is.EqualTo("ru"));
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_SomeSaved_RecordsPartialWithTheFirstFailure()
+    {
+        Answer("setMyName", () => TelegramError(400, "Bad Request"));
+        _answers["setMyDescription"] = _ => throw new HttpRequestException("Connection refused");
+
+        await SaveCompleted(AllTexts());
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Partial));
+            Assert.That(entry.Reason, Is.EqualTo("RefusedByTelegram"));
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("not-changed", "Name"),
+                new AdminHistoryDetail("changed", "ShortDescription"),
+                new AdminHistoryDetail("not-changed", "Description"),
+                new AdminHistoryDetail("telegram-error", "400")
+            }));
+        }
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_NoneSaved_RecordsFailed()
+    {
+        _answers["setMyName"] = _ => throw new HttpRequestException("Connection refused");
+
+        await SaveCompleted(Change(name: NewName));
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo("Unreachable"));
+            Assert.That(entry.Details, Is.EqualTo(new[] { new AdminHistoryDetail("not-changed", "Name") }));
+        }
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_DefaultTextsCannotBeRead_RecordsFailed()
+    {
+        Answer("getMyName", () => TelegramError(429, "Too Many Requests", retryAfter: 3600));
+
+        await SaveCompleted(Change(name: NewName, languageCode: "ru"));
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo("RateLimited"));
+            Assert.That(entry.Details, Does.Contain(new AdminHistoryDetail("telegram-error", "429")));
+        }
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_CancelledByTheCaller_RecordsTheTextsSavedBefore()
+    {
+        var shortDescriptionRequested = NeverAnswer("setMyShortDescription");
+        using var cancellation = new CancellationTokenSource();
+
+        var save = _service.SaveTextsAsync(TestBotName, AllTexts(), cancellation.Token);
+        await shortDescriptionRequested;
+        await cancellation.CancelAsync();
+
+        Assert.That(async () => await save, Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(_entries.Single().Details, Is.EqualTo(new[] { new AdminHistoryDetail("changed", "Name") }));
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_CancelledByTheCallerBeforeAnyOutcome_RecordsNothing()
+    {
+        var nameRequested = NeverAnswer("setMyName");
+        using var cancellation = new CancellationTokenSource();
+
+        var save = _service.SaveTextsAsync(TestBotName, AllTexts(), cancellation.Token);
+        await nameRequested;
+        await cancellation.CancelAsync();
+
+        Assert.That(async () => await save, Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_EmptyOrRejectedChange_RecordsNothing()
+    {
+        await _service.SaveTextsAsync(TestBotName, Change());
+        await _service.SaveTextsAsync(TestBotName, Change(name: "   "));
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_BotWithoutAUsableToken_RecordsNothing()
+    {
+        _botService.Client.Returns(_ => throw new BotNotConfiguredException(TestBotName));
+
+        await _service.SaveTextsAsync(TestBotName, AllTexts());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveTextsAsync_RecordsNoProfileText()
+    {
+        Answer("setMyName", () => TelegramError(400, "Bad Request"));
+
+        await SaveCompleted(AllTexts());
+
+        Assert.That(
+            JsonSerializer.Serialize(_entries.Single()),
+            Does.Not.Contain(NewName)
+                .And.Not.Contain(NewShortDescription)
+                .And.Not.Contain(NewDescription)
+                .And.Not.Contain(SecretPart));
     }
 
     private sealed class RecordingHandler(BotProfileServiceSaveTests fixture) : HttpMessageHandler

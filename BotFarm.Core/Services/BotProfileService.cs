@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
@@ -24,6 +25,7 @@ internal sealed class BotProfileService : IBotProfileService
     private readonly IBotSettingsService _botSettingsService;
     private readonly ILocalizationService _localizationService;
     private readonly TimeProvider _timeProvider;
+    private readonly IAdminHistory _history;
     private readonly ILogger<BotProfileService> _logger;
 
     private readonly ConcurrentDictionary<string, KnownPhoto> _knownPhotos = new(StringComparer.Ordinal);
@@ -33,12 +35,14 @@ internal sealed class BotProfileService : IBotProfileService
         IBotSettingsService botSettingsService,
         ILocalizationService localizationService,
         TimeProvider timeProvider,
+        IAdminHistory history,
         ILogger<BotProfileService> logger)
     {
         _botRegistry = botRegistry;
         _botSettingsService = botSettingsService;
         _localizationService = localizationService;
         _timeProvider = timeProvider;
+        _history = history;
         _logger = logger;
     }
 
@@ -210,6 +214,18 @@ internal sealed class BotProfileService : IBotProfileService
                         string.Join(", ", saved),
                         change.LanguageCode);
                 }
+
+                if (outcomes.Count > 0)
+                {
+                    await RecordChangeAsync(
+                            AdminActions.ProfileTexts,
+                            botName,
+                            change.ChangedBy,
+                            change.LanguageCode.Length > 0 ? change.LanguageCode : null,
+                            outcomes,
+                            outcomes.Select(outcome => ToDetail(outcome.Saved, outcome.Field.ToString())))
+                        .ConfigureAwait(false);
+                }
             }
         }
 
@@ -306,6 +322,7 @@ internal sealed class BotProfileService : IBotProfileService
                 botName,
                 changedBy,
                 "set",
+                AdminActions.ProfilePhotoSet,
                 async token =>
                 {
                     using var stream = new MemoryStream(photo, writable: false);
@@ -333,6 +350,7 @@ internal sealed class BotProfileService : IBotProfileService
                 botName,
                 changedBy,
                 "removed",
+                AdminActions.ProfilePhotoRemove,
                 token => client.RemoveMyProfilePhoto(token),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -387,8 +405,9 @@ internal sealed class BotProfileService : IBotProfileService
                 settings,
                 failure.Kind,
                 failure.ErrorCode);
-            return new BotProfileChangeResult.Completed(
-                new BotProfileFieldOutcome(BotProfileField.Settings, false, failure));
+            var notSaved = new BotProfileFieldOutcome(BotProfileField.Settings, false, failure);
+            await RecordSettingsAsync(botName, change, notSaved).ConfigureAwait(false);
+            return new BotProfileChangeResult.Completed(notSaved);
         }
 
         _logger.LogInformation(
@@ -397,6 +416,7 @@ internal sealed class BotProfileService : IBotProfileService
             change.ChangedBy,
             BotProfileField.Settings,
             settings);
+        await RecordSettingsAsync(botName, change, saved.Outcome).ConfigureAwait(false);
         return saved;
     }
 
@@ -421,6 +441,71 @@ internal sealed class BotProfileService : IBotProfileService
         return string.Join(", ", settings);
     }
 
+    // The names only: Describe carries the values, which the history does not keep.
+    private static IEnumerable<string> SettingNames(BotProfileSettingsChange change)
+    {
+        if (change.CanJoinGroups is not null)
+        {
+            yield return nameof(change.CanJoinGroups);
+        }
+
+        if (change.CanReadAllGroupMessages is not null)
+        {
+            yield return nameof(change.CanReadAllGroupMessages);
+        }
+
+        if (change.SupportsInlineQueries is not null)
+        {
+            yield return nameof(change.SupportsInlineQueries);
+        }
+    }
+
+    private Task RecordSettingsAsync(
+        string botName,
+        BotProfileSettingsChange change,
+        BotProfileFieldOutcome outcome) =>
+        RecordChangeAsync(
+            AdminActions.ProfileSettings,
+            botName,
+            change.ChangedBy,
+            null,
+            [outcome],
+            SettingNames(change).Select(name => ToDetail(outcome.Saved, name)));
+
+    private static AdminHistoryDetail ToDetail(bool saved, string name) =>
+        new(saved ? AdminActions.Details.Changed : AdminActions.Details.NotChanged, name);
+
+    // The first failure gives the reason and the Telegram error of the entry.
+    private Task RecordChangeAsync(
+        string action,
+        string botName,
+        string changedBy,
+        string? target,
+        IReadOnlyList<BotProfileFieldOutcome> outcomes,
+        IEnumerable<AdminHistoryDetail> details)
+    {
+        var failure = outcomes.FirstOrDefault(outcome => !outcome.Saved)?.Failure;
+        if (failure?.ErrorCode is { } errorCode)
+        {
+            details = details.Append(new AdminHistoryDetail(
+                AdminActions.Details.TelegramError,
+                errorCode.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        return _history.RecordAsync(new AdminHistoryEntry
+        {
+            Administrator = changedBy,
+            BotName = botName,
+            Action = action,
+            Target = target,
+            Result = failure is null ? AdminHistoryResult.Done
+                : outcomes.Any(outcome => outcome.Saved) ? AdminHistoryResult.Partial
+                : AdminHistoryResult.Failed,
+            Reason = failure?.Kind.ToString(),
+            Details = [.. details]
+        });
+    }
+
     private KnownPhoto? GetKnown(string botName, TelegramBotClient client)
     {
         return _knownPhotos.TryGetValue(botName, out var known) && known.TelegramBotId == client.BotId
@@ -433,6 +518,7 @@ internal sealed class BotProfileService : IBotProfileService
         string botName,
         string changedBy,
         string change,
+        string action,
         Func<CancellationToken, Task> send,
         CancellationToken cancellationToken)
     {
@@ -456,8 +542,9 @@ internal sealed class BotProfileService : IBotProfileService
                 change,
                 failure.Kind,
                 failure.ErrorCode);
-            return new BotProfileChangeResult.Completed(
-                new BotProfileFieldOutcome(BotProfileField.Photo, false, failure));
+            var notSaved = new BotProfileFieldOutcome(BotProfileField.Photo, false, failure);
+            await RecordChangeAsync(action, botName, changedBy, null, [notSaved], []).ConfigureAwait(false);
+            return new BotProfileChangeResult.Completed(notSaved);
         }
 
         _knownPhotos.TryRemove(botName, out _);
@@ -467,7 +554,9 @@ internal sealed class BotProfileService : IBotProfileService
             changedBy,
             BotProfileField.Photo,
             change);
-        return new BotProfileChangeResult.Completed(new BotProfileFieldOutcome(BotProfileField.Photo, true, null));
+        var saved = new BotProfileFieldOutcome(BotProfileField.Photo, true, null);
+        await RecordChangeAsync(action, botName, changedBy, null, [saved], []).ConfigureAwait(false);
+        return new BotProfileChangeResult.Completed(saved);
     }
 
     private TelegramBotClient? GetClient(string botName)

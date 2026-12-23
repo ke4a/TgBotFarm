@@ -88,6 +88,7 @@ public class BotSettingsAuditLogTests
             BotRegistryFactory.CreateSubstitute(_bot),
             _initializer,
             Substitute.For<INotificationService>(),
+            Substitute.For<IAdminHistory>(),
             new FakeLogger<BotControlCoordinator>(_logs),
             TestMetrics.BotEvents());
     }
