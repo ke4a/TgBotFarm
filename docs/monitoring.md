@@ -110,5 +110,7 @@ dotnet user-secrets set "Logging:OpenTelemetry:LogLevel:Default" "Warning" --pro
 
 To read them, open **Explore** in Grafana, choose the Loki datasource (in Grafana Cloud, the stack's logs datasource) and query `{service_name="BotFarm"}`. In Grafana Cloud, the token from step 1 must be allowed to write logs as well as metrics; the token the OTLP page creates is. The free plan keeps logs for 14 days.
 
+When the app is told to stop, it logs `Application is stopping after …` with its uptime and memory use. A restart without that line before it means the process crashed or was killed.
+
 Log lines can include Telegram user names and chat titles (for example when a chat's language is changed), but never message contents.
 

@@ -79,6 +79,18 @@ public class TelemetryExportTests
     }
 
     [Test]
+    public async Task Stop_ExportsTheStopLogLine()
+    {
+        await using var endpoint = await FakeOtlpEndpoint.StartAsync(HttpStatusCode.OK);
+        var app = await StartAppAsync(endpoint);
+        await app.DisposeAsync();
+
+        var stopLine = Encoding.UTF8.GetBytes("Application is stopping after ");
+        Assert.That(endpoint.Requests.Any(received => received.Path == LogsPath && Contains(received.Body, stopLine)),
+            Is.True, "The stop line was not exported.");
+    }
+
+    [Test]
     public async Task RepeatedExportFailures_AreLoggedAsOneWarning()
     {
         await using var endpoint = await FakeOtlpEndpoint.StartAsync(HttpStatusCode.ServiceUnavailable);

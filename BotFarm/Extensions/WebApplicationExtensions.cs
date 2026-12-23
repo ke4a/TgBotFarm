@@ -181,6 +181,12 @@ public static class WebApplicationExtensions
         app.Logger.LogInformation("Bot modules loaded: {BotModules}",
             string.Join(", ", botModules.Select(module => module.Name)));
 
+        // Tells a requested stop, such as an IIS recycle, from a crash, which leaves no such line.
+        app.Lifetime.ApplicationStopping.Register(() => app.Logger.LogWarning(
+            "Application is stopping after {Uptime}, using {MemoryMb} MB of memory.",
+            (DateTime.UtcNow - Program.StartTime).ToString(@"d\.hh\:mm\:ss"),
+            ProcessMemory.GetUsedBytes() / 1024 / 1024));
+
         // Load and validate the admin UI translation files now, so a broken or missing file stops startup
         // instead of failing the first admin request.
         var adminLanguages = app.Services.GetRequiredService<IAdminLanguageCatalog>();
