@@ -25,6 +25,7 @@ public interface IAdminHistory
   have not been read yet.
 - Closing the profile dialog cancels its requests to Telegram. Texts saved before that are recorded; a
   cancelled photo or behavior settings request is not, because its outcome is unknown.
+- A sign-in or setup that stops with an error before it has an outcome is not recorded.
 
 ## Actions
 
@@ -61,7 +62,7 @@ A Telegram error code, when there is one, is added to the details as `telegram-e
 |---------|--------|--------|
 | Everything succeeded; a backup to delete was already gone | Done | – |
 | Settings stored, but the bot could not be brought in line; on/off state stored, but not applied | Partial | `NotApplied` |
-| The database could not be read or written, for any action except backups | Failed | `StoreUnavailable` |
+| The database could not be read or written, for any action except backups, sign-ins and the setup | Failed | `StoreUnavailable` |
 | New token could not be verified because Telegram did not answer | Failed | `Unreachable` |
 | Retry did not bring the bot in line | Failed | `NotApplied` |
 | Broadcast or cleanup reached only some chats | Partial | `SomeChatsFailed` |
@@ -75,7 +76,7 @@ A Telegram error code, when there is one, is added to the details as `telegram-e
 | Wrong password | Failed | `InvalidCredentials` |
 | User name matches no account | Failed | `UnknownUser` |
 | Account locked out | Failed | `LockedOut` |
-| Any other error | Failed | `Unexpected` |
+| Any other error, except in a sign-in or the setup | Failed | `Unexpected` |
 | Backup copy or shutdown | Requested | – |
 
 ## Log line

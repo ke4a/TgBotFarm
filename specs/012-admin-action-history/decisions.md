@@ -111,3 +111,18 @@ Deviations from plan.md: none.
 Review: no blockers and nothing to fix.
 - Nits left as they are: a bot chosen in the filter stays when History is clicked in the main navigation, because
   the address does not change; `History.Link` has the same text as `Nav.History`.
+
+## Phase 6: Sign-ins and setup
+
+Implementer decisions:
+- The setup entry is stored before the automatic sign-in, so it is kept even if that sign-in fails.
+- A refused sign-in that is not a lockout is recorded as `InvalidCredentials`, like the message the visitor sees.
+
+Deviations from plan.md: none.
+
+Review: no blockers and nothing to fix. What a visitor sees on the sign-in page is unchanged.
+- Spec gap reported by the implementer: a sign-in or setup that stops with an error. By the user's decision nothing
+  is recorded; added to the spec's edge cases and FR-001, contracts/recording.md, T050 and T051, with tests.
+- Nits left as they are: the summary of `SetupModel.OnPost` does not mention recording; only a throwing sign-in is
+  tested, not a throwing lookup; Identity's own sign-in metric, which the application does not export, no longer
+  counts unknown users; correct credentials with an external return address are recorded as `Done`.

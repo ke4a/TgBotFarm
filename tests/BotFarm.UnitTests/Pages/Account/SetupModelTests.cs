@@ -1,4 +1,7 @@
+using System.Text.Json;
 using BotFarm.Authentication;
+using BotFarm.Core.Abstractions;
+using BotFarm.Core.Models;
 using BotFarm.Pages.Account;
 using BotFarm.TestKit;
 using BotFarm.UnitTests.Authentication;
@@ -8,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace BotFarm.UnitTests.Pages.Account;
 
@@ -21,6 +25,8 @@ public class SetupModelTests : AdminUiTestFixture
     private SetupCodeService _setupCodeService = null!;
     private ILogger<SetupModel> _logger = null!;
     private SetupModel _pageModel = null!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
     private readonly IStringLocalizer<SetupModel> _localizer = AdminLocalizationTestExtensions.CreateAdminLocalizer<SetupModel>();
 
     [SetUp]
@@ -31,8 +37,11 @@ public class SetupModelTests : AdminUiTestFixture
 
         _setupCodeService = SetupCodeServiceTests.CreateService(SetupCode);
         _logger = Substitute.For<ILogger<SetupModel>>();
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
 
-        _pageModel = new SetupModel(_userManager, _signInManager, _setupCodeService, _logger, _localizer)
+        _pageModel = new SetupModel(_userManager, _signInManager, _setupCodeService, _history, _logger, _localizer)
         {
             SetupCode = SetupCode
         };
@@ -79,6 +88,7 @@ public class SetupModelTests : AdminUiTestFixture
         Assert.That(result!.PageName, Is.EqualTo("/Account/Login"));
         await _userManager.DidNotReceive().CreateAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>());
         await _signInManager.DidNotReceive().SignInAsync(Arg.Any<ApplicationUser>(), Arg.Any<bool>(), Arg.Any<string?>());
+        Assert.That(_entries, Is.Empty);
     }
 
     [TestCase("", "Password123!", "Password123!")]
@@ -93,6 +103,7 @@ public class SetupModelTests : AdminUiTestFixture
 
         Assert.That(result, Is.InstanceOf<PageResult>());
         Assert.That(_pageModel.ErrorMessage, Is.EqualTo("Username and password are required."));
+        Assert.That(_entries, Is.Empty);
     }
 
     [Test]
@@ -108,6 +119,7 @@ public class SetupModelTests : AdminUiTestFixture
         Assert.That(_pageModel.ErrorMessage, Is.EqualTo("Passwords do not match."));
         await _userManager.DidNotReceive().CreateAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>());
         await _signInManager.DidNotReceive().SignInAsync(Arg.Any<ApplicationUser>(), Arg.Any<bool>(), Arg.Any<string?>());
+        Assert.That(_entries, Is.Empty);
     }
 
     [Test]
@@ -126,6 +138,20 @@ public class SetupModelTests : AdminUiTestFixture
         Assert.That(result, Is.InstanceOf<PageResult>());
         Assert.That(_pageModel.ErrorMessage, Is.EqualTo("Password too short. Password requires a digit."));
         await _signInManager.DidNotReceive().SignInAsync(Arg.Any<ApplicationUser>(), Arg.Any<bool>(), Arg.Any<string?>());
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public void OnPost_WhenUserCreationThrows_RecordsNothing()
+    {
+        _pageModel.UserName = "admin";
+        _pageModel.Password = "Password123!";
+        _pageModel.ConfirmPassword = "Password123!";
+        _userManager.CreateAsync(Arg.Any<ApplicationUser>(), "Password123!").ThrowsAsync(new TimeoutException("db down"));
+
+        Assert.ThrowsAsync<TimeoutException>(_pageModel.OnPost);
+
+        Assert.That(_entries, Is.Empty);
     }
 
     [Test]
@@ -145,6 +171,33 @@ public class SetupModelTests : AdminUiTestFixture
             Arg.Is<ApplicationUser>(u => u.UserName == "admin"), "Password123!");
         await _signInManager.Received(1).SignInAsync(
             Arg.Is<ApplicationUser>(u => u.UserName == "admin"), true, null);
+    }
+
+    [Test]
+    public async Task OnPost_ValidRequest_RecordsTheCreatedAccountWithoutSecrets()
+    {
+        _pageModel.UserName = "admin";
+        _pageModel.Password = "Password123!";
+        _pageModel.ConfirmPassword = "Password123!";
+        _userManager.CreateAsync(Arg.Any<ApplicationUser>(), "Password123!").Returns(IdentityResult.Success);
+
+        await _pageModel.OnPost();
+
+        Assert.That(_entries, Is.EqualTo(new[]
+        {
+            new AdminHistoryEntry
+            {
+                Administrator = "admin",
+                Action = AdminActions.AccessSetup,
+                Result = AdminHistoryResult.Done
+            }
+        }));
+        var json = JsonSerializer.Serialize(_entries);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(json, Does.Not.Contain(SetupCode));
+            Assert.That(json, Does.Not.Contain("Password123!"));
+        }
     }
 
     [TestCase(null)]
@@ -171,6 +224,7 @@ public class SetupModelTests : AdminUiTestFixture
         {
             Assert.That(entries[0].Message, Does.Not.Contain(setupCode));
         }
+        Assert.That(_entries, Is.Empty);
     }
 
     [Test]
@@ -196,7 +250,8 @@ public class SetupModelTests : AdminUiTestFixture
         Assert.That(_setupCodeService.Verify(SetupCode), Is.False);
 
         // The users list is still mocked as empty, so only the erased code stops a second admin.
-        var secondAttempt = new SetupModel(_userManager, _signInManager, _setupCodeService, _logger, _localizer)
+        var secondAttempt = new SetupModel(
+            _userManager, _signInManager, _setupCodeService, _history, _logger, _localizer)
         {
             SetupCode = SetupCode,
             UserName = "intruder",
@@ -209,6 +264,7 @@ public class SetupModelTests : AdminUiTestFixture
         Assert.That(result, Is.InstanceOf<PageResult>());
         Assert.That(secondAttempt.ErrorMessage, Is.EqualTo("Invalid setup code."));
         await _userManager.Received(1).CreateAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>());
+        Assert.That(_entries, Has.Count.EqualTo(1));
     }
 
     [Test]
@@ -228,6 +284,7 @@ public class SetupModelTests : AdminUiTestFixture
         Assert.That(result!.PageName, Is.EqualTo("/Account/Login"));
         await _userManager.DidNotReceive().CreateAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>());
         await _signInManager.DidNotReceive().SignInAsync(Arg.Any<ApplicationUser>(), Arg.Any<bool>(), Arg.Any<string?>());
+        Assert.That(_entries, Is.Empty);
     }
 
     [Test]

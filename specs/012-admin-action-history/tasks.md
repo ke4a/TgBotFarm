@@ -200,16 +200,16 @@ Rules for every task here (contracts/recording.md caller rules): inject `IAdminH
 
 ### Implementation
 
-- [ ] T050 [P] [US3] In `BotFarm/Pages/Account/Login.cshtml.cs`, find the user with `UserManager.FindByNameAsync`, then sign in with that user, and record `access.sign-in` (FR-005, FR-006, research R12):
+- [x] T050 [P] [US3] In `BotFarm/Pages/Account/Login.cshtml.cs`, find the user with `UserManager.FindByNameAsync`, then sign in with that user, and record `access.sign-in` (FR-005, FR-006, research R12):
   - no user: the invalid credentials message, `Failed` `UnknownUser`, no administrator, and the entered name is not passed to the history;
   - otherwise the stored user name, with `Done`, `Failed` `LockedOut` or `Failed` `InvalidCredentials`;
-  - nothing when the name or password is missing
-- [ ] T051 [P] [US3] In `BotFarm/Pages/Account/Setup.cshtml.cs`, record `access.setup` as `Done` with the created user's name after the account is created; nothing for an invalid code, invalid input, a failed or an already completed setup
+  - nothing when the name or password is missing, or when the lookup or sign-in throws
+- [x] T051 [P] [US3] In `BotFarm/Pages/Account/Setup.cshtml.cs`, record `access.setup` as `Done` with the created user's name after the account is created; nothing for an invalid code, invalid input, a failed, an already completed or a throwing setup
 
 ### Tests
 
-- [ ] T052 [P] [US3] Update `tests/BotFarm.UnitTests/Pages/Account/LoginModelTests.cs` for the lookup and the sign-in by user, and add tests: done, wrong password, locked out and unknown user; the unknown entry has no administrator and the entered text is nowhere in it; no password in any entry; nothing for missing credentials; the page result is unchanged
-- [ ] T053 [P] [US3] Update `tests/BotFarm.UnitTests/Pages/Account/SetupModelTests.cs` for the new constructor parameter and add tests: a completed setup records the new account; no entry otherwise; no setup code or password in the entry
+- [x] T052 [P] [US3] Update `tests/BotFarm.UnitTests/Pages/Account/LoginModelTests.cs` for the lookup and the sign-in by user, and add tests: done, wrong password, locked out and unknown user; the unknown entry has no administrator and the entered text is nowhere in it; no password in any entry; nothing for missing credentials; the page result is unchanged
+- [x] T053 [P] [US3] Update `tests/BotFarm.UnitTests/Pages/Account/SetupModelTests.cs` for the new constructor parameter and add tests: a completed setup records the new account; no entry otherwise; no setup code or password in the entry
 
 **Checkpoint**: Build and tests pass, including `AdminSignInTests` and `InitialSetupTests`. Every action of the Recorded actions table is recorded.
 

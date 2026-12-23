@@ -1,4 +1,6 @@
 using BotFarm.Authentication;
+using BotFarm.Core.Abstractions;
+using BotFarm.Core.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -14,6 +16,7 @@ public class SetupModel : PageModel
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly SetupCodeService _setupCodeService;
+    private readonly IAdminHistory _history;
     private readonly ILogger<SetupModel> _logger;
     private readonly IStringLocalizer<SetupModel> _localizer;
 
@@ -21,12 +24,14 @@ public class SetupModel : PageModel
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         SetupCodeService setupCodeService,
+        IAdminHistory history,
         ILogger<SetupModel> logger,
         IStringLocalizer<SetupModel> localizer)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _setupCodeService = setupCodeService;
+        _history = history;
         _logger = logger;
         _localizer = localizer;
     }
@@ -98,6 +103,13 @@ public class SetupModel : PageModel
                 ErrorMessage = string.Join(" ", result.Errors!.Select(e => e.Description));
                 return Page();
         }
+
+        await _history.RecordAsync(new AdminHistoryEntry
+        {
+            Administrator = result.User!.UserName,
+            Action = AdminActions.AccessSetup,
+            Result = AdminHistoryResult.Done
+        });
 
         await _signInManager.SignInAsync(result.User!, isPersistent: true);
 

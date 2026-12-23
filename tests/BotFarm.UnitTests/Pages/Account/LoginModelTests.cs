@@ -1,10 +1,14 @@
+using System.Text.Json;
 using BotFarm.Authentication;
+using BotFarm.Core.Abstractions;
+using BotFarm.Core.Models;
 using BotFarm.Pages.Account;
 using BotFarm.TestKit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
 
 namespace BotFarm.UnitTests.Pages.Account;
@@ -15,6 +19,9 @@ public class LoginModelTests : AdminUiTestFixture
     private UserManager<ApplicationUser> _userManager = null!;
     private SignInManager<ApplicationUser> _signInManager = null!;
     private LoginModel _pageModel = null!;
+    private IAdminHistory _history = null!;
+    private List<AdminHistoryEntry> _entries = null!;
+    private ApplicationUser _admin = null!;
 
     [SetUp]
     public void SetUp()
@@ -22,7 +29,14 @@ public class LoginModelTests : AdminUiTestFixture
         _userManager = IdentityTestFactory.CreateUserManager();
         _signInManager = IdentityTestFactory.CreateSignInManager(_userManager);
 
-        _pageModel = new LoginModel(_signInManager, _userManager, AdminLocalizationTestExtensions.CreateAdminLocalizer<LoginModel>());
+        _admin = new ApplicationUser("admin");
+        _userManager.FindByNameAsync("admin").Returns(_admin);
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+
+        _pageModel = new LoginModel(
+            _signInManager, _userManager, _history, AdminLocalizationTestExtensions.CreateAdminLocalizer<LoginModel>());
     }
 
     [TearDown]
@@ -54,6 +68,7 @@ public class LoginModelTests : AdminUiTestFixture
 
     [TestCase("", "password")]
     [TestCase("admin", "")]
+    [TestCase("   ", "password")]
     [TestCase(null, null)]
     public async Task OnPost_MissingCredentials_ReturnsPageWithError(string? userName, string? password)
     {
@@ -65,7 +80,8 @@ public class LoginModelTests : AdminUiTestFixture
         Assert.That(result, Is.InstanceOf<PageResult>());
         Assert.That(_pageModel.ErrorMessage, Is.EqualTo("Username and password are required."));
         await _signInManager.DidNotReceive().PasswordSignInAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<bool>());
+            Arg.Any<ApplicationUser>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<bool>());
+        Assert.That(_entries, Is.Empty);
     }
 
     [Test]
@@ -75,7 +91,7 @@ public class LoginModelTests : AdminUiTestFixture
         _pageModel.Password = "correct-password";
         _pageModel.ReturnUrl = "/dashboard";
 
-        _signInManager.PasswordSignInAsync("admin", "correct-password", true, true)
+        _signInManager.PasswordSignInAsync(_admin, "correct-password", true, true)
             .Returns(SignInResult.Success);
 
         var result = await _pageModel.OnPost() as LocalRedirectResult;
@@ -90,7 +106,7 @@ public class LoginModelTests : AdminUiTestFixture
         _pageModel.UserName = "admin";
         _pageModel.Password = "correct-password";
 
-        _signInManager.PasswordSignInAsync("admin", "correct-password", true, true)
+        _signInManager.PasswordSignInAsync(_admin, "correct-password", true, true)
             .Returns(SignInResult.Success);
 
         var result = await _pageModel.OnPost() as LocalRedirectResult;
@@ -105,7 +121,7 @@ public class LoginModelTests : AdminUiTestFixture
         _pageModel.UserName = "admin";
         _pageModel.Password = "wrong-password";
 
-        _signInManager.PasswordSignInAsync("admin", "wrong-password", true, true)
+        _signInManager.PasswordSignInAsync(_admin, "wrong-password", true, true)
             .Returns(SignInResult.LockedOut);
 
         var result = await _pageModel.OnPost();
@@ -120,7 +136,7 @@ public class LoginModelTests : AdminUiTestFixture
         _pageModel.UserName = "admin";
         _pageModel.Password = "wrong-password";
 
-        _signInManager.PasswordSignInAsync("admin", "wrong-password", true, true)
+        _signInManager.PasswordSignInAsync(_admin, "wrong-password", true, true)
             .Returns(SignInResult.Failed);
 
         var result = await _pageModel.OnPost();
@@ -145,7 +161,7 @@ public class LoginModelTests : AdminUiTestFixture
         using var _ = new CultureScope("ru-RU");
         _pageModel.UserName = "admin";
         _pageModel.Password = "wrong-password";
-        _signInManager.PasswordSignInAsync("admin", "wrong-password", true, true)
+        _signInManager.PasswordSignInAsync(_admin, "wrong-password", true, true)
             .Returns(SignInResult.LockedOut);
 
         await _pageModel.OnPost();
@@ -160,11 +176,102 @@ public class LoginModelTests : AdminUiTestFixture
         using var _ = new CultureScope("ru-RU");
         _pageModel.UserName = "admin";
         _pageModel.Password = "wrong-password";
-        _signInManager.PasswordSignInAsync("admin", "wrong-password", true, true)
+        _signInManager.PasswordSignInAsync(_admin, "wrong-password", true, true)
             .Returns(SignInResult.Failed);
 
         await _pageModel.OnPost();
 
         Assert.That(_pageModel.ErrorMessage, Is.EqualTo("Неверное имя пользователя или пароль."));
+    }
+
+    [Test]
+    public async Task OnPost_ValidCredentials_RecordsTheSignInWithTheStoredUserName()
+    {
+        _userManager.FindByNameAsync("ADMIN").Returns(_admin);
+        _pageModel.UserName = "ADMIN";
+        _pageModel.Password = "correct-password";
+        _signInManager.PasswordSignInAsync(_admin, "correct-password", true, true)
+            .Returns(SignInResult.Success);
+
+        await _pageModel.OnPost();
+
+        AssertSingleEntry(SignInEntry("admin", AdminHistoryResult.Done, reason: null), "correct-password");
+    }
+
+    [Test]
+    public async Task OnPost_WrongPassword_RecordsAFailedSignInOfTheAccount()
+    {
+        _pageModel.UserName = "admin";
+        _pageModel.Password = "wrong-password";
+        _signInManager.PasswordSignInAsync(_admin, "wrong-password", true, true)
+            .Returns(SignInResult.Failed);
+
+        await _pageModel.OnPost();
+
+        AssertSingleEntry(
+            SignInEntry("admin", AdminHistoryResult.Failed, AdminActions.Reasons.InvalidCredentials), "wrong-password");
+    }
+
+    [Test]
+    public async Task OnPost_LockedOut_RecordsAFailedSignInOfTheAccount()
+    {
+        _pageModel.UserName = "admin";
+        _pageModel.Password = "wrong-password";
+        _signInManager.PasswordSignInAsync(_admin, "wrong-password", true, true)
+            .Returns(SignInResult.LockedOut);
+
+        await _pageModel.OnPost();
+
+        AssertSingleEntry(
+            SignInEntry("admin", AdminHistoryResult.Failed, AdminActions.Reasons.LockedOut), "wrong-password");
+    }
+
+    [Test]
+    public async Task OnPost_UnknownUser_ShowsTheGenericErrorAndRecordsNoName()
+    {
+        _pageModel.UserName = "mistyped-password-as-name";
+        _pageModel.Password = "some-password";
+
+        var result = await _pageModel.OnPost();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.InstanceOf<PageResult>());
+            Assert.That(_pageModel.ErrorMessage, Is.EqualTo("Invalid username or password."));
+        }
+
+        AssertSingleEntry(
+            SignInEntry(administrator: null, AdminHistoryResult.Failed, AdminActions.Reasons.UnknownUser),
+            "some-password");
+        Assert.That(JsonSerializer.Serialize(_entries), Does.Not.Contain("mistyped-password-as-name"));
+        await _signInManager.DidNotReceive().PasswordSignInAsync(
+            Arg.Any<ApplicationUser>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<bool>());
+    }
+
+    [Test]
+    public void OnPost_WhenTheSignInThrows_RecordsNothing()
+    {
+        _pageModel.UserName = "admin";
+        _pageModel.Password = "some-password";
+        _signInManager.PasswordSignInAsync(_admin, "some-password", true, true)
+            .ThrowsAsync(new TimeoutException("db down"));
+
+        Assert.ThrowsAsync<TimeoutException>(_pageModel.OnPost);
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    private static AdminHistoryEntry SignInEntry(string? administrator, AdminHistoryResult result, string? reason) => new()
+    {
+        Administrator = administrator,
+        Action = AdminActions.AccessSignIn,
+        Result = result,
+        Reason = reason
+    };
+
+    private void AssertSingleEntry(AdminHistoryEntry expected, string password)
+    {
+        Assert.That(_entries, Is.EqualTo(new[] { expected }));
+        Assert.That(JsonSerializer.Serialize(_entries), Does.Not.Contain(password));
     }
 }
