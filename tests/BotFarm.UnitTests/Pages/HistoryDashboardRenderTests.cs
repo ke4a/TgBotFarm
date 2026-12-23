@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 using AngleSharp.Dom;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
@@ -10,6 +11,7 @@ using Bunit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -17,22 +19,31 @@ using NSubstitute;
 namespace BotFarm.UnitTests.Pages;
 
 /// <summary>
-/// Renders the history page and checks how it lists, translates, filters and pages the entries.
+/// Renders the history page and checks how it lists, translates, filters, pages and downloads the entries.
 /// </summary>
 [TestFixture]
 public class HistoryDashboardRenderTests : AdminUiTestFixture
 {
+    private const string DownloadModulePath = "./_content/BotFarm.Shared/js/browserFile.js";
+    private const string CsvHeader = "time,admin,bot,action,target,result,details";
+
     private static readonly DateTime At = new(2026, 12, 22, 14, 32, 5, DateTimeKind.Utc);
 
     private BunitContext _context = default!;
     private IAdminHistory _history = default!;
     private IRenderedComponent<MudPopoverProvider> _popover = default!;
+    private BunitJSModuleInterop _downloads = default!;
 
     [SetUp]
     public void SetUp()
     {
         _context = new BunitContext();
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _downloads = _context.JSInterop.SetupModule(DownloadModulePath);
+        _downloads.SetupVoid("download", _ => true).SetVoidResult();
+        // Late on the day in UTC, so another time zone would name the file differently.
+        _context.Services.AddSingleton<TimeProvider>(
+            new ManualTimeProvider(new DateTimeOffset(2026, 12, 23, 23, 30, 0, TimeSpan.Zero)));
         _context.Services.AddAdminLocalizationForTests();
         _context.Services.AddMudServices();
         _context.Services.AddLogging();
@@ -626,6 +637,200 @@ public class HistoryDashboardRenderTests : AdminUiTestFixture
         }
     }
 
+    [Test]
+    public void DownloadButton_WithoutMatches_IsDisabled()
+    {
+        var cut = Render();
+
+        Assert.That(DownloadButton(cut).HasAttribute("disabled"), Is.True);
+    }
+
+    [Test]
+    public void DownloadButton_WithEntries_IsAvailable()
+    {
+        Returns(Entry(AdminActions.BotEnable));
+
+        var cut = Render();
+
+        Assert.That(DownloadButton(cut).HasAttribute("disabled"), Is.False);
+    }
+
+    [Test]
+    public void DownloadButton_AfterAFilterThatMatchesNothing_IsDisabled()
+    {
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<AdminHistoryFilter>(0).ProblemsOnly
+                ? new AdminHistoryPage([], 0)
+                : new AdminHistoryPage([Entry(AdminActions.BotEnable)], 1));
+        var cut = Render();
+
+        SwitchProblemsOnly(cut, true);
+
+        cut.WaitForNUnitAssertion(() => Assert.That(DownloadButton(cut).HasAttribute("disabled"), Is.True));
+    }
+
+    [Test]
+    public async Task DownloadButton_WhileLoading_IsDisabledUntilTheNewestLoadFinishes()
+    {
+        var first = new TaskCompletionSource<AdminHistoryPage>();
+        var second = new TaskCompletionSource<AdminHistoryPage>();
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(
+                _ => Task.FromResult(new AdminHistoryPage([Entry(AdminActions.BotEnable)], 1)),
+                call =>
+                {
+                    var token = call.ArgAt<CancellationToken>(3);
+                    token.Register(() => first.TrySetCanceled(token));
+                    return first.Task;
+                },
+                _ => second.Task);
+        var cut = Render();
+
+        cut.Find("button[aria-label='Refresh the history']").Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(DownloadButton(cut).HasAttribute("disabled"), Is.True));
+
+        cut.Find("button[aria-label='Refresh the history']").Click();
+
+        cut.WaitForNUnitAssertion(() => Assert.That(first.Task.IsCanceled, Is.True));
+        Assert.That(DownloadButton(cut).HasAttribute("disabled"), Is.True);
+
+        await cut.InvokeAsync(() => second.SetResult(new AdminHistoryPage([Entry(AdminActions.BotEnable)], 1)));
+
+        cut.WaitForNUnitAssertion(() => Assert.That(DownloadButton(cut).HasAttribute("disabled"), Is.False));
+    }
+
+    [Test]
+    public void DownloadButton_AfterAFailedLoadOfALaterPage_IsAvailableAgain()
+    {
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(
+                _ => Task.FromResult(new AdminHistoryPage([Entry(AdminActions.BotEnable)], 25)),
+                _ => Task.FromException<AdminHistoryPage>(new PersistenceException("driver internals")));
+        var cut = Render();
+
+        cut.Find("button[aria-label='Next page']").Click();
+
+        cut.WaitForNUnitAssertion(() =>
+            Assert.That(cut.Find(".history-table").TextContent, Does.Contain("Failed to load the history.")));
+        Assert.That(DownloadButton(cut).HasAttribute("disabled"), Is.False);
+    }
+
+    [Test]
+    public async Task RowsPerPage_Chosen_IsKeptAcrossLoads()
+    {
+        ReturnsPagesOf(100);
+        var cut = Render();
+        var table = cut.FindComponent<MudTable<AdminHistoryEntry>>();
+        await cut.InvokeAsync(() => table.Instance.SetRowsPerPage(25));
+        _history.ClearReceivedCalls();
+
+        cut.Find("button[aria-label='Refresh the history']").Click();
+
+        cut.WaitForNUnitAssertion(() =>
+            _history.Received(1).FindAsync(new AdminHistoryFilter(), 0, 25, Arg.Any<CancellationToken>()));
+        _ = _history.ReceivedWithAnyArgs(1).FindAsync(default!);
+    }
+
+    [Test]
+    public void Download_HoldsEveryEntryOfTheFiltersNotOnlyThePage()
+    {
+        var all = Enumerable.Range(1, 12)
+            .Select(number => Entry(AdminActions.BotEnable) with { Administrator = $"admin{number}" })
+            .ToArray();
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<int?>(2) is { } limit
+                ? new AdminHistoryPage([.. all.Take(limit)], all.Length)
+                : new AdminHistoryPage(all, all.Length));
+        NavigateTo("/dashboard/history?bot=TestBot");
+        var cut = Render();
+        SwitchProblemsOnly(cut, true);
+        _history.ClearReceivedCalls();
+
+        Download(cut);
+
+        var lines = DownloadedText().Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(lines, Has.Length.EqualTo(13));
+            Assert.That(lines[0], Is.EqualTo(CsvHeader));
+            Assert.That(lines[1], Does.Contain(",admin1,"));
+            Assert.That(lines[12], Does.Contain(",admin12,"));
+        }
+
+        _ = _history.ReceivedWithAnyArgs(1).FindAsync(default!);
+        _ = _history.Received(1).FindAsync(
+            new AdminHistoryFilter { BotName = "TestBot", ProblemsOnly = true },
+            0, null, Arg.Any<CancellationToken>());
+    }
+
+    [TestCase(true, "time;admin;bot;action;target;result;details")]
+    [TestCase(false, CsvHeader)]
+    public void Download_SeparatesTheColumnsAsTheBrowsersLocaleNeeds(bool decimalComma, string header)
+    {
+        using var _ = new CultureScope(decimalComma ? "en-US" : "ru-RU");
+        _context.JSInterop.Setup<bool>("usesDecimalComma").SetResult(decimalComma);
+        Returns(Entry(AdminActions.BotEnable));
+        var cut = Render();
+
+        Download(cut);
+
+        Assert.That(DownloadedText(), Does.StartWith(header + "\r\n"));
+    }
+
+    [Test]
+    public void Download_WhenTheBrowserCannotTellItsLocale_UsesCommas()
+    {
+        _context.JSInterop.Setup<bool>("usesDecimalComma").SetException(new JSException("not a function"));
+        Returns(Entry(AdminActions.BotEnable));
+        var cut = Render();
+
+        Download(cut);
+
+        Assert.That(DownloadedText(), Does.StartWith(CsvHeader + "\r\n"));
+        Assert.That(_context.Services.GetRequiredService<ISnackbar>().ShownSnackbars, Is.Empty);
+    }
+
+    [Test]
+    public void Download_NamesTheFileWithTheUtcDate()
+    {
+        Returns(Entry(AdminActions.BotEnable));
+        var cut = Render(new DisplayTimeZone(TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo")));
+
+        Download(cut);
+
+        Assert.That(
+            _downloads.VerifyInvoke("download").Arguments[0],
+            Is.EqualTo("botfarm-history-2026-12-23.csv"));
+    }
+
+    [Test]
+    public void Download_WhenTheEntriesCannotBeRead_ShowsAnError()
+    {
+        _history.FindAsync(Arg.Any<AdminHistoryFilter>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<int?>(2) is null
+                ? Task.FromException<AdminHistoryPage>(new PersistenceException("driver internals"))
+                : Task.FromResult(new AdminHistoryPage([Entry(AdminActions.BotEnable)], 1)));
+        var cut = Render();
+
+        Download(cut);
+
+        AssertDownloadError(cut);
+        _downloads.VerifyNotInvoke("download");
+    }
+
+    [Test]
+    public void Download_WhenTheBrowserRefusesTheFile_ShowsAnError()
+    {
+        _downloads.SetupVoid("download", _ => true).SetException(new JSException("blocked"));
+        Returns(Entry(AdminActions.BotEnable));
+        var cut = Render();
+
+        Download(cut);
+
+        AssertDownloadError(cut);
+    }
+
     private static AdminHistoryEntry Entry(string action) => new()
     {
         AtUtc = At,
@@ -656,6 +861,24 @@ public class HistoryDashboardRenderTests : AdminUiTestFixture
         _history.ReceivedWithAnyArgs(1).FindAsync(default!);
         _history.Received(1).FindAsync(filter, 0, 10, Arg.Any<CancellationToken>());
     }
+
+    private static IElement DownloadButton(IRenderedComponent<HistoryDashboard> cut) =>
+        cut.Find(".history-download");
+
+    private static void Download(IRenderedComponent<HistoryDashboard> cut) => DownloadButton(cut).Click();
+
+    // The stream is closed once it is sent, which still lets a memory stream hand out its bytes.
+    private string DownloadedText()
+    {
+        var reference = (DotNetStreamReference)_downloads.VerifyInvoke("download").Arguments[1]!;
+        var bytes = ((MemoryStream)reference.Stream).ToArray();
+        return Encoding.UTF8.GetString(bytes.AsSpan(Encoding.UTF8.Preamble.Length));
+    }
+
+    private void AssertDownloadError(IRenderedComponent<HistoryDashboard> cut) =>
+        cut.WaitForNUnitAssertion(() => Assert.That(
+            _context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Select(snackbar => snackbar.Message),
+            Is.EqualTo(new[] { "Failed to download the history." })));
 
     private NavigationManager Navigation => _context.Services.GetRequiredService<NavigationManager>();
 

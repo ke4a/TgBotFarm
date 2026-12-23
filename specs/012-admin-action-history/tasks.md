@@ -223,16 +223,16 @@ Rules for every task here (contracts/recording.md caller rules): inject `IAdminH
 
 ### Implementation
 
-- [ ] T054 [P] [US4] Create a static writer in `BotFarm/Pages/AdminHistoryCsv.cs` that turns entries and a separator into the file's bytes, exactly as in contracts/history-page.md (FR-020 to FR-023, research R9):
+- [x] T054 [P] [US4] Create a static writer in `BotFarm/Pages/AdminHistoryCsv.cs` that turns entries and a separator into the file's bytes, exactly as in contracts/history-page.md (FR-020 to FR-023, research R9):
   - UTF-8 with a byte order mark, CRLF, header `time,admin,bot,action,target,result,details`;
   - UTC ISO 8601 times, codes and fixed English words only, invariant culture;
   - `details` as `code=value` pairs joined with `, `, then `reason=<code>`;
   - quote a value with a comma, semicolon, quote or line break, doubling quotes;
   - prefix an apostrophe to a value starting with `=`, `+`, `-`, `@`, tab or carriage return, unless it is a number
-- [ ] T055 [P] [US4] Add a function next to `getBrowserTimeZone` in `BotFarm/wwwroot/js/site.js` that returns whether the browser's default locale writes decimals with a comma, from `Intl.NumberFormat().formatToParts(1.5)` (research R10)
-- [ ] T056 [P] [US4] Add an overload of `DownloadAsync` that sends a stream in `BotFarm.Shared/Utilities/BrowserFile.cs`, and make the file overload call it (research R11)
-- [ ] T057 [P] [US4] Add the "Download CSV" and download error texts to `BotFarm/AdminLanguages/BotFarm/en-US.json`, `ru-RU.json` and `uk-UA.json`
-- [ ] T058 [US4] Add the Download CSV button to the card header in `BotFarm/Pages/HistoryDashboard.razor` and `.razor.cs` (FR-019, FR-022):
+- [x] T055 [P] [US4] Add a function next to `getBrowserTimeZone` in `BotFarm/wwwroot/js/site.js` that returns whether the browser's default locale writes decimals with a comma, from `Intl.NumberFormat().formatToParts(1.5)` (research R10)
+- [x] T056 [P] [US4] Add an overload of `DownloadAsync` that sends a stream in `BotFarm.Shared/Utilities/BrowserFile.cs`, and make the file overload call it (research R11)
+- [x] T057 [P] [US4] Add the "Download CSV" and download error texts to `BotFarm/AdminLanguages/BotFarm/en-US.json`, `ru-RU.json` and `uk-UA.json`
+- [x] T058 [US4] Add the Download CSV button to the card header in `BotFarm/Pages/HistoryDashboard.razor` and `.razor.cs` (FR-019, FR-022):
   - disabled while loading and while no entry matches;
   - reads all matching entries with `FindAsync` without a limit;
   - asks the browser for the separator, using commas if the call fails;
@@ -241,9 +241,9 @@ Rules for every task here (contracts/recording.md caller rules): inject `IAdminH
 
 ### Tests
 
-- [ ] T059 [P] [US4] Create `tests/BotFarm.UnitTests/Pages/AdminHistoryCsvTests.cs`: byte order mark, CRLF and header; the example of contracts/history-page.md; both separators; the same output under different cultures apart from the separator; quoting of commas, semicolons, quotes, line breaks and Cyrillic; each formula start gets an apostrophe; negative chat IDs are unchanged; empty bot and administrator "Unknown"
-- [ ] T060 [P] [US4] Add tests in `tests/BotFarm.UnitTests/Pages/HistoryDashboardRenderTests.cs`: the button is disabled without matches; the file holds every entry of the current filters, not only the page; the separator follows the browser's answer, with commas when the call fails; file name; a failed load or download shows an error
-- [ ] T061 [P] [US4] Add a test in `tests/BotFarm.Shared.UnitTests/Utilities/BrowserFileTests.cs` for the stream overload
+- [x] T059 [P] [US4] Create `tests/BotFarm.UnitTests/Pages/AdminHistoryCsvTests.cs`: byte order mark, CRLF and header; the example of contracts/history-page.md; both separators; the same output under different cultures apart from the separator; quoting of commas, semicolons, quotes, line breaks and Cyrillic; each formula start gets an apostrophe; negative chat IDs are unchanged; empty bot and administrator "Unknown"
+- [x] T060 [P] [US4] Add tests in `tests/BotFarm.UnitTests/Pages/HistoryDashboardRenderTests.cs`: the button is disabled without matches; the file holds every entry of the current filters, not only the page; the separator follows the browser's answer, with commas when the call fails; file name; a failed load or download shows an error
+- [x] T061 [P] [US4] Add a test in `tests/BotFarm.Shared.UnitTests/Utilities/BrowserFileTests.cs` for the stream overload
 
 **Checkpoint**: Build and tests pass.
 

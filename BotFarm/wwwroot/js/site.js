@@ -13,6 +13,12 @@ window.getBrowserTimeZone = async function () {
     return timeZone;
 }
 
+// Whether the browser's default locale writes decimals with a comma, where spreadsheet applications expect CSV columns
+// to be separated by semicolons.
+window.usesDecimalComma = function () {
+    return Intl.NumberFormat().formatToParts(1.5).some(part => part.type === 'decimal' && part.value === ',');
+}
+
 window.setDarkModePreferenceCookie = async function (value) {
     if (value !== 'true' && value !== 'false') {
         throw new Error('Invalid dark mode preference.');

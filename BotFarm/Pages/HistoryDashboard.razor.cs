@@ -1,14 +1,18 @@
+using System.Globalization;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Shared;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
+using Microsoft.JSInterop;
 using MudBlazor;
 
 namespace BotFarm.Pages;
 
 /// <summary>
-/// History page, which lists the administrator actions, newest first, filtered by bot, action type and problems.
+/// History page, which lists the administrator actions, newest first, filtered by bot, action type and problems, and
+/// downloads the matching ones as a CSV file.
 /// </summary>
 public partial class HistoryDashboard
 {
@@ -19,6 +23,7 @@ public partial class HistoryDashboard
 
     private readonly int[] _pageSizeOptions = [10, 25, 50, 100];
     private MudTable<AdminHistoryEntry>? _table;
+    private bool _loading = true;
     private bool _loadFailed;
     private int _totalCount;
     private AdminHistoryFilter _filter = new();
@@ -31,8 +36,10 @@ public partial class HistoryDashboard
 
     [Inject] private IEnumerable<IBotModule> BotModules { get; set; } = default!;
     [Inject] private IAdminHistory History { get; set; } = default!;
+    [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
     [Inject] private ILogger<HistoryDashboard> Logger { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private TimeProvider TimeProvider { get; set; } = default!;
     [Inject] private IStringLocalizer<HistoryDashboard> L { get; set; } = default!;
 
     // The address's bot is offered even when it is not installed, so its entries can be seen.
@@ -96,8 +103,11 @@ public partial class HistoryDashboard
     private string ActionTypeChoiceText(string? actionType) =>
         actionType is null ? L["History.Filter.All"] : Text("Type", actionType);
 
+    // The table renders itself after a load, but not the card header that depends on it.
     private async Task<TableData<AdminHistoryEntry>> LoadPage(TableState state, CancellationToken cancellationToken)
     {
+        _loading = true;
+        StateHasChanged();
         try
         {
             var page = await History.FindAsync(
@@ -107,17 +117,51 @@ public partial class HistoryDashboard
                 cancellationToken);
             // What a superseded load read must not change what the newer one left behind.
             cancellationToken.ThrowIfCancellationRequested();
+            _loading = false;
             _loadFailed = false;
             _totalCount = page.TotalCount;
+            StateHasChanged();
             return new TableData<AdminHistoryEntry> { Items = page.Entries, TotalItems = page.TotalCount };
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             Logger.LogError(ex, "Failed to load the action history.");
             Snackbar.Add(L["History.LoadError"], Severity.Error);
+            _loading = false;
             _loadFailed = true;
+            StateHasChanged();
             // A smaller total would make the table leave this page and load again by itself.
             return new TableData<AdminHistoryEntry> { Items = [], TotalItems = _totalCount };
+        }
+    }
+
+    private async Task DownloadCsv()
+    {
+        try
+        {
+            var entries = (await History.FindAsync(_filter)).Entries;
+            var separator = await UsesDecimalComma() ? ';' : ',';
+            using var file = new MemoryStream(AdminHistoryCsv.Write(entries, separator));
+            var date = TimeProvider.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            await JSRuntime.DownloadAsync(file, $"botfarm-history-{date}.csv");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to download the action history.");
+            Snackbar.Add(L["History.DownloadError"], Severity.Error);
+        }
+    }
+
+    private async Task<bool> UsesDecimalComma()
+    {
+        try
+        {
+            return await JSRuntime.InvokeAsync<bool>("usesDecimalComma");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to ask the browser for its decimal separator.");
+            return false;
         }
     }
 

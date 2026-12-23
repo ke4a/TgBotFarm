@@ -163,6 +163,8 @@
   "History.Detail.stars": "Stars",
   "History.Detail.telegram-error": "Ошибка Telegram",
   "History.Detail.unreachable": "Недоступны",
+  "History.DownloadCsv": "Скачать CSV",
+  "History.DownloadError": "Не удалось скачать историю.",
   "History.Empty": "Действий пока нет",
   "History.Filter.ActionType": "Тип действия",
   "History.Filter.All": "Все",

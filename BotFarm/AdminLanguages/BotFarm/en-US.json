@@ -163,6 +163,8 @@
   "History.Detail.stars": "Stars",
   "History.Detail.telegram-error": "Telegram error",
   "History.Detail.unreachable": "Unreachable",
+  "History.DownloadCsv": "Download CSV",
+  "History.DownloadError": "Failed to download the history.",
   "History.Empty": "No actions recorded yet",
   "History.Filter.ActionType": "Action type",
   "History.Filter.All": "All",

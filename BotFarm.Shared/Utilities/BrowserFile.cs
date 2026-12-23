@@ -18,10 +18,19 @@ internal static class BrowserFile
     /// </summary>
     public static async Task DownloadAsync(this IJSRuntime js, string path, string downloadName)
     {
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        await js.DownloadAsync(stream, downloadName);
+    }
+
+    /// <summary>
+    /// Streams <paramref name="content"/> to the browser, which saves it as <paramref name="downloadName"/>, and closes
+    /// the stream.
+    /// </summary>
+    public static async Task DownloadAsync(this IJSRuntime js, Stream content, string downloadName)
+    {
         ArgumentNullException.ThrowIfNull(js);
 
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var streamRef = new DotNetStreamReference(stream);
+        using var streamRef = new DotNetStreamReference(content);
         await using var module = await js.InvokeAsync<IJSObjectReference>("import", ModulePath);
         await module.InvokeVoidAsync("download", downloadName, streamRef);
     }

@@ -72,6 +72,22 @@ public class BrowserFileTests
     }
 
     [Test]
+    public async Task DownloadAsync_OfAStream_StreamsItsContentUnderTheDownloadName()
+    {
+        using var content = new MemoryStream("stream content"u8.ToArray());
+
+        await _jsRuntime.DownloadAsync(content, "history.csv");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_downloadedName, Is.EqualTo("history.csv"));
+            Assert.That(_downloadedContent, Is.EqualTo("stream content"));
+        }
+
+        await _module.Received(1).DisposeAsync();
+    }
+
+    [Test]
     public async Task DownloadAsync_ReleasesTheModule()
     {
         using var tempDirectory = new TempDirectoryScope(nameof(BrowserFileTests));

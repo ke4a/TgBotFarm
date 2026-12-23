@@ -126,3 +126,20 @@ Review: no blockers and nothing to fix. What a visitor sees on the sign-in page 
 - Nits left as they are: the summary of `SetupModel.OnPost` does not mention recording; only a throwing sign-in is
   tested, not a throwing lookup; Identity's own sign-in metric, which the application does not export, no longer
   counts unknown users; correct credentials with an external return address are recorded as `Done`.
+
+## Phase 7: CSV export
+
+Implementer decisions:
+- Download CSV is an icon button with a tooltip, like the other card header buttons.
+- It is disabled while the table loads or when the last known count is 0. After a failed refresh the count stays, so
+  the button stays available, and a press reads the history again.
+- Only a `JSException` from the question about the decimal separator falls back to commas, with a warning in the
+  log. Any other failure shows the download error, one text for reading and sending.
+- For the formula protection, a number is an optional sign, digits and an optional decimal point.
+
+Deviations from plan.md: none.
+
+Review: no blockers and nothing to fix.
+- Nits left as they are: the stream is closed by both `BrowserFile` and its caller; the button stays enabled while a
+  file is sent, so a second press downloads a second file; closing the tab during a download logs an error, as for
+  backups.

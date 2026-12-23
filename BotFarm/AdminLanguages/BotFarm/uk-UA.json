@@ -163,6 +163,8 @@
   "History.Detail.stars": "Stars",
   "History.Detail.telegram-error": "Помилка Telegram",
   "History.Detail.unreachable": "Недоступні",
+  "History.DownloadCsv": "Завантажити CSV",
+  "History.DownloadError": "Не вдалося завантажити файл історії.",
   "History.Empty": "Дій поки немає",
   "History.Filter.ActionType": "Тип дії",
   "History.Filter.All": "Усі",
