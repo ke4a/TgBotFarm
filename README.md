@@ -9,7 +9,7 @@ A multi-bot management platform for hosting and managing Telegram bots in one ap
 ## 🎯 Features
 
 - **Many bots, one app** - each bot is a project the host finds by reference, with its own database, settings and dashboard page
-- **Admin dashboard** - turn bots on and off, edit their settings and Telegram profile, view logs, health and stats
+- **Admin dashboard** - turn bots on and off, edit their settings and Telegram profile, view logs, health and stats, and see the history of administrator actions
 - **Star donations** - a `/donate` command for every bot and a Donate button any bot can add to its messages, with the amounts, payment support and refunds managed from the dashboard and the admin chat
 - **Backups** - nightly database backups with create, download, restore and delete from the dashboard, and optional copies on an SFTP server
 - **Monitoring** - health endpoint for uptime monitors, metrics and logs over OpenTelemetry, Telegram alerts to the admin
@@ -148,6 +148,39 @@ The dashboard is protected with ASP.NET Core Identity.
 ## 💾 Backups
 
 Every bot's database is backed up once a day to the data folder, and can be backed up, downloaded, restored and deleted from the bot's page. Each backup can also be copied to an SFTP server, so a bot can be restored when the server itself is lost. Retention, SFTP setup and recovery on a new server are described in [docs/backups.md](docs/backups.md).
+
+## 📜 History
+
+The History page, in the main navigation, lists what administrators did, newest first: the time, the administrator, the bot, the action with its target (such as a chat or a backup) and details, and the result. It can be filtered by bot (or "App" for actions that belong to no bot), by action type, and to problems only. The History button on a bot's page opens it filtered to that bot.
+
+These actions are recorded:
+
+- **Settings** - saving bot, payment, backup, app and log settings, and resetting backup, app and log settings to default, with the names of the changed settings
+- **Bot control** - turning a bot on or off, retrying, and dropping pending updates
+- **Messages** - a broadcast, with the number of chats reached, unreachable and failed, and a message to one chat
+- **Chats** - deleting a chat and cleaning up unreachable chats
+- **Bot profile** - changing the texts, photo or behaviour settings, and removing the photo
+- **Backups** - creating, copying to the SFTP server, downloading, restoring and deleting a backup
+- **Access** - successful and failed sign-ins, and creating the admin account
+- **Refunds** - refunding a Star donation from the bot's admin chat, under the name and ID of the Telegram user who confirmed it
+- **Application** - shutting down from the dashboard
+
+The result is Done, Partial, Failed or Requested, with the reason for a partial or failed one. A shutdown and a backup copy are shown as Requested, because they finish later; the outcome of a copy is shown on the bot's Backups card.
+
+Not recorded:
+
+- actions that never start: a cancelled confirmation, invalid or outdated values, or a refusal because the bot or backup is busy or the bot is not configured; and saves that change nothing;
+- automatic work: scheduled restarts, nightly backups and their copies, and the removal of old backups;
+- what chat administrators do in a bot's own dialogs;
+- viewing pages, logs and chat details, refreshing, checking the SFTP connection, signing out, downloading logs or the history, and changing the language or theme.
+
+An action can also be missing when the database could not be reached or the action was interrupted. An entry that could not be stored leaves an error in the application log.
+
+Entries never hold secrets, setting values, profile texts, or the text of broadcasts and messages. A sign-in with a user name that matches no account is shown as "Unknown", and the entered name is not recorded.
+
+Entries are removed automatically after 90 days and cannot be edited or removed from the dashboard. They are stored in the `AdminHistory` collection of the `BotFarmControl` database, so restoring a bot's backup leaves them in place.
+
+The Download CSV button saves every entry that matches the filters, not only the page shown, for analysis or to keep it longer. The columns are `time`, `admin`, `bot`, `action`, `target`, `result` and `details`, which includes the reason for a partial or failed result. The file is UTF-8, with times in UTC and English wording and codes whatever the interface language. Columns are separated by semicolons when the browser's locale writes decimals with a comma (as in Russian, Ukrainian or German), and by commas otherwise. If your spreadsheet application expects the other separator, open the file with its import function.
 
 ## 📈 Monitoring
 

@@ -143,3 +143,17 @@ Review: no blockers and nothing to fix.
 - Nits left as they are: the stream is closed by both `BrowserFile` and its caller; the button stays enabled while a
   file is sent, so a second press downloads a second file; closing the tab during a download logs an error, as for
   backups.
+
+## Phase 8: Documentation and validation
+
+- The README names the `AdminHistory` collection, as the neighboring sections name theirs.
+- Validation: no build warnings; all 3,406 tests passed. The manual checks (T064) are left to the user.
+
+Deviations from plan.md: none.
+
+Review: no blockers, and no requirement of the spec is missing.
+- Should-fix: the README did not say that an action can be missing after a database failure or an interruption.
+  Added, with the pointer to the application log.
+- Nits left as they are: the README does not list every case of an action that never starts, or the apostrophe in
+  front of formula-like CSV values.
+- `usesDecimalComma` in `site.js` has no automated test; step 9 of quickstart.md checks it.

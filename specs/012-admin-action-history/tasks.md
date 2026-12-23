@@ -251,8 +251,8 @@ Rules for every task here (contracts/recording.md caller rules): inject `IAdminH
 
 ## Phase 8: Documentation & Final Validation
 
-- [ ] T062 Add a "History" section to `README.md` (FR-024): the History page and its filters; what is and is not recorded (the Recorded actions table and the Assumptions of spec.md); that entries never hold secrets, setting values or texts; the 90-day limit; the CSV columns; how the separator is chosen. No build or test run for this task
-- [ ] T063 Run the full validation:
+- [x] T062 Add a "History" section to `README.md` (FR-024): the History page and its filters; what is and is not recorded (the Recorded actions table and the Assumptions of spec.md); that entries never hold secrets, setting values or texts; the 90-day limit; the CSV columns; how the separator is chosen. No build or test run for this task
+- [x] T063 Run the full validation:
 
   ```bash
   dotnet build BotFarm.sln -warnaserror
