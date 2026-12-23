@@ -20,7 +20,7 @@
             </MudStack>
         </MudStack>
 
-        <MudGrid Spacing="3" Class="mb-1">
+        <MudGrid Spacing="3" Class="mb-3">
             <MudItem xs="12" sm="4" md="3">
                 <MudSelect T="string" Value="_filter.BotName!" ValueChanged="SelectBot" ToStringFunc="BotChoiceText"
                            Label="@L["History.Filter.Bot"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense Class="history-filter-bot">
@@ -42,7 +42,7 @@
                     }
                 </MudSelect>
             </MudItem>
-            <MudItem xs="12" sm="4" md="3" Class="d-flex align-center">
+            <MudItem xs="12" sm="4" Class="d-flex align-center">
                 <MudSwitch T="bool" Value="_filter.ProblemsOnly" ValueChanged="ShowProblemsOnly" Color="Color.Primary"
                            Label="@L["History.Filter.ProblemsOnly"]" Class="history-filter-problems" />
             </MudItem>
@@ -61,18 +61,23 @@
                 <MudTd DataLabel="@L["History.Column.Admin"]">@AdministratorText(context)</MudTd>
                 <MudTd DataLabel="@L["History.Column.Bot"]">@(context.BotName ?? "—")</MudTd>
                 <MudTd DataLabel="@L["History.Column.Action"]">
-                    <div>@ActionText(context)</div>
-                    @foreach (var line in DetailLines(context))
-                    {
-                        <div class="history-detail cell-muted">@line</div>
-                    }
+                    @* One element, because a narrow screen puts the elements of a cell side by side. *@
+                    <div>
+                        <div>@ActionText(context)</div>
+                        @foreach (var line in DetailLines(context))
+                        {
+                            <div class="history-detail cell-muted">@line</div>
+                        }
+                    </div>
                 </MudTd>
                 <MudTd DataLabel="@L["History.Column.Result"]">
-                    <MudChip T="string" Size="Size.Small" Color="@ResultColor(context.Result)">@Text("Result", context.Result.ToString())</MudChip>
-                    @if (context.Reason is { } reason)
-                    {
-                        <div class="history-reason cell-muted">@Text("Reason", reason)</div>
-                    }
+                    <div>
+                        <MudChip T="string" Size="Size.Small" Color="@ResultColor(context.Result)" Class="mx-0">@Text("Result", context.Result.ToString())</MudChip>
+                        @if (context.Reason is { } reason)
+                        {
+                            <div class="history-reason cell-muted">@Text("Reason", reason)</div>
+                        }
+                    </div>
                 </MudTd>
             </RowTemplate>
             <NoRecordsContent>
