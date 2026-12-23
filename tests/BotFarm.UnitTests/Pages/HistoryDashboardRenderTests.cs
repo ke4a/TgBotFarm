@@ -87,10 +87,10 @@ public class HistoryDashboardRenderTests : AdminUiTestFixture
             Assert.That(rows, Has.Count.EqualTo(2));
             Assert.That(Cell(rows[0], "Time"), Is.EqualTo("22 Dec 2026 23:32:05"));
             Assert.That(Cell(rows[0], "Admin"), Is.EqualTo("alice"));
-            Assert.That(Cell(rows[0], "Bot"), Is.EqualTo("TestBot"));
+            Assert.That(Cell(rows[0], "Bot / App"), Is.EqualTo("TestBot"));
             Assert.That(Cell(rows[0], "Action"), Is.EqualTo("Turn bot on"));
             Assert.That(Cell(rows[1], "Time"), Is.EqualTo("22 Dec 2026 22:32:05"));
-            Assert.That(Cell(rows[1], "Bot"), Is.EqualTo("—"));
+            Assert.That(Cell(rows[1], "Bot / App"), Is.EqualTo("App"));
             Assert.That(Cell(rows[1], "Action"), Is.EqualTo("Shut down application"));
         }
     }
@@ -195,7 +195,7 @@ public class HistoryDashboardRenderTests : AdminUiTestFixture
         var row = Rows(cut)[0];
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(headers, Is.EqualTo(new[] { "Время", "Администратор", "Бот", "Действие", "Результат" }));
+            Assert.That(headers, Is.EqualTo(new[] { "Время", "Администратор", "Бот / Приложение", "Действие", "Результат" }));
             Assert.That(cut.Find(".card-header h6").TextContent.Trim(), Is.EqualTo("История действий"));
             Assert.That(Cell(row, "Администратор"), Is.EqualTo("Неизвестно"));
             Assert.That(row.TextContent, Does.Contain("Сохранение настроек: Бот").And.Contain("Заменено: Токен")

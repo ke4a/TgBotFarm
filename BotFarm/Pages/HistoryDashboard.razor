@@ -59,7 +59,7 @@
             <RowTemplate>
                 <MudTd DataLabel="@L["History.Column.Time"]" Class="cell-muted">@DisplayTimeZone.FormatDateTime(context.AtUtc)</MudTd>
                 <MudTd DataLabel="@L["History.Column.Admin"]">@AdministratorText(context)</MudTd>
-                <MudTd DataLabel="@L["History.Column.Bot"]">@(context.BotName ?? "—")</MudTd>
+                <MudTd DataLabel="@L["History.Column.Bot"]">@(context.BotName ?? L["History.Filter.App"])</MudTd>
                 <MudTd DataLabel="@L["History.Column.Action"]">
                     @* One element, because a narrow screen puts the elements of a cell side by side. *@
                     <div>

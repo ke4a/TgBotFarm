@@ -136,8 +136,8 @@ As an authenticated dashboard administrator, I want to download the filtered his
 #### History page
 
 - **FR-013**: The dashboard MUST have a History page, linked in the main navigation after Health and available only to authenticated administrators.
-- **FR-014**: The page MUST list entries newest first, in pages, with the time in the dashboard's display time zone, administrator, bot, action with its target and detail, and result with its reason. Each result MUST be recognizable by its text as well as its color.
-- **FR-015**: The page MUST offer three filters that combine: one bot, or "App" for entries without a bot; one action type; and "Problems only" for Partial and Failed results. Changing a filter MUST return to the first page.
+- **FR-014**: The page MUST list entries newest first, in pages, with the time in the dashboard's display time zone, administrator, bot or "App" for entries without a bot, action with its target and detail, and result with its reason. Each result MUST be recognizable by its text as well as its color.
+- **FR-015**: The page MUST offer three filters that combine: "Bot / App", for one bot or for "App"; one action type; and "Problems only" for Partial and Failed results. Changing a filter MUST return to the first page.
 - **FR-016**: Each bot's dashboard MUST have a History link next to its Metrics link that opens the page filtered to that bot. The History link MUST be there even when the Metrics link is not.
 - **FR-017**: The page MUST have a Refresh button and MUST show a message when there are no entries, and a different one when no entry matches the filters.
 - **FR-018**: Actions, results and reasons the application words itself MUST be shown in the viewer's current interface language, including for entries made while another language was in use.

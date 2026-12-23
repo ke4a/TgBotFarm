@@ -151,7 +151,7 @@ Every bot's database is backed up once a day to the data folder, and can be back
 
 ## 📜 History
 
-The History page, in the main navigation, lists what administrators did, newest first: the time, the administrator, the bot, the action with its target (such as a chat or a backup) and details, and the result. It can be filtered by bot (or "App" for actions that belong to no bot), by action type, and to problems only. The History button on a bot's page opens it filtered to that bot.
+The History page, in the main navigation, lists what administrators did, newest first: the time, the administrator, the bot (or "App" for actions that belong to no bot), the action with its target (such as a chat or a backup) and details, and the result. It can be filtered by bot or "App", by action type, and to problems only. The History button on a bot's page opens it filtered to that bot.
 
 These actions are recorded:
 

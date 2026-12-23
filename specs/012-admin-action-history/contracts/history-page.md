@@ -14,7 +14,7 @@ entry matches.
 
 | Filter | Choices | Default |
 |--------|---------|---------|
-| Bot | All, App, each installed bot | All, or the bot in the address |
+| Bot / App | All, App, each installed bot | All, or the bot in the address |
 | Action type | All, Settings, Bot control, Messages, Chats, Bot profile, Backups, Access, Refunds, Application | All |
 | Problems only | on, off | off |
 
@@ -27,7 +27,7 @@ choices, so its entries can be seen.
 |--------|---------|
 | Time | In the display time zone |
 | Admin | Name; `Name (Telegram <ID>)` for a refund; "Unknown" when absent |
-| Bot | Name, or a dash |
+| Bot / App | Name, or "App" for an entry without a bot |
 | Action | Translated action and target, with the details below in muted text |
 | Result | Chip with the translated result, with the reason below. Colors: Done success, Partial warning, Failed error, Requested default |
 
