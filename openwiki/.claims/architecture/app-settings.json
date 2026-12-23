@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:df9b566b4af19c38cbab2cc7dcc88d6920ea5ecd4d36551167ebd96649c4855d",
+  "pageVersion": "sha256:cc90234b43a4a42937931287efd11c358df8edc79513a29903fc26b5306c615f",
   "claims": [
     {
       "id": "claim_86d94e1d650e4612909ce0a2f23fa00b",
       "statement": "App settings are split into the Backups, Sftp, App and Logging groups, each stored as one document whose null fields fall back to AppSettingsDefaults (nightly backup on at 05:00 UTC, keep 7 on the server and 30 remotely, SFTP port 22 and folder botfarm-backups, 400 MB memory threshold, restart interval 0).",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Models/AppSettingsDocuments.cs#L9-L60",
-          "version": "repo-lines-v1:sha256:57866d352f8d871210e5a608f619eeaff66745d1696d017c670599063fbd01b4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MTdhZDM4NDc5NzNiYWM1ZWRmZDVlNDhiZjA0ZDliOTQ3Y2I0OWNlMmM2Zjg4MzEwNzU0YWVhZWE2ZWQxNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMDM2NjZhMzY1MjdiMDgxODY4MTQ1OWQ0YmJjZGU1MjZkMzA5NjY3MzUzNDQ2MzFiZTMwMTkwMzU3NTc4NjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYjNkYjc0MDUzNWFkNzJlYzE0Y2JlYzYyMzJiYTA3YmMwNWQwZjJlZGRlODYxZGNkMWRjZmM4YWUxOGFiZGQifQ"
+          "resource": "repo://BotFarm.Core/Models/AppSettingsDocuments.cs#L10-L72",
+          "version": "repo-lines-v1:sha256:42367756322883c91533ed5418d2b8ca01b86399a22c4f9482921244ad4033c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MTdhZDM4NDc5NzNiYWM1ZWRmZDVlNDhiZjA0ZDliOTQ3Y2I0OWNlMmM2Zjg4MzEwNzU0YWVhZWE2ZWQxNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMDM2NjZhMzY1MjdiMDgxODY4MTQ1OWQ0YmJjZGU1MjZkMzA5NjY3MzUzNDQ2MzFiZTMwMTkwMzU3NTc4NjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYjNkYjc0MDUzNWFkNzJlYzE0Y2JlYzYyMzJiYTA3YmMwNWQwZjJlZGRlODYxZGNkMWRjZmM4YWUxOGFiZGQifQ"
         },
         {
           "resource": "repo://BotFarm.Core/Services/AppSettingsDefaults.cs",
-          "version": "repo-file-v1:sha256:17af440e744caef638d9942788ef67e60e8ea3405e599ccaf01eb3b91517b893"
+          "version": "repo-file-v1:sha256:6f2da91df3284210ad8a59aae5d3a3f909c4b1a5c325368e24583270972a887c"
         }
       ]
     },
@@ -31,7 +31,7 @@
       "statement": "SFTP secrets are stored only protected with the data-protection purpose BotFarm.AppSettings.v1 and sub-purpose sftp, and the dashboard receives SFTP settings with stored secrets replaced by empty strings so only their Has* flags are visible.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Models/AppSettingsDocuments.cs#L128-L156",
+          "resource": "repo://BotFarm.Core/Models/AppSettingsDocuments.cs#L140-L168",
           "version": "repo-lines-v1:sha256:99f8dce860b8e3771c50eb04250d555288a0f51476f99e0f7cefd1d5d7ed8b50:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1NDU1MzJkMmM2YTYyMzQ5MmZmYzQyZWI2NDExNDg0MjViMGQ2ZjlmMWYxMWNmM2VmYjJjODA1NjVjMjQxMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2Yzc1NGNjMzljODg5NTBlMjMyOTdjOTdhN2QxZmMyNTU4ZGJhZmU3YTUxNmY1NTJkMzRkY2U5NDU4YTE1NzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwYTc5YzM4MWMzMzVmOGMxYTAyYTdhOWZiZTY5NTM3NWVkMGI2N2E3ZDdkMDdhZDMyMjgwMjg4ZjFiZTE3OTgifQ"
         },
         {
@@ -39,7 +39,7 @@
           "version": "repo-lines-v1:sha256:c560f2c941f09043a8cd3a5a9d0576162249de0fa699b14b63517a0fbc425569:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ODAxMjViZTI1ODNiNTkyOTQ2ZjA4OGFkODNlYmQyM2M5ZGE1N2I3MDMzOWFiNzYxNjNmNTdmOWNkNzU1ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NzkxYmEzYWFhMjNhYjE5ZDM2YjA1NzcyNDkzNzFhYjQzYjQyYTIzZjRiZDg1YWU0MGU3MTgxZWNkMzFiN2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmM2NjZDE0NWNkZTIwMDYyMjgwNTA4ZWFmNDIzMGYzMjQ4NmJkODNlODNiYjJiY2M2YzgzZTlmZDE1YzIxZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/AppSettingsService.cs#L176-L177",
+          "resource": "repo://BotFarm.Core/Services/AppSettingsService.cs#L223-L224",
           "version": "repo-lines-v1:sha256:9454b8cce02b099c28d8cf22facb35cddc5619c553bad22a0b6bab017f50d812:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg2ZWJmMmZkN2VkNmI1MzU3N2Y3ZjY5OGEyNzUwYzZhNjJhYmFhZDFkNTc4NTFlMjRhZDA2OTExNGVkN2JjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM4Y2YxMGQ1ZTY2OTkzMDczZDIwNzViZTliYWIzOWRhNDVlZDU3ZjIwZWI5M2VjMTMyYjQ1MzEwMTcyYjA4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         }
       ]
@@ -49,7 +49,7 @@
       "statement": "A kept SFTP secret is taken from the stored settings rather than the submitted document; Replace protects a new non-blank value and Clear removes it.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/AppSettingsService.cs#L129-L160",
+          "resource": "repo://BotFarm.Core/Services/AppSettingsService.cs#L159-L190",
           "version": "repo-lines-v1:sha256:7ae7a117bf2c29463c7c0541670df2af7f4519721866e1035ffdb21ef2c57ff6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNTU5MjJjZjI2Y2Y0MjRlOGRkMzM3YzM4NDQyZjhkMzA5NDI2MjYzNTRmOWI5Mjc4MGU2MzRiYTM0MmYyYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MDE0NjFkMzU1M2ZiOGRhMTQ4NWU1MjU5ODhmMGUwN2JkNDFhMGY2YTgwMzY0MWI1MWI4Y2JlMDdmMjMzYjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjNjJiZGQ2ZjU3ZWU3YWYwNTY2NjAwOGE5YzYwNzViN2E1MzEyNmFlODdmMDNiNjIyZGM0NzIzMTFlYmRkNGEifQ"
         }
       ]
@@ -83,8 +83,8 @@
           "version": "repo-lines-v1:sha256:fc6f31680c3d20dc79e6f1a2ec7227c9cd5845bad748d18cb77057e3a281eb8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwZjg0MTMxODQ0MjliNzhhZTRkMGJjZGVjNDcxNDM5OTJlODc5NGVkNWFiMTNkMWFjZGY0MTk1YjVjNDM3YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5ZTY3ZDdmNTQwNzBhYjMzNjdjNDk0MDU3N2U1ZmVhNjY1YWE1YWU4YTg5OTRiZDdjNjJkMzUzYzkwNDMzNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzYmU0MWZmNDRiMjhhMDE0OTU3YTU2ZTNjMzdhZjJlMDE1NzBjNzJiZDIyMzQ3NDY2NmEwMjU3NWI1MDBiNWUifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/AppSettingsService.cs#L44-L127",
-          "version": "repo-lines-v1:sha256:7189fe3e03391aac6056066000d412ee07fcff66d2d97a31aa8426a6173c95ec:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3ZjVmMTNjNTc2ODg0MmM1OWU2ZmZhNTI4NzFkZmZhZTIyNjI2NmU5MTE2NzVlNGMyZjdlNzUyODU3NWJhMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwYjE5ZTFmYzEyY2I2NTNkYWQwNWMyYTc0YTc4MDMxZmVmMTljZWMyODdmNjgyMzVjYTc0ZTljNGUyNTU1NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3M2NlZjcxYmJlODViNjcwMWZlODY3ZDk1YjVlYzAyN2UxMmQzNmVmNDY0MjY3YmIyYTM2YWM2ZTY5MmEyZDgifQ"
+          "resource": "repo://BotFarm.Core/Services/AppSettingsService.cs#L46-L157",
+          "version": "repo-lines-v1:sha256:e84ef30b3ac34a1211258340838621dfccffca85d02e0c11c8d34ef89ca6c155:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4NWRjMjk5YTE3NjY4ZWZiN2ZmMDY4MDc0OWZmMjMwN2U5ZGNkZTg3OGE1Yzk1MmU0ODM1NTdiOWYzODlkZDRhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNDg5OWE1MjA3ZmQyMTBiNjY4ZWVlZDVlMDE0MzI1NzI2MDJjZTViNjc1OWEzZTNiNjE4MmNlMDVhZTIzNTFjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjNzNjZWY3MWJiZTg1YjY3MDFmZTg2N2Q5NWI1ZWMwMjdlMTJkMzZlZjQ2NDI2N2JiMmEzNmFjNmU2OTJhMmQ4In0"
         }
       ]
     },
@@ -147,10 +147,24 @@
           "version": "repo-lines-v1:sha256:98ab9aaf69a087dda26700a8c2ca65799c91e411761f7092b063bc4e0f1bfc9d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ODcyZTM5YmYwZWIwY2MyMTBmYjFhODQ0Mjk0NWE3ZTRkOTU2OWQ2YWRkMGQzYjMyYjczODYzZmVjMWVkN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzOWM2MjU1Y2RmNjgyZTA5ODk5ZTI1Y2RkZDg0YmZmMDBmODRjNDVkMzBhODc1M2Q5NmViNGUyODUxNDJlOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmNmEzNzZlYTJiY2JkNTVkYzE1OGEyNGJlN2U1ZDI4Y2U1NmExZGEwZDFjMzIxMzg2NmE2YWI5OGVmZjkwOTIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_83d29e64812d4cab8af51daa3a73d858",
+      "statement": "A save or reset that changes an app settings group is recorded in the admin history with setting names and secret replace or clear marks but no values, and as failed with StoreUnavailable when the store write fails.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/AppSettingsService.cs#L192-L222",
+          "version": "repo-lines-v1:sha256:752c4ceeedf181cc842d20e85c81bcdecaa3a576c3240bed98dc45b389ab2e8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5YjgzMTBhNDAwYzk3MDkyYzAxY2M0YjE2NDFmZGQ3NzcyOTk1YzkxMGUxNGNkYWE3NGE4M2JlMGY5MWU3ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MTIzM2E1OTU4NWNkNTViMmU4ZmVjZTI4MDFmMTM2MDUzMDU0YmFiZGI1Mzc3OTIzNDQ3NDYzMzNjZjE1ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNWU0N2UzYTlhOTM3NDNlMDJiYTA1YTQzNzZiYWY1MTA3ODcxMGFmNmRlYTRhZTAxMTIyMDU3Y2U5ZGMzNzcifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/AppSettingsService.cs#L92-L150",
+          "version": "repo-lines-v1:sha256:7aff2687858261da68673312f9734e6c42190e5a2656f1506c902faba8de76cb:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhYWJjMWQ2NDVmMzdkODQ3NTdkZTAyOGE5N2Y1OTRjMzZiNjFiNGY5NTk1NzhkYjMyMmMxMmY3YWRlYmJjZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3NjFiZjRiZTFiMWZjOTM5NDEyZDdiNjhhY2VkZmUyNjNjMWNiYzIyMjMxMjEyZGYzOTA5YzcyMjljZDE2ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxOWEzNjE4MWU2NjA0MDRlODRiZWE0NjhhNjE1YzFhZTExMjkzYmUxZDgzMmE1ZjE2YTM1YjBkNGZhZTA4OTQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

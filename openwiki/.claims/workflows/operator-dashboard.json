@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f494e66a438ae3349e4897f5aac79f45eba00bcb044cdbd35a506fd5113acdd5",
+  "pageVersion": "sha256:455ba15fbccee98b09be48c244ef6d31d736c70c4a4332f9904c3dc2cb64a776",
   "claims": [
     {
       "id": "claim_18ef52ee508c4743bc4e60259ab4e7e9",
@@ -25,12 +25,12 @@
       "statement": "Login redirects to setup when no Identity user exists; setup verifies the setup code before validating required fields and password confirmation, creates the account only while the user store is empty, and signs the created user in.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Pages/Account/Login.cshtml.cs#L42-L54",
-          "version": "repo-lines-v1:sha256:92c1ff705571f090b56d82071387092c5633d7f627429ce3a2d57c4652db6ef2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMGY0OTEzYmM1NjA5ZDczMTVjMWMyM2ZhYmM4ZDhlZWQwOTZlMjM5YjY5OTkzN2QyODU5YWNmNjFiMDJhYmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiMGIzNmY3M2U0NTJhN2M5N2E1NzBmMWI5Y2NiMDRhMjExNmQwYWFjZTVkYzY3MDIyZGMxZjI0ZGZiNjg2ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiN2QxNDg1MTU3YTQxYTgxMjg3NzRlZTY4MjIwNjQ5MjgzOTZkNDJmNGM5NTFjY2ZkMTcwOGUxYWY5ZWE5NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiYTRjMGRiNDYzMTcyOWU2OTgwYTg1MmE2ZjU3MTYxM2VhMjVjZjU5ZWFjMzM1M2YxOWZmODY5ZDdmZTNmOTUifQ"
+          "resource": "repo://BotFarm/Pages/Account/Login.cshtml.cs#L45-L57",
+          "version": "repo-lines-v1:sha256:35f5559f798d3d0f74e1ae909e3f18b5204cf3726d4b799c535d08ad628457a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1YzY0ZWNlMWM1MDdiNGRhNDM2Y2RjY2FmMzBmN2QzZWM4MGM2NmZkNDNlMTU4ZGEwZGZmNDk3YmQyMDQ5YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmOTY1MzUzZmNlMjBmM2E4YjNiNzgyYzMzOGEzZjUxYmFlYmQ1YWUzZjI1MGQ4MDhkOTgyZmUyNDI5OTIwMTgifQ"
         },
         {
-          "resource": "repo://BotFarm/Pages/Account/Setup.cshtml.cs#L51-L114",
-          "version": "repo-lines-v1:sha256:abbe806c48ef371444b0d63e1ea34a132024a4b66ddc9bb536f23948310e0804:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMGY0OTEzYmM1NjA5ZDczMTVjMWMyM2ZhYmM4ZDhlZWQwOTZlMjM5YjY5OTkzN2QyODU5YWNmNjFiMDJhYmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2MzNmMzgzNjFmMDhiNjE5ZmFjN2QxYWNmNjYzNzFiZDA4ZDRmYjViY2M0NjRlNjJmM2MwM2Y2MWMxNzk1N2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://BotFarm/Pages/Account/Setup.cshtml.cs#L53-L117",
+          "version": "repo-lines-v1:sha256:3217154870c60c3555d82a936b9978774b1b7e84b6d1023183ae9bdc447777f1:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1YzY0ZWNlMWM1MDdiNGRhNDM2Y2RjY2FmMzBmN2QzZWM4MGM2NmZkNDNlMTU4ZGEwZGZmNDk3YmQyMDQ5YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmMzlmNjdjMTA4YTIzMTJhMDA2MjAyNTYzMDFiNDliNDFmMGNiOWYyNDExMGY0MWM5ZjlhYjBmNzU5N2EwOTEifQ"
         }
       ]
     },
@@ -40,11 +40,11 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor",
-          "version": "repo-file-v1:sha256:c4aa3a99cbfe43e9db27972b0db42809686eb9cbcf4c3cb46044f012986b73a9"
+          "version": "repo-file-v1:sha256:c5617a138d38fecd7a49ab512ddd147c32d455c96fd610bdcd8452b44c045e04"
         },
         {
           "resource": "repo://BotFarm.Shared/MainLayout.razor",
-          "version": "repo-file-v1:sha256:b4ba86a05922c791889eda39ab792fdca610f7da2966ee6072f8561b82f657a9"
+          "version": "repo-file-v1:sha256:76277578a81354a3317eb4386c540d4a92579b2847c3c5e12317705ac24dd20c"
         },
         {
           "resource": "repo://TestBot/Pages/TestBotDashboard.razor",
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs",
-          "version": "repo-file-v1:sha256:945a60a71d7892467adde3c4173dec7dc6fa602aee61a436375654c8b334e4d2"
+          "version": "repo-file-v1:sha256:72c7c32c07fe481f47a303d7eb7cc987838ccd0d7c27f20e6c512624d5c015b3"
         }
       ]
     },
@@ -72,11 +72,11 @@
         },
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardBackups.razor.cs",
-          "version": "repo-file-v1:sha256:a285d940af679bcbb6c07aa9792db30a3295baab188cdbc16b32da5ebdb78c3c"
+          "version": "repo-file-v1:sha256:f9b374e800f281f8748a8c69566c936a153ac9bb5795a1b0523df684a4d52c49"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardBackupsTests.cs",
-          "version": "repo-file-v1:sha256:67a67a397a0d1dcdf750a71ef97ec8f707f07ab2bff9e5c30891ffd447115b13"
+          "version": "repo-file-v1:sha256:57fe8ca98b3382a66e1dd8e2c1b7de7462c54ad3a30120b0a55af523902ee160"
         }
       ]
     },
@@ -104,11 +104,11 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/Account/LoginModelTests.cs",
-          "version": "repo-file-v1:sha256:cf872e4e0ea14c342a593eb75c13332e1ff2065a3f2543a4e81b9d47bc4ab71b"
+          "version": "repo-file-v1:sha256:909996cd01667a1bc49c29cc55612b0e4626ebd66887bd972534190184787db4"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/Account/SetupModelTests.cs",
-          "version": "repo-file-v1:sha256:b4c62cc1e7fa3da3911be81bfe64aa37ffe148c0bd367e7c66a605d5ed379431"
+          "version": "repo-file-v1:sha256:315b38cffb6e54d955efa2bd1b210fda387f137d9ab5f45310d190c80750dcb4"
         }
       ]
     },
@@ -122,11 +122,11 @@
         },
         {
           "resource": "repo://BotFarm.Shared/Components/BotEnabledControl.razor.cs",
-          "version": "repo-file-v1:sha256:5b3833d6ce36691c0414ff61570b449be43b9508b4997900efd292e7dab81d18"
+          "version": "repo-file-v1:sha256:a0941bdc3c2ad9fc5d0c4e3507b684d66ca71cf1e9ce2e8fc6543d56bbb10ade"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/BotEnabledControlTests.cs",
-          "version": "repo-file-v1:sha256:13794318cac9314b585a9790a656041bfb5a7fec0087d75a556bff8f2102b505"
+          "version": "repo-file-v1:sha256:e27e4bbe02a8f44773bd7f3639f3db4b43fba8b93a3fbee37ee9a726c62a2bcd"
         }
       ]
     },
@@ -135,8 +135,8 @@
       "statement": "Bot on/off actions ignore repeat clicks while in flight; a coordinator busy response displays an informational notice, while other failures are logged with the exception without provider exception text being shown in the control's error message.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/Components/BotEnabledControl.razor.cs#L120-L153",
-          "version": "repo-lines-v1:sha256:9797c9caf516eaa1d5f4c8969c7081143c1c4a3973c78d6b4be293f055c84287:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMzRmZDEyZTQ2Y2Y3OTMyNjJmM2MzYzk4ZDkzODE5ODI2N2E5YzBlNGE5N2U1ODQ5ZmIyYWEyNzg2YjA4MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjYzQzMzBjNGQ2NTZjNGMzNmU4MDUxMjEzMmIxODBiODYyZjc4YzVmOTg4NGY0ODA3OTUxOWNjYTA4MjY5MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://BotFarm.Shared/Components/BotEnabledControl.razor.cs#L126-L183",
+          "version": "repo-lines-v1:sha256:8f99d7b5b5ab5a7ee03b404bcbff5f3f03c87a482861a3ad184f7ad66bf902c9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTNiYmU3MDI1MDFhMzE1N2NiZmRlYjk0Mzg3MjhmZmUyNjM3ZjY5OTUzN2VjYTI1ZTUxYjllYTY0NTgzN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjYzQzMzBjNGQ2NTZjNGMzNmU4MDUxMjEzMmIxODBiODYyZjc4YzVmOTg4NGY0ODA3OTUxOWNjYTA4MjY5MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyOTUwZGQyZjU2YmViOTJhNmMyNDUwNmQzNWNhMWZjYmYzYjAxYWQwMjk0YTE2MWJjZDA0NzJhYTRkNzgxMzIifQ"
         }
       ]
     },
@@ -181,7 +181,7 @@
           "version": "repo-file-v1:sha256:21c70855c5fb4325399ad03bfa654e660c99813bfb2dc142375080de2e126a6f"
         },
         {
-          "resource": "repo://BotFarm/wwwroot/js/site.js#L16-L29",
+          "resource": "repo://BotFarm/wwwroot/js/site.js#L22-L35",
           "version": "repo-lines-v1:sha256:f7b283276fc9b5a8d9baa392f94f8dab098544a29218401082311b74e46924f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhM2I1NjU0OWE4MTNlODM3YzQxNjM0MTMyMzE0OWNhMTNhYTg5YWVjYzQ2ZjI1NWQ4NzVjMzBkNjIwNGFjMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzYWM0YTkwYjg1YzEzNGJmMDVmN2RiN2Y1OTk0NGQ3OTU2YzcwMTk0YzQ5NDZkM2IwOTAzN2UzMDBmMmQ4OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -196,7 +196,7 @@
         },
         {
           "resource": "repo://BotFarm/wwwroot/css/site.css",
-          "version": "repo-file-v1:sha256:107868025488e9f0d94b8e4a14309dae9ab90b967c7a61556467f09deda86149"
+          "version": "repo-file-v1:sha256:295a03c9fc8c58613cdc83933c27a5630083da3a2e1be0c86bbec8aec481213b"
         }
       ]
     },
@@ -206,7 +206,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/MainLayout.razor",
-          "version": "repo-file-v1:sha256:b4ba86a05922c791889eda39ab792fdca610f7da2966ee6072f8561b82f657a9"
+          "version": "repo-file-v1:sha256:76277578a81354a3317eb4386c540d4a92579b2847c3c5e12317705ac24dd20c"
         },
         {
           "resource": "repo://BotFarm/Pages/Account/Logout.cshtml.cs",
@@ -220,7 +220,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/SendMessageDialog.razor.cs",
-          "version": "repo-file-v1:sha256:95216d7eca9cbf76e4f0d6d6af38aaed19611b1a0976edfb0533d1eaad95a391"
+          "version": "repo-file-v1:sha256:1bef9c3e7ebe15a09239ba02ead203ec2e4677900fbb88404010e6a4253d55d2"
         },
         {
           "resource": "repo://BotFarm.Shared/Components/SendMessageDialog.razor.js",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs",
-          "version": "repo-file-v1:sha256:945a60a71d7892467adde3c4173dec7dc6fa602aee61a436375654c8b334e4d2"
+          "version": "repo-file-v1:sha256:72c7c32c07fe481f47a303d7eb7cc987838ccd0d7c27f20e6c512624d5c015b3"
         },
         {
           "resource": "repo://BotFarm.Shared/Utilities/FormatUtils.cs",
@@ -266,7 +266,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs",
-          "version": "repo-file-v1:sha256:945a60a71d7892467adde3c4173dec7dc6fa602aee61a436375654c8b334e4d2"
+          "version": "repo-file-v1:sha256:72c7c32c07fe481f47a303d7eb7cc987838ccd0d7c27f20e6c512624d5c015b3"
         }
       ]
     },
@@ -276,11 +276,11 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs",
-          "version": "repo-file-v1:sha256:945a60a71d7892467adde3c4173dec7dc6fa602aee61a436375654c8b334e4d2"
+          "version": "repo-file-v1:sha256:72c7c32c07fe481f47a303d7eb7cc987838ccd0d7c27f20e6c512624d5c015b3"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs",
-          "version": "repo-file-v1:sha256:08be9889a53ce88e8d2143644b181e65127c82df3d1c34cb975f80314a0d4653"
+          "version": "repo-file-v1:sha256:fd95d09ae784ceb17f59758607b4adc175f5661dc6d25d0e608e46f5178f9110"
         }
       ]
     },
@@ -290,11 +290,11 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardWebhook.razor.cs",
-          "version": "repo-file-v1:sha256:46fe500aeb2365ea9611d60a443df2c2c439962fe2e79c4a3ec4d38ea4e6180a"
+          "version": "repo-file-v1:sha256:9561387f7e90f02ec4923d2ffd98f910faacf110a68138dc186d847cb79bbe29"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardWebhookRenderTests.cs",
-          "version": "repo-file-v1:sha256:ac7782ac90ae91653d3fa23ec6217fe9708261ae9b198751cd52bd095e74300d"
+          "version": "repo-file-v1:sha256:2349b365e259c2bdcd574e164feb1afaee9b6d51d32a2759654f8889406cc0f8"
         }
       ]
     },
@@ -322,11 +322,11 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor",
-          "version": "repo-file-v1:sha256:c4aa3a99cbfe43e9db27972b0db42809686eb9cbcf4c3cb46044f012986b73a9"
+          "version": "repo-file-v1:sha256:c5617a138d38fecd7a49ab512ddd147c32d455c96fd610bdcd8452b44c045e04"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs",
-          "version": "repo-file-v1:sha256:e51ba3702c0b1d43e691784d96f44a238d263dc0cd85d7cf132ffbcc03dddf5e"
+          "version": "repo-file-v1:sha256:d7b76c5dc70ede46ae9f0d348c6ed6fbc766a82a3a47de9a2ef0fae23de4bbee"
         }
       ]
     },
@@ -346,11 +346,11 @@
     },
     {
       "id": "claim_e51b6bd0231f4b0192a11365a3a76094",
-      "statement": "The shared layout's drawer links Health to /dashboard/health.",
+      "statement": "The shared layout's drawer links Health to /dashboard/health and History to /dashboard/history.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/MainLayout.razor#L30-L35",
-          "version": "repo-lines-v1:sha256:b1ea26d7b903f4c1cf93828b6bd25c51af16d3846f5384589db47dfa70a5c117:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQ1NzJmYjQ0NTRiNGYzNGNhNGNjZWM0NjgxNjJkNTE0MmE1MmUxMThmNDM2OWJjZWFiZjE5YjFkNTg5NDkzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdlMzkzYzA0M2QyYzNiMDJiY2JmNDBlYmY0NWQ2NmVlNmMzODdlOWFiMzU0ZWZhOTg4Nzc0ZjVhZTgyZjU2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzZlYjliYWZiNWZlNzc5NjRhODM4NDc2MzIwMTBlMjE5ZTJjNjM1MjQ4MGY1NGQ0Y2MyMGFkNTQ0NGNhZjdhMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQ3MTM4ZGQ1YjYxYWMyMzFiYjEwZjMwYmFkZTg3ZmUxZDRmOTdjNmQ2N2FlNWJmZWMzOTIzMmE3MzJlOGI2MiJ9"
+          "resource": "repo://BotFarm.Shared/MainLayout.razor#L30-L36",
+          "version": "repo-lines-v1:sha256:5449a16c19ebbdb64164345b7782ca119b9a7ca4cb94f88bc92520dbe3305c36:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQ1NzJmYjQ0NTRiNGYzNGNhNGNjZWM0NjgxNjJkNTE0MmE1MmUxMThmNDM2OWJjZWFiZjE5YjFkNTg5NDkzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdlMzkzYzA0M2QyYzNiMDJiY2JmNDBlYmY0NWQ2NmVlNmMzODdlOWFiMzU0ZWZhOTg4Nzc0ZjVhZTgyZjU2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzZlYjliYWZiNWZlNzc5NjRhODM4NDc2MzIwMTBlMjE5ZTJjNjM1MjQ4MGY1NGQ0Y2MyMGFkNTQ0NGNhZjdhMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQ3MTM4ZGQ1YjYxYWMyMzFiYjEwZjMwYmFkZTg3ZmUxZDRmOTdjNmQ2N2FlNWJmZWMzOTIzMmE3MzJlOGI2MiJ9"
         }
       ]
     },
@@ -371,7 +371,7 @@
           "version": "repo-lines-v1:sha256:7ee05841010326cdf0a28e96fd5406d5bb122e291ba014cf170cc78f361810ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDkyZGMxNmZiOGRhMWM5MDY4OGRlYmQzMGY1ZDI1YmI5MDVhYjBkNzM0YTcwOWRmZGUwYWIxMzhiNjhmZjY2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUyMmM0MmNkMTljNmQwM2Q4MDhjNDUyNzIwNTUyODI1YjdlYTFjNWI0OTFiMjE4NTExY2FjNzQxNWNmOWQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDllYzkwNDEyZTBhMWMxMjFkZDVkNmFkZjUwZWNkOWUxN2EwZDQ3YTQwZDM1MmRmYmIwYjBiNmRiZGRkZmNhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDU5MTcxYjc3YjQxN2UxYzliOTVmMmZjNGRkOTM0YTUyMWJiODI2Yzc2ZjhkZTJkMmRjM2M0NjFmODNmNGU3YSJ9"
         },
         {
-          "resource": "repo://BotFarm/Pages/Account/Login.cshtml.cs#L42-L50",
+          "resource": "repo://BotFarm/Pages/Account/Login.cshtml.cs#L48-L56",
           "version": "repo-lines-v1:sha256:2dd147fcc04d2bf6f457c5cc4c67f682fabe34c842e7be1b3625216273709b87:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmYwZjQ5MTNiYzU2MDlkNzMxNWMxYzIzZmFiYzhkOGVlZDA5NmUyMzliNjk5OTM3ZDI4NTlhY2Y2MWIwMmFiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM2ZGFlZGFjYjNjMTE4M2Q2YzQxZDc2OTY1NzhkNWZjYzE3ZDZlNDIwYjY2YWQzYWY4Y2ViZmI4MTY4NzkzNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI3ZDE0ODUxNTdhNDFhODEyODc3NGVlNjgyMjA2NDkyODM5NmQ0MmY0Yzk1MWNjZmQxNzA4ZTFhZjllYTk2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmRmYmM4NDkzNGVlNGZkNGZkMDZlNmEyYjNmM2Q0ZDNhMzk4NmU3ZTQ4ODkxZDc0ZDIyNzhlODFhZWM2NTAwOSJ9"
         }
       ]
@@ -382,7 +382,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm/Pages/Dashboard.razor.cs",
-          "version": "repo-file-v1:sha256:e53c1bf88ba35d39af9ba3fc859d9b76c268116bc73687549f7b961194bf5368"
+          "version": "repo-file-v1:sha256:22fd6281c2aa449a738d1c6eac5807db36b694582c2c82ff484e8f0fa1a2d5b5"
         },
         {
           "resource": "repo://BotFarm/wwwroot/js/uptime.js",
@@ -442,29 +442,29 @@
     },
     {
       "id": "claim_e700792413024377a1cd548b04c27cea",
-      "statement": "The host dashboard's memory row shows the working set and, when the memory check reports a threshold, a gauge capped at 100% that is green below 75%, amber below the threshold and red at or above it, with a caption giving the percentage of the threshold.",
+      "statement": "The host dashboard's memory row shows the memory the app uses, as reported by the memory check, and, when the check reports a threshold, a gauge capped at 100% that is green below 75%, amber below the threshold and red at or above it, with a caption giving the percentage of the threshold.",
       "evidence": [
         {
           "resource": "repo://BotFarm/Pages/Dashboard.razor.cs",
-          "version": "repo-file-v1:sha256:e53c1bf88ba35d39af9ba3fc859d9b76c268116bc73687549f7b961194bf5368"
+          "version": "repo-file-v1:sha256:22fd6281c2aa449a738d1c6eac5807db36b694582c2c82ff484e8f0fa1a2d5b5"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/DashboardMemoryRenderTests.cs",
-          "version": "repo-file-v1:sha256:c8ada691f19e407d0f2dc29f4f37cc1ff20739f710329386d0202cda1a27e5da"
+          "version": "repo-file-v1:sha256:c269f948de878de7621a085742669eab3a503e39540dff7f60380ecd980b260a"
         }
       ]
     },
     {
       "id": "claim_18f3771fca0e4a1780ae48abd47c8320",
-      "statement": "MainLayout has an ActionsSection outlet in the app bar before the language picker, which bot dashboards and the health page fill with a Metrics link when a dashboard address is configured.",
+      "statement": "MainLayout has an ActionsSection outlet in the app bar before the language picker, which bot dashboards fill with a History link and which bot dashboards and the health page fill with a Metrics link when a dashboard address is configured.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor#L1-L11",
-          "version": "repo-lines-v1:sha256:0132b9ef4a0364d478d32785322708ab5109bfcaf8c2160fb7edafc64b7e67e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YWNjNzMzM2NiZjNkMjUxZWFlMTEzMDIyMWQ5ZDdmOTM4MDVmYjE0MzJkZWVjM2UwYjE3YzRmZDkyNjk3NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4OGFiMGU3NTIxZjIzZmYyMGJmZmU0ZDQzMmRkMWRkMWUxMGEwZGIxM2NhNDExNzEyMjRiYTg1YmM2ZDdhZjkifQ"
+          "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor#L7-L19",
+          "version": "repo-lines-v1:sha256:12684590833a075966f203894c8b845002ff2ea4a03112d2cef69db4e2b90e5a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NmIyMjc4MmEyZmQ3ZjAyYzUzYzdkNjk2YmMxNzU1MThkM2E0ZWZjYmE2NTI1NTRhMDkwMWEwOTI4NDM4MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhMjMxNzU1M2FkM2FiZWYyMjllODJmZDEzYmM3ZTQyNzU5OGFiNmUzMTkwMjkwOGVjYzJjOWJhY2FjYjExMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3NmEzYWY5NTA1NDRhYWJmNGI0MTZhOGFlMjI0OWNkZDY2YWI0ZGJhYWFjNjMxNGVlNzk0NDY4MDlmYTQ0MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4OGFiMGU3NTIxZjIzZmYyMGJmZmU0ZDQzMmRkMWRkMWUxMGEwZGIxM2NhNDExNzEyMjRiYTg1YmM2ZDdhZjkifQ"
         },
         {
           "resource": "repo://BotFarm.Shared/MainLayout.razor",
-          "version": "repo-file-v1:sha256:b4ba86a05922c791889eda39ab792fdca610f7da2966ee6072f8561b82f657a9"
+          "version": "repo-file-v1:sha256:76277578a81354a3317eb4386c540d4a92579b2847c3c5e12317705ac24dd20c"
         },
         {
           "resource": "repo://BotFarm/Pages/HealthDashboard.razor",
@@ -486,7 +486,7 @@
         },
         {
           "resource": "repo://BotFarm/wwwroot/js/site.js",
-          "version": "repo-file-v1:sha256:77bcc0a7c9f1e76a8a4ee1c71f5537e5592df6c025c07d641ec0142df7141eac"
+          "version": "repo-file-v1:sha256:c6cd77832a65d3b6cf8c8d83c1c262c4c65acb5c7b9d717ea5236cfe24620f5d"
         }
       ]
     },
@@ -496,7 +496,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor",
-          "version": "repo-file-v1:sha256:c4aa3a99cbfe43e9db27972b0db42809686eb9cbcf4c3cb46044f012986b73a9"
+          "version": "repo-file-v1:sha256:c5617a138d38fecd7a49ab512ddd147c32d455c96fd610bdcd8452b44c045e04"
         },
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardBotSettings.razor.cs",
@@ -510,7 +510,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardBackups.razor.cs",
-          "version": "repo-file-v1:sha256:a285d940af679bcbb6c07aa9792db30a3295baab188cdbc16b32da5ebdb78c3c"
+          "version": "repo-file-v1:sha256:f9b374e800f281f8748a8c69566c936a153ac9bb5795a1b0523df684a4d52c49"
         },
         {
           "resource": "repo://BotFarm.Shared/Components/DeleteBackupDialog.razor.cs",
@@ -532,11 +532,11 @@
         },
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardBackups.razor.cs",
-          "version": "repo-file-v1:sha256:a285d940af679bcbb6c07aa9792db30a3295baab188cdbc16b32da5ebdb78c3c"
+          "version": "repo-file-v1:sha256:f9b374e800f281f8748a8c69566c936a153ac9bb5795a1b0523df684a4d52c49"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardBackupsRenderTests.cs",
-          "version": "repo-file-v1:sha256:98e1e9520ac1fa0b8d8c0b9ff1b960667d3e8b47499802673921707e199824ef"
+          "version": "repo-file-v1:sha256:359bb62f743d72a62a5944bc88960347e98086d462b7d825f60181adaff73eba"
         }
       ]
     },
@@ -552,29 +552,29 @@
     },
     {
       "id": "claim_19b1f4baa0354143a9b544342e604439",
-      "statement": "BrowserFile.DownloadAsync streams a server file, opened with shared read-write access, to the BotFarm.Shared browserFile.js module, which saves it in the browser under the given name; backup and log downloads use it.",
+      "statement": "BrowserFile.DownloadAsync streams a server file, opened with shared read-write access, or a given stream to the BotFarm.Shared browserFile.js module, which saves it in the browser under the given name; backup and log downloads use it.",
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Utilities/BrowserFile.cs",
-          "version": "repo-file-v1:sha256:006c44eb2cbf924e4aece79b3816e06435d1ede0f45c8df912d92f64b6e5f93a"
+          "version": "repo-file-v1:sha256:d7c2f71f17ed518eeaa6066931e4bd67aed05a2e0925ed91d0c800b4494f796a"
         },
         {
           "resource": "repo://BotFarm.Shared/wwwroot/js/browserFile.js",
           "version": "repo-file-v1:sha256:48afd5b4a43032320dd0ae458401338d9dda5ec4abb8c3edafd7c5e9a25fb475"
         },
         {
-          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L280-L297",
+          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L283-L300",
           "version": "repo-lines-v1:sha256:90ca0dc4772ea603fc781752f7ad773aaaf788a0fdba4a5991dedeb9ffe2fbb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4YjEzZjViYzE5NDQwOTc2OTZmMThmOWIxNzBkOGNmZTgzM2NlMTc1OWRhOGUxNWU3MGIzODlhODRkNDA3YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhYzkxZDY4YTMwYzE0OTUwYjg5NDVlNzgxZDEwNzViNmMxMDkzNzhhOTRhNzM0NmM0NzExNzY4ZDA2NWJkMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhZTM4ZDQ3ZTNiYzlkMjU2MzIwMzY2YjE4MTE2ZGE4OTU2OGU4N2QzMzI2ZDE3NDFkMjZhNWRkNGQzYzMzOTYifQ"
         }
       ]
     },
     {
       "id": "claim_f5658d748b6747b79809259d6c5021e5",
-      "statement": "The host dashboard's BackupCopiesCard says when copies are not set up because no SFTP host is saved, otherwise shows the target, last success and latest failure with a Check connection action run as the signed-in administrator; the nightly schedule and both retention limits are shown even when the status cannot be loaded, and its edit button opens the backup settings dialog.",
+      "statement": "The host dashboard's BackupCopiesCard says when copies are not set up because no SFTP host is saved, otherwise shows the target, last success and latest failure and has a Check connection button in its header, run as the signed-in administrator; the nightly schedule and both retention limits are shown even when the status cannot be loaded, and its edit button opens the backup settings dialog.",
       "evidence": [
         {
           "resource": "repo://BotFarm/Components/BackupCopiesCard.razor",
-          "version": "repo-file-v1:sha256:c3e2d5d50f7b9e18792ec74c6959952c91519f18d1cb0da200787cb08a97df22"
+          "version": "repo-file-v1:sha256:863e809c3f396e5faa964c2754a10df9e7254b49e3f0b2db948b073d00a8d3df"
         },
         {
           "resource": "repo://BotFarm/Components/BackupCopiesCard.razor.cs",
@@ -582,11 +582,11 @@
         },
         {
           "resource": "repo://BotFarm/Pages/Dashboard.razor",
-          "version": "repo-file-v1:sha256:232b515edd3e754439b79fd61722cf8b49301b9bd1fc105eb71a90aa982734f5"
+          "version": "repo-file-v1:sha256:610b436dfea8583cfe2be97113f0376217a0a9a4f97189bd5100d46c03406520"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Components/BackupCopiesCardTests.cs",
-          "version": "repo-file-v1:sha256:f87ee8993d2f23d860ba828c012e05686a0466848fba5a82046c07f47b6d92bc"
+          "version": "repo-file-v1:sha256:b198d8e356a81e8f9734613e3ca46b1b042d1d6665c982b4bd9a7be099b5e3ba"
         }
       ]
     },
@@ -600,11 +600,11 @@
         },
         {
           "resource": "repo://BotFarm.Shared/Components/DashboardChats.razor.cs",
-          "version": "repo-file-v1:sha256:945a60a71d7892467adde3c4173dec7dc6fa602aee61a436375654c8b334e4d2"
+          "version": "repo-file-v1:sha256:72c7c32c07fe481f47a303d7eb7cc987838ccd0d7c27f20e6c512624d5c015b3"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs",
-          "version": "repo-file-v1:sha256:08be9889a53ce88e8d2143644b181e65127c82df3d1c34cb975f80314a0d4653"
+          "version": "repo-file-v1:sha256:fd95d09ae784ceb17f59758607b4adc175f5661dc6d25d0e608e46f5178f9110"
         }
       ]
     },
@@ -668,15 +668,15 @@
     },
     {
       "id": "claim_c70770ec0cfe4c9cb7e473d302f47df6",
-      "statement": "The host dashboard's App card shows memory, uptime and the restart interval, opens the app settings dialog from its edit button, and its stop button asks for confirmation and then stops the host through StopApplication without pausing webhooks; the Logs card shows the minimum log level, highlighted when saved, and opens the log settings dialog.",
+      "statement": "The host dashboard's App card shows memory, uptime and the restart interval, opens the app settings dialog from its edit button, and its stop button asks for confirmation, records the shutdown in the admin history and then stops the host through StopApplication without pausing webhooks; the Logs card shows the minimum log level, highlighted when saved, and opens the log settings dialog.",
       "evidence": [
         {
           "resource": "repo://BotFarm/Pages/Dashboard.razor",
-          "version": "repo-file-v1:sha256:232b515edd3e754439b79fd61722cf8b49301b9bd1fc105eb71a90aa982734f5"
+          "version": "repo-file-v1:sha256:610b436dfea8583cfe2be97113f0376217a0a9a4f97189bd5100d46c03406520"
         },
         {
-          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L299-L345",
-          "version": "repo-lines-v1:sha256:2cfa6fa7633f782aa8be62641a6eac49f02d0cd88b1ba25ef02cb4b37cf5ff46:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhNmE1MTliMmZlYWUwMThiOGRhMThlMzE3ZTA2NzBmZjM2MDVmNWY1ZTU2MDMzMDcyNTY4ODAwMzI3NDE0NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0NDFhNmRjYzQ1YTA1MTA0M2I1ZTY0OGE3MDdkNmYzYzhlYzdlOGUwY2Q0YTczYjkzODA5MjIwYWNmY2VjZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZWRjNTdmMmRjNmUzNDJiZmE0YTYxYjA5MmQ4ZmYxZGQ4MmRlNDM4MDRhN2U1NGI1N2ZkMDNhMmYzMDgxYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1NWQxZmQwMzg3M2UwNWY5NjUzOTM4ODU3MDAzYzRhYWYwZTZhZWE3N2UxNmVmNzIyZWQzY2NkZmZmZjY5NDIifQ"
+          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L302-L350",
+          "version": "repo-lines-v1:sha256:6507189867cf128f4b1e973984eccd4343ee5defaca24e691c5ff35e1ef5080e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhNmE1MTliMmZlYWUwMThiOGRhMThlMzE3ZTA2NzBmZjM2MDVmNWY1ZTU2MDMzMDcyNTY4ODAwMzI3NDE0NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3YzQ4YjJiMGVmNzExMTJhNGUxNmYyN2ZiMGJmYjYzOGI0OGEzMmY3OTFjMTA5OWVkNTdlNzM0ZTBmNjQ4NDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZWRjNTdmMmRjNmUzNDJiZmE0YTYxYjA5MmQ4ZmYxZGQ4MmRlNDM4MDRhN2U1NGI1N2ZkMDNhMmYzMDgxYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyZmIyOWE1YjQzY2Y0YjQ5Y2Q0YmY1NWRmMGI5MDZmMGRmOTUzODM2NzM0M2I0ODVlYjgyYjM5MTI3NTJlNTgifQ"
         }
       ]
     },
@@ -685,7 +685,7 @@
       "statement": "MainLayout renders the page body only when the renderer is interactive, so the first server response is the layout without cards and asks Telegram nothing.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/MainLayout.razor#L56-L64",
+          "resource": "repo://BotFarm.Shared/MainLayout.razor#L57-L65",
           "version": "repo-lines-v1:sha256:4c1932dbcfc7a5347e5f499bc552309da3f61d38d725271dff33788fc7f3cb03:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA5YmM5YjM4ZjYyNjNlNmE4ODM1YjFkNGEzNDMwMGJhNjMxZjVlYTVhMTFmMmJkYjQ5OTRjYjM3OGUyOTQyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRkMDM4ZjdiMDgxNTBkNDBkYTRiODIzNDJhNWFkYTVjZGQzODliOWFiYjZkZjYyMDYwYWU4ZmMzZTI3NDVhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGNkOWU3MjE0MDY1M2M4MWQwMmVmMTEzY2YzMGU5ZTNkZDFkZTZmNTI4YTg2NDczODhjOTE2MzRjYzM0YWM1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDY1NmU2YzllNDgwOGUzNTZjMmZlNjMxYjU2ZTQ5YTM3OGMwNTgyODMxMmFiNTMyOWJjMTBmZDM2NWZjNmNkZiJ9"
         },
         {
@@ -715,10 +715,20 @@
           "version": "repo-file-v1:sha256:7fc139e02599ede7a464669cf9d1f1824bc53f5cd34d0cc0b162d466d5225d3b"
         }
       ]
+    },
+    {
+      "id": "claim_3c3b139dc6294ad39409a812977cdcf1",
+      "statement": "Every sign-in attempt with a user name and password is recorded in the admin history with the stored user name, and an attempt with an unknown user name is recorded without the entered name.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Pages/Account/Login.cshtml.cs#L62-L100",
+          "version": "repo-lines-v1:sha256:6754a13c41b3e22890c7768d6c821619a2c96dd1433eaba3a577861a3d5fa253:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2OWQyNWUxYzU0YzhhMmFhMDI0MTQ3MmVkN2ViNDk3ZGI3MDg0ZmEzZDU4YjlhMzRlNzg4ZjE0MDFlMDRmNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyYWEzNmQyNDQ4OGYzOWNkMjI5NTVkNmYxMzVlNmMwZTdiOGZhMGM0ZDBlMGUxYmJhZjQ0Zjk5MTRiZDNiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

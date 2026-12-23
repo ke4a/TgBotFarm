@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:01b4d706da1e2653a354b1966e114a77ee7bc20f5fa3d87b62e37c76c4781072",
+  "pageVersion": "sha256:fe3a94cddb8b801dc1e83a35324fae1de176efc04b1ca0748aea05067b46a8ff",
   "claims": [
     {
       "id": "claim_9d1a3d202fe640bc8df3c87e8b8a1189",
@@ -88,15 +88,19 @@
     },
     {
       "id": "claim_697d2af3105340849dd30a6833e6b21a",
-      "statement": "AppMemoryMetrics exposes observable gauges for working set, GC heap size and the memory health check threshold in bytes, read at each collection; the threshold follows the memory check options filled from App Settings.",
+      "statement": "AppMemoryMetrics exposes observable gauges for used memory (private memory on Windows, the working set elsewhere), GC heap size and the memory health check threshold in bytes, read at each collection; the threshold follows the memory check options filled from App Settings.",
       "evidence": [
         {
           "resource": "repo://BotFarm/Extensions/HealthCheckExtensions.cs#L44-L53",
           "version": "repo-lines-v1:sha256:034390c0468c214ebfc9224100cc0e7d2dbbd2e6dfab897e9a19ecbbb226c097:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYTI1NzVhODdiNzViZWE2YjIzNzNlMWMxZThjYTE1OTdjYTEwYjgxYTlhZTkxZmMyNzVkNzI3MDE4ODA5ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NWQ0ZDMxZTIwOTcyNzhmZGYwYWFkZTViNjY2YTkzNGI4Mjg5MzYyNTM5NmI2ODIyZjQzNDUyYzIyY2EyNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1MzdhOTY5NmU3YWJiMzI2ZTk2ZjcxZTI5MDFkNDM5MjVkMGMyZDU1OGMxNDE5Njk2YjhmZGUyMDAxOWFiYzIifQ"
         },
         {
+          "resource": "repo://BotFarm/Health/ProcessMemory.cs#L10-L28",
+          "version": "repo-lines-v1:sha256:e9fc674dafc6dbc5bb8bcb0ade24f1191bf4d504e37207416e901504d3ac32f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0ZDFjZjIwZGU1NTNmMTliYzU0YWI5ZWZlNzE2MGJkMDUzZDA4NDI1ODM3Y2RlOTZjYmM4NzM4YjQxOTllYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
           "resource": "repo://BotFarm/Telemetry/AppMemoryMetrics.cs",
-          "version": "repo-file-v1:sha256:2df45bb118c5473763bb016a0816e334430755ffcefec7067ee825a5d487d03b"
+          "version": "repo-file-v1:sha256:a321c2de441fb9b12e1d658fb7b0c816253b91cd5bdc26ee19b4141c49423892"
         }
       ]
     },
@@ -119,8 +123,8 @@
           "version": "repo-file-v1:sha256:eb36df073b9cd7c851502f0f75b06ace21ce48b76105035868632d1740344fe5"
         },
         {
-          "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor#L1-L10",
-          "version": "repo-lines-v1:sha256:486bd67dd5fb3eb63306ac8e79970362f61764d4ef4aa697157e95ec465c6b47:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YWNjNzMzM2NiZjNkMjUxZWFlMTEzMDIyMWQ5ZDdmOTM4MDVmYjE0MzJkZWVjM2UwYjE3YzRmZDkyNjk3NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMDQyZDFjYmQ5NDNjNzliNjU3YzUxMTdjOTZjYjRlZGFiOGU1NTM4MTMzOGMwYWIwMzNiOWZiODJkOGNlZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjOTViNjAzNjk5NzEzODBlNTk1YjlkY2FlYTViNDcwZGE1YjliMTcxNTk0YTdlOWIyYjMzYmRlODY2YzY0M2EifQ"
+          "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor#L7-L19",
+          "version": "repo-lines-v1:sha256:12684590833a075966f203894c8b845002ff2ea4a03112d2cef69db4e2b90e5a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NmIyMjc4MmEyZmQ3ZjAyYzUzYzdkNjk2YmMxNzU1MThkM2E0ZWZjYmE2NTI1NTRhMDkwMWEwOTI4NDM4MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhMjMxNzU1M2FkM2FiZWYyMjllODJmZDEzYmM3ZTQyNzU5OGFiNmUzMTkwMjkwOGVjYzJjOWJhY2FjYjExMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3NmEzYWY5NTA1NDRhYWJmNGI0MTZhOGFlMjI0OWNkZDY2YWI0ZGJhYWFjNjMxNGVlNzk0NDY4MDlmYTQ0MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4OGFiMGU3NTIxZjIzZmYyMGJmZmU0ZDQzMmRkMWRkMWUxMGEwZGIxM2NhNDExNzEyMjRiYTg1YmM2ZDdhZjkifQ"
         },
         {
           "resource": "repo://BotFarm.Shared/Components/MetricsLink.razor",
@@ -148,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://monitoring/grafana/dashboards/botfarm-dashboard.json",
-          "version": "repo-file-v1:sha256:39f696ea0f0508ff78c472b2e9fa9bfb434149486ca787ef9177fa3a9a35629c"
+          "version": "repo-file-v1:sha256:4fef3162e345814f49df7341a56b31eae97fd75841442175a19d427391728863"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Telemetry/DashboardDefinitionTests.cs",
@@ -205,6 +209,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

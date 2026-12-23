@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d48581866e2bd4910030fd3e4906368acfa6e663e166d295cfc7ff5f99551371",
+  "pageVersion": "sha256:1bc0d8a4cb25267b72be99a9080ab39196dd551004d3b6df5496aa47e9c1573f",
   "claims": [
     {
       "id": "claim_2e05d62b28774ff0a5179ca2d7221d16",
@@ -32,11 +32,11 @@
     },
     {
       "id": "claim_f205508ddc054930885e740dbabc08d8",
-      "statement": "Core registration provides HybridCache, HTTP clients, TimeProvider, data protection, metrics (UpdateMetrics, BotEventMetrics, validated TelemetryOptions, IMetricsLinks), SftpOptions and backup retention options filled from app settings, WebhookOptions, data paths, localization, a Telegram client factory and token verifier, the webhook secret provider and update delivery guard, a singleton MongoClient from ConnectionStrings:MongoDb, the bot registry, notifications, a singleton broadcast service, the bot profile service, backup and backup-copy services, development-only tunnel resolvers ordered before the static resolver, the control database stores, payment services, app settings services, the bot settings protector and provider, and the bot control coordinator.",
+      "statement": "Core registration provides HybridCache, HTTP clients, TimeProvider, data protection, metrics (UpdateMetrics, BotEventMetrics, validated TelemetryOptions, IMetricsLinks), SftpOptions and backup retention options filled from app settings, WebhookOptions, data paths, localization, a Telegram client factory and token verifier, the webhook secret provider and update delivery guard, a singleton MongoClient from ConnectionStrings:MongoDb, the bot registry, notifications, a singleton broadcast service, the bot profile service, backup and backup-copy services, development-only tunnel resolvers ordered before the static resolver, the control database stores, the administrator history, payment services, app settings services, the bot settings protector and provider, and the bot control coordinator.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L30-L136",
-          "version": "repo-lines-v1:sha256:7e651109d84089b2768f39edfb0c55c6754f36126d7bdac95d25c043973d4156:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZTI3MjI1MTAxNTk4YTM3MjJkZjJmOTNjMThhYWI3ZTA5MjU1MjBkMzcwMzJhYzg4NGZiNTgzNzMyNGEzZWZhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMDAyZjU3ZGZjZTY3NWNkYzZkZTI5MzcwMTA3NjNmNjI4N2Y2NWFjOTMyNjVlMzVhZGRkZGEyMjI1YTM3YTc1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0ZmVhYzUxODFmM2U0ZWQ2MzVjMzcyNzYyYjQ3MDY3Yjk1YWEwYzU5ODFmM2Y5NGIxOGRhNWI2ZDA5NmIyMGE5In0"
+          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L30-L137",
+          "version": "repo-lines-v1:sha256:23ba3db752985191f699bf1c7f9718f477bbc42bc8d2bfb19d30d73812326bc6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZTI3MjI1MTAxNTk4YTM3MjJkZjJmOTNjMThhYWI3ZTA5MjU1MjBkMzcwMzJhYzg4NGZiNTgzNzMyNGEzZWZhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMDAyZjU3ZGZjZTY3NWNkYzZkZTI5MzcwMTA3NjNmNjI4N2Y2NWFjOTMyNjVlMzVhZGRkZGEyMjI1YTM3YTc1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0ZmVhYzUxODFmM2U0ZWQ2MzVjMzcyNzYyYjQ3MDY3Yjk1YWEwYzU5ODFmM2Y5NGIxOGRhNWI2ZDA5NmIyMGE5In0"
         }
       ]
     },
@@ -69,8 +69,8 @@
       "statement": "Core DI registers MongoBotControlStateStore and BotControlCoordinator as singletons and exposes that same coordinator instance through IBotControlService and IBotSettingsService.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L101-L133",
-          "version": "repo-lines-v1:sha256:4544b5131666c69864745f35f34e32f7556b3ab16e23a58d6518e7b5fad7d952:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhNjU1MTNlNGE5NjQzYTE2YWViZjU0NjNlMTNlYzNjYmU0ZmQ4ZjFlNGY4OGZiOTc2YTIzMGM1NjQzMGE5OTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNTlmZTFhZGIzNDk4OTEwN2VhNmU4MTdjN2UwZjVhM2NjMzYwMjk5Mzk4ZTgwYWIyMTM2OGFiNDI4MGUyZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5NWQ5NzBkYTFiMjExYmNjY2RkNDBkMDE1ZjUxMzRlZjFmYjNiNDYwZWM4NzlkMTRmMDZlNDM2ZTYyMzRjYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3MzMwN2Q3NjZlM2Q0MGY5MjRlMTYwZjM4MTI3NjA0Y2U3ZGRjYzZlMTAyNTE3MGFhYjA1M2MzOTE2NGRjYjUifQ"
+          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L99-L134",
+          "version": "repo-lines-v1:sha256:887c991396aa3635a1bbeca0102dc64d6309648674d94b6181522d697437c1dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MzAwMDY4NGZiNjU3NWVlZWEyZWUwNzU3NmM3NjkzNDZjMjhiNjk1N2FkZWZjMzYzMWI2NTFmODQ3YjdmOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNTlmZTFhZGIzNDk4OTEwN2VhNmU4MTdjN2UwZjVhM2NjMzYwMjk5Mzk4ZTgwYWIyMTM2OGFiNDI4MGUyZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViZGM5ZmRkMWY4OWUzZWY5ZDA2YzdhOTM5ZWZiMTA5Zjk4MGU0Njk5ZjljNGZhOTIxNWNkYjZkNjI5Y2I1MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3MzMwN2Q3NjZlM2Q0MGY5MjRlMTYwZjM4MTI3NjA0Y2U3ZGRjYzZlMTAyNTE3MGFhYjA1M2MzOTE2NGRjYjUifQ"
         }
       ]
     },
@@ -79,11 +79,11 @@
       "statement": "Bot runtime statuses start Pending, and update processing is allowed only after the coordinator reports an enabled state as applied, so updates remain gated until BotControlStartupService has initialized the bots after the application started.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L50-L72",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L53-L75",
           "version": "repo-lines-v1:sha256:3f97baed12d89f24e149e81f1fad726f674d1bda0e6728145443895f29701501:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5OTQ2YTRjMDkwOTc2ZmYwNzAzMDRhYjY1NDJlOWNhMTQyODk4NWRmNjI3Njk4NjBlODE3MzJjZTlkZDgwNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYTllNjUzM2E3NDBlZWFkN2RlOTYyZmRlODUyMWU5Y2E1YzdlZDhmYWVkYTMxYzA5YmJlZDYxODI2YjY3MzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2NjExOTBkMWM1NTI1YzYzZjQ4ZGM0MmQ2MmI0YmM0ZWMwN2QyYmY2MDRjYjBlMzNhMDk2MTVjNTI3MzNjMjkifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L885-L886",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L942-L943",
           "version": "repo-lines-v1:sha256:ed0cb9c83cc20e24d70c405a6dea7361142764eca8f24d13f5ebed26f0112995:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdkMTYyMGIzOThjNmU2MmMzY2Y5NzRhMDczOWFjMjhjNWE1MjY4ZWY3OWU0ZmI4NTY0MjJlYTI2YzkxZTFlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjAwOGViZjZhZjUwMjNjODlmYmNlNmFiNzI3MWYzOTI4ZWViNjQwNjUwNDBkNzkzZjhkNzc2Yjc4OTU3NTAxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmVlNTZjNGIyNDAzOTA4MWY2OTUyYTM0MDViM2IwMzcwMzcxNGQxOGM4ZmNiOWY1NDRlMTAxYTZjNTA3MWVhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTRmNWJiNjI2YmI5NzU0M2Q3ZTU3ZmY3YmU3ZjZhZjE1NThmYjk0OGQ5NTgwYmE2MzFlYzI4Y2M5ODliOTk5YyJ9"
         },
         {
@@ -262,7 +262,7 @@
         },
         {
           "resource": "repo://BotFarm/Health/MemoryHealthCheck.cs#L80-L90",
-          "version": "repo-lines-v1:sha256:9d5d02a00a3c7311ea341f1106ec87d3d96b716b197cba0de8b525a2980232da:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyYWE0NzE3OGUxODg5MTFhYjViZDg5NjQ1NDJhY2RjMGJjNjMzMTA1NzY0MTM5OTUxNTdmYmU4OTI5OTg4YjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NDY2YjRmMTdjMjVjMzBhMDJmZDZiYzlhNzhhZmY1ZmI5OGU4YWY0OWUzNjViYjZlNzdmZjU3MjRmNWY4MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkZTRmYzVmMTkwNWRmYTM1YjVlMWMxNTNhYzE4MDIwODU0Mjg3NzFlNWYxOGNjNTMzZDQzMDA3ZWRmODQyZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "version": "repo-lines-v1:sha256:7eefa600f1eae5c41f99930019d544cd28036cc2800b67f8bcab92b05dc3a2c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyYWE0NzE3OGUxODg5MTFhYjViZDg5NjQ1NDJhY2RjMGJjNjMzMTA1NzY0MTM5OTUxNTdmYmU4OTI5OTg4YjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NDY2YjRmMTdjMjVjMzBhMDJmZDZiYzlhNzhhZmY1ZmI5OGU4YWY0OWUzNjViYjZlNzdmZjU3MjRmNWY4MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkZTRmYzVmMTkwNWRmYTM1YjVlMWMxNTNhYzE4MDIwODU0Mjg3NzFlNWYxOGNjNTMzZDQzMDA3ZWRmODQyZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -291,7 +291,7 @@
       "statement": "BackupCopyWorker is registered as one singleton that serves both as the IBackupCopyQueue and as a hosted service, alongside the merged IBackupCatalog.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L122-L125",
+          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L123-L126",
           "version": "repo-lines-v1:sha256:709761c7efc9af875f11db46271eaa4b8908b470a67688d887f29f616453d9bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmI0NmYzNTIyNmJkMDA2YTNhNzg1ZWE1NWE1YzcxYjljOTk4NGRmMzMzZmM5MjU3YTYxZTQyN2VkZDAwYWJmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg5ODc5YmVkMGIxMTFlNTM0MzJiOGU0MzFhYzFkM2ZiNzNlMjA1MmI0M2RkMzcxNjAxMThhOGIyNDA0ZGMyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDIwNGVlYWNjNWI1MjY5MDViOWJlM2VhMzgxMjAyNTI0NGNkYjJkYmFkMTU2OTdiMjRmMTg0YTM3YmQ5OWM0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVhNDgxMzRlYzc3NTExNTU2NDVlNmVlNzdkNjQ4OTQwMzE3ZDQxOTJmMWFiYWFkYjRkZDA0OGM0N2RiZmNiYiJ9"
         }
       ]
@@ -299,6 +299,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

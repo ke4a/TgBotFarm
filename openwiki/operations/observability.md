@@ -24,6 +24,8 @@ sources:
     resource: repo://BotFarm/Extensions/HealthCheckExtensions.cs
   - id: openwiki-source-0e49bf8c8f7c5dd7994da1bd
     resource: repo://BotFarm/Extensions/TelemetryExtensions.cs
+  - id: openwiki-source-9b521df7952225de495bb343
+    resource: repo://BotFarm/Health/ProcessMemory.cs
   - id: openwiki-source-68f4536635a50f4d8abdf12f
     resource: repo://BotFarm/Logging/LogLevelController.cs
   - id: openwiki-source-28081e19fa0768d84d8b5007
@@ -56,10 +58,10 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/Telemetry/DashboardDefinitionTests.cs
   - id: openwiki-source-94d5dc5377cfb917bc904df0
     resource: repo://tests/BotFarm.UnitTests/Telemetry/TelemetryRegistrationTests.cs
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # Metrics and Observability
@@ -90,7 +92,7 @@ All measurements carry only low-cardinality tags: the bot name and, depending on
 | `botfarm.commands` (`botfarm_commands_total`) | counter | `bot`, `command` | same, for updates of kind `command` |
 | `botfarm.update.outcomes` (`botfarm_update_outcomes_total`) | counter | `bot`, `outcome` = `failed`, `retried`, `dropped`, `duplicate`, `rejected` | `UpdateControllerBase` for deliveries that did not simply succeed |
 | `botfarm.bot.events` | counter | `bot`, `event` = `backup_created`, `backup_failed`, `backup_restored`, `restore_failed`, `backup_uploaded`, `bot_enabled`, `bot_disabled`, `pending_updates_dropped`, `settings_changed` | `MongoDbBackupService`, `BackupCopyWorker`, `BotControlCoordinator` |
-| `botfarm.memory.working_set`, `botfarm.memory.gc_heap`, `botfarm.memory.threshold` | observable gauges, bytes | none | `AppMemoryMetrics`, read at each collection; the threshold is the memory check's current value from App Settings |
+| `botfarm.memory.used`, `botfarm.memory.gc_heap`, `botfarm.memory.threshold` | observable gauges, bytes | none | `AppMemoryMetrics`, read at each collection; used memory comes from `ProcessMemory` (private memory on Windows, the working set elsewhere), and the threshold is the memory check's current value from App Settings |
 
 The export also includes .NET's built-in `System.Runtime` meter (GC, thread pool, CPU, process memory).
 
@@ -123,9 +125,9 @@ A local copy that cannot be used is reported once the logger is available. See [
 
 ## Grafana dashboard and links
 
-`monitoring/grafana/dashboards/botfarm-dashboard.json` (uid `botfarm`) has `datasource` and `bot` variables and five panels in this order: Throughput (updates per interval by kind), Errors (outcomes by outcome), Handling time (p50 and p95 against the webhook deadline), Command usage (commands over the selected range, highest first), and App memory (working set and GC heap with the threshold, panel id 5). Annotations mark each bot event for the selected bot, including settings changes and verified SFTP uploads ("Backup uploaded"), and app restarts (a new instance starting to report). Counter panels and event markers subtract each series' value one step earlier (`x - x offset $__interval`) instead of using `increase()` over a step-long window, so every counter change is counted exactly once at any step size; the App memory queries take `max()` so each metric draws one line across restarts. `DashboardDefinitionTests` pin these properties, including that every query uses only exported metric names.
+`monitoring/grafana/dashboards/botfarm-dashboard.json` (uid `botfarm`) has `datasource` and `bot` variables and five panels in this order: Throughput (updates per interval by kind), Errors (outcomes by outcome), Handling time (p50 and p95 against the webhook deadline), Command usage (commands over the selected range, highest first), and App memory (used memory and GC heap with the threshold, panel id 5). Annotations mark each bot event for the selected bot, including settings changes and verified SFTP uploads ("Backup uploaded"), and app restarts (a new instance starting to report). Counter panels and event markers subtract each series' value one step earlier (`x - x offset $__interval`) instead of using `increase()` over a step-long window, so every counter change is counted exactly once at any step size; the App memory queries take `max()` so each metric draws one line across restarts, and the GC heap query leaves out zero values, which the gauge reports until the first garbage collection. `DashboardDefinitionTests` pin these properties, including that every query uses only exported metric names.
 
-`IMetricsLinks` (implemented by `MetricsLinks`) builds admin links from `Telemetry:DashboardUrl`, read on every call so a changed setting applies without a restart. `ForBot` adds `var-bot=<name>`, `ForAppMemory` adds `viewPanel=panel-5`; existing query parameters are kept. With no dashboard URL both return `null` and the `MetricsLink` button is not rendered. Each bot's dashboard header (`BotDashboard`) shows the bot link, and the health page shows the app-memory link; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
+`IMetricsLinks` (implemented by `MetricsLinks`) builds admin links from `Telemetry:DashboardUrl`, read on every call so a changed setting applies without a restart. `ForBot` adds `var-bot=<name>`, `ForAppMemory` adds `viewPanel=panel-5`; existing query parameters are kept. With no dashboard URL both return `null` and the `MetricsLink` button is not rendered. Each bot's dashboard header (`BotDashboard`) shows the bot link next to its History button, and the health page shows the app-memory link; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
 
 ## Local stack and production
 

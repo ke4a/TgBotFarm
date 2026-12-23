@@ -58,10 +58,10 @@ sources:
     resource: repo://tests/BotFarm.IntegrationTests/Host/WebhookPipelineTests.cs
   - id: openwiki-source-e2012c4a08961c92b5c9c92c
     resource: repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # Telegram Webhook Integration
@@ -70,7 +70,7 @@ verified:
 
 Webhook transitions are driven by `BotControlCoordinator`, not by configuration snapshots. Once the app has started, `BotControlStartupService` asks the coordinator to load each bot's stored settings and apply its saved desired state through `IBotWebhookInitializer`. An enabled bot follows the enable path, and a disabled bot follows the pause path. A bot without usable settings is left `NotConfigured` and nothing is sent to Telegram for it. Operator commands, maintenance pauses, retries and settings saves that change the token or webhook secret use the same initializer. See [Bot Runtime Lifecycle](../architecture/bot-runtime.md) for persistence, retries, and status transitions.
 
-`BotWebhookInitializerService.EnableAsync` initializes the bot (`GetMe`), resolves the `WebHookUrl` setting, read on each enable from `WebhookOptions` (bound to the root of configuration, so the key stays `WebHookUrl`; a missing value is empty), and calls `SetWebhook` on this endpoint with the bot's secret token:
+`BotWebhookInitializerService.EnableAsync` initializes the bot (`GetMe`), resolves the `WebHookUrl` setting, read on each enable from `WebhookOptions` (bound to the root of configuration, so the key stays `WebHookUrl`; a missing value is empty), builds the bot's `IUpdateService` once, so that clashing handler keys stop the enable instead of the first update, and calls `SetWebhook` on this endpoint with the bot's secret token:
 
 ```text
 <base-url>/api/<bot-name>/update
@@ -127,7 +127,7 @@ Error alerts go through `INotificationService` with the update's message for con
 
 ## Outbound broadcasts and chat reachability
 
-`IBroadcastService.Broadcast` (implemented by the singleton `TelegramBroadcastService`) resolves the bot's client first, so a bot without usable settings fails with `BotNotConfiguredException` before anything is sent or marked running, and then sends one Telegram-HTML message to a list of chats, one chat at a time. Sends are spaced 50 ms apart (about 20 per second, under Telegram's limit of about 30 per second to different chats, leaving headroom for normal traffic). A 429 "too many requests" answer waits for the `retry_after` Telegram gives (one second when absent) and retries the same chat, up to three attempts. Any other failure is recorded for that chat and the broadcast moves on. Progress is reported after every chat, cancellation stops before the next chat, and a second broadcast for the same bot is rejected with `InvalidOperationException` while one is running. The `BroadcastResult` holds the number sent, the unreachable chats, and the chats that failed for other reasons.
+`IBroadcastService.Broadcast` (implemented by the singleton `TelegramBroadcastService`) resolves the bot's client first, so a bot without usable settings fails with `BotNotConfiguredException` before anything is sent or marked running, and then sends one Telegram-HTML message to a list of chats, one chat at a time. Sends are spaced 50 ms apart (about 20 per second, under Telegram's limit of about 30 per second to different chats, leaving headroom for normal traffic). A 429 "too many requests" answer waits for the `retry_after` Telegram gives (one second when absent) and retries the same chat, up to three attempts. Any other failure is recorded for that chat and the broadcast moves on. Progress is reported after every chat, cancellation stops before the next chat, and a second broadcast for the same bot is rejected with `BotControlBusyException` while one is running. The `BroadcastResult` holds the number sent, the unreachable chats, and the chats that failed for other reasons.
 
 `ChatReachability.IsUnreachable` decides whether a failed request means the bot has lost the chat for good: a 403 (kicked, blocked, not a member, or deactivated user), or a 400 "chat not found" that is not a group-to-supergroup migration. Temporary and other errors are not treated as unreachable. Broadcasts use it to split unreachable chats from failed ones, and the dashboard's chat clean-up uses it to pick which chats to delete; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
 

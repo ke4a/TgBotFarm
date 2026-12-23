@@ -44,6 +44,8 @@ sources:
     resource: repo://BotFarm/Health/HealthReportLogPublisher.cs
   - id: openwiki-source-81baeca6a1a40fc83cf91310
     resource: repo://BotFarm/Health/MemoryHealthCheck.cs
+  - id: openwiki-source-9b521df7952225de495bb343
+    resource: repo://BotFarm/Health/ProcessMemory.cs
   - id: openwiki-source-3264aa3406d15ad227cba0d7
     resource: repo://BotFarm/HostedServices/AppSettingsStartupService.cs
   - id: openwiki-source-e5ee530d12cdb4cc0ab3552a
@@ -74,10 +76,10 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/Logging/LogFileTailTests.cs
   - id: openwiki-source-9d620e927295728ff40c40a5
     resource: repo://tests/BotFarm.UnitTests/Logging/NLogConfigTests.cs
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # Configuration and Operations
@@ -88,7 +90,7 @@ The host uses the standard `WebApplication` configuration sources: `appsettings.
 
 | Setting | Purpose |
 | --- | --- |
-| `ConnectionStrings:MongoDb` | MongoDB connection for bot databases, the `BotFarmControl` control database (bot on/off state, bot settings, payment settings, app settings and the backup copy status), and the `BotFarmIdentity` Identity store. Required. |
+| `ConnectionStrings:MongoDb` | MongoDB connection for bot databases, the `BotFarmControl` control database (bot on/off state, bot settings, payment settings, app settings, the backup copy status and the admin action history), and the `BotFarmIdentity` Identity store. Required. |
 | `WebHookUrl` | Absolute HTTPS base URL, or a tunnel keyword (`devtunnel`, `localtunnel`, `ngrok`) in Development. Read through `WebhookOptions` at the root of configuration. |
 | `DataPath` | Folder for runtime data (`backups`, `logs`, `tmp`, `dpkeys`). Empty means the app folder; relative paths resolve against it. The container image sets `/app/data`. |
 | `Setup:Code` | Optional first-run admin setup code, at least 16 characters. When empty, a random code is generated and logged at startup. |
@@ -109,7 +111,7 @@ The token, webhook secret and SFTP secrets are encrypted with keys from the same
 
 ## Container deployment
 
-`BotFarm/Dockerfile` is a multi-stage Alpine build. It restores from every `*.csproj` (copied with `--parents`, so newly referenced bot projects are picked up; `.dockerignore` excludes the `templates` folder so the bot template's projects are not), publishes the host (including every admin translation set under `AdminLanguages`), installs `tzdata` (IANA time zones for the backup time zone and the viewer-local dashboard times) and ICU (`icu-libs`, `icu-data-full`), and sets `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false` so the admin UI's `en-US`, `ru-RU` and `uk-UA` cultures exist and dates and numbers follow the chosen language, runs as the non-root `farmer` user, listens on port `5000`, and sets `DataPath=/app/data`. The data folder is created and owned by `farmer`, so a new named volume mounted there inherits writable ownership.
+`BotFarm/Dockerfile` is a multi-stage Alpine build. It restores from every `*.csproj` (copied with `--parents`, so newly referenced bot projects are picked up; `.dockerignore` excludes the `templates` folder so the bot template's projects are not, and keeps tests, test output, specs, docs, the wiki, logs and backups out of the build context), publishes the host (including every admin translation set under `AdminLanguages`), installs `tzdata` (IANA time zones for the backup time zone and the viewer-local dashboard times) and ICU (`icu-libs`, `icu-data-full`), and sets `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false` so the admin UI's `en-US`, `ru-RU` and `uk-UA` cultures exist and dates and numbers follow the chosen language, runs as the non-root `farmer` user, listens on port `5000`, and sets `DataPath=/app/data`. The data folder is created and owned by `farmer`, so a new named volume mounted there inherits writable ownership.
 
 The production `docker-compose.yml` maps host port `9090` to `5000`, runs in Production with the `unless-stopped` restart policy, and passes `ConnectionStrings__MongoDb`, `WebHookUrl`, an optional `Setup__Code`, an optional `HealthChecks__ApiKey` (`HEALTH_API_KEY`), and the optional telemetry settings `Telemetry__OtlpEndpoint` (`OTLP_ENDPOINT`), `Telemetry__OtlpHeaders` (`OTLP_HEADERS`) and `Telemetry__DashboardUrl` (`GRAFANA_DASHBOARD_URL`) from `.env` substitutions. With the telemetry values empty, no metrics or logs are exported and no dashboard links are shown. It mounts the named volume `botfarm-data` at `/app/data`, so backups, logs, temporary files, and data-protection (sign-in) keys survive container replacement. Bot settings, payment settings and app settings (backups, SFTP, memory threshold, restart interval, log level) are entered on the dashboard after the first start, not passed to the container.
 
@@ -123,7 +125,7 @@ The development `docker-compose.override.yml` builds Debug and runs Development.
 
 To let an uptime monitor read `/health`, set `HealthChecks:ApiKey` (`HEALTH_API_KEY` in `.env` for Compose) to a random secret of at least 32 characters, for example from `openssl rand -hex 32`. The monitor sends it as `Authorization: Bearer <key>`. `HealthApiKeyAuthenticationHandler` compares SHA-256 hashes of the sent and configured keys in constant time. With no key configured or no bearer header it does not authenticate; a wrong key fails. A signed-out request to `/health` gets `401` instead of the admin cookie's redirect to the sign-in page, so a monitor with a bad key never sees the login page as "up". The key's identity satisfies only the `HealthReader` policy, so it opens no admin page. Send it over HTTPS only and never in the URL. Admins see the same results on the `/dashboard/health` page; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
 
-A health-check publisher runs every registered check every five minutes; `HealthReportLogPublisher` logs a healthy result at Information level and otherwise logs a warning naming each failing check. That keeps checks with side effects running when nobody reads `/health`. The health checks report process memory and uptime. The memory check reports the process working set (physical memory in use), the configured threshold, the GC heap size measured at the last collection (which shows steady growth without uncollected garbage), and the collection counts per generation. A working set at or above the memory threshold from App Settings (default 400 MB) reports unhealthy and sends a warning notification. The host adds a `{Name}Stats` check for every bot, which reports its chat count and is unhealthy if the query fails; a bot module can add more checks.
+A health-check publisher runs every registered check every five minutes; `HealthReportLogPublisher` logs a healthy result at Information level and otherwise logs a warning naming each failing check. That keeps checks with side effects running when nobody reads `/health`. The health checks report process memory and uptime. The memory check reports the memory the app uses (`UsedBytes`), the configured threshold, the GC heap size measured at the last collection (which shows steady growth without uncollected garbage), and the collection counts per generation. `ProcessMemory` reads the used memory: private memory on Windows, where the system can trim the working set of a running process to almost nothing, and the working set elsewhere, because .NET's private memory is unusable on Linux and macOS. Use at or above the memory threshold from App Settings (default 400 MB) reports unhealthy and sends a warning notification. The host adds a `{Name}Stats` check for every bot, which reports its chat count and is unhealthy if the query fails; a bot module can add more checks.
 
 NLog writes logs at or above the minimum level to the console and to `nlog-all.log` and `nlog-own.log` in `<DataPath>/logs` (or the app folder's `logs` when `DataPath` is empty). The minimum level comes from the NLog global diagnostics value `minLevel` (Information when empty), which the app sets from the log level saved on the App Settings page, so a change applies without a restart. The files archive daily, keeping up to seven archives. The dashboard's log viewer reads these files through `LogFileTail`, which groups continuation lines (such as stack traces) with their entry, filters by level, and, for a file still being written, follows appended lines; it consumes only complete lines and starts over when the file shrinks after a roll-over. `NLogConfigTests` verify the log folder for absolute and relative data paths. `LogFileTailTests` cover entry grouping, level parsing, tailing and roll-over.
 
@@ -140,4 +142,4 @@ The host allows 25 seconds for graceful shutdown; stopping cancels a running SFT
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to `master`, pull requests, and manual dispatch. It uses .NET 10 on Ubuntu, restores, and builds `BotFarm.sln` in Release, with a 15-minute timeout. It then runs the unit tests (every test project except `BotFarm.IntegrationTests`, excluded by a name filter) and, as a separate step, the integration tests, which start MongoDB in Docker on the runner. Both test steps pass `--logger GitHubActions`, so the `GitHubActionsTestLogger` package referenced by every test project reports the test results in the job summary and marks failures on the run. Concurrent runs for the same ref are cancelled. See [Testing Strategy](../testing/strategy.md).
+`.github/workflows/ci.yml` runs on pushes to `master`, pull requests, and manual dispatch. It uses .NET 10 on Ubuntu, restores, and builds `BotFarm.sln` in Release, with a 15-minute timeout. It then runs the unit tests (every test project except `BotFarm.IntegrationTests`, excluded by a name filter) and, as a separate step, the integration tests, which start MongoDB and SFTP servers in Docker on the runner. Before them, the job logs in to Docker Hub with the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets, so image pulls do not share the runner IP's anonymous rate limit; the login is skipped where the secrets are unavailable, such as pull requests from forks. Testcontainers' Ryuk clean-up container is turned off for this step because the runner is discarded anyway. Both test steps pass `--logger GitHubActions`, so the `GitHubActionsTestLogger` package referenced by every test project reports the test results in the job summary and marks failures on the run. Concurrent runs for the same ref are cancelled. See [Testing Strategy](../testing/strategy.md).

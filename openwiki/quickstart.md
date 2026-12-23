@@ -6,6 +6,8 @@ tags: [quickstart, development, dotnet]
 sources:
   - id: openwiki-source-5f5b95b3d6a215fa02ceb945
     resource: repo://.env.example
+  - id: openwiki-source-60145f991035e51f8a6872fc
+    resource: repo://BotFarm.Core/Base/UpdateService.cs
   - id: openwiki-source-4f8eb3642edddaf7956b6d05
     resource: repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs
   - id: openwiki-source-659f4d3ce5056ce4d3bd3ad2
@@ -52,10 +54,10 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/BotFarm.UnitTests.csproj
   - id: openwiki-source-9e4b45c38f8f8e4a834849f1
     resource: repo://tests/TestBot.UnitTests/TestBot.UnitTests.csproj
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # Quickstart
@@ -122,19 +124,20 @@ On any OS with PowerShell 7+:
 ./scripts/new-bot.ps1 WeatherBot
 ```
 
-The script creates the bot, its unit test project and its integration tests (in `tests/BotFarm.IntegrationTests/Bots/WeatherBot`), adds the projects to the solution, references the bot from the host, and builds. Then start BotFarm, enter the bot's token, admin chat and emoji on its dashboard settings card, turn it on, and add handlers (give a handler a `DescriptionKey` to list it in Telegram's command menu). Every bot already has `/donate` and the payment support commands, which an administrator turns on in its Payments card. See [Adding a Bot Module](./workflows/adding-a-bot.md).
+The script creates the bot, its unit test project and its integration tests (in `tests/BotFarm.IntegrationTests/Bots/WeatherBot`), adds the projects to the solution, references the bot from the host, and builds. Then start BotFarm, enter the bot's token, admin chat and emoji on its dashboard settings card, turn it on, and add handlers (give a handler a `DescriptionKey` to list it in Telegram's command menu). Every bot already has `/config`, a settings dialog with the chat language to which the bot can add its own buttons and on/off toggles, and `/donate` and the payment support commands, which an administrator turns on in its Payments card. See [Adding a Bot Module](./workflows/adding-a-bot.md).
 
 ## First dashboard visit
 
-In Production, while no account exists, `/Account/Login` redirects to `/Account/Setup`. Creating the first admin requires the setup code. That is the value of `Setup:Code` if you set it, otherwise a random code printed as a warning in the startup log, regenerated on every restart. After setup, use the login page. Development signs you in with a synthetic identity. The admin UI starts in the browser's language when it is English, Russian or Ukrainian (otherwise English), and the language links on the account pages or the translate icon in the app bar switch it. The home page shows a city scene (night in the dark theme, daytime in the light theme) where each bot drives by as its emoji (click one to open its page). The drawer links to the health page (`/dashboard/health`), and the dashboard shows the logs with the log level, host memory, uptime and the restart interval, a stop button, bot lifecycle controls, the backup copies card with the backup settings, and each bot's page, where you manage the bot's Telegram profile, settings, payments (Star donations and payment support), backups (on the server and the SFTP server), chats (send, send to all, delete, clean up), the webhook, and stats (including chats by language), with a Metrics button to the Grafana dashboard when one is configured; see [Operator Dashboard and Administration](./workflows/operator-dashboard.md).
+In Production, while no account exists, `/Account/Login` redirects to `/Account/Setup`. Creating the first admin requires the setup code. That is the value of `Setup:Code` if you set it, otherwise a random code printed as a warning in the startup log, regenerated on every restart. After setup, use the login page. Development signs you in with a synthetic identity. The admin UI starts in the browser's language when it is English, Russian or Ukrainian (otherwise English), and the language links on the account pages or the translate icon in the app bar switch it. The home page shows a city scene (night in the dark theme, daytime in the light theme) where each bot drives by as its emoji (click one to open its page). The drawer links to the health page (`/dashboard/health`) and the history of administrator actions (`/dashboard/history`), and the dashboard shows the logs with the log level, host memory, uptime and the restart interval, a stop button, bot lifecycle controls, the backup copies card with the backup settings, and each bot's page, where you manage the bot's Telegram profile, settings, payments (Star donations and payment support), backups (on the server and the SFTP server), chats (send, send to all, delete, clean up), the webhook, and stats (including chats by language), with a Metrics button to the Grafana dashboard when one is configured; see [Operator Dashboard and Administration](./workflows/operator-dashboard.md).
 
 ## Wiki map
 
 - [System Overview](./architecture/system-overview.md) — project boundaries, `AddBotFarm`/`UseBotFarm` composition, bot-module discovery, keyed services, and the data folder.
-- [Adding a Bot Module](./workflows/adding-a-bot.md) — scaffolding a bot with `scripts/new-bot.sh`/`new-bot.ps1`, the module contract the host expects, and storing bot data, with TestBot as the reference.
+- [Adding a Bot Module](./workflows/adding-a-bot.md) — scaffolding a bot with `scripts/new-bot.sh`/`new-bot.ps1`, the module contract the host expects, config buttons and toggles, and storing bot data, with TestBot as the reference.
 - [Bot Settings](./architecture/bot-settings.md) — encrypted per-bot token, admin chat, webhook secret and emoji in MongoDB, settings states, validation and Telegram verification on save, applying changes without a restart, the dashboard settings card, and editing the bot's Telegram profile.
 - [App Settings](./architecture/app-settings.md) — dashboard-managed backup schedule and retention, SFTP connection, memory threshold, restart interval and log level: storage, encrypted secrets, loading and applying without a restart, validation, and the dialogs.
-- [Bot Runtime Lifecycle](./architecture/bot-runtime.md) — durable desired state, the not configured state, lazily created Telegram clients, transitions and retries, Telegram command menus, client timeouts, maintenance and shutdown pauses, the update gate, and update routing, including supergroup chat migration.
+- [Bot Runtime Lifecycle](./architecture/bot-runtime.md) — durable desired state, the not configured state, lazily created Telegram clients, transitions and retries, Telegram command menus, the `/config` dialog, client timeouts, maintenance and shutdown pauses, the update gate, and update routing, including supergroup chat migration.
+- [Admin Action History](./architecture/admin-history.md) — what administrators did, on the dashboard and in the admin chat: what is recorded and by whom, failure reasons, 90-day storage, and the History page with filters and CSV download.
 - [Telegram Webhook Integration](./integrations/telegram-webhooks.md) — URL resolvers, the webhook secret, delivery handling, duplicates, retries, dropping pending updates, broadcasts, and chat reachability.
 - [Persistence and Backups](./architecture/persistence-and-backups.md) — MongoDB ownership, control-state and bot settings storage, chat settings, bot data layout, chat migration and deletion, and archive behavior including retention, locks, failure reasons, and index backup and restore.
 - [Telegram Star Payments](./integrations/telegram-stars-payments.md) — per-bot donations in Telegram Stars, `/donate` and the Donate button, pre-checkout and admin notices, refunds, payment support commands (`/terms`, `/support`, `/paysupport`), and the Payments card.
@@ -142,6 +145,6 @@ In Production, while no account exists, `/Account/Login` redirects to `/Account/
 - [Admin UI Localization](./architecture/admin-localization.md) — translation sets under `AdminLanguages`, how the request language is chosen and stored, the language switch, MudBlazor and Identity texts, ICU in containers, and adding a bot's set.
 - [Metrics and Observability](./operations/observability.md) — update, command and bot-event metrics, app memory gauges, the minimum log level, OTLP metric and log export settings and outage logging, the local Grafana stack and dashboard, Grafana Cloud, and the admin Metrics links.
 - [Configuration and Operations](./operations/deployment.md) — the remaining configuration keys, the key ring that bot secrets depend on, containers (including ICU and time zones), health probes and the `/health` API key for uptime monitors, scheduled services, logs, and CI.
-- [Operator Dashboard and Administration](./workflows/operator-dashboard.md) — setup code, sign-in and sign-out, the home page scene, the layout, theme and language picker, live uptime, the App, Logs and backup copies cards with their settings dialogs, bot dashboards (profile, settings and payments cards, backups with their storage places, chats, broadcasts, chat clean-up, webhook card, stats), viewer-local times, the log viewer, shutdown, bot controls, the health page, and who can read `/health`.
+- [Operator Dashboard and Administration](./workflows/operator-dashboard.md) — setup code, sign-in and sign-out, the home page scene, the layout, theme and language picker, live uptime, the App, Logs and backup copies cards with their settings dialogs, bot dashboards (profile, settings and payments cards, backups with their storage places, chats, broadcasts, chat clean-up, webhook card, stats), viewer-local times, the log viewer, shutdown, bot controls, the History and health pages, and who can read `/health`.
 - [Spec-Kit Feature Workflow](./workflows/spec-kit.md) — Claude Code skills and the specification-to-implementation artifact flow.
 - [Testing Strategy](./testing/strategy.md) — test-project map, TestKit helpers, integration tests against MongoDB, a fake Telegram API and an SFTP server, and focused coverage.

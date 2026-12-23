@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4686e257dba8bfc0f1f43bfb232a9abe3deaddaadc26890dfb5d0698be37cdc2",
+  "pageVersion": "sha256:056c8ec467ae685a4ffd159ddc9f3c3ee3f2e78ef5cba79abe4a247781abfd1b",
   "claims": [
     {
       "id": "claim_9c56a2892a6b4501b6e52246578099fa",
@@ -136,11 +136,11 @@
         },
         {
           "resource": "repo://specs/004-metrics-history-charts/plan.md",
-          "version": "repo-file-v1:sha256:1f113819c982c7cd906d46878477a6d5b31680c6e8f515811573a791c7728156"
+          "version": "repo-file-v1:sha256:2dfe1f76062ac52647d5d3c3122b5997b6a4cdfa3f709cb8f6b24429cd4a688b"
         },
         {
           "resource": "repo://specs/004-metrics-history-charts/spec.md",
-          "version": "repo-file-v1:sha256:da50eac723592ff81fb2bf96714267b14bf6e18294fca67c18f99a5eedd4b7e0"
+          "version": "repo-file-v1:sha256:c5f73d4affbd16202d283505a0c9c24e9e7ce85c47a52c4023988fe5b866632e"
         }
       ]
     },
@@ -167,10 +167,28 @@
           "version": "repo-file-v1:sha256:65158349d2a63a9bdea2cf0181130ef93f7f0418184a9a518fe78cffd46d7f07"
         }
       ]
+    },
+    {
+      "id": "claim_8e558498317a448ca729a66167aaea60",
+      "statement": "The config dialog, config toggles and admin action history features are specified under specs/010 to specs/012, each with a decisions.md that records per-phase implementation decisions and how review findings were resolved.",
+      "evidence": [
+        {
+          "resource": "repo://specs/010-config-dialog/decisions.md",
+          "version": "repo-file-v1:sha256:6a08c4d0da06355d4a93ccfc6822aa12088f3839c27e0f6770ff1b17b889d6d9"
+        },
+        {
+          "resource": "repo://specs/011-config-toggles/decisions.md",
+          "version": "repo-file-v1:sha256:95c8d66c528e1512feeefef15c1d9f86acccdb52641c749ec44c6eb87dc8b28f"
+        },
+        {
+          "resource": "repo://specs/012-admin-action-history/decisions.md",
+          "version": "repo-file-v1:sha256:2ba4fe59fd63e6f23b7ee322f510b1f4190e869ecdecdee0d112ac3e3e936936"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

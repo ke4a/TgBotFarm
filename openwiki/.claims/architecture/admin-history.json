@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6bbc908320df8574e2cf4ff801481e2b5db600401927efc0bd15be8310195a37",
+  "claims": [
+    {
+      "id": "claim_82f9dd98e7a24a5e8805ff7a24d73929",
+      "statement": "IAdminHistory only adds and reads entries; RecordAsync never throws and logs an entry it cannot store as an error, giving a write up after five seconds.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Abstractions/IAdminHistory.cs",
+          "version": "repo-file-v1:sha256:dfb96a30db29b20a2d9b0a864534564bb54e267d3eb20600d186cb7e92623077"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoAdminHistory.cs#L22-L64",
+          "version": "repo-lines-v1:sha256:ef4d718d74a07ec37049af72e33515c86d83e4a05044b3f926dc5a0a9255bf53:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ODEwZDg0OTFjMzU3MTMzODU5ZTU0MjMxMjA4ZDcxNzgxODQ4MjYwOTlhNDI5ZjExNWQ0OGQ0NDA4MGUyYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4NTFmMTU1ZWY4YTA5NGY1YzU5YzY2NThjNWFhYWJiN2YwY2ZhMWJkN2Q0OWVjYWY3Y2EyOWE5OWE0OTc0OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2Zjk3MjRjMzg0NTdiZjQ4YTdhYjU5ODhlMTQ0MDM0M2E4YWYzZDU4NGU0ZjQxMmJjMmIwODc0NWY3NTUxMzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_858d122a80684de98b4edfda5563b0e9",
+      "statement": "The history is stored in the AdminHistory collection of the control database, and a TTL index on AtUtc removes entries after 90 days.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoAdminHistory.cs#L127-L145",
+          "version": "repo-lines-v1:sha256:8ce60ca2044ddadbc4f9f0c67356d0290baf29b441288b8318e85d6e2fadd7ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhMjM5YzY5ZDUwNDc1ZGQzMGNlNDE2NTgzZjAwOWU3ZDFiZDM1OWI3Y2ViYjM4YzZiNWI4MjY0YmJlMjQxOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5ZWZkY2M1ZmQxNTVlOWU0Njk4N2MwOWMwOTNkNjcyOTM0YmUzMGQzOTE1OTllY2FmZmM4NzcxYTQ4ZDU0MzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoAdminHistory.cs#L18-L24",
+          "version": "repo-lines-v1:sha256:a2bbbc0fbc93cb5a6811b3fb998867543a351aac0a050ac7883e8f7e2bf1639d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA1ZWI0YjdkOTc0NThlZTdmMmY1MWVmNDRjZTY3ODhmZWIzMjA1N2Y3YWU4YTE1OWJjMjk2YTUyODMwNGFlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDRlY2MyMGI2OWM2NWZkZDg4YTJlNDg1MjAyY2ZmZWRmMjYyMzc3NWU0YTIwODczY2RhNjUzNjliZTcyMDFhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDkxMDM4NmFjNTljNjc2ZjRjMDMwZmU4NDIwNjg5MTIyYzFhNzU0NTlkZjM5M2RhYzQxMzNkNGM4YzM0ZWViOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ece4a7238a634961906f926f3395721b",
+      "statement": "FindAsync returns entries newest first with the total match count, sorts by time and then _id for stable paging, and reports read failures as PersistenceException.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoAdminHistory.cs#L66-L94",
+          "version": "repo-lines-v1:sha256:df817d9ba9556e0af58d5d949abf12edabe063df59e1727c1259cd9574fd520a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlNDRhNjEwYjAxNGUyNWEyMjVhZDFkMzBhYjI1MjRlNjQ1NGE4ZWY0MWU0ZDRhNDBiMDViYWI3NjJkNmFmZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4MjZmMGI0NzJkNDExNzRmYTRlZTA0NTk3MTczYWUyYjhkOWQ0NmUwZDhiOWRkYmFlNjFmYzkyYTc4MWYzOGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f0f6551febe64c218b49845435f12bac",
+      "statement": "Refusals because a bot or backup is busy or a bot is not configured map to no reason and are not recorded; other failures map to stored reason codes.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/AdminHistoryFailure.cs#L13-L32",
+          "version": "repo-lines-v1:sha256:0ee6b2f044b502783807f7b19d08dc4a71f8a373f89d472130a8b01825160990:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4M2ExM2NjMTM4YTEzNmE1MmMyYjQzNTYxZmIzZGNmMmJjNjFlZjJlNzNlOWI1YjYzYzNiNzI2MjcwYjBkMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://BotFarm.Shared/Utilities/AdminHistoryExtensions.cs#L14-L37",
+          "version": "repo-lines-v1:sha256:2b693f28d61635241addf0dc24b6b052b56d48e578f841b5a9b881977cd0714e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzNWQ5Yjk5MWY0MjI0Y2FlMGM3NjE4NTRjZWM0ODQ0NzA0ZmEzMDhiN2Y3OWJiMWYxYmZkYWNmMmRiYjdhYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_08143d38e1884059b5513d660141682f",
+      "statement": "A sign-in attempt is recorded with the stored user name only; an attempt with a name that matches no account is recorded without an administrator.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Pages/Account/Login.cshtml.cs#L69-L88",
+          "version": "repo-lines-v1:sha256:ef0d71e7e47d9aaa49910814e6db8488500a537744d3f4e953a803576da6b4bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YzEzNTkwNjY1NjMyM2QxYzVlYTQxNjU0ZWU2NmFmYjU4NWFjZGNmYWVhY2ExMjFkNWUzMGJmMTkzZWVkZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwYmJjNGU4ZTk0NzBkOWQwNTIyZTlkZjA3OWFmZWQ0Nzk1ZmM5ODFmMzA1NjllNjI1YjU5OGVlMjBhMWY0OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlMGNmNjI3ZDBlMTE4MDY0MGQ4MmZmOWFlOWFjN2NlNzM5ZTU1ZDFlMTljM2YwMDVhMDRiYjQ0OTg3NDIxMTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_37c1a5b480ae4360a3136ca2949267b9",
+      "statement": "A dashboard shutdown is recorded as Requested before the application stop begins.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L326-L338",
+          "version": "repo-lines-v1:sha256:5b2ab32f9ec45b3d2b2069c15e5a2bb92b9ed833db11b8a95a9bf120e3c15ef5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5M2ZjOTc4OTQxNDA2MjMwOTZjYTlkYjcxNTQ0MjJkNDA0NGNkZGJmYzk1YWQ0MGRhYTc4NWY5YjkzNDJjZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1MDRiNDExZjllNzhlM2MyZWYyYzZkYjM2YWMzMzc2MWNiNjVlMTQ1OTlhZWM1ZWZkYzg3OTEyMTJkOTE4OWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0MzUwZWY1Yzk4M2MxMGZmNGJkNzQ1NjY3NWRlZDZlNTZlNGM2M2U4Y2M2NzJlYjk4Y2U1OWM3MzRhZTliNjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b43b6a0d07254adca3397c5a144ddb41",
+      "statement": "The History page filters by bot, action type and problems only, and offers the bot named in its address even when that bot is not installed.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Pages/HistoryDashboard.razor.cs#L34-L95",
+          "version": "repo-lines-v1:sha256:cd656c5682e33ea0e861f7b9669420740b885047a72d6a8c97d3a26ef69d889c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZGViNDgwZTFmMTk4YzQ4MWU5NmZkZGI1Nzc3ODc3YTU0MzhlNDQ5YTllNDM0NGNiYWUwYzU3NGFkZTU3OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2ZTgzMzE5NmRjYzg4MTkxNzcyZjBhYTQzYjMzYzVmYjljODMxZGQwZGNmNzVlZWRiY2M0ZmYxZDMzOTg5ZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1OWJkZjk3YmIzYzA1NzEzMjJlMDhjOWY0ODZiNzQxNjFkODEzYjFmMzBkNTAyNDI5YzQ2MjAwM2NhMjU5OWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf5e9a05028f4c4b9dbba35b38a9060b",
+      "statement": "The CSV download holds every entry matching the filters and uses semicolons as separators when the browser's locale writes decimals with a comma, commas otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Pages/HistoryDashboard.razor.cs#L138-L168",
+          "version": "repo-lines-v1:sha256:7bce2ab6e90670345a910b50f0e396c3ba7568dfa4a91cca167cf9f09c64525e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3MTU1MDlkODQ2NWRmNDI1M2E5NzgzZDE1NjRlZDQxNmU4ZWM5Y2NiZDgyYTAyMmIyMDk0YTdhZWJhNjkwOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZWU0YmQ5NGEzYzhlY2RmMDJiNWY3MWEwNjM2OWMwZGRkMjc5OTQyNDI1ODIzZDNiMGMwNzVjZWE3NzAzYzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwZGE3MzFmNWU4MTJhMDc0ZGQ4NDQ1MDA0Yzg1ZTk3MGRmMTBiNjEyNDg4YjllN2M4MTllNjE5ZmEwYjVmODgifQ"
+        },
+        {
+          "resource": "repo://BotFarm/wwwroot/js/site.js#L16-L20",
+          "version": "repo-lines-v1:sha256:106383e5e1158396a8801858676c193ef1fdc418ca07bb42ba571b3a40a8351f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThhYWE0YzBjMmU3MGI2NGE2OGYyYThhNWUyMDVmN2ExNmFmNjY5MjRjMzMwZGQ3ODdmMDgzMjkzYTEwNDdiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTNhYzRhOTBiODVjMTM0YmYwNWY3ZGI3ZjU5OTQ0ZDc5NTZjNzAxOTRjNDk0NmQzYjA5MDM3ZTMwMGYyZDg5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjE5NDgyODI5ZjQ4MTcwMTQ3MGVkMjZkYTQyNmRlMzlhZTI2ZTc5MjgyZjNlNmE2ZWFkMTFlMjBjOWMzMTU5MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_75874ef9cfd64ced9f501a8aefef32c6",
+      "statement": "The CSV is UTF-8 with a byte order mark, UTC times and untranslated codes, and text that would run as a spreadsheet formula gets a leading apostrophe unless it is a number.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Pages/AdminHistoryCsv.cs#L16-L82",
+          "version": "repo-lines-v1:sha256:8481d105bd1aea456b94bb1852389aa787cb30dd85e600bf09a597fb08c33a71:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzN2U0YjRiMWExM2E0NWRmYTllOWQ4OGE3ZmJkNDkyMzIyOTk4YTA5ODc3MGM4MmZiMWYyNjMxMWNhYjllMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7934b8c3b4cc47cdbd6c0742052fcec6",
+      "statement": "AdminHistoryTextTests fail when any action, type, reason, detail or setting code lacks a text in one of the host languages.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.UnitTests/Localization/AdminHistoryTextTests.cs",
+          "version": "repo-file-v1:sha256:2ea098fb0efcc5480b3839bad254d4442fb354030a418b2e9b34245bb5c0615d"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-23T15:45:10.934Z"
+  }
+}

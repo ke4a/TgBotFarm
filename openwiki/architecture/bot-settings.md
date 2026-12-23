@@ -38,10 +38,10 @@ sources:
     resource: repo://BotFarm.Shared/Components/BotSettingsDialog.razor.cs
   - id: openwiki-source-5a536b1d1238628d18b1fa5c
     resource: repo://BotFarm/Extensions/WebApplicationExtensions.cs
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # Bot Settings
@@ -114,6 +114,8 @@ The steps, in order:
 
 An accepted save logs information naming the bot, the administrator and the changed setting names; a rejection logs a warning with the rejection categories and submitted setting names; a pending account change logs both Telegram bot IDs. Values are never logged. A save that changed at least one setting records a `settings_changed` bot event (see [Metrics and Observability](../operations/observability.md)).
 
+The [Admin Action History](./admin-history.md) gets an entry when at least one setting changed, naming each setting as changed, replaced (token, webhook secret) or cleared (webhook secret back to derived). A save that is stored but leaves the bot in `Error` or `Unknown` is recorded as partial with `NotApplied`; a save stopped because Telegram could not be reached or the store refused the write is recorded as failed. Other rejections and a pending account change are not recorded.
+
 ## Dashboard
 
 `DashboardBotSettings` is a card on each bot's dashboard page. It shows the view without secrets and a warning icon when the bot is not configured (amber when incomplete, red when unknown or unreadable), and opens `BotSettingsDialog`. When the dialog saves, the card raises `OnSaved`; `BotDashboard` then bumps a settings version used as the key of the profile, settings, payments and webhook cards, so every card reloads with the new settings.
@@ -128,7 +130,7 @@ The Profile card (`DashboardBotProfile`) and `BotProfileDialog` edit what Telegr
 - **Photo** — a JPEG or PNG of at most 10 MB, checked by its file signature before upload (`BotProfileRules`), or removed. `GetKnownPhoto` returns the last photo read, so the card can show it without a new request.
 - **Behaviour settings** — whether the bot can join groups, group privacy mode (read all group messages) and inline mode, changed together.
 
-Changes are logged with the administrator and the setting names. The username, token revocation, menu button, description picture, default administrator rights and the remaining behaviour settings stay in @BotFather. The command menu is generated from the bot's handlers (see [Bot Runtime Lifecycle](./bot-runtime.md)), so it is not edited here.
+Changes are logged with the administrator and the setting names, and recorded in the [Admin Action History](./admin-history.md) without texts or values: a save of several texts of which only some were accepted is recorded as partial, and a refusal carries Telegram's error code. Requests rejected before Telegram is asked, such as an oversized photo, are not recorded. The username, token revocation, menu button, description picture, default administrator rights and the remaining behaviour settings stay in @BotFather. The command menu is generated from the bot's handlers (see [Bot Runtime Lifecycle](./bot-runtime.md)), so it is not edited here.
 
 ## Focused tests
 

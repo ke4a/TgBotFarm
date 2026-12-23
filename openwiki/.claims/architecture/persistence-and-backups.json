@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:772e48e34e111f695788d5669044594cd6e9ae73f3ce45d9bd0944e47be8be71",
+  "pageVersion": "sha256:df7186cc01d9da531beb85e6e67c32071b0fc4a1fcb14c59db664a6279d9bc69",
   "claims": [
     {
       "id": "claim_2b948614a0774b059afd386334a09ac1",
@@ -133,8 +133,8 @@
       "statement": "The control models are mapped to ignore unknown BSON fields, so documents written by older versions (such as BotControlState records with removed fields) remain readable.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/MongoClassMaps.cs#L33-L97",
-          "version": "repo-lines-v1:sha256:af33ec40c6229b11227658ff451d28113fc93188f6fca5c131788021f2b724c4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0Y2M1N2Y5YTAwNTg0NjRjNzA5NTU3ZjA3YzNmMWRlNTc4YjRlODU0OWM4MjNhOTBkMDc1ZjM0NWVhYjM0OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZDJlOWZmNTczNmJlYThkNjJlMTliYzUzM2M2NDU4NzM5MDE1MDhiZWQ4YzI5MTJmMTQwNzFlOTllNGQzMTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyZjRiOWEwNmJmYzJhZTBiN2IyYmU1MzNjOGM3MTc0MWRmZmM4ZjdjOTg0OTc5YjA0ZjljNGJkZTEzMmY4NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4MDRlZjhmMDJlZDQ0NTk4NjhkYmEyYjM4ZjQzNzdkOWQ0MDAzMmFlNzVjNTI2MzkwNzg5N2Q3ZmZlZjc1MWYifQ"
+          "resource": "repo://BotFarm.Core/Services/MongoClassMaps.cs#L33-L125",
+          "version": "repo-lines-v1:sha256:655df480f3dac245459eba1deb26f240f633ab01d52ecf217d14e8bf4d6f5201:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0Y2M1N2Y5YTAwNTg0NjRjNzA5NTU3ZjA3YzNmMWRlNTc4YjRlODU0OWM4MjNhOTBkMDc1ZjM0NWVhYjM0OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YzEzNTkwNjY1NjMyM2QxYzVlYTQxNjU0ZWU2NmFmYjU4NWFjZGNmYWVhY2ExMjFkNWUzMGJmMTkzZWVkZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyZjRiOWEwNmJmYzJhZTBiN2IyYmU1MzNjOGM3MTc0MWRmZmM4ZjdjOTg0OTc5YjA0ZjljNGJkZTEzMmY4NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3NDUxNzE5ZGJkZjkxODViYWYyNDEzMzlkOWVlNDBiY2U3MGIyMjE4NDIzOTNhOGQ2ZWIzMDI0NWI1OGNhNzAifQ"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoBotControlStateStoreTests.cs",
@@ -331,8 +331,8 @@
       "statement": "A real backup and restore leaves a bot's stored settings unchanged and the archive holds no settings.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.IntegrationTests/Backups/MongoDbBackupServiceTests.cs#L175-L268",
-          "version": "repo-lines-v1:sha256:9fecd93f6cd81d2b54f6fc71a17b88a14720c160d2bb41e654ff3d0e7f4a6c93:eyJzZWxlY3RlZExpbmVDb3VudCI6OTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjOWU5OTA0Y2U4MDc1ZTc3MzEwYWZhNjM4OTBlMmRhNTNjNDU5YTBjNmVhNGE4ODk2NWVmY2E0MzhlZjRiOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZGM4NzY3ZGRjMDliN2Y2NDM3NzlhYTVkYzMyNzkwNjI0MzdjMzZjNmE2ZmYyMTRiZmRjZTYzNWY0YTQ0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://tests/BotFarm.IntegrationTests/Backups/MongoDbBackupServiceTests.cs#L177-L222",
+          "version": "repo-lines-v1:sha256:1b56513051280dbfb6947e5fea7ccb0984ffa1119abf579e3a2f8d243b4da3e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjNDliNTZjMDhiMDdjYjkyY2VmNDlhOThhMDc5NjFiNmFjMDQyMDNiM2RhMzI2NjIzNjc1MGZmMjIyNjFlNjIifQ"
         }
       ]
     },
@@ -460,17 +460,31 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Core/Services/AppSettingsDefaults.cs",
-          "version": "repo-file-v1:sha256:17af440e744caef638d9942788ef67e60e8ea3405e599ccaf01eb3b91517b893"
+          "version": "repo-file-v1:sha256:6f2da91df3284210ad8a59aae5d3a3f909c4b1a5c325368e24583270972a887c"
         },
         {
           "resource": "repo://BotFarm/HostedServices/ScheduledJobsOptions.cs#L10-L51",
           "version": "repo-lines-v1:sha256:76fddb76603a8c3898a4c1976b18ebbb4afa39b387ced279c139cb12918d3f05:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MDM3OWNlYzg2ZDRkOWIxZmU5M2MzOWJlM2EyNjU2MTUyZGI4MGNiYWU3Y2I1ZjRlODkyYjMyOTgxMjhjNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhNjdmMjAyZjY4OWNhZGM2NTg2ZTRlZGEyMjY3NjE5MjUxNjZkNDAzYTVhNzMwMmY2NmI2MGFlNjI1MTg0MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c0d7de71e62e46d4af96f84b34dd8688",
+      "statement": "The administrator history lives in the control database's AdminHistory collection, so restoring a bot's backup keeps its entries.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/MongoAdminHistory.cs#L18-L24",
+          "version": "repo-lines-v1:sha256:a2bbbc0fbc93cb5a6811b3fb998867543a351aac0a050ac7883e8f7e2bf1639d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA1ZWI0YjdkOTc0NThlZTdmMmY1MWVmNDRjZTY3ODhmZWIzMjA1N2Y3YWU4YTE1OWJjMjk2YTUyODMwNGFlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDRlY2MyMGI2OWM2NWZkZDg4YTJlNDg1MjAyY2ZmZWRmMjYyMzc3NWU0YTIwODczY2RhNjUzNjliZTcyMDFhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDkxMDM4NmFjNTljNjc2ZjRjMDMwZmU4NDIwNjg5MTIyYzFhNzU0NTlkZjM5M2RhYzQxMzNkNGM4YzM0ZWViOSJ9"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Backups/MongoDbBackupServiceTests.cs#L224-L245",
+          "version": "repo-lines-v1:sha256:a0d87a4e5e7c6370aab61f007c7a1f786fe0aedb53418543ab03f814ab2c175f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YTg5MTUwOWNjNDI2MDg0NjNhZDQ3MWZjMzNkNzhkZDc3OTc4MzIxNzdjZjdmNzcyYjRmNGY0ZDM3MTJkNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3YTEwMjdmM2MwYzY0Zjc0NGNkYmU2MTMyNDkyMTc5NGFiMjkyY2M0ZDU0MTVlYTE1NTMwYzdiMzYwMDY3ZmIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

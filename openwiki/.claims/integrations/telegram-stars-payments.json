@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4849e25ddfb95a0aa0fc1f40394db6df492eddc8e7b3af68bb8ad5e1b81caf03",
+  "pageVersion": "sha256:dc80c1be3ad2a4547274629810b460ca7c5159cad476b79023a7b5dfb3cbc8af",
   "claims": [
     {
       "id": "claim_49dc9ce0d1df40ddb9d1b5af4eb30327",
       "statement": "AddBotPayments registers, per bot, the Donate callback handler, one RefundCallbackHandler per refund callback key, and the /donate, /terms, /support and /paysupport command handlers as keyed services.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L155-L185",
+          "resource": "repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs#L156-L186",
           "version": "repo-lines-v1:sha256:eb988dcf54a3b02207810c110739cbc59d830baa9d59c563fe8088dbe7bcad93:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiZTNiZTdmMzYxYjUyZjFkNGYyNWM0NDFlNjg3OTMzYzQ4MzUyNmM2MzFjOWU1MTBmZjU2ZDUzOGVmYzA3YzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzYjFhMzIxYWE2MzhjMmM5YWIwNjE5NjI1ZTQwOGUzODViNzgwYWM4NjhmZjlhNjRlY2VhMDg5NGQ4OGZjMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmZjA2ZGE2NDU1Mzc1Y2VmZTBlNjYzZDRhM2E2ZmUxMmVlNjAzYzYyMzBhMTI3ZWZkNWNkZGJiM2JjZDQ5OTMifQ"
         }
       ]
@@ -17,12 +17,12 @@
       "statement": "Saving payment settings sorts amounts, trims contact and terms, drops empty terms, forces payment support on while donations are on, and rejects settings with no amounts, too many amounts, out-of-range or duplicate amounts, a missing or too long contact, or too long terms.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L170-L210",
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L201-L241",
           "version": "repo-lines-v1:sha256:bbeb3dc6201393055f93129e11a96ae5c0618ac77c0aa7e3633fff0e387ae40e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NWExZDNjNGRhZTYzYjU5M2EwMzllYjMxMmFiMDBlMzQyMmFmZDVlYTIzYzZiN2Y2OWExZDY5ZDMyZmNkOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiZWZmODM5MjIyOWQ3YjRlNTYxNzhjNzAyZWZjYmRmNTEwMmI5ZGU5NmMzODdiZTBhYThkNjIzNWE5NWFmZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxZjg1MTZkN2U0YzVmYTA0OGM1ZTJlOWY0ODdlNGNiMWE5ZDUxNWFmY2E1NWEzYTczNTg0ZGUyNTAzNjU0OTUifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L70-L126",
-          "version": "repo-lines-v1:sha256:796752eb89c1407cf907a3ae3a340a8268cf16abaa5e75acb2a58001c7115936:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2YTVkZjk5MjYwZTJlMmUzZTBlYmQ5NmFjYTJhYmQ5MDFlNjBhMmUxNjRjMjI3NGFiMWZiNTk1ODEwNjc1MWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNjU5ZGM0MDhlYTVlNTUwM2Y5ZWY5ODA2YTlhODJjYzdjMWUwOTIwYzgyZDkxYzlkNTZkYzNjZWYyNmMyMWMifQ"
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L73-L157",
+          "version": "repo-lines-v1:sha256:5889e1bda20bb7a433c422845cbaf3426aa2970f5eaa82f9097e3faaa89eb9d6:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2YTVkZjk5MjYwZTJlMmUzZTBlYmQ5NmFjYTJhYmQ5MDFlNjBhMmUxNjRjMjI3NGFiMWZiNTk1ODEwNjc1MWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNjU5ZGM0MDhlYTVlNTUwM2Y5ZWY5ODA2YTlhODJjYzdjMWUwOTIwYzgyZDkxYzlkNTZkYzNjZWYyNmMyMWMifQ"
         }
       ]
     },
@@ -35,7 +35,7 @@
           "version": "repo-lines-v1:sha256:7c0690974515ccaf9400dff27302bfe406e78471ea589bc70bd9981d34598d00:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmZWZmNjIyYTNlZDQ1YTE3YzEwZGI4N2IwYzQ2NDk5OWQ0MWFiOGFlNTU4ZjNmNTA0NGU0YzBmZTk3ZDkwMzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlYTcxNmMzOTFlMjcyYTg4OGQyY2FmZjYwNDI1ZjdhOTdlOGVmZDg3NzI4NmNjNjg2ZWU0ZTcyZGUzMzk1YjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L43-L67",
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L46-L70",
           "version": "repo-lines-v1:sha256:7e37d53bf46ec93b584af07f3c04d3593ad7288d13134464cfc7eecc514b293f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjYmQzMTQ3MDA4M2NhZDA1OTllMGYyYzZjNjI3NzRiNTdmOWFkNjlkMzk4YTlmZTNjODc5MDczMGRjYjUxNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhOWZjZTI5MzVmNjcyYjIzMzliMjcyNWMxMmRhOTEzYzUzN2YyOTA3ODg1Njg4ZGVkNWI1MjJiZGRlNjZjY2YifQ"
         }
       ]
@@ -79,8 +79,8 @@
       "statement": "Refund buttons act only in the bot's admin chat; Refund asks for confirmation, Confirm calls RefundStarPayment and marks the notice with the refunding administrator, already-refunded payments are marked as such, and other errors are posted while the Refund button is restored.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Payments/RefundCallbackHandler.cs#L63-L183",
-          "version": "repo-lines-v1:sha256:b8877b71eef84af283c4bcccabd714f86a841c2883bb747724213d7f19c7bbe9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmOWY4YWVlNTRiNzQwZDYzYWI3MWU1NmE1ZGY2ZjU5ZTNlOGRmNTI5OTczZDY5MWQzZTBlMjVjNjg0NGZiZTA3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMWYyMWNmZjI3YzdlNzliNTAyMjcwODg0MTI0MDM5OTcxZmRkMDY1MjQ5MzRmYWQyZjUxODFkZThkNDg0YjA3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1MjQzODQ4MmIxMmI0Nzg0ZDNjNTBhMTg2YzAwMzM0MDZhNmY4MTQ4NDU1YjA4ZjEwM2ZkODNiNTg5MzEwOGJlIn0"
+          "resource": "repo://BotFarm.Core/Payments/RefundCallbackHandler.cs#L66-L186",
+          "version": "repo-lines-v1:sha256:38ba7f3ca3ae3b22ac6788fa63df5fd878642fb774f0eea0a6ef1bbda458cdff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmOWY4YWVlNTRiNzQwZDYzYWI3MWU1NmE1ZGY2ZjU5ZTNlOGRmNTI5OTczZDY5MWQzZTBlMjVjNjg0NGZiZTA3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMWYyMWNmZjI3YzdlNzliNTAyMjcwODg0MTI0MDM5OTcxZmRkMDY1MjQ5MzRmYWQyZjUxODFkZThkNDg0YjA3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0YzFmYzQ1ZjY0MDgzNTQ1MTJlYmNmMjc4ZWY5NGI5MDg2MjVkYzZjNDlkMzk1OTAzZmFhZjA3NWJjYTAwMTk3In0"
         }
       ]
     },
@@ -123,14 +123,34 @@
       "statement": "GetStarBalanceAsync returns NotConfigured, Loaded or Failed instead of throwing for Telegram request failures.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L129-L156",
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L160-L187",
           "version": "repo-lines-v1:sha256:83bef69fca052e9e5c31f442bc2688e46f67e2585601c7dca21a1831eefefd1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZmE5ZTNlMGY2NGM5Y2MzY2I0YWNmMTkzNWJlNmIyZjI5ZDBmODI5NTEyOWY1N2RhMTE1NTdiMzhjYTg5YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlNGVjNWNiNzg1NDg0NTExNmU4NWMxMTY4NzNiYmI3MWExODNlMDJmZDQ2YTVlNDJlMzNmMDhjNGRmOGRiNDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1c8f074ecbb4c72866cf5c2a096e27b",
+      "statement": "A payment settings save that changes a field, or fails to store a change, is recorded in the admin action history with the names of the changed fields; rejected and no-change saves are not recorded.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/PaymentsService.cs#L96-L156",
+          "version": "repo-lines-v1:sha256:295f18d86b67a64fda065fb6bdf20c841badbc7771ff6e0130a2d056c039bdf8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwMjRmYzk1YmQ5YTkxNTJkZjBjY2UzZGQwNWRlYTY3MTg2OGM1YTQ2NGNlZTNmODA5OGE4Mzc2MzdkMzQxYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZDc5MzMxZjVlMzZkZjFhNWQ1YmI0MDY3MmUzOThhMGVmNzgyYzU0ZTg3MmU5YzExZmMyNGRlZDg2ZmFjZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyNTRlNDI5OWY4NzNlMDQ1YjkwM2I2Njk1NzIyOGMzMzJiMDNiNTQ4NzJlNzE4OTljYThlYmI0OGNlZjJkNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxZjIxY2ZmMjdjN2U3OWI1MDIyNzA4ODQxMjQwMzk5NzFmZGQwNjUyNDkzNGZhZDJmNTE4MWRlOGQ0ODRiMDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d1ae5ef6fcc546e7b63864340e1bf009",
+      "statement": "A confirmed refund that Telegram accepts or refuses is recorded in the admin action history under the pressing administrator's Telegram name and ID, with the donor ID and Stars amount, before the notice is edited; refusals carry a reason and Telegram's error code.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Payments/RefundCallbackHandler.cs#L112-L216",
+          "version": "repo-lines-v1:sha256:c6bee6294fd35ea9f482cdcbec1400fc7f9701ba33f3fd81dac0a6ae4b6f57fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyOTFhMDUyMzMyYTU3YTBhOGFlMzUyYTI1N2ExMzA0MDdjMzYyNjRkYjM4NzcyMmIwZGFmMWQyZmVjMDQ5YjU5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxOWQ3MmEwZjk1M2QzNjc1M2ZkZTllOWNmZTA4Y2EwNmIxOGZjMjFjZjkzNjdhODgzMWI1Y2I3N2NmNWQxZDBhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxMThiNTA5NjFmYmI1M2VjNjIzMTFjMjI3ODU0YjgzMzY1MGFlNjNmYTc4MmNkMjNmNGRkYjVlOGZhMWVkMTJiIn0"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

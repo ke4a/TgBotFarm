@@ -10,6 +10,10 @@ sources:
     resource: repo://BotFarm.Core/Abstractions/IBotRegistry.cs
   - id: openwiki-source-f7b5276387c414e43cea1d68
     resource: repo://BotFarm.Core/Abstractions/ICommandHandler.cs
+  - id: openwiki-source-387fc65a1a4bda06ed95922a
+    resource: repo://BotFarm.Core/Abstractions/IConfigButton.cs
+  - id: openwiki-source-d6c65d65e7204bd4fbd4d0c4
+    resource: repo://BotFarm.Core/Abstractions/IConfigToggle.cs
   - id: openwiki-source-d150e8d260bda8b7c7d64ae2
     resource: repo://BotFarm.Core/Base/BotModuleAttribute.cs
   - id: openwiki-source-c20f310ef0f21eb05cbaa2d6
@@ -20,6 +24,8 @@ sources:
     resource: repo://BotFarm.Core/Extensions/ServiceCollectionExtensions.cs
   - id: openwiki-source-ef49977dd991e45175722186
     resource: repo://BotFarm.Core/Health/BotStatsHealthCheckBuilderExtensions.cs
+  - id: openwiki-source-2205625e9661a61732854cc7
+    resource: repo://BotFarm.Core/Services/BotCommandMenu.cs
   - id: openwiki-source-69c16ef7b489cc9e0c8f29d0
     resource: repo://BotFarm.Core/Services/BotModuleDiscovery.cs
   - id: openwiki-source-946d75c27177bf361d033b02
@@ -60,8 +66,6 @@ sources:
     resource: repo://TestBot/Controllers/UpdateController.cs
   - id: openwiki-source-b273e7de5ce8bb6689e05057
     resource: repo://TestBot/Extensions/ServiceCollectionExtensions.cs
-  - id: openwiki-source-95cab4955d797ab14333afb9
-    resource: repo://TestBot/Handlers/Commands/ClearChatDataCommandHandler.cs
   - id: openwiki-source-7f1ffe359debc4d1ba6e1788
     resource: repo://TestBot/Models/GifData.cs
   - id: openwiki-source-66cfed0bff7015b74aadf547
@@ -70,10 +74,10 @@ sources:
     resource: repo://TestBot/Services/TestBotDatabaseService.cs
   - id: openwiki-source-f9f5e32d1481d29435f8e1e0
     resource: repo://TestBot/TestBotModule.cs
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # Adding a Bot Module
@@ -97,7 +101,7 @@ The template's source name `BotTemplate` becomes the bot name, and `bottemplate`
 - `Constants` with the bot name and empty `Commands` and `Callbacks` structs to fill in;
 - `ServiceCollectionExtensions` registering the bot's markup service, keyed update service, keyed bot service, and one database service exposed as keyed `IDatabaseService` and `IMongoDbDatabaseService` plus the bot's own interface;
 - an update service deriving from `UpdateService<<BotName>ChatSettings>` with an empty `OnUpdate`, an update controller, a bot service, and a database service deriving from `MongoDbDatabaseService`;
-- a dashboard page at `/<botname>/dashboard` rendering the shared `BotDashboard` layout and reading its own texts from an admin translation set, `en-US`, `ru-RU`, and `uk-UA` chat-message translations under `Languages/<BotName>/` (including the `/start` and `/changelanguage` menu descriptions), and matching admin UI translations under `AdminLanguages/<BotName>/`;
+- a dashboard page at `/<botname>/dashboard` rendering the shared `BotDashboard` layout and reading its own texts from an admin translation set, `en-US`, `ru-RU`, and `uk-UA` chat-message translations under `Languages/<BotName>/` (including the `/start` menu description), and matching admin UI translations under `AdminLanguages/<BotName>/`;
 - `tests/<BotName>.UnitTests` with module tests for discovery and keyed registrations;
 - `tests/BotFarm.IntegrationTests/Bots/<BotName>/<BotName>Tests.cs`, which starts the whole app with `BotFarmAppFactory` and checks that `/start` replies with the welcome from the bot's translations and that its database service gives a new chat the default language. The shared platform tests under `Host/` already cover every referenced bot, so this file is for the bot's own commands and queries.
 
@@ -132,11 +136,20 @@ Until a token and admin chat are saved the bot is "Not configured": it cannot be
 Register bot-scoped services **keyed by the bot name**. The host's coordinator, backups, dashboards, and notifications resolve them through `IBotRegistry`, and `GetServicesForAllBots` throws if any bot lacks one. TestBot registers:
 
 - `IBotService` → a class deriving from `BotService`, keyed singleton. It owns the Telegram client (created from the current token on first use and dropped by `ReloadClient` when the token changes) and webhook calls. `GetMe` runs in `Initialize`, and the bot-specific setup goes in an override.
-- `IUpdateService` → a class deriving from `UpdateService<TChatSettings>`, keyed scoped. The base class already routes `/start`, `/changelanguage`, language callbacks, the bot-joined welcome, and supergroup chat migration. Override `OnUpdate` for the bot's own behavior, `OnChatMigrated` for one-time side effects after a chat's data has moved to its new supergroup ID (the default does nothing; send any message to the new ID, because the old group no longer accepts messages), or `ProcessUpdate` for entirely different routing.
-- `ICommandHandler` / `ICallbackHandler` implementations, keyed scoped. A command handler may also set `IsAvailable` (when `false` the command is left out of the menu and not answered) and `IsEphemeral` (replies only the sender sees). They are injected into the update service with `[FromKeyedServices(name)]` and dispatched by their `Command` or `CallbackKey`. To show a command in Telegram's command menu, give its handler a `DescriptionKey` (a key in the bot's `Languages/` files, with text in each language that should list it) and, if needed, a `Visibility` (`Everyone` by default, `GroupAdmins`, or `PrivateChats`); the menus are registered whenever the bot is enabled. Command names must be `/` plus 1–32 lowercase letters, digits or underscores. `/start` and `/changelanguage` use the `StartCommandDescription` and `ChangeLanguageCommandDescription` keys. `/donate`, `/terms`, `/support` and `/paysupport` are registered for every bot by the host; a bot must not register its own handler for them. See [Bot Runtime Lifecycle](../architecture/bot-runtime.md#command-menus).
+- `IUpdateService` → a class deriving from `UpdateService<TChatSettings>`, keyed scoped. The base class already routes `/start`, `/config` and its dialog, the bot-joined welcome, and supergroup chat migration. Override `OnUpdate` for the bot's own behavior, `OnChatMigrated` for one-time side effects after a chat's data has moved to its new supergroup ID (the default does nothing; send any message to the new ID, because the old group no longer accepts messages), or `ProcessUpdate` for entirely different routing (pass callback queries on to the base method, because it makes the config dialog's availability and administrator checks, which `HandleCallback` alone does not).
+- `ICommandHandler` / `ICallbackHandler` implementations, keyed scoped. A command handler may also set `IsAvailable` (when `false` the command is left out of the menu and not answered) and `IsEphemeral` (replies only the sender sees). They are injected into the update service with `[FromKeyedServices(name)]` and dispatched by their `Command` or `CallbackKey`, which must be unique within the bot and not reserved (see [Config buttons and toggles](#config-buttons-and-toggles)). To show a command in Telegram's command menu, give its handler a `DescriptionKey` (a key in the bot's `Languages/` files, with text in each language that should list it) and, if needed, a `Visibility` (`Everyone` by default, `GroupAdmins`, or `PrivateChats`); the menus are registered whenever the bot is enabled. Command names must be `/` plus 1–32 lowercase letters, digits or underscores. `/start` uses the bot's `StartCommandDescription` key, and `/config` the shared `ConfigCommandDescription` key, so a bot does not describe it. `/donate`, `/terms`, `/support` and `/paysupport` are registered for every bot by the host; a bot must not register its own handler for them. See [Bot Runtime Lifecycle](../architecture/bot-runtime.md#command-menus).
 - `IDatabaseService` and `IMongoDbDatabaseService` → one class deriving from `MongoDbDatabaseService`, registered once as a singleton and exposed under both keyed interfaces (plus any unkeyed bot-specific interface). Its database defaults to the lowercase bot name.
 
 Services receive their identity with `[FromKeyedServices(Constants.Name)] BotIdentity identity`. See [Bot Runtime Lifecycle](../architecture/bot-runtime.md) for what the base classes do and [Persistence and Backups](../architecture/persistence-and-backups.md) for the database base class.
+
+## Config buttons and toggles
+
+Put a bot's chat settings in the `/config` dialog instead of giving each one a command. Register a keyed `ICallbackHandler` that implements one of these; the dialog lists them in registration order:
+
+- `IConfigButton` opens the bot's own screens. It has a `LabelKey` (a key in the bot's language files), `AdminOnly`, and an optional `IsAvailable`. `Handle` gets an empty parameter for the button itself; the buttons on its screens should use the same callback key with a parameter (`<key>:<parameter>`), because the platform's availability and administrator checks go by key. End each screen with `MarkupService.AddConfigBackButton`, and edit the dialog message rather than sending a new one. TestBot's `ClearChatDataCallbackHandler` is the reference.
+- `IConfigToggle` is for one on/off chat setting. Implement only `IsOn(chatId)` and `SetOn(chatId, on)`; the platform shows the state, handles the press and redraws the dialog. `IsOn` runs for every available toggle each time the main screen is drawn, so keep it cheap: a field on the bot's chat settings class, read and saved through its database service, is the usual place.
+
+Telegram limits callback data to 64 bytes, including the key. A key used twice, or one of the reserved keys `/start`, `/config`, `config`, `config-language`, `config-close` and `language-set`, makes the update service's constructor throw. Enabling a bot builds that service, so the mistake shows as a failed enable. The dialog's behavior is described in [Bot Runtime Lifecycle](../architecture/bot-runtime.md#config-dialog).
 
 ## Storing bot data
 
@@ -153,7 +166,7 @@ Add a controller deriving from `UpdateControllerBase`, with `[ApiController]` an
 ## Health checks, pages, and text
 
 - The host adds every bot's stats check, which reads the chat count through the bot's keyed `IDatabaseService` and is unhealthy when the query fails. Override `AddHealthChecks` only to add the bot's own checks on the shared builder; TestBot and the template add none.
-- Routable pages in the module's components assembly are served automatically. The layout links each module to `/<Name>/dashboard` (with the bot's stored emoji, or a robot icon when none is set), so provide a page there. The page sets its own `PageTitle` and renders `BotDashboard` from `BotFarm.Shared` with the bot name. `BotDashboard` fills the layout's `TitleSection` with the bot name and, when `Telemetry:DashboardUrl` is set, the `ActionsSection` with a Metrics link to the Grafana dashboard filtered to the bot; it places the backup and chat cards in the wide column and the profile (`DashboardBotProfile`), settings (`DashboardBotSettings`), payments (`DashboardPayments`), webhook (`DashboardWebhook`) and stats cards in the narrow one (a save from the settings or webhook card recreates them so they show the current settings), so cards added to `BotFarm.Shared` later reach every bot unchanged. Optional slots customize it: `Footer` fills the `FooterSection`, `Stats` replaces the stats card (for example a `DashboardStats` subclass that overrides `LoadAdditionalStats`), `MainExtra` and `SideExtra` append cards to the wide and narrow columns, and child content adds grid items after both columns. TestBot's page passes only the footer.
+- Routable pages in the module's components assembly are served automatically. The layout links each module to `/<Name>/dashboard` (with the bot's stored emoji, or a robot icon when none is set), so provide a page there. The page sets its own `PageTitle` and renders `BotDashboard` from `BotFarm.Shared` with the bot name. `BotDashboard` fills the layout's `TitleSection` with the bot name and the `ActionsSection` with a link to the History page filtered to the bot and, when `Telemetry:DashboardUrl` is set, a Metrics link to the Grafana dashboard filtered to the bot; it places the backup and chat cards in the wide column and the profile (`DashboardBotProfile`), settings (`DashboardBotSettings`), payments (`DashboardPayments`), webhook (`DashboardWebhook`) and stats cards in the narrow one (a save from the settings or webhook card recreates them so they show the current settings), so cards added to `BotFarm.Shared` later reach every bot unchanged. Optional slots customize it: `Footer` fills the `FooterSection`, `Stats` replaces the stats card (for example a `DashboardStats` subclass that overrides `LoadAdditionalStats`), `MainExtra` and `SideExtra` append cards to the wide and narrow columns, and child content adds grid items after both columns. TestBot's page passes only the footer.
 - Text the bot sends to chats is loaded from `Languages/<botName>/<locale>.json` in the app's output folder. `GetLocalizedString` looks in the bot's file for the chat's language, then the shared set `Languages/Shared/` for it (texts every bot uses, such as the payment messages), then the bot's and the shared file for the default language, and returns an empty string only when none has the key. The language chooser only stores languages the bot has a file for, so add a `<locale>.json` per language the bot should offer.
 - Text on the bot's dashboard page comes from the admin UI translation set `AdminLanguages/<BotName>/<culture>.json`, named after the bot's assembly. Inject `IStringLocalizer<YourPage>` and use keys such as `Page.Title`, `Page.Heading` and `Page.Footer`, as the template and TestBot do. A set must have an `en-US` file and may use only the languages of the shared set; a key missing in the current language falls back to English. The shared cards are already localized. See [Admin UI Localization](../architecture/admin-localization.md).
 

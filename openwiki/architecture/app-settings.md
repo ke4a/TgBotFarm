@@ -3,9 +3,6 @@ type: architecture
 title: App Settings
 description: How the application-wide settings that administrators edit on the dashboard (backup schedule and retention, the SFTP connection, the memory threshold, the restart interval and the log level) are stored in MongoDB, protected, validated, loaded at startup and applied without a restart.
 tags: [settings, configuration, mongodb, data-protection, dashboard]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
 sources:
   - id: openwiki-source-fa1fd48ae85e6ab6689f6481
     resource: repo://BotFarm.Core/Models/AppSettingsDocuments.cs
@@ -39,7 +36,10 @@ sources:
     resource: repo://BotFarm/Logging/LogLevelController.cs
   - id: openwiki-source-28081e19fa0768d84d8b5007
     resource: repo://BotFarm/nlog.config
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # App Settings
@@ -89,6 +89,8 @@ Each has an `AppSettingsChangeTokenSource<TOptions>` bound to its groups, so `IO
 - `Failed` — the store write failed or could not be confirmed.
 - `Saved` — the store accepted the write; only then does the provider apply the new document and fire the group's change token. A save that changes nothing returns `Saved` without writing.
 
+A save or reset that changes the group is recorded in the [Admin Action History](./admin-history.md) with the names of the changed settings and whether each secret was replaced or cleared, never a value. A failed store write is recorded as failed with `StoreUnavailable`; `NotLoaded`, `Conflict`, `Invalid` and a save or reset that changes nothing are not recorded.
+
 Validation covers: a 24-hour backup time and an IANA time zone known to the system; retention counts from 1 to 365; SFTP port 1–65535, and when a host is set, a user name, a SHA256 host key fingerprint and a password or a readable private key (checked with its passphrase); a memory threshold from 1 to 1,048,576 MB; a restart interval of 0 or 1–720 hours; and a known log level. Reset removes the group's document when the expected version still matches, so every setting returns to its default; it also clears a group that was invalid.
 
 ## Dashboard dialogs
@@ -105,4 +107,4 @@ Each dialog shows a conflict (settings changed since they were opened) with the 
 
 `tests/BotFarm.Core.UnitTests` covers the provider, service, validator, protector and options setups; the integration tests cover `MongoAppSettingsStore` against MongoDB; `tests/BotFarm.UnitTests` covers the startup loader, `LogLevelController` and the host dialogs with bUnit. See [Testing Strategy](../testing/strategy.md).
 
-Related: [Persistence and Backups](./persistence-and-backups.md), [SFTP Backup Copies](../integrations/sftp-backup-copies.md), [Metrics and Observability](../operations/observability.md).
+Related: [Admin Action History](./admin-history.md), [Persistence and Backups](./persistence-and-backups.md), [SFTP Backup Copies](../integrations/sftp-backup-copies.md), [Metrics and Observability](../operations/observability.md).

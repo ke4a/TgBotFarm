@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:64c2b8a1318416e0b9589417d3d5b6e15b4088d2415de4b68291ef467408fe39",
+  "pageVersion": "sha256:52ad5aece61c25ec95eefb99eaa6b4fa5ce7de9fe13d9078ef11612360ba786f",
   "claims": [
     {
       "id": "claim_cb9dee1c1f314ea7b83081ea1518b452",
       "statement": "BotControlStartupService waits for application start and then calls BotControlCoordinator.InitializeAsync, which loads each bot's settings and desired state and applies the matching webhook transition through IBotWebhookInitializer only when the settings are usable.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L655-L689",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L712-L746",
           "version": "repo-lines-v1:sha256:23b11e9eb279d489ec7964684c78a2db2ceb47b60233049723b7fb88eb6409fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ODNkNDhkMTY2ZDIyNjQ4ZWU1NmQ4NjVjN2Q1MzQ5MDIwZjRkZTMzNzM1ODMzNTRmYjJlOGU4YzBkNTFmZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhZjgxN2RmNmNmYWQxMjU0NGQzYjFhMzEwZjU3ZGQxOWQ5YjRjZGU2NzA4ODhkMjI2Y2FkNTk3MGM0MmU4YTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkMWU4ZGI2NmUwZjM4MWE0N2MxNWJiNWQ3MjNkODZlNjVlMjg3ZjFiMzViNDNmOGU4NmY2MzY0MmViNWFiYWIifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L74-L97",
+          "resource": "repo://BotFarm.Core/Services/BotControlCoordinator.cs#L77-L100",
           "version": "repo-lines-v1:sha256:41f658713f9d2f43c2a8024f40be51a2ed3fae327c643edaa93be614f7918961:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMzhkMTRmNWYzNjUzZjFlZTkwYzJlNGIzZTUzNmZkZDQxOTA5NWZlYTY1NjA1MDMxOTM0OWZkZmVkNjU5YzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxNWFlMTE0MjFlMzg5OWEyOWJjNGY5YTQ2MmE0MGNlMDM5OGFiNGEwYWRlMTBhMjExZGIyZjgzYzg5Zjk0NjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1NzUwZTQzNzM0NGM1MDJmZDM0MWUxMTU4MDYzYzBiMWYzYWI3OTA2MDc3ZDk0M2EzZjc3NDA1Yzg2MmFmYjAifQ"
         },
         {
@@ -25,8 +25,8 @@
       "statement": "For enabled bots, BotWebhookInitializerService initializes the bot, chooses the first matching registered resolver for the WebHookUrl read from WebhookOptions, and sets the endpoint to the resolved base URL plus /api/<bot-name>/update; a missing WebHookUrl is empty and no matching resolver throws InvalidOperationException.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotWebhookInitializerService.cs#L15-L53",
-          "version": "repo-lines-v1:sha256:09cf0d196d8b1e7cc2630663df58c81fcafabdfa047e5c812bc6473fc189733c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1YjcwZGQxNGM4OTllNTBmOTllZjM5MTkyNTZlZjQ1YjllYjAyNjU5N2U0MDY0OWRkMjMwZDYxZDNkNThlNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4YTQzNDg3Yzg0NzA1NTc5ZDRiMDg1ODc5NjkwMmZhYTQxZjFkMmU3M2ZkMTliYmU4MTQxNjVjOWQzMGZjNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYWQzMDllYTdiMzNlYjRlYjZhYTk1MzhmNDU1YzUyMmUxNjExZGZmNjBhZDRmODMwMThiODQ5NDNhYjIxZGEifQ"
+          "resource": "repo://BotFarm.Core/Services/BotWebhookInitializerService.cs#L28-L59",
+          "version": "repo-lines-v1:sha256:6bf8a639ce519ec9768ca6434c3fe35b39bf31ad1b2c35eb8808cd2b06080242:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzY2E5OGQyODdkMzkyMzU4MDMyM2Q3OWQxMDM2NjcxZmQ2MGRjNmNhYWM2MzEzYTZhMTM1MmRhYTBiYmM0ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiYWY3YWRkNzc4MjI1ZjlmMDc0ZjllYTQwOWYxYjY2ZDg4MWYwOTY3YTQ0NzVmZjFhYzI2ZjM0MWZmOThjYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYWQzMDllYTdiMzNlYjRlYjZhYTk1MzhmNDU1YzUyMmUxNjExZGZmNjBhZDRmODMwMThiODQ5NDNhYjIxZGEifQ"
         },
         {
           "resource": "repo://BotFarm.Core/Services/WebhookOptions.cs",
@@ -34,7 +34,7 @@
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BotWebhookInitializerServiceTests.cs",
-          "version": "repo-file-v1:sha256:ce0573efa3291333b85b5e57cec3ee9e5e203275a5089717098ee635c40354b2"
+          "version": "repo-file-v1:sha256:8e5240c67e2475a1e78de735ea4c9362009d0e4d6190e9ce1b989b6afafb15e5"
         }
       ]
     },
@@ -135,12 +135,12 @@
       "statement": "Each webhook enable operation initializes the bot before resolving the configured base URL and setting the bot-specific endpoint; it resolves per operation rather than sharing a cached URL, while disable delegates to the bot's Pause operation.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotWebhookInitializerService.cs#L28-L41",
-          "version": "repo-lines-v1:sha256:152c75010d757ebbf663b1cd3519e842e93fbeb2cced85a787a68504ba6bb22f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzY2E5OGQyODdkMzkyMzU4MDMyM2Q3OWQxMDM2NjcxZmQ2MGRjNmNhYWM2MzEzYTZhMTM1MmRhYTBiYmM0ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3NmZkNTUyOWQ5ZjNmZmMzNjZjMjk2ODg4MzY2MDExYzg2MjZjMDAzMjhlNGZlYTY5NGVkYmM1MmJjZGVjMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiOTAxZTBjN2E1MDZkNTVlMzMzZDA0NjhmY2IxYmIxZWM5MTJkYzgyYTY2YTE3MDVhODdmYTZhNzVjMWViM2IifQ"
+          "resource": "repo://BotFarm.Core/Services/BotWebhookInitializerService.cs#L28-L47",
+          "version": "repo-lines-v1:sha256:d922a4a1f7f25d1a942f42b583bc948f6a4e98d2e618be08706a7a584cb6a8c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzY2E5OGQyODdkMzkyMzU4MDMyM2Q3OWQxMDM2NjcxZmQ2MGRjNmNhYWM2MzEzYTZhMTM1MmRhYTBiYmM0ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiYWY3YWRkNzc4MjI1ZjlmMDc0ZjllYTQwOWYxYjY2ZDg4MWYwOTY3YTQ0NzVmZjFhYzI2ZjM0MWZmOThjYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiOTAxZTBjN2E1MDZkNTVlMzMzZDA0NjhmY2IxYmIxZWM5MTJkYzgyYTY2YTE3MDVhODdmYTZhNzVjMWViM2IifQ"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BotWebhookInitializerServiceTests.cs",
-          "version": "repo-file-v1:sha256:ce0573efa3291333b85b5e57cec3ee9e5e203275a5089717098ee635c40354b2"
+          "version": "repo-file-v1:sha256:8e5240c67e2475a1e78de735ea4c9362009d0e4d6190e9ce1b989b6afafb15e5"
         }
       ]
     },
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs",
-          "version": "repo-file-v1:sha256:7ad91ec54de0f54f0067e16e6b5deed9b4ec713bd4b6f74d25ebb1717f61d721"
+          "version": "repo-file-v1:sha256:08d5ed9bef444c15b71330480ca2d90b8d5e9a0febc02f212803cf14083c15fa"
         }
       ]
     },
@@ -200,7 +200,7 @@
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs",
-          "version": "repo-file-v1:sha256:7ad91ec54de0f54f0067e16e6b5deed9b4ec713bd4b6f74d25ebb1717f61d721"
+          "version": "repo-file-v1:sha256:08d5ed9bef444c15b71330480ca2d90b8d5e9a0febc02f212803cf14083c15fa"
         }
       ]
     },
@@ -258,15 +258,15 @@
     },
     {
       "id": "claim_b7fd4aad5ab2423abb8de608e78fb6d0",
-      "statement": "TelegramBroadcastService resolves the bot's client before starting, then sends HTML messages one chat at a time 50 ms apart, retries a chat after Telegram's retry_after on 429 up to three attempts, continues past failed chats, and allows only one running broadcast per bot.",
+      "statement": "TelegramBroadcastService resolves the bot's client before starting, then sends HTML messages one chat at a time 50 ms apart, retries a chat after Telegram's retry_after on 429 up to three attempts, continues past failed chats, and rejects a second broadcast for the same bot with BotControlBusyException while one is running.",
       "evidence": [
         {
           "resource": "repo://BotFarm.Core/Services/TelegramBroadcastService.cs#L130-L170",
-          "version": "repo-lines-v1:sha256:cd71cdf4ebf20802357a56d9e5e2a70fac000b39f9e5295dbe89ca7f3abbdbd3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMDFmYTRiNWQ0OGEyNmIyMjZhNDI1ZTViMWMwNjU3MzYwZDg1ZTI3ZGUwYmE3NzgzYTQ0MjYyZjZkZjZjMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkOGU4YTQ2YzBkOWYwYmJhNTExNDE0NThmNDc4MzYyMzgxMDZhMTkwMDVhM2VmZDQ4YTZhMzE4YTdkZWEzOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0Yjg2Yjg2MGY0YTVmMGU5MTVlMTIyMWM5OGM4MzE4YWY5Mjc5NDczMTI3OTVlYzA1NTJmNGVhZDFmNThhYzcifQ"
+          "version": "repo-lines-v1:sha256:81c8e10ab2f409b21de903a00b123711a2737b5d01a99eb1a5f7c46259fe1cde:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYWRlMjY3YWE3YzUwMTM0OTYxMjc2OTM5MWEyZjc2NmU5NmViOWNjOGMzMWQ4Mjk4NTU0NjI2MTEwZjBjMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxOWI4NGQ1MThjOWQ2MDVhMmJmNTRhN2ZjOWJiMmM1MjNmNGY4MGM0NmVlMzIzOWU2MjRiNmJiZjQ5NmFkNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4ZGZjY2E4Mjg0MjY2ZjViYTEzNDBkMzI3MmEzMTc3NTFmNTNjOTY5MzI1YTcyMTYwY2Q4MWMxODhkZThkMTUifQ"
         },
         {
-          "resource": "repo://BotFarm.Core/Services/TelegramBroadcastService.cs#L20-L90",
-          "version": "repo-lines-v1:sha256:25f64dd0c0c43ccd5d53c798f9815347e16aefbc8c04fe39972bfe96741f676f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4MjdhOTkwM2JjNDUzM2Q4NDU2MWQxMjU3MjgxNzJmNmI1NGY5OTcwNjlkOGQ5ZGVlODEyYWJiYTkyZGFiNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwMGZlODhkYTY3NTllM2RjNGUxYTIwNTZjZGEyYTU3NDRmNTJjNjYyZDRmM2QzMDIxYjg4YzIxYTkyZmFhZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MDhiNGQ0Y2FmNDZlZDQ4ZmMwMWUwZmFhZTI2NzliNTFmMDU5Zjc5ZGE1MzhhNDMwMzI5MWExYzU1OTQzMzEifQ"
+          "resource": "repo://BotFarm.Core/Services/TelegramBroadcastService.cs#L20-L128",
+          "version": "repo-lines-v1:sha256:839289201ade2ab166b674a9179ceb3dd6a0569266c48f22df3c96081334155a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3MDBmZGQ4M2U3MDkzM2UxMGE3OTZmMGVmMWUzNGY2MDlhN2UwY2UzYTA2ZmFhZTM1OWI3MjI3NzAxMzM5MmVmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlNmIwNDQ5MTQ2OTcyMmU4MzYzYTk0ZTQwNDQ1MzhlMDEzYTJhMjE3ZTM2YjFlNTY4YmE2MGFjYjdiNGM4ZjJlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3ZTEzMGRmMDk0MTA0YTExYTdlNGM1ZGRmYzk0OWRhM2E4YTkxNjMxMjg3YTM1YzhhMTlkZjQ3N2M0NTdlZGRmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0YjY1Y2EyYjE4YTZkMDI0Y2Y4ODRjYWRhNzE3NjhmYTVkN2E1MjYyMzhkYzQ0OTg0NDc2Y2VkNTkwMTIyNzcwIn0"
         }
       ]
     },
@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs",
-          "version": "repo-file-v1:sha256:7ad91ec54de0f54f0067e16e6b5deed9b4ec713bd4b6f74d25ebb1717f61d721"
+          "version": "repo-file-v1:sha256:08d5ed9bef444c15b71330480ca2d90b8d5e9a0febc02f212803cf14083c15fa"
         }
       ]
     },
@@ -323,14 +323,24 @@
       "statement": "Command menu registration loads the bot's payment settings first so the menus list the payment commands that are on, building them with payments off when the settings cannot be read.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Core/Services/BotWebhookInitializerService.cs#L55-L104",
+          "resource": "repo://BotFarm.Core/Services/BotWebhookInitializerService.cs#L61-L110",
           "version": "repo-lines-v1:sha256:e422671086b2715f708d06570a6992ca0fdfd00e5c4878509cf62c0fa1c4b919:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjdmNGZjOTI2OWI3MDY0MDZkZTg5MWI2NTM0NWM3NWFkZTk0OWJjZDY3NjM1YzFmZDIyNWRlOGJlMjkzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1NGEzYzgxMTI0MzBjOWIzOGM3Yjc4N2I1M2Q2ZjI1YTZmMTRkNzhmM2M4MmYwMjlmYjYwYjE4OTIyNWMyNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c070e04d795e4252a71c8dbd3267a5d8",
+      "statement": "Enabling a bot builds its update service before the webhook is set, so handler key clashes fail the enable instead of the first delivered update.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm.Core/Services/BotWebhookInitializerService.cs#L32-L41",
+          "version": "repo-lines-v1:sha256:521c5c4221563e3df736d3634f051a5fa9bb4c7d18398f16050849cfbf947c4e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiOWMxMmY2ZTk0ZTE5OTQ0ZDM5MTJkNWFiOGM4YWVkYmI2MzVhZjUyODI4MjMwNDQ0Nzg5YzAxNjk2ZGU1NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMDE1ZTdkZmI3YzZkZWU0OTZiZWIwN2ZkZjA1ZmQzYWI5NjRjNzIyZDUzNjE1Mjc4OTkzMGY0YzY5NGRiMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4Zjk0N2VlZWRiODBjNzk5YWE5MmU3OGEzMDM1NTZjMTY0MjUzMDQ5ODJhZmE1YTRiN2ZiMWI2Yjg0YjU1OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZjc2M2YzMzc3NGEzMWQ1ZDMzM2VmOWI0ZjBjMzY1MmEzYzJlMGJmOWJiMzFkZDA3MjZkOGI2MjMwODRhOWQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

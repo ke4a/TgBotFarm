@@ -3,9 +3,6 @@ type: integration
 title: Telegram Star Payments
 description: How bots accept Telegram Star donations, answer payment support commands, notify administrators and refund donations, and how operators configure payments per bot from the dashboard.
 tags: [payments, telegram-stars, donations, refunds, dashboard, integration]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
 sources:
   - id: openwiki-source-97e8c28339d027a055eb5bf6
     resource: repo://BotFarm.Core/Controllers/UpdateControllerBase.cs
@@ -29,7 +26,10 @@ sources:
     resource: repo://BotFarm.Core/Services/PaymentsService.cs
   - id: openwiki-source-5936765c99e3156515d8fb38
     resource: repo://BotFarm.Shared/Components/PaymentSettingsDialog.razor.cs
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # Telegram Star Payments
@@ -70,7 +70,7 @@ A bot with no stored document has defaults: everything off. `PaymentLimits` sets
 
 ### Saving
 
-`PaymentsService.SaveAsync` builds the new settings from a `PaymentSettingsChange`: amounts are sorted, the contact and terms texts are trimmed, empty terms entries are dropped, and payment support is forced on while donations are on. It then validates and returns `PaymentSettingsSaveResult.Rejected` with a list of problems (`NoAmounts`, `TooManyAmounts`, `AmountOutOfRange`, `DuplicateAmount`, `ContactRequired`, `ContactTooLong`, `TermsTooLong` per language, or `StoreUnavailable` when the write fails), or `Saved` after the upsert. The log line for a save names the administrator and the fields that changed.
+`PaymentsService.SaveAsync` builds the new settings from a `PaymentSettingsChange`: amounts are sorted, the contact and terms texts are trimmed, empty terms entries are dropped, and payment support is forced on while donations are on. It then validates and returns `PaymentSettingsSaveResult.Rejected` with a list of problems (`NoAmounts`, `TooManyAmounts`, `AmountOutOfRange`, `DuplicateAmount`, `ContactRequired`, `ContactTooLong`, `TermsTooLong` per language, or `StoreUnavailable` when the write fails), or `Saved` after the upsert. The log line for a save names the administrator and the fields that changed. A save that changes a field, or fails to store one, is also recorded in the [Admin Action History](../architecture/admin-history.md) by field name.
 
 After a successful save the dialog re-registers the bot's command menus when the bot can process updates, so `/donate`, `/terms`, `/support` and `/paysupport` appear or disappear without a restart.
 
@@ -91,6 +91,8 @@ Replies go only to the sender: `PaymentReplies` answers an ephemeral message wit
 ## Refunds
 
 Refund buttons work only in the bot's admin chat. Pressing Refund swaps the keyboard for Confirm and Cancel; Cancel restores the Refund button. Confirm calls `RefundStarPayment` with the donor ID from the callback data (`<donorId>:<amount>`) and the payment ID read from the notice's code entity. On success the notice gets a line naming the administrator who refunded it and loses its keyboard. If Telegram reports the payment as already refunded, the notice is marked so; any other error is posted as a reply to the notice and the Refund button is restored.
+
+Both outcomes of a confirmed refund go to the [Admin Action History](../architecture/admin-history.md) under the Telegram name and ID of the administrator who pressed Confirm, with the donor ID and amount; a refusal carries `AlreadyRefunded` or `RefusedByTelegram` and Telegram's error code. Only an answer from Telegram counts: when the request itself fails, the exception propagates and nothing is recorded. The refund is recorded before the notice is edited, so a failed edit does not lose the entry.
 
 Refund callbacks arrive through the bot's webhook, so they work only while the bot is enabled and accepting updates (see [Bot Settings](../architecture/bot-settings.md)).
 

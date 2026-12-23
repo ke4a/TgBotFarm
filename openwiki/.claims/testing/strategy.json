@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:218b22f2ca1595925c25210865e0b98e4de759a5d94e1afff513d5c0d94d624c",
+  "pageVersion": "sha256:82ccd048ffaa3f6480c7af4a412e37cfd137b18b84b0d19b38c2ef7944bea26a",
   "claims": [
     {
       "id": "claim_03aeebd259be401d9e4e3952a248a4ba",
@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BotWebhookInitializerServiceTests.cs",
-          "version": "repo-file-v1:sha256:ce0573efa3291333b85b5e57cec3ee9e5e203275a5089717098ee635c40354b2"
+          "version": "repo-file-v1:sha256:8e5240c67e2475a1e78de735ea4c9362009d0e4d6190e9ce1b989b6afafb15e5"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoChatSettingsRepositoryTests.cs",
@@ -122,11 +122,11 @@
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/Account/LoginModelTests.cs",
-          "version": "repo-file-v1:sha256:cf872e4e0ea14c342a593eb75c13332e1ff2065a3f2543a4e81b9d47bc4ab71b"
+          "version": "repo-file-v1:sha256:909996cd01667a1bc49c29cc55612b0e4626ebd66887bd972534190184787db4"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/Account/SetupModelTests.cs",
-          "version": "repo-file-v1:sha256:b4c62cc1e7fa3da3911be81bfe64aa37ffe148c0bd367e7c66a605d5ed379431"
+          "version": "repo-file-v1:sha256:315b38cffb6e54d955efa2bd1b210fda387f137d9ab5f45310d190c80750dcb4"
         }
       ]
     },
@@ -139,8 +139,12 @@
           "version": "repo-file-v1:sha256:f99f1630da3822c8d93179793c08973d26134a4b01401da52dae6c7e1dbe1e98"
         },
         {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs",
+          "version": "repo-file-v1:sha256:b5de04b275c00d7dd22bafb0cb050550398d703cdf3b86c82c453a115afc51ab"
+        },
+        {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardBackupsTests.cs",
-          "version": "repo-file-v1:sha256:67a67a397a0d1dcdf750a71ef97ec8f707f07ab2bff9e5c30891ffd447115b13"
+          "version": "repo-file-v1:sha256:57fe8ca98b3382a66e1dd8e2c1b7de7462c54ad3a30120b0a55af523902ee160"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardStatsRenderTests.cs",
@@ -148,15 +152,11 @@
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs",
-          "version": "repo-file-v1:sha256:7ad91ec54de0f54f0067e16e6b5deed9b4ec713bd4b6f74d25ebb1717f61d721"
+          "version": "repo-file-v1:sha256:08d5ed9bef444c15b71330480ca2d90b8d5e9a0febc02f212803cf14083c15fa"
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Handlers/Callbacks/ClearChatDataCallbackHandlerTests.cs",
-          "version": "repo-file-v1:sha256:697c1d0e46f14bb83c8eebb5de9c5ca94afb856587eab39fc2bd62b1c987513c"
-        },
-        {
-          "resource": "repo://tests/TestBot.UnitTests/Handlers/Commands/ClearChatDataCommandHandlerTests.cs",
-          "version": "repo-file-v1:sha256:fc1841cc6d55f9b4433e8d2921ae6b80d6fe269d03619ac4c21b9be897cab2ee"
+          "version": "repo-file-v1:sha256:7b060e2be16b5bc04197ec311b8112c0f4f35a44e6fd1f869008e16eb7353dd5"
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Health/TestBotStatsHealthCheckTests.cs",
@@ -180,7 +180,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BotControlCoordinatorInitializationTests.cs",
-          "version": "repo-file-v1:sha256:cf8cb276293f5480dfa4b1cbedbee65796fe1c3b0870ff93df06f06bc6c4ce6f"
+          "version": "repo-file-v1:sha256:73ed838b54c51a54b89def356a654653a1e6b35fbf57083d72d6acbf7747eac8"
         }
       ]
     },
@@ -190,7 +190,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/BotControlCoordinatorTests.cs",
-          "version": "repo-file-v1:sha256:d47a56094f685ee81b3534137a5a6d90fe1894305b278733e02d9f0b9991162e"
+          "version": "repo-file-v1:sha256:96918ebde9115e98a5f075eeb72150eb5d2b64dc6c820373165bd68606608510"
         }
       ]
     },
@@ -200,11 +200,11 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/BotEnabledControlTests.cs",
-          "version": "repo-file-v1:sha256:13794318cac9314b585a9790a656041bfb5a7fec0087d75a556bff8f2102b505"
+          "version": "repo-file-v1:sha256:e27e4bbe02a8f44773bd7f3639f3db4b43fba8b93a3fbee37ee9a726c62a2bcd"
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Controllers/UpdateControllerTests.cs",
-          "version": "repo-file-v1:sha256:7ad91ec54de0f54f0067e16e6b5deed9b4ec713bd4b6f74d25ebb1717f61d721"
+          "version": "repo-file-v1:sha256:08d5ed9bef444c15b71330480ca2d90b8d5e9a0febc02f212803cf14083c15fa"
         }
       ]
     },
@@ -266,7 +266,7 @@
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs",
-          "version": "repo-file-v1:sha256:192e5f1dbc7de3e2cc835ff714657d676ee878eaf568001d1ebce36b40ae65e8"
+          "version": "repo-file-v1:sha256:b5de04b275c00d7dd22bafb0cb050550398d703cdf3b86c82c453a115afc51ab"
         },
         {
           "resource": "repo://tests/TestBot.UnitTests/Services/TestBotDatabaseServiceTests.cs",
@@ -280,7 +280,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs",
-          "version": "repo-file-v1:sha256:08be9889a53ce88e8d2143644b181e65127c82df3d1c34cb975f80314a0d4653"
+          "version": "repo-file-v1:sha256:fd95d09ae784ceb17f59758607b4adc175f5661dc6d25d0e608e46f5178f9110"
         }
       ]
     },
@@ -290,7 +290,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/SendMessageDialogRenderTests.cs",
-          "version": "repo-file-v1:sha256:1353d795da9f18aa77e38ce06a3a2c0dc5b60b8dc7d7e5d6ba6a6e93a077ac39"
+          "version": "repo-file-v1:sha256:5627f22de562a85ead9f0ba9b6e2a00e737795344321a7ae3a8267de8b7cb3eb"
         }
       ]
     },
@@ -329,7 +329,7 @@
       "statement": "DashboardChatsRenderTests render the chat table with bUnit and verify that names over 45 characters are cut with an ellipsis and get a tooltip, short names are shown in full without one, and copying a long name copies the full name.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsRenderTests.cs#L77-L115",
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsRenderTests.cs#L79-L117",
           "version": "repo-lines-v1:sha256:0a584a7aeee5e01164b1dfb2410100026830d568531527f737826f74393cb6bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MmU4ZjQyNWIxMGQzN2ViNDcyZTMwNmEyOGJiY2FjY2EzMTI4MmFjM2YxMjY5MzZjYzhjYjQ0NmQ1N2E2NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMDY1MTFiNDhjZjk3Y2ViMmU2YzM1YjgyZDhmOTc5M2E0ZWRjMWE2M2I1YmI4MDQ2ZDY3NTlkNDcwMTc1MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlZWFkMTQyZDJhOTRmYWNlNGYxZmUwYjEzNDQyZmRkMWYxMWVlYmVlMGU0NWZmOTc4YWYzYTE5ZmFkM2ZlNmUifQ"
         }
       ]
@@ -389,8 +389,8 @@
       "statement": "DashboardChatsTests cover single-chat deletion, unreachable-chat clean-up after confirmation, send-to-all broadcasts including partial failures and completion after the page is closed, and not configured bots or Telegram failures shown without exception text.",
       "evidence": [
         {
-          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs#L518-L913",
-          "version": "repo-lines-v1:sha256:57ba11add1091af1e33291727476572900ed96deab8f34466bb4a5271558e13a:eyJzZWxlY3RlZExpbmVDb3VudCI6Mzk2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NzZkNGM5ZWRjZjE3ZWY1NmZjMzMxMWE4Y2UxODJiNGUzNDM2MmRjNGNkYTZjNTBmODM1ZDRlNWJlNWIwMGIyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1NDM0ZWFjZGZlZWMwZGUwZjNjYmZiNTFkNGVjYWMzNzViZTBlMTQ0MGNlM2Y4N2RjNjZkNzBmMDg3OGEzZTk1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlOTVhYmQxYTAzY2I1ZjI1MDM3NDQxMDExNWEwOGMxMzI3Y2ZlZjNhODBhNDFmOWVlZDIwZjgxODFmNzFlODMwIn0"
+          "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardChatsTests.cs#L528-L923",
+          "version": "repo-lines-v1:sha256:9708e3cb1c08f837b82a056626f3d8d94a42eabdbcdf22718d0b8cfcedd80733:eyJzZWxlY3RlZExpbmVDb3VudCI6Mzk2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NzZkNGM5ZWRjZjE3ZWY1NmZjMzMxMWE4Y2UxODJiNGUzNDM2MmRjNGNkYTZjNTBmODM1ZDRlNWJlNWIwMGIyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5YzYzZGYwYjlmNjM5MDU3ZDdlMThlMjgyMjA3ODI5OWQyN2Y2M2E0N2I5NDQzYzNmZWFmMWQ1YWY3MTZkYzRlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0N2RjODc2N2RkYzA5YjdmNjQzNzc5YWE1ZGMzMjc5MDYyNDM3YzM2YzZhNmZmMjE0YmZkY2U2MzVmNGE0NDA0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjODA1MTViYzQwZWQ4YTZiZWE4MDkwNWQzZmU0ZGEwMzQ1OTQ4MzU4OTQ2YTQ5YzNmY2E5NWYwOWI3ODUxODdlIn0"
         }
       ]
     },
@@ -406,7 +406,7 @@
     },
     {
       "id": "claim_7cf824d7385e4a1eba87acc4e11b7655",
-      "statement": "TestKit's WaitForNUnitAssertion re-runs an NUnit assertion after each render until it passes or times out, running each attempt in an isolated NUnit context so early failed attempts do not fail the test.",
+      "statement": "TestKit's WaitForNUnitAssertion re-runs an NUnit assertion after each render until it passes or times out (10 seconds by default), running each attempt in an isolated NUnit context so early failed attempts do not fail the test.",
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/WaitForNUnitAssertionTests.cs",
@@ -414,17 +414,17 @@
         },
         {
           "resource": "repo://tests/BotFarm.TestKit/RenderedComponentAssertExtensions.cs",
-          "version": "repo-file-v1:sha256:d9a3e8e8d6a855c1def372f14caf141edca9b5009822f448565a5783e5b91092"
+          "version": "repo-file-v1:sha256:65c8ee1903b6f8ce362d6ca106d966a7b5ee9d6ec442c6bfd66cd10e88fa28fe"
         }
       ]
     },
     {
       "id": "claim_a6ee0dfc81a940f4a874c48e24cbdc28",
-      "statement": "BotDashboardRenderTests verify the standard cards per column for the given bot (including the settings card), extra content placement, the Metrics link shown only with a dashboard address, Stats replacing the standard stats card, title/logo alt/footer from the bot name, and empty logo and footer outlets when omitted.",
+      "statement": "BotDashboardRenderTests verify the standard cards per column for the given bot (including the settings card), extra content placement, the History link before the Metrics link, which is shown only with a dashboard address, Stats replacing the standard stats card, title/logo alt/footer from the bot name, and empty logo and footer outlets when omitted.",
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/BotDashboardRenderTests.cs",
-          "version": "repo-file-v1:sha256:e51ba3702c0b1d43e691784d96f44a238d263dc0cd85d7cf132ffbcc03dddf5e"
+          "version": "repo-file-v1:sha256:d7b76c5dc70ede46ae9f0d348c6ed6fbc766a82a3a47de9a2ef0fae23de4bbee"
         }
       ]
     },
@@ -444,7 +444,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/HealthDashboardRenderTests.cs",
-          "version": "repo-file-v1:sha256:d72a6f4dcb897fe6afdd95b27c48251ea11567eca3f5215b45fc698d45dd9469"
+          "version": "repo-file-v1:sha256:2476f16708cd985a84756c55e411ddbe492635a387fda6d0295467caf58e4f7d"
         }
       ]
     },
@@ -566,7 +566,7 @@
       "evidence": [
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DashboardBackupsTests.cs",
-          "version": "repo-file-v1:sha256:67a67a397a0d1dcdf750a71ef97ec8f707f07ab2bff9e5c30891ffd447115b13"
+          "version": "repo-file-v1:sha256:57fe8ca98b3382a66e1dd8e2c1b7de7462c54ad3a30120b0a55af523902ee160"
         },
         {
           "resource": "repo://tests/BotFarm.Shared.UnitTests/Components/DeleteBackupDialogTests.cs",
@@ -603,8 +603,8 @@
       "statement": "Every test project references the GitHubActionsTestLogger package, and both CI test steps select it with --logger GitHubActions.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L34-L39",
-          "version": "repo-lines-v1:sha256:a4d8e1ad052cebe28efc26d34c8e95919717dcc9a550aea9eb9196c52d475e7f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg1ZjBjNTA3NjgwMWM3ZDA3Nzg2NTc1NGE0YTZkNGQyYjI0YjEzZGMyNTk3NzIwZjRmMjNmZGQ1YTdlZDY0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY2YjU3YTVlMTQ1MzIzNDNmM2MzMTliYjRiODUwYjNmMDgxNzU4YjA5MjA2OTk0MjdmOTI1MDY1NjMzNTMwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjA5ZDY2NmY1N2JkZGI2ZWE3NmY2MjhmMjMwNzMxNjY5ZTk0YTEyMGNjMjk3MzNkNjZjYzM0Nzc3ODFhZDM4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://.github/workflows/ci.yml#L36-L51",
+          "version": "repo-lines-v1:sha256:53f1c0c0d7a339997cad89fae6e468e9ea3f14a46421f8b48c1bafc6b632d044:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NWYwYzUwNzY4MDFjN2QwNzc4NjU3NTRhNGE2ZDRkMmIyNGIxM2RjMjU5NzcyMGY0ZjIzZmRkNWE3ZWQ2NGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NmI1N2E1ZTE0NTMyMzQzZjNjMzE5YmI0Yjg1MGIzZjA4MTc1OGIwOTIwNjk5NDI3ZjkyNTA2NTYzMzUzMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwOWQ2NjZmNTdiZGRiNmVhNzZmNjI4ZjIzMDczMTY2OWU5NGExMjBjYzI5NzMzZDY2Y2MzNDc3NzgxYWQzODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZWI5Y2VjMmRkMTAzZjNlMDk2MzcwNzMxNDdhMTAzZDg0YzZjODI5ZmEwYzkwODk4Y2Q3MDE4NzY3YjgyYzIifQ"
         },
         {
           "resource": "repo://templates/BotFarm.Bot/tests/BotTemplate.UnitTests/BotTemplate.UnitTests.csproj",
@@ -642,7 +642,7 @@
         },
         {
           "resource": "repo://tests/BotFarm.IntegrationTests/Persistence/AppSettingsEncryptionTests.cs",
-          "version": "repo-file-v1:sha256:6444a5d1ab82cc9056271cdb4aa5167377adec8b6873270e29ff50258b97867b"
+          "version": "repo-file-v1:sha256:4ae4231cd813d1f71970d431144bcf503b47a37ff9cf848e20c7a455045826db"
         },
         {
           "resource": "repo://tests/BotFarm.IntegrationTests/Persistence/MongoPaymentSettingsStoreTests.cs",
@@ -659,10 +659,48 @@
           "version": "repo-file-v1:sha256:cae7c8606c47d0f58444fb2dbe13484ffb192198e993277ff834b6577a7498d7"
         }
       ]
+    },
+    {
+      "id": "claim_9d6378532d804ea3ab18a4c692770702",
+      "statement": "Admin history storage is tested at two levels: unit tests check that failed or stuck writes are logged and never thrown and failed reads throw PersistenceException, and integration tests check order, paging, filters and the 90-day expiry index against MongoDB.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/MongoAdminHistoryTests.cs",
+          "version": "repo-file-v1:sha256:a1abcad25cd0c23dcd45e9263e22a3bb75ef6346ce29884612c55511934218a2"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Persistence/MongoAdminHistoryTests.cs",
+          "version": "repo-file-v1:sha256:b0769ed60ca924137f86896e16b6b8c9f1dc81415a4fcfed6ab9d29069f12aed"
+        }
+      ]
+    },
+    {
+      "id": "claim_03d27fdd3cc44ed6a2e7908dbc6d6a31",
+      "statement": "UpdateServiceTests cover the config dialog's screens, administrator checks, unavailable buttons, toggles that save the state carried by the pressed button, failed state reads and saves, and construction failing on duplicate or reserved handler keys.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs",
+          "version": "repo-file-v1:sha256:b5de04b275c00d7dd22bafb0cb050550398d703cdf3b86c82c453a115afc51ab"
+        }
+      ]
+    },
+    {
+      "id": "claim_b493bfcf95504500823c23e5699ae50d",
+      "statement": "HistoryDashboardRenderTests cover the History page's texts, paging, filters, superseded loads and CSV download, and AdminHistoryCsvTests cover the file format including protection against spreadsheet formulas.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.UnitTests/Pages/AdminHistoryCsvTests.cs",
+          "version": "repo-file-v1:sha256:851e5ffa4f0a37e245728d5c49c43e785ecfeafbf55a21429ea5968993020429"
+        },
+        {
+          "resource": "repo://tests/BotFarm.UnitTests/Pages/HistoryDashboardRenderTests.cs",
+          "version": "repo-file-v1:sha256:06e6d888a0732addcdaa3680f0d7d06121c8603642e750f4fcb18e1ec448b98c"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-16T17:24:15.143Z"
+    "at": "2026-12-23T15:45:10.934Z"
   }
 }

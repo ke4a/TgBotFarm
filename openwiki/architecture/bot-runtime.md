@@ -1,13 +1,15 @@
 ---
 type: architecture
 title: Bot Runtime Lifecycle
-description: Explains how BotFarm restores and persists each bot's desired state, applies it to Telegram webhooks, pauses bots for maintenance, writes Telegram command menus, gates incoming updates, and routes updates (including payment updates) to handlers.
+description: Explains how BotFarm restores and persists each bot's desired state, applies it to Telegram webhooks, pauses bots for maintenance, writes Telegram command menus, gates incoming updates, routes updates (including payment updates) to handlers, and runs the /config dialog with its buttons and toggles.
 tags: [architecture, bots, lifecycle, updates]
 sources:
   - id: openwiki-source-2282f9c8ca8dbce62b5c08f7
     resource: repo://BotFarm.Core/Abstractions/IBotWebhookInitializer.cs
   - id: openwiki-source-6f7dea2a166b86ef9000b099
     resource: repo://BotFarm.Core/Base/BotService.cs
+  - id: openwiki-source-6e0de0fb9bbaa232b334d6d7
+    resource: repo://BotFarm.Core/Base/MarkupService.cs
   - id: openwiki-source-60145f991035e51f8a6872fc
     resource: repo://BotFarm.Core/Base/UpdateService.cs
   - id: openwiki-source-97e8c28339d027a055eb5bf6
@@ -50,8 +52,6 @@ sources:
     resource: repo://TestBot/Extensions/ServiceCollectionExtensions.cs
   - id: openwiki-source-499bbbc570f0855093041b33
     resource: repo://TestBot/Handlers/Callbacks/ClearChatDataCallbackHandler.cs
-  - id: openwiki-source-95cab4955d797ab14333afb9
-    resource: repo://TestBot/Handlers/Commands/ClearChatDataCommandHandler.cs
   - id: openwiki-source-164f87ae52eb9af8790c8a85
     resource: repo://TestBot/Services/TestBotUpdateService.cs
   - id: openwiki-source-84fd40ef616413cb117d41e1
@@ -60,10 +60,10 @@ sources:
     resource: repo://tests/BotFarm.Core.UnitTests/Services/UpdateServiceTests.cs
   - id: openwiki-source-39c908a420b2fc3ea4e2c02c
     resource: repo://tests/TestBot.UnitTests/Services/TestBotUpdateServiceTests.cs
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
+    at: 2026-12-23T15:45:10.934Z
 ---
 
 # Bot Runtime Lifecycle
@@ -76,9 +76,9 @@ The web host owns process startup. Reusable lifecycle and update-processing beha
 
 ## Command menus
 
-Enabling a bot also registers its Telegram command menus. After `BotWebhookInitializerService.EnableAsync` initializes the bot and sets its webhook, it resolves the bot's keyed `ICommandHandler` instances in a fresh scope and calls `BotCommandMenu.Build`. The menu holds the shared `/start` (shown in private chats only) and `/changelanguage` (shown to everyone) plus every handler whose `IsAvailable` is true. A handler opts in with `DescriptionKey`, the key of its description in the bot's `Languages/` files (or the shared `Languages/Shared` set), and chooses who sees it with `Visibility` (`CommandVisibility.Everyone` by default, `GroupAdmins`, or `PrivateChats`). `IsEphemeral` is copied to the menu entry so Telegram shows the command's replies only to its sender. Visibility only shapes the menu; handlers still check permissions themselves. `IsAvailable` also gates routing: an unavailable command is treated as unknown and not answered. The payment commands use it, so `/donate` exists only while donations are on and `/terms`, `/support` and `/paysupport` only while payment support is on.
+Enabling a bot also registers its Telegram command menus. `BotWebhookInitializerService.EnableAsync` initializes the bot, resolves the webhook base URL, builds the bot's `IUpdateService` once in a scope so that clashing handler keys fail the enable (the bot ends in `Error`) instead of the first update, and sets the webhook. Then it resolves the bot's keyed `ICommandHandler` instances in a fresh scope and calls `BotCommandMenu.Build`. The menu holds the shared `/start` (shown in private chats only) and `/config` (shown to everyone) plus every handler whose `IsAvailable` is true. A handler opts in with `DescriptionKey`, the key of its description in the bot's `Languages/` files (or the shared `Languages/Shared` set), and chooses who sees it with `Visibility` (`CommandVisibility.Everyone` by default, `GroupAdmins`, or `PrivateChats`). `IsEphemeral` is copied to the menu entry so Telegram shows the command's replies only to its sender. Visibility only shapes the menu; handlers still check permissions themselves. `IsAvailable` also gates routing: an unavailable command is treated as unknown and not answered. The payment commands use it, so `/donate` exists only while donations are on and `/terms`, `/support` and `/paysupport` only while payment support is on.
 
-For the default language (registered without a language code) and each language the bot has a file for (registered under its two-letter code, e.g. `uk`), the builder produces three lists: the default scope (private chats, every command), all group chats (`Everyone` commands), and all chat administrators (`Everyone` and `GroupAdmins` commands, because Telegram shows administrators only that list). A command whose description is missing or empty in a language is left out of that language's lists. An empty list is deleted with `DeleteMyCommands` so Telegram falls back to the broader scope; other lists are sent with `SetMyCommands`. The builder throws `InvalidOperationException` when a command breaks a Telegram limit: a name other than `/` plus 1–32 lowercase letters, digits or underscores, a description over 256 characters, a duplicate in one list, or more than 100 commands.
+For the default language (registered without a language code) and each language the bot has a file for (registered under its two-letter code, e.g. `uk`), the builder produces four lists: the default scope (private chats, every command), all private chats (always empty), all group chats (`Everyone` commands), and all chat administrators (`Everyone` and `GroupAdmins` commands, because Telegram shows administrators only that list). Telegram prefers an all-private-chats list to the default one in private chats, so the empty list removes one left over from an earlier setup of the bot. A command whose description is missing or empty in a language is left out of that language's lists. An empty list is deleted with `DeleteMyCommands` so Telegram falls back to the broader scope; other lists are sent with `SetMyCommands`. The builder throws `InvalidOperationException` when a command breaks a Telegram limit: a name other than `/` plus 1–32 lowercase letters, digits or underscores, a description over 256 characters, a duplicate in one list, or more than 100 commands.
 
 `RegisterCommandMenusAsync` is public on `IBotWebhookInitializer`, so the menus are written again whenever the bot's payment settings are saved; writing the same lists twice is harmless. A failed registration does not fail enabling or the save. It is logged and reported to the bot's admin chat, and the bot keeps running with its old menu. The log entry carries the full exception, and the alert names the exception type and message.
 
@@ -108,7 +108,7 @@ Because the write is a plain upsert of the whole state, an ambiguous MongoDB out
 - An `Applied`, disabled bot runs the action without touching the webhook.
 - A bot in `Unknown`, `Pending`, `Error` or `NotConfigured` is paused if it has usable settings and stays off afterwards; the operator brings it back with Retry. A bot without usable settings has no webhook to pause, so only the action runs.
 
-Host shutdown does not pause webhooks: the dashboard's shutdown button and `PeriodicShutdownService` call `IHostApplicationLifetime.StopApplication`, and Telegram redelivers whatever the stopping process did not acknowledge once the host is back.
+Host shutdown does not pause webhooks: the dashboard's shutdown button (after recording the shutdown in the [Admin Action History](./admin-history.md)) and `PeriodicShutdownService` call `IHostApplicationLifetime.StopApplication`, and Telegram redelivers whatever the stopping process did not acknowledge once the host is back.
 
 ## Webhook inspection and pending updates
 
@@ -120,8 +120,8 @@ Host shutdown does not pause webhooks: the dashboard's shutdown button and `Peri
 
 The generic `UpdateService<TChatSettings>` base class owns routing:
 
-- A bot command is handled when it starts the message and either the chat is private or the command is addressed to this bot's username (`/start@my_bot`, case-insensitive). `/start` sends the localized welcome, `/changelanguage` sends the language chooser, and other commands go to the registered `ICommandHandler` with that key when its `IsAvailable` is true.
-- Callback data is split at the first `:` into a key and a parameter. `language-set` stores the chat language only when the bot has a translation for it (compared ignoring case against `ILocalizationService.GetAvailableLanguages`); an unsupported language is logged as a warning, the callback is just acknowledged, and nothing is saved. Other keys go to the registered `ICallbackHandler`. Callbacks without a message or with empty data are ignored.
+- A bot command is handled when it starts the message and either the chat is private or the command is addressed to this bot's username (`/start@my_bot`, case-insensitive). `/start` sends the localized welcome, `/config` opens the config dialog described below, and other commands go to the registered `ICommandHandler` with that key when its `IsAvailable` is true.
+- Callback data is split at the first `:` into a key and a parameter. The config dialog's own keys and the bot's config buttons are handled as described below. `language-set` stores the chat language only when the bot has a translation for it (compared ignoring case against `ILocalizationService.GetAvailableLanguages`); an unsupported language is logged as a warning, the callback is just acknowledged, and nothing is saved. Other keys go to the registered `ICallbackHandler`, which checks permissions itself. Callbacks without a message or with empty data are ignored.
 - A message announcing that this bot joined a chat sends the welcome.
 - The service message Telegram posts in a new supergroup upgraded from a group (`MigrateFromChatId`) moves the chat's data from the group's ID to the supergroup's ID through `IDatabaseService.MigrateChat`, then calls the overridable `OnChatMigrated(fromChatId, toChatId)` hook. The matching notice in the old group (`MigrateToChatId`) is not treated as a migration and falls through to `OnUpdate`, so the move runs once per upgrade.
 - Anything else goes to the overridable `OnUpdate`. A command or callback key with no registered handler completes without action.
@@ -132,8 +132,20 @@ Before moving data the router logs both chat IDs. `MigrateChat` moves the chat s
 
 `TestBotUpdateService` only overrides `OnUpdate`: it saves animation (GIF) messages with the chat ID, sender user ID, and file ID, skipping messages without a sender user. When saving throws, it logs the failure and sends an error notification.
 
-TestBot's `/clearchatdata` command shows its confirmation prompt only in private chats or to a group administrator; others get a localized refusal. `TgUserAuthorizationHelper` allows private chats directly. In groups and supergroups, a message posted on behalf of the group itself (its `SenderChat` is the chat) comes from an anonymous administrator and passes without a lookup; this shortcut applies only when no separate callback sender is supplied, and a message sent as another chat (such as a linked channel) does not get it. Otherwise the helper queries Telegram's administrator list for the sender. The confirmation callback repeats the check against the callback sender before deleting data, and a non-admin gets a popup alert. Telegram API, HTTP, or timeout failures during the lookup are logged and deny the action.
+## Config dialog
+
+`/config` replies with one message that is edited in place from then on. Its main screen has the built-in Language button, the bot's own config buttons in registration order, and Close on a row of its own. `MarkupService` puts two buttons on a row, except that a label longer than 15 user-perceived characters gets a row to itself so Telegram does not cut it on a phone. Language opens the list of the bot's languages, and choosing one saves it and confirms in that language with a Back button. Close deletes the message, or removes its keyboard when Telegram refuses to delete an old one.
+
+A bot adds a button by registering a keyed `ICallbackHandler` that implements `IConfigButton` (`LabelKey`, `AdminOnly`, `IsAvailable`). For every press of its key, `UpdateService.ProcessUpdate` checks two things before calling the handler: a press while `IsAvailable` is false is only acknowledged, and an `AdminOnly` button pressed by someone who is not an administrator is refused with a localized alert and logged. Language, `language-set` and Close are always administrator-only; opening the dialog and returning to its main screen are not. Because the checks go by callback key, a button's own screens must use the same key with a parameter to be covered.
+
+`IConfigToggle` is a config button for one on/off chat setting. The bot supplies only `IsOn` and `SetOn`; the platform draws a ✅ or ❌ marker before the label, saves the new state and redraws the main screen. The button carries the state it switches to (`<key>:1` or `<key>:0`) rather than "flip", so two presses of the same drawn button cannot undo each other; any other parameter is logged and changes nothing. Every available toggle's `IsOn` is read each time the main screen is drawn.
+
+Handler keys must be unique within a bot and must not be a reserved one: `/start`, `/config`, `config`, `config-language`, `config-close` or `language-set`. The `UpdateService` constructor throws `InvalidOperationException` naming the bot and key otherwise.
+
+TestBot's **Clear chat data** button (`ClearChatDataCallbackHandler`) is the reference: an administrator-only `IConfigButton` whose first press shows a confirmation (Yes, No, Back) and whose `yes` parameter clears the chat's data. How to write one is in [Adding a Bot Module](../workflows/adding-a-bot.md#config-buttons-and-toggles).
+
+The administrator check is `TgUserAuthorizationHelper`, which allows private chats directly. In groups and supergroups, a message posted on behalf of the group itself (its `SenderChat` is the chat) comes from an anonymous administrator and passes without a lookup; this shortcut applies only when no separate callback sender is supplied, and a message sent as another chat (such as a linked channel) does not get it. Otherwise the helper queries Telegram's administrator list for the sender; for a callback that is the user who pressed the button. Telegram API, HTTP, or timeout failures during the lookup are logged and deny the action.
 
 ## Focused tests
 
-`BotControlCoordinatorTests` and `BotControlCoordinatorInitializationTests` cover persistence-before-apply, startup seeding (disabled by default, `NotConfigured` and unreadable-store outcomes), per-bot concurrency, gating, dropping pending updates under the operation lock, failed writes and retries, maintenance pauses, and sanitized failures. `BotControlStartupServiceTests` cover waiting for application start and quiet cancellation. `UpdateServiceTests` and `TestBotUpdateServiceTests` cover command addressing, callback parsing, handler dispatch, the welcome flow, supergroup migration routing (data move before the hook, old-group notice ignored, failure logging and skipped hook), and GIF saving. `UpdateServiceTests` also checks that an unsupported language is not saved. Authorization-helper and clear-chat handler tests cover private chats, anonymous group administrators, administrator lookup, callback-sender checks, and denials. `BotCommandMenuTests` cover the three scopes per language, missing descriptions, and the Telegram limits, and `BotWebhookInitializerServiceTests` cover registering, deleting empty lists, and reporting a failed registration without failing enable. See [Testing Strategy](../testing/strategy.md) for the full map.
+`BotControlCoordinatorTests` and `BotControlCoordinatorInitializationTests` cover persistence-before-apply, startup seeding (disabled by default, `NotConfigured` and unreadable-store outcomes), per-bot concurrency, gating, dropping pending updates under the operation lock, failed writes and retries, maintenance pauses, and sanitized failures. `BotControlStartupServiceTests` cover waiting for application start and quiet cancellation. `UpdateServiceTests` and `TestBotUpdateServiceTests` cover command addressing, callback parsing, handler dispatch, the welcome flow, supergroup migration routing (data move before the hook, old-group notice ignored, failure logging and skipped hook), and GIF saving. `UpdateServiceTests` also checks that an unsupported language is not saved, and covers the config dialog, its availability and administrator checks, toggles, and duplicate or reserved handler keys; `MarkupServiceTests` cover the button layout and toggle markers. Authorization-helper tests cover private chats, anonymous group administrators, administrator lookup, callback-sender checks, and denials, and `ClearChatDataCallbackHandlerTests` the confirmation screen and clearing. `BotCommandMenuTests` cover the scopes per language, missing descriptions, and the Telegram limits, and `BotWebhookInitializerServiceTests` cover building the update service before the webhook is set, registering, deleting empty lists, and reporting a failed registration without failing enable. See [Testing Strategy](../testing/strategy.md) for the full map.
