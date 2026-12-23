@@ -29,3 +29,15 @@ README.md
 !.git/packed-refs
 !.git/refs/heads/**
 templates
+**/TestResults
+**/*.dmp
+**/.DS_Store
+tests
+logs
+backups
+screenshots
+specs
+openwiki
+docs
+.claude
+.idea
