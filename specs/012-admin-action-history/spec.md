@@ -93,7 +93,7 @@ As an authenticated dashboard administrator, I want to download the filtered his
 - The administrator closes the bot profile dialog while it is saving: texts saved before that are recorded; a photo or behavior settings change that was interrupted has no entry, because its outcome is unknown.
 - Telegram gives no final answer to a refund, even after its repeated deliveries: the refund has no entry, and the application log has the error.
 - Telegram answers a refund, but the notice in the admin chat cannot be updated for a moment: Telegram delivers the press again, and the refund can get another entry, Failed because it was already refunded or refused again. If the first answer was lost on the way, only the "already refunded" entry is there.
-- The history cannot be loaded: the page shows an error and Refresh tries again.
+- The history cannot be loaded: the page shows an error, also in place of the message for no entries, and Refresh tries again.
 - A bot was removed from the installation: its entries stay until they expire and are listed while no bot is selected.
 - A chat was deleted: its earlier entries keep its ID, and its name if it was known, until they expire.
 - An entry has an action the running version does not know, after going back to an earlier version: the page shows its action code.

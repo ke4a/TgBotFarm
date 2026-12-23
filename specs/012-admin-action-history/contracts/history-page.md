@@ -34,7 +34,8 @@ choices, so its entries can be seen.
 A chat target is shown as `Name (ID)`, or the ID alone when the name was not known.
 
 **Messages**: "No actions recorded yet" without filters, "Nothing matches the filters" with one, and an
-error notification when loading or downloading fails.
+error notification when loading or downloading fails. After a failed load the table shows "Failed to load the
+history." instead of its message for no entries.
 
 **Texts**: `BotFarm` admin language files, keys `History.Action.<code>`, `History.Type.<type>`,
 `History.Target.<group>`, `History.Result.<result>`, `History.Reason.<code>`, `History.Detail.<code>` and

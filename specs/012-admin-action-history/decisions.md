@@ -71,3 +71,26 @@ Review: no blockers.
   `TestBotDashboardTests`; a chat name known only to the info dialog is not in a delete's entry; "Copy now" for
   an archive that is already queued gives a second `Requested` entry.
 - For T039: a chat without any name is stored with an empty `TargetName`; the page must treat it as missing.
+
+## Phase 4: History page
+
+Implementer decisions:
+- The pager texts `Common.Pager.*` are also in the `BotFarm` set, because the page's localizer does not read the
+  shared set.
+- The action cell reads `Action: target`, with one muted line per detail code and its values joined by commas.
+- Every detail value is looked up as `History.Setting.<value>`; numbers have no text and are shown as they are.
+- Settings group names are translated only for `settings.save` and `settings.reset`.
+- Refresh stays enabled while loading. A newer load cancels the older one, which shows no error.
+- `AdminHistoryTextTests` also fails for an action or type constant missing from `AdminActions.All`.
+
+Deviations from plan.md: none.
+
+Review: no blockers.
+- Should-fix: a failed load of a later page made the table return to page 1 and load again by itself. The page now
+  returns the last known total, so the table stays there and Refresh loads that page. Fixed, with a test.
+- Spec gap reported by the implementer: what the table says after a failed load. By the user's decision it shows
+  the load error instead of "No actions recorded yet"; added to the spec's edge cases, contracts/history-page.md,
+  T039 and T041, with a test.
+- Nit fixed: the SFTP fingerprint reason uses the words of the Backups card in Russian and Ukrainian.
+- Nits left as they are: a cleared secret is "Очищено" in the history and "Удалить" in the settings dialog;
+  `AdminHistoryTextTests` checks every language, although the key parity test already compares them.

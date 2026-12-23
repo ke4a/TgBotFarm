@@ -255,6 +255,21 @@ public class MainLayoutTests : AdminUiTestFixture
     }
 
     [Test]
+    public void Render_ShowsTheHistoryLinkInTheNavigationAfterHealth()
+    {
+        var cut = RenderLayout();
+
+        var links = cut.FindAll(".app-nav a");
+        var targets = links.Select(link => link.GetAttribute("href")).ToList();
+        var history = targets.IndexOf("/dashboard/history");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history, Is.EqualTo(targets.IndexOf("/dashboard/health") + 1));
+            Assert.That(links.Select(link => link.TextContent.Trim()), Does.Contain("History"));
+        }
+    }
+
+    [Test]
     public void Render_InRussian_ShowsRussianNavigationAndAppBarLabels()
     {
         // Arrange

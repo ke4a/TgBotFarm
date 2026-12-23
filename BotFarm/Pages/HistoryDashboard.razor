@@ -1,0 +1,52 @@
+@page "/dashboard/history"
+@attribute [Authorize]
+@using BotFarm.Core.Models
+
+<PageTitle>@L["History.PageTitle"]</PageTitle>
+<h1 class="mud-sr-only">@L["History.Heading"]</h1>
+
+<MudItem xs="12">
+    <MudPaper Elevation="0" Class="card">
+        <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header">
+            <MudText Typo="Typo.h6">@L["History.Title"]</MudText>
+            <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
+                <MudIconButton Color="Color.Info" Icon="@Icons.Material.Filled.Refresh" OnClick="Refresh" aria-label="@L["History.Refresh"]" />
+            </MudTooltip>
+        </MudStack>
+
+        <MudTable @ref="_table" T="AdminHistoryEntry" ServerData="LoadPage" Dense Hover="true" RowsPerPage="10" Class="history-table">
+            <HeaderContent>
+                <MudTh>@L["History.Column.Time"]</MudTh>
+                <MudTh>@L["History.Column.Admin"]</MudTh>
+                <MudTh>@L["History.Column.Bot"]</MudTh>
+                <MudTh>@L["History.Column.Action"]</MudTh>
+                <MudTh>@L["History.Column.Result"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["History.Column.Time"]" Class="cell-muted">@DisplayTimeZone.FormatDateTime(context.AtUtc)</MudTd>
+                <MudTd DataLabel="@L["History.Column.Admin"]">@AdministratorText(context)</MudTd>
+                <MudTd DataLabel="@L["History.Column.Bot"]">@(context.BotName ?? "—")</MudTd>
+                <MudTd DataLabel="@L["History.Column.Action"]">
+                    <div>@ActionText(context)</div>
+                    @foreach (var line in DetailLines(context))
+                    {
+                        <div class="history-detail cell-muted">@line</div>
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["History.Column.Result"]">
+                    <MudChip T="string" Size="Size.Small" Color="@ResultColor(context.Result)">@Text("Result", context.Result.ToString())</MudChip>
+                    @if (context.Reason is { } reason)
+                    {
+                        <div class="history-reason cell-muted">@Text("Reason", reason)</div>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2" Class="cell-muted">@L[_loadFailed ? "History.LoadError" : "History.Empty"]</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="@_pageSizeOptions" RowsPerPageString="@L["Common.Pager.RowsPerPage"]" InfoFormat="@L["Common.Pager.Info"]" />
+            </PagerContent>
+        </MudTable>
+    </MudPaper>
+</MudItem>

@@ -142,25 +142,25 @@ Rules for every task here (contracts/recording.md caller rules): inject `IAdminH
 
 ### Implementation
 
-- [ ] T037 [P] [US1] Add the text `Nav.History` to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`
-- [ ] T038 [P] [US1] Add to `BotFarm/AdminLanguages/BotFarm/en-US.json`, `ru-RU.json` and `uk-UA.json` the page texts (title, columns, Refresh, "Unknown", "Telegram" administrator form, "No actions recorded yet", load error, pager) and a text for every code under the key families of contracts/history-page.md (FR-018):
+- [x] T037 [P] [US1] Add the text `Nav.History` to `BotFarm.Shared/AdminLanguages/BotFarm.Shared/en-US.json`, `ru-RU.json` and `uk-UA.json`
+- [x] T038 [P] [US1] Add to `BotFarm/AdminLanguages/BotFarm/en-US.json`, `ru-RU.json` and `uk-UA.json` the page texts (title, columns, Refresh, "Unknown", "Telegram" administrator form, "No actions recorded yet", load error, pager) and a text for every code under the key families of contracts/history-page.md (FR-018):
   - `History.Action.<code>`, `History.Type.<type>`, `History.Target.<group>`, `History.Result.<result>`;
   - `History.Reason.<code>`: the reasons of contracts/recording.md and every `BotProfileFailureKind` and `BackupOperationFailure` name;
   - `History.Detail.<code>`;
   - `History.Setting.<name>`: every name that appears as a detail value, which are the settings of the four app settings documents, the SFTP secrets, payment settings, bot settings, profile texts and behavior settings, and the backup places `Server` and `Sftp`
-- [ ] T039 [US1] Create `BotFarm/Pages/HistoryDashboard.razor` and `HistoryDashboard.razor.cs` at `/dashboard/history` with `[Authorize]`, built like `HealthDashboard` (FR-012, FR-013, FR-014, FR-017, FR-018):
+- [x] T039 [US1] Create `BotFarm/Pages/HistoryDashboard.razor` and `HistoryDashboard.razor.cs` at `/dashboard/history` with `[Authorize]`, built like `HealthDashboard` (FR-012, FR-013, FR-014, FR-017, FR-018):
   - card header with the title and Refresh;
   - server-side `MudTable` over `IAdminHistory.FindAsync`, with the pager of the Chats card; nothing to edit or delete;
   - columns as in contracts/history-page.md: time in the cascaded `DisplayTimeZone`; administrator (`Name (Telegram <ID>)`, or "Unknown"); bot or a dash; action with target (`Name (ID)` for a named chat, translated settings group) and details in muted text; result chip with text and color, and the reason below;
   - codes are translated at display time, and a code without a text is shown as it is;
-  - "No actions recorded yet" when empty; an error notification when loading fails, and Refresh tries again
-- [ ] T040 [US1] Add the "History" `MudNavLink` after "Health" in `BotFarm.Shared/MainLayout.razor` (FR-013)
+  - "No actions recorded yet" when empty; an error notification when loading fails, with the same text in the table instead of the empty message, and Refresh tries again
+- [x] T040 [US1] Add the "History" `MudNavLink` after "Health" in `BotFarm.Shared/MainLayout.razor` (FR-013)
 
 ### Tests
 
-- [ ] T041 [P] [US1] Create `tests/BotFarm.UnitTests/Pages/HistoryDashboardRenderTests.cs`: the page requires authorization; rows are shown as returned, with time zone, every administrator form, bot or dash, target and details; each result has its text and color; an entry is shown in the viewer's language; an unknown code is shown as it is; the pager asks for the next entries; empty state; a failed load shows the error and Refresh loads again
-- [ ] T042 [P] [US1] Create `tests/BotFarm.UnitTests/Localization/AdminHistoryTextTests.cs`: every language file of the `BotFarm` set has a text for every action code, type, settings group, result, reason, detail code and setting name of T038, taken from the constants of `AdminActions`, the enums and the settings types. These keys are built at run time, which `AdminLanguageKeyUsageTests` does not check
-- [ ] T043 [P] [US1] Add a test in `tests/BotFarm.Shared.UnitTests/Components/MainLayoutTests.cs`: the History link is in the navigation after Health
+- [x] T041 [P] [US1] Create `tests/BotFarm.UnitTests/Pages/HistoryDashboardRenderTests.cs`: the page requires authorization; rows are shown as returned, with time zone, every administrator form, bot or dash, target and details; each result has its text and color; an entry is shown in the viewer's language; an unknown code is shown as it is; the pager asks for the next entries; empty state; a failed load shows the error, also in the table, and Refresh loads again
+- [x] T042 [P] [US1] Create `tests/BotFarm.UnitTests/Localization/AdminHistoryTextTests.cs`: every language file of the `BotFarm` set has a text for every action code, type, settings group, result, reason, detail code and setting name of T038, taken from the constants of `AdminActions`, the enums and the settings types. These keys are built at run time, which `AdminLanguageKeyUsageTests` does not check
+- [x] T043 [P] [US1] Add a test in `tests/BotFarm.Shared.UnitTests/Components/MainLayoutTests.cs`: the History link is in the navigation after Health
 
 **Checkpoint**: Build and tests pass. US1 is usable end to end: this is the P1 delivery.
 

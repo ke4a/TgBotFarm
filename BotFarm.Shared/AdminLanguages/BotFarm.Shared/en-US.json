@@ -305,6 +305,7 @@
   "Nav.Bots": "Bots",
   "Nav.Dashboard": "Dashboard",
   "Nav.Health": "Health",
+  "Nav.History": "History",
   "Nav.Home": "Home",
   "PaymentSettingsDialog.AddAmount": "Add amount",
   "PaymentSettingsDialog.Amount": "Amount {0}",
