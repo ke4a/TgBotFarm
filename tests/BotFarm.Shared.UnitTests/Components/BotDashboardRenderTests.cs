@@ -43,6 +43,7 @@ public class BotDashboardRenderTests
         _metricsLinks = Substitute.For<IMetricsLinks>();
         _metricsLinks.ForBot(Arg.Any<string>()).Returns((string?)null);
         _context.Services.AddSingleton(_metricsLinks);
+        _context.Services.AddSingleton(Substitute.For<IAdminHistory>());
     }
 
     [TearDown]

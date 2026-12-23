@@ -1,7 +1,9 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using MudBlazor;
@@ -23,6 +25,8 @@ public partial class BotEnabledControl : ComponentBase
     [Inject] protected IBotSettingsService SettingsService { get; set; } = default!;
     [Inject] protected IDialogService DialogService { get; set; } = default!;
     [Inject] protected ISnackbar Snackbar { get; set; } = default!;
+    [Inject] protected IAdminHistory History { get; set; } = default!;
+    [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected ILogger<BotEnabledControl> Logger { get; set; } = default!;
     [Inject] protected IStringLocalizer<BotEnabledControl> L { get; set; } = default!;
 
@@ -109,15 +113,20 @@ public partial class BotEnabledControl : ComponentBase
 
     protected Task SetEnabled(bool enabled) =>
         RunAsync(
+            enabled ? AdminActions.BotEnable : AdminActions.BotDisable,
             () => BotControlService.SetEnabledAsync(Status.BotName, enabled),
             "BotControl.Problem.SaveFailed");
 
     protected Task Retry() =>
         RunAsync(
+            AdminActions.BotRetry,
             () => BotControlService.RetryAsync(Status.BotName),
             "BotControl.Problem.LoadFailed");
 
-    private async Task RunAsync(Func<Task<BotRuntimeStatus>> action, string failureMessageKey)
+    private async Task RunAsync(
+        string historyAction,
+        Func<Task<BotRuntimeStatus>> action,
+        string failureMessageKey)
     {
         if (_working)
         {
@@ -127,12 +136,21 @@ public partial class BotEnabledControl : ComponentBase
         var botName = Status.BotName;
         _working = true;
         _actionError = null;
+        var entry = new AdminHistoryEntry
+        {
+            Administrator = await AuthenticationStateProvider.GetUserNameAsync(),
+            BotName = botName,
+            Action = historyAction,
+            Result = AdminHistoryResult.Done
+        };
+        BotRuntimeStatus? reached = null;
+        Exception? failure = null;
         try
         {
             StateHasChanged();
             var pendingAction = action();
             await OnStatusChanged.InvokeAsync(false);
-            _ = await pendingAction;
+            reached = await pendingAction;
         }
         catch (BotControlBusyException)
         {
@@ -142,12 +160,37 @@ public partial class BotEnabledControl : ComponentBase
         {
             Logger.LogWarning(exception, "Bot state operation failed for {BotName}.", botName);
             _actionError = L[failureMessageKey];
+            failure = exception;
         }
         finally
         {
             _working = false;
-            await OnStatusChanged.InvokeAsync(true);
-            StateHasChanged();
+            // Started before the parent reloads, which can wait on Telegram, and awaited after it, so a slow history
+            // does not keep the switch busy.
+            var recording = failure is not null ? History.RecordFailureAsync(entry, failure)
+                : reached is not null ? RecordReachedStateAsync(entry, reached.Status)
+                : Task.CompletedTask;
+            try
+            {
+                await OnStatusChanged.InvokeAsync(true);
+                StateHasChanged();
+            }
+            finally
+            {
+                await recording;
+            }
         }
     }
+
+    private Task RecordReachedStateAsync(AdminHistoryEntry entry, BotRuntimeState state) => state switch
+    {
+        // Only a retry ends here: the bot turned out to have no usable settings.
+        BotRuntimeState.NotConfigured => Task.CompletedTask,
+        BotRuntimeState.Error or BotRuntimeState.Unknown => History.RecordAsync(entry with
+        {
+            Result = entry.Action == AdminActions.BotRetry ? AdminHistoryResult.Failed : AdminHistoryResult.Partial,
+            Reason = AdminActions.Reasons.NotApplied
+        }),
+        _ => History.RecordAsync(entry)
+    };
 }

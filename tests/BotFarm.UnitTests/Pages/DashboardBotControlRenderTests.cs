@@ -6,6 +6,7 @@ using BotFarm.Logging;
 using BotFarm.Pages;
 using BotFarm.TestKit;
 using Bunit;
+using Bunit.TestDoubles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -55,6 +56,8 @@ public class DashboardBotControlRenderTests : AdminUiTestFixture
         settingsService.GetSettings(AppSettingsGroup.Backups).Returns(new BackupSettingsDocument());
         settingsService.GetSettings(AppSettingsGroup.App).Returns(new AppGroupSettingsDocument());
         _context.Services.AddSingleton(settingsService);
+        _context.Services.AddSingleton(Substitute.For<IAdminHistory>());
+        _context.AddAuthorization().SetAuthorized("admin");
     }
 
     [TearDown]

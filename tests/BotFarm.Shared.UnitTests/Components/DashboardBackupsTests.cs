@@ -38,6 +38,7 @@ public class DashboardBackupsTests : AdminUiTestFixture
     private BunitJSModuleInterop _downloadModule = default!;
     private BackupList _list = default!;
     private BackupRetentionOptions _retention = default!;
+    private List<AdminHistoryEntry> _entries = default!;
 
     [SetUp]
     public void SetUp()
@@ -65,6 +66,10 @@ public class DashboardBackupsTests : AdminUiTestFixture
         _retention = new BackupRetentionOptions();
         _context.Services.AddSingleton<IOptionsMonitor<BackupRetentionOptions>>(new TestOptionsMonitor<BackupRetentionOptions>(_retention));
         _context.Services.AddSingleton(_dialogService);
+        var history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _context.Services.AddSingleton(history);
         _context.Render<MudPopoverProvider>();
     }
 
@@ -803,6 +808,286 @@ public class DashboardBackupsTests : AdminUiTestFixture
 
         cut.WaitForNUnitAssertion(() => Assert.That(BackupNames(cut), Is.EqualTo(Names(1, 10))));
         Assert.That(PagerInfo(cut), Is.EqualTo("1-10 of 10"));
+    }
+
+    [Test]
+    public async Task CreateBackup_IsRecordedWithTheNewBackupsName()
+    {
+        _backupService.BackupDatabase(TestBotName).Returns("new.zip");
+        var cut = RenderWithRows(1);
+
+        await CreateButton(cut).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.create", "new.zip", AdminHistoryResult.Done, null);
+    }
+
+    [TestCase(true, "NoDatabase")]
+    [TestCase(false, "Unexpected")]
+    public async Task CreateBackup_WhenItFails_IsRecordedWithoutATarget(bool backupFailure, string reason)
+    {
+        Exception failure = backupFailure
+            ? new BackupException(BackupOperationFailure.NoDatabase)
+            : new InvalidOperationException("boom");
+        _backupService.BackupDatabase(TestBotName).ThrowsAsync(failure);
+        var cut = RenderWithRows(1);
+
+        await CreateButton(cut).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.create", null, AdminHistoryResult.Failed, reason);
+    }
+
+    [Test]
+    public async Task CopyNow_IsRecordedAsRequested()
+    {
+        _list = List(Entry(BackupName) with { CanCopyToRemote = true });
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Backups.CopyNow")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.copy", BackupName, AdminHistoryResult.Requested, null);
+    }
+
+    [TestCaseSource(nameof(Deletes))]
+    public async Task Delete_IsRecordedWithThePlaces(
+        BackupDeleteResult outcome,
+        AdminHistoryResult result,
+        string? reason,
+        AdminHistoryDetail[] places)
+    {
+        _list = List(Entry(BackupName, BackupLocation.ServerAndRemote));
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server | BackupLocations.Remote));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server | BackupLocations.Remote, UserName)
+            .Returns(outcome);
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Common.Delete")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.delete", BackupName, result, reason, places);
+    }
+
+    private static IEnumerable<TestCaseData> Deletes()
+    {
+        yield return new TestCaseData(
+            new BackupDeleteResult { Server = BackupDeleteOutcome.Deleted, Remote = BackupDeleteOutcome.Deleted },
+            AdminHistoryResult.Done,
+            null,
+            new[] { Detail("deleted-from", "Server"), Detail("deleted-from", "Sftp") }).SetArgDisplayNames("both");
+        yield return new TestCaseData(
+            new BackupDeleteResult { Server = BackupDeleteOutcome.NotFound, Remote = BackupDeleteOutcome.NotFound },
+            AdminHistoryResult.Done,
+            null,
+            new[] { Detail("deleted-from", "Server"), Detail("deleted-from", "Sftp") }).SetArgDisplayNames("already gone");
+        yield return new TestCaseData(
+            new BackupDeleteResult
+            {
+                Server = BackupDeleteOutcome.Deleted,
+                Remote = BackupDeleteOutcome.Failed,
+                RemoteFailure = BackupOperationFailure.Network
+            },
+            AdminHistoryResult.Partial,
+            "Network",
+            new[] { Detail("deleted-from", "Server"), Detail("not-deleted-from", "Sftp") }).SetArgDisplayNames("server only");
+        yield return new TestCaseData(
+            new BackupDeleteResult
+            {
+                Server = BackupDeleteOutcome.Failed,
+                ServerFailure = BackupOperationFailure.Unexpected,
+                Remote = BackupDeleteOutcome.Deleted
+            },
+            AdminHistoryResult.Partial,
+            "Unexpected",
+            new[] { Detail("deleted-from", "Sftp"), Detail("not-deleted-from", "Server") }).SetArgDisplayNames("SFTP only");
+        yield return new TestCaseData(
+            new BackupDeleteResult
+            {
+                Server = BackupDeleteOutcome.Failed,
+                ServerFailure = BackupOperationFailure.Unexpected,
+                Remote = BackupDeleteOutcome.Failed,
+                RemoteFailure = BackupOperationFailure.Network
+            },
+            AdminHistoryResult.Failed,
+            "Unexpected",
+            new[] { Detail("not-deleted-from", "Server"), Detail("not-deleted-from", "Sftp") }).SetArgDisplayNames("neither");
+    }
+
+    [Test]
+    public async Task Delete_WhenItThrows_IsRecordedAsFailed()
+    {
+        SetupDeleteDialog(DialogResult.Ok(BackupLocations.Server));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server, UserName).Throws(new Exception("Delete failed"));
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Common.Delete")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.delete", BackupName, AdminHistoryResult.Failed, "Unexpected");
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Delete_WhenCancelledOrBusy_RecordsNothing(bool cancelled)
+    {
+        SetupDeleteDialog(cancelled ? DialogResult.Cancel() : DialogResult.Ok(BackupLocations.Server));
+        _catalog.Delete(TestBotName, BackupName, BackupLocations.Server, UserName).Returns(new BackupDeleteResult
+        {
+            Server = BackupDeleteOutcome.Failed,
+            ServerFailure = BackupOperationFailure.Busy
+        });
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Common.Delete")).ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Restore_IsRecordedWithItsSource(bool fromRemote)
+    {
+        ConfirmDialogs();
+        _list = List(Entry(BackupName, fromRemote ? BackupLocation.RemoteOnly : BackupLocation.ServerOnly));
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.restore", BackupName, AdminHistoryResult.Done, null, Source(fromRemote));
+    }
+
+    [TestCase(false, BackupOperationFailure.RestoreFailed)]
+    [TestCase(true, BackupOperationFailure.ChecksumMismatch)]
+    public async Task Restore_WhenItFails_IsRecordedAsFailedWithTheReason(bool fromRemote, BackupOperationFailure failure)
+    {
+        ConfirmDialogs();
+        _list = List(Entry(BackupName, fromRemote ? BackupLocation.RemoteOnly : BackupLocation.ServerOnly));
+        _backupService.RestoreBackup(BackupName, TestBotName).ThrowsAsync(new BackupException(failure));
+        _backupService.RestoreFromRemote(BackupName, TestBotName, UserName).ThrowsAsync(new BackupException(failure));
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.restore", BackupName, AdminHistoryResult.Failed, failure.ToString(), Source(fromRemote));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Restore_WhenCancelledOrBusy_RecordsNothing(bool cancelled)
+    {
+        SetupConfirmation(cancelled ? null : true);
+        _backupService.RestoreBackup(BackupName, TestBotName)
+            .ThrowsAsync(new BackupException(BackupOperationFailure.Busy));
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Backups.Restore.Action")).ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task Download_IsRecordedOnceTheFileIsSent()
+    {
+        using var tempDirectory = new TempDirectoryScope(nameof(DashboardBackupsTests));
+        var filePath = tempDirectory.GetPath(BackupName);
+        File.WriteAllText(filePath, "test content");
+        _localBackupService.FindArchivePath(TestBotName, BackupName).Returns(filePath);
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.download", BackupName, AdminHistoryResult.Done, null);
+    }
+
+    [Test]
+    public async Task Download_OfAMissingArchive_IsRecordedAsNotFound()
+    {
+        _localBackupService.FindArchivePath(TestBotName, BackupName).Returns((string?)null);
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.download", BackupName, AdminHistoryResult.Failed, "NotFound");
+    }
+
+    [Test]
+    public void Download_WhenSendingFails_IsRecordedAsFailedAndStillThrows()
+    {
+        using var tempDirectory = new TempDirectoryScope(nameof(DashboardBackupsTests));
+        _localBackupService.FindArchivePath(TestBotName, BackupName).Returns(tempDirectory.GetPath("missing.zip"));
+        var cut = RenderWithRows(1);
+
+        Assert.That(
+            async () => await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs()),
+            Throws.InstanceOf<FileNotFoundException>());
+
+        AssertRecorded("backup.download", BackupName, AdminHistoryResult.Failed, "Unexpected");
+    }
+
+    [Test]
+    public async Task DownloadFromRemote_IsRecordedWithItsSource()
+    {
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
+        using var tempDirectory = new TempDirectoryScope(nameof(DashboardBackupsTests));
+        var filePath = tempDirectory.GetPath(BackupName);
+        File.WriteAllText(filePath, "test content");
+        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
+            .Returns(filePath);
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.download", BackupName, AdminHistoryResult.Done, null, Source(fromRemote: true));
+    }
+
+    [TestCase(true, "Network")]
+    [TestCase(false, "Unexpected")]
+    public async Task DownloadFromRemote_WhenItFails_IsRecordedAsFailedWithTheReason(bool backupFailure, string reason)
+    {
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
+        Exception failure = backupFailure
+            ? new BackupException(BackupOperationFailure.Network)
+            : new InvalidOperationException("boom");
+        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(failure);
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("backup.download", BackupName, AdminHistoryResult.Failed, reason, Source(fromRemote: true));
+    }
+
+    [Test]
+    public async Task DownloadFromRemote_WhenTheBackupIsBusy_RecordsNothing()
+    {
+        _list = List(Entry(BackupName, BackupLocation.RemoteOnly));
+        _catalog.DownloadFromRemote(TestBotName, BackupName, UserName, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new BackupException(BackupOperationFailure.Busy));
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, BackupName, Text("Common.Download")).ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    private static AdminHistoryDetail Detail(string code, string value) => new(code, value);
+
+    private static AdminHistoryDetail[] Source(bool fromRemote) => fromRemote ? [Detail("from", "Sftp")] : [];
+
+    private void AssertRecorded(
+        string action,
+        string? target,
+        AdminHistoryResult result,
+        string? reason,
+        params AdminHistoryDetail[] details)
+    {
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo(UserName));
+            Assert.That(entry.BotName, Is.EqualTo(TestBotName));
+            Assert.That(entry.Action, Is.EqualTo(action));
+            Assert.That(entry.Target, Is.EqualTo(target));
+            Assert.That(entry.Result, Is.EqualTo(result));
+            Assert.That(entry.Reason, Is.EqualTo(reason));
+            Assert.That(entry.Details, Is.EqualTo(details));
+        }
     }
 
     private static IEnumerable<BackupOperationFailure> AllFailures() => Enum.GetValues<BackupOperationFailure>();

@@ -1,6 +1,10 @@
 using BotFarm.Core.Abstractions;
+using System.Globalization;
 using BotFarm.Core.Exceptions;
+using BotFarm.Core.Models;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -58,6 +62,8 @@ public partial class SendMessageDialog : DashboardComponentBase, IAsyncDisposabl
 
     [Inject] protected ILogger<SendMessageDialog> Logger { get; set; } = default!;
     [Inject] protected INotificationService NotificationService { get; set; } = default!;
+    [Inject] protected IAdminHistory History { get; set; } = default!;
+    [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected IStringLocalizer<SendMessageDialog> L { get; set; } = default!;
 
     /// <inheritdoc />
@@ -113,9 +119,28 @@ public partial class SendMessageDialog : DashboardComponentBase, IAsyncDisposabl
                 return;
             }
 
-            await NotificationService.SendMessage(ChatId, BotName, message);
+            var entry = new AdminHistoryEntry
+            {
+                Administrator = await AuthenticationStateProvider.GetUserNameAsync(),
+                BotName = BotName,
+                Action = AdminActions.MessageSend,
+                Target = ChatId.ToString(CultureInfo.InvariantCulture),
+                TargetName = ChatName,
+                Result = AdminHistoryResult.Done
+            };
+            try
+            {
+                await NotificationService.SendMessage(ChatId, BotName, message);
+            }
+            catch (Exception ex)
+            {
+                await History.RecordFailureAsync(entry, ex);
+                throw;
+            }
+
             Snackbar.Add(L["SendMessage.Sent"], Severity.Success);
             MudDialog.Close(DialogResult.Ok(true));
+            await History.RecordAsync(entry);
         }
         catch (BotNotConfiguredException)
         {

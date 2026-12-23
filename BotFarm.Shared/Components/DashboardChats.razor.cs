@@ -1,8 +1,11 @@
+using System.Globalization;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Helpers;
 using BotFarm.Core.Models;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -64,6 +67,8 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
     [Inject] protected IBotRegistry BotRegistry { get; set; } = default!;
     [Inject] protected ILogger<DashboardChats> Logger { get; set; } = default!;
     [Inject] protected IBroadcastService BroadcastService { get; set; } = default!;
+    [Inject] protected IAdminHistory History { get; set; } = default!;
+    [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected IStringLocalizer<DashboardChats> L { get; set; } = default!;
 
     /// <inheritdoc />
@@ -303,16 +308,23 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
         }
 
         _working = true;
+        var entry = (await NewHistoryEntryAsync(AdminActions.ChatDelete)) with
+        {
+            Target = chat.Id.ToString(CultureInfo.InvariantCulture),
+            TargetName = chat.Available ? chat.Name : null
+        };
         try
         {
             await _databaseService.DeleteChat(chat.Id);
             _chatNames.Remove(chat.Id);
             Snackbar.Add(L["Chats.Delete.Done", chat.Id], Severity.Success);
+            await History.RecordAsync(entry);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete chat '{ChatId}'", chat.Id);
             Snackbar.Add(L["Chats.Delete.Error", chat.Id], Severity.Error);
+            await History.RecordFailureAsync(entry, ex);
         }
         finally
         {
@@ -370,6 +382,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
                 return;
             }
 
+            var entry = await NewHistoryEntryAsync(AdminActions.ChatCleanup);
             var deleted = 0;
             foreach (var chatId in unreachable)
             {
@@ -393,6 +406,15 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
             {
                 Snackbar.Add(L["Chats.CleanUp.Partial", deleted, unreachable.Count], Severity.Warning);
             }
+
+            await History.RecordAsync(WithChatResult(entry, deleted, unreachable.Count) with
+            {
+                Details =
+                [
+                    CountDetail(AdminActions.Details.Deleted, deleted),
+                    CountDetail(AdminActions.Details.Found, unreachable.Count)
+                ]
+            });
         }
         finally
         {
@@ -488,6 +510,7 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
             return;
         }
 
+        var entry = await NewHistoryEntryAsync(AdminActions.MessageBroadcast);
         _working = true;
         StartProgress(L["Chats.Broadcast.Progress"], chatIds.Count);
         try
@@ -506,6 +529,16 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
             {
                 ShowBroadcastResult(broadcast, chatIds.Count);
             }
+
+            await History.RecordAsync(WithChatResult(entry, broadcast.Sent, chatIds.Count) with
+            {
+                Details =
+                [
+                    CountDetail(AdminActions.Details.Sent, broadcast.Sent),
+                    CountDetail(AdminActions.Details.Unreachable, broadcast.Unreachable.Count),
+                    CountDetail(AdminActions.Details.Failed, broadcast.Failed.Count)
+                ]
+            });
         }
         catch (BotNotConfiguredException)
         {
@@ -521,6 +554,8 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
             {
                 Snackbar.Add(GetTelegramFailureMessage(ex), Severity.Error);
             }
+
+            await History.RecordFailureAsync(entry, ex);
         }
         catch (Exception ex)
         {
@@ -529,6 +564,8 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
             {
                 Snackbar.Add(L["Chats.Broadcast.Error"], Severity.Error);
             }
+
+            await History.RecordFailureAsync(entry, ex);
         }
         finally
         {
@@ -548,6 +585,29 @@ public partial class DashboardChats : DashboardComponentBase, IDisposable
 
         return confirmed == true;
     }
+
+    private async Task<AdminHistoryEntry> NewHistoryEntryAsync(string action) => new()
+    {
+        Administrator = await AuthenticationStateProvider.GetUserNameAsync(),
+        BotName = BotName,
+        Action = action,
+        Result = AdminHistoryResult.Done
+    };
+
+    private static AdminHistoryEntry WithChatResult(AdminHistoryEntry entry, int reached, int total)
+    {
+        if (reached == total)
+        {
+            return entry;
+        }
+
+        return reached > 0
+            ? entry with { Result = AdminHistoryResult.Partial, Reason = AdminActions.Reasons.SomeChatsFailed }
+            : entry with { Result = AdminHistoryResult.Failed, Reason = AdminActions.Reasons.AllChatsFailed };
+    }
+
+    private static AdminHistoryDetail CountDetail(string code, int count) =>
+        new(code, count.ToString(CultureInfo.InvariantCulture));
 
     private void ShowNotConfigured()
     {

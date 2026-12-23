@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
+using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 
 namespace BotFarm.Shared.UnitTests.Components;
@@ -24,6 +25,7 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
 
     private BunitContext _context = default!;
     private IBotControlService _controlService = default!;
+    private List<AdminHistoryEntry> _entries = default!;
 
     [SetUp]
     public void SetUp()
@@ -36,6 +38,11 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
         _controlService = Substitute.For<IBotControlService>();
         _context.Services.AddSingleton(_controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
+        var history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _context.Services.AddSingleton(history);
+        _context.AddAuthorization().SetAuthorized("admin");
     }
 
     [TearDown]
@@ -291,6 +298,92 @@ public class DashboardWebhookRenderTests : AdminUiTestFixture
             Assert.That(cut.Markup, Does.Not.Contain("Applying..."));
             Assert.That(cut.Markup, Does.Contain("https://example.com/hook"));
         });
+    }
+
+    [Test]
+    public async Task Drop_WhenDone_IsRecorded()
+    {
+        await DropAsync(Task.CompletedTask);
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("admin"));
+            Assert.That(entry.BotName, Is.EqualTo(TestBotName));
+            Assert.That(entry.Action, Is.EqualTo("bot.drop-updates"));
+            Assert.That(entry.Target, Is.Null);
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Drop_WhenTelegramCannotBeReached_IsRecordedAsFailed()
+    {
+        await DropAsync(Task.FromException(new RequestException("unreachable", new HttpRequestException("network"))));
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo("Unreachable"));
+            Assert.That(entry.Details, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Drop_WhenTelegramRefuses_IsRecordedAsFailedWithTheTelegramError()
+    {
+        await DropAsync(Task.FromException(new ApiRequestException("Forbidden", 403)));
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo("RefusedByTelegram"));
+            Assert.That(entry.Details, Is.EqualTo(new[] { new AdminHistoryDetail("telegram-error", "403") }));
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Drop_WhenRefused_RecordsNothing(bool busy)
+    {
+        Exception refusal = busy ? new BotControlBusyException(TestBotName) : new BotNotConfiguredException(TestBotName);
+
+        await DropAsync(Task.FromException(refusal));
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public void Drop_WhenCancelled_RecordsNothing()
+    {
+        GivenWebhook(new WebhookInfo { Url = "https://example.com/hook", PendingUpdateCount = 5 });
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = Render();
+
+        DropButton(cut).Click();
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain("Discard 5 pending update(s)")));
+        DialogButton(provider, "Cancel").Click();
+
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Not.Contain("Discard 5 pending update(s)")));
+        Assert.That(_entries, Is.Empty);
+    }
+
+    // Confirms the drop and waits until the card has read the webhook info again.
+    private async Task DropAsync(Task drop)
+    {
+        GivenWebhook(new WebhookInfo { Url = "https://example.com/hook", PendingUpdateCount = 5 });
+        _controlService.DropPendingUpdatesAsync(TestBotName, Arg.Any<CancellationToken>()).Returns(drop);
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = Render();
+
+        var click = DropButton(cut).ClickAsync(new MouseEventArgs());
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain("Discard 5 pending update(s)")));
+        DialogButton(provider, "Drop").Click();
+        await click;
     }
 
     private IRenderedComponent<DashboardWebhook> Render() =>

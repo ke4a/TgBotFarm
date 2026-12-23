@@ -38,6 +38,7 @@ public class TestBotDashboardTests : AdminUiTestFixture
         _context.ComponentFactories.AddStub<DashboardWebhook>();
         _context.ComponentFactories.AddStub<DashboardStats>();
         _context.Services.AddSingleton(Substitute.For<IMetricsLinks>());
+        _context.Services.AddSingleton(Substitute.For<IAdminHistory>());
     }
 
     [TearDown]

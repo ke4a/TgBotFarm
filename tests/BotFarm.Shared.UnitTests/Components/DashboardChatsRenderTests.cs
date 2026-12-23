@@ -60,6 +60,8 @@ public class DashboardChatsRenderTests : AdminUiTestFixture
         botRegistry.GetService<IBotService>(EmptyBotName).Returns(botService);
         _context.Services.AddSingleton(botRegistry);
         _context.Services.AddSingleton(Substitute.For<IBroadcastService>());
+        _context.Services.AddSingleton(Substitute.For<IAdminHistory>());
+        _context.AddAuthorization().SetAuthorized("admin");
 
         _context.Render<MudPopoverProvider>();
         _cut = _context.Render<DashboardChats>(parameters => parameters

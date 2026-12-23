@@ -1,7 +1,9 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
 using BotFarm.Core.Models;
+using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using MudBlazor;
@@ -24,6 +26,8 @@ public partial class DashboardWebhook : DashboardComponentBase, IDisposable
     private bool _notConfigured;
 
     [Inject] protected IBotControlService BotControlService { get; set; } = default!;
+    [Inject] protected IAdminHistory History { get; set; } = default!;
+    [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected ILogger<DashboardWebhook> Logger { get; set; } = default!;
     [Inject] protected IStringLocalizer<DashboardWebhook> L { get; set; } = default!;
 
@@ -174,10 +178,18 @@ public partial class DashboardWebhook : DashboardComponentBase, IDisposable
         }
 
         _dropping = true;
+        var entry = new AdminHistoryEntry
+        {
+            Administrator = await AuthenticationStateProvider.GetUserNameAsync(),
+            BotName = BotName,
+            Action = AdminActions.BotDropUpdates,
+            Result = AdminHistoryResult.Done
+        };
         try
         {
             await BotControlService.DropPendingUpdatesAsync(BotName);
             Snackbar.Add(L["Webhook.Drop.Done"], Severity.Success);
+            await History.RecordAsync(entry);
         }
         catch (BotControlBusyException)
         {
@@ -191,6 +203,7 @@ public partial class DashboardWebhook : DashboardComponentBase, IDisposable
         {
             Logger.LogWarning(exception, "Dropping pending updates failed for {BotName}.", BotName);
             Snackbar.Add(L["Webhook.Drop.Error"], Severity.Error);
+            await History.RecordFailureAsync(entry, exception);
         }
         finally
         {

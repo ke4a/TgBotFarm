@@ -1,9 +1,11 @@
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Exceptions;
+using BotFarm.Core.Models;
 using BotFarm.Shared.Components;
 using BotFarm.TestKit;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -31,6 +33,7 @@ public class SendMessageDialogRenderTests : AdminUiTestFixture
     private INotificationService _notificationService = default!;
     private ILogger<SendMessageDialog> _logger = default!;
     private IRenderedComponent<MudDialogProvider> _provider = default!;
+    private List<AdminHistoryEntry> _entries = default!;
 
     [SetUp]
     public void SetUp()
@@ -43,6 +46,11 @@ public class SendMessageDialogRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(_notificationService);
         _logger = Substitute.For<ILogger<SendMessageDialog>>();
         _context.Services.AddSingleton(_logger);
+        var history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _context.Services.AddSingleton(history);
+        _context.AddAuthorization().SetAuthorized("admin");
 
         _module = _context.JSInterop.SetupModule(ModulePath);
         _module.SetupVoid("initialize", _ => true);
@@ -310,6 +318,110 @@ public class SendMessageDialogRenderTests : AdminUiTestFixture
         ClickAction("Cancel");
 
         _provider.WaitForNUnitAssertion(() => jsModule.Received(1).DisposeAsync());
+    }
+
+    [Test]
+    public async Task Send_WhenSent_IsRecordedWithTheChatAndNotTheMessage()
+    {
+        await ShowDialogAsync();
+        _module.Setup<string?>("getContent", _ => true).SetResult("MESSAGE-TEXT");
+
+        await ActionButton("Send").ClickAsync(new MouseEventArgs());
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("admin"));
+            Assert.That(entry.BotName, Is.EqualTo(TestBotName));
+            Assert.That(entry.Action, Is.EqualTo("message.send"));
+            Assert.That(entry.Target, Is.EqualTo("123"));
+            Assert.That(entry.TargetName, Is.EqualTo("Test Chat"));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Done));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.Empty);
+            Assert.That(entry.ToString(), Does.Not.Contain("MESSAGE-TEXT"));
+        }
+    }
+
+    [TestCaseSource(nameof(SendFailures))]
+    public async Task Send_WhenItFails_IsRecordedAsFailedWithTheReason(
+        Exception failure,
+        string reason,
+        AdminHistoryDetail[] details)
+    {
+        await ShowDialogAsync();
+        _module.Setup<string?>("getContent", _ => true).SetResult("MESSAGE-TEXT");
+        _notificationService.SendMessage(TestChatId, TestBotName, "MESSAGE-TEXT")
+            .Returns(Task.FromException(failure));
+
+        await ActionButton("Send").ClickAsync(new MouseEventArgs());
+
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Action, Is.EqualTo("message.send"));
+            Assert.That(entry.Target, Is.EqualTo("123"));
+            Assert.That(entry.TargetName, Is.EqualTo("Test Chat"));
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Failed));
+            Assert.That(entry.Reason, Is.EqualTo(reason));
+            Assert.That(entry.Details, Is.EqualTo(details));
+        }
+    }
+
+    private static IEnumerable<TestCaseData> SendFailures()
+    {
+        yield return new TestCaseData(
+            new ApiRequestException(TelegramExceptionText, 400),
+            "RefusedByTelegram",
+            new[] { new AdminHistoryDetail("telegram-error", "400") }).SetArgDisplayNames("refused");
+        yield return new TestCaseData(
+            new RequestException(TelegramExceptionText, new HttpRequestException("network")),
+            "Unreachable",
+            Array.Empty<AdminHistoryDetail>()).SetArgDisplayNames("unreachable");
+        yield return new TestCaseData(
+            new InvalidOperationException("boom"),
+            "Unexpected",
+            Array.Empty<AdminHistoryDetail>()).SetArgDisplayNames("unexpected");
+    }
+
+    [Test]
+    public async Task Send_WithEmptyMessage_RecordsNothing()
+    {
+        await ShowDialogAsync();
+        _module.Setup<string?>("getContent", _ => true).SetResult(null);
+
+        ClickAction("Send");
+
+        _provider.WaitForNUnitAssertion(() =>
+            Assert.That(Snackbars().Select(s => s.Message), Does.Contain("Message is empty")));
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task Send_WhenBotIsNotConfigured_RecordsNothing()
+    {
+        await ShowDialogAsync();
+        _module.Setup<string?>("getContent", _ => true).SetResult("Hi");
+        _notificationService.SendMessage(TestChatId, TestBotName, "Hi")
+            .Returns(Task.FromException(new BotNotConfiguredException(TestBotName)));
+
+        ClickAction("Send");
+
+        _provider.WaitForNUnitAssertion(() => Assert.That(Snackbars(), Is.Not.Empty));
+        AssertDialogOpenAndIdle();
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task Send_WithSubmitHandler_RecordsNothing()
+    {
+        await ShowDialogAsync(_ => Task.FromResult(true));
+        _module.Setup<string?>("getContent", _ => true).SetResult("Hi all\n");
+
+        ClickAction("Send");
+
+        _provider.WaitForNUnitAssertion(() => Assert.That(_provider.FindAll(".mud-dialog"), Is.Empty));
+        Assert.That(_entries, Is.Empty);
     }
 
     private async Task<IDialogReference> ShowDialogAsync(Func<string, Task<bool>>? submitHandler = null)

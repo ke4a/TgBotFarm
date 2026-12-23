@@ -8,6 +8,7 @@ using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -28,6 +29,8 @@ public class BotEnabledControlTests : AdminUiTestFixture
     private IBotControlService _controlService = default!;
     private IBotSettingsService _settingsService = default!;
     private List<BotRuntimeStatus> _statuses = default!;
+    private IAdminHistory _history = default!;
+    private List<AdminHistoryEntry> _entries = default!;
 
     [SetUp]
     public void SetUp()
@@ -45,6 +48,10 @@ public class BotEnabledControlTests : AdminUiTestFixture
         _settingsService.GetView(BotName)
             .Returns(new BotSettingsView { BotName = BotName, State = BotSettingsState.Incomplete });
         _context.Services.AddSingleton(_settingsService);
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _context.Services.AddSingleton(_history);
         _context.AddAuthorization().SetAuthorized("admin");
     }
 
@@ -274,6 +281,155 @@ public class BotEnabledControlTests : AdminUiTestFixture
 
         Assert.That(cut.Find(".mud-alert").TextContent, Does.Contain("Bot state is unknown"));
         Assert.That(RetryButton(cut), Is.Not.Null);
+    }
+
+    [TestCase(true, BotRuntimeState.Applied, "bot.enable", AdminHistoryResult.Done, null)]
+    [TestCase(false, BotRuntimeState.Applied, "bot.disable", AdminHistoryResult.Done, null)]
+    [TestCase(true, BotRuntimeState.Error, "bot.enable", AdminHistoryResult.Partial, "NotApplied")]
+    [TestCase(false, BotRuntimeState.Unknown, "bot.disable", AdminHistoryResult.Partial, "NotApplied")]
+    public async Task Toggle_IsRecordedWithItsResult(
+        bool enabled,
+        BotRuntimeState ends,
+        string action,
+        AdminHistoryResult result,
+        string? reason)
+    {
+        _statuses.Add(Status(!enabled, BotRuntimeState.Applied));
+        _controlService.SetEnabledAsync(BotName, enabled, Arg.Any<CancellationToken>())
+            .Returns(Status(enabled, ends));
+        var cut = _context.Render<StatusHost>();
+
+        await Switch(cut).ChangeAsync(new ChangeEventArgs { Value = enabled });
+
+        AssertRecorded(action, result, reason);
+    }
+
+    [TestCase(BotRuntimeState.Applied, AdminHistoryResult.Done, null)]
+    [TestCase(BotRuntimeState.Error, AdminHistoryResult.Failed, "NotApplied")]
+    [TestCase(BotRuntimeState.Unknown, AdminHistoryResult.Failed, "NotApplied")]
+    public async Task Retry_IsRecordedWithItsResult(BotRuntimeState ends, AdminHistoryResult result, string? reason)
+    {
+        _statuses.Add(Status(true, BotRuntimeState.Error, applied: false));
+        _controlService.RetryAsync(BotName, Arg.Any<CancellationToken>()).Returns(Status(true, ends));
+        var cut = _context.Render<StatusHost>();
+
+        await RetryButton(cut).ClickAsync(new MouseEventArgs());
+
+        AssertRecorded("bot.retry", result, reason);
+    }
+
+    [TestCase(true, "StoreUnavailable")]
+    [TestCase(false, "Unexpected")]
+    public async Task Toggle_WhenItThrows_IsRecordedAsFailedWithTheReason(bool storeFailed, string reason)
+    {
+        _statuses.Add(Status(false, BotRuntimeState.Applied));
+        var inner = storeFailed ? new PersistenceException("write failed") : null;
+        _controlService.SetEnabledAsync(BotName, true, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<BotRuntimeStatus>(new InvalidOperationException("not confirmed", inner)));
+        var cut = _context.Render<StatusHost>();
+
+        await Switch(cut).ChangeAsync(new ChangeEventArgs { Value = true });
+
+        AssertRecorded("bot.enable", AdminHistoryResult.Failed, reason);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Toggle_WhenRefused_RecordsNothing(bool busy)
+    {
+        _statuses.Add(Status(false, BotRuntimeState.Applied));
+        Exception refusal = busy ? new BotControlBusyException(BotName) : new BotNotConfiguredException(BotName);
+        _controlService.SetEnabledAsync(BotName, true, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<BotRuntimeStatus>(refusal));
+        var cut = _context.Render<StatusHost>();
+
+        await Switch(cut).ChangeAsync(new ChangeEventArgs { Value = true });
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task Retry_WhenTheBotIsBusy_RecordsNothing()
+    {
+        _statuses.Add(Status(true, BotRuntimeState.Error, applied: false));
+        _controlService.RetryAsync(BotName, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<BotRuntimeStatus>(new BotControlBusyException(BotName)));
+        var cut = _context.Render<StatusHost>();
+
+        await RetryButton(cut).ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task Retry_WhenTheBotTurnsOutNotConfigured_RecordsNothing()
+    {
+        _statuses.Add(Status(true, BotRuntimeState.Error, applied: false));
+        _controlService.RetryAsync(BotName, Arg.Any<CancellationToken>())
+            .Returns(Status(true, BotRuntimeState.NotConfigured, applied: false));
+        var cut = _context.Render<StatusHost>();
+
+        await RetryButton(cut).ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public void Toggle_WhileTheHistoryIsSlow_ShowsTheFinalState()
+    {
+        _statuses.Add(Status(false, BotRuntimeState.Applied));
+        _controlService.SetEnabledAsync(BotName, true, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _statuses[0] = Status(true, BotRuntimeState.Applied);
+            return _statuses[0];
+        });
+        var recording = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _history.RecordAsync(Arg.Any<AdminHistoryEntry>()).Returns(recording.Task);
+        var cut = _context.Render<StatusHost>();
+
+        Switch(cut).Change(true);
+
+        cut.WaitForNUnitAssertion(() =>
+        {
+            _history.Received(1).RecordAsync(Arg.Any<AdminHistoryEntry>());
+            Assert.That(cut.Markup, Does.Not.Contain("Applying..."));
+            Assert.That(Switch(cut).HasAttribute("disabled"), Is.False);
+            Assert.That(Switch(cut).HasAttribute("checked"), Is.True);
+            Assert.That(cut.Instance.ChangeCount, Is.EqualTo(2));
+        });
+        recording.SetResult();
+    }
+
+    [Test]
+    public async Task Toggle_IsRecordedBeforeTheParentHasReloaded()
+    {
+        _controlService.SetEnabledAsync(BotName, true, Arg.Any<CancellationToken>())
+            .Returns(Status(true, BotRuntimeState.Applied));
+        var reload = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = _context.Render<BotEnabledControl>(parameters => parameters
+            .Add(x => x.Status, Status(false, BotRuntimeState.Applied))
+            .Add(x => x.OnStatusChanged, (bool finished) => finished ? reload.Task : Task.CompletedTask));
+
+        var toggle = cut.Find("input[role=switch]").ChangeAsync(new ChangeEventArgs { Value = true });
+
+        AssertRecorded("bot.enable", AdminHistoryResult.Done, null);
+        reload.SetResult();
+        await toggle;
+    }
+
+    private void AssertRecorded(string action, AdminHistoryResult result, string? reason)
+    {
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("admin"));
+            Assert.That(entry.BotName, Is.EqualTo(BotName));
+            Assert.That(entry.Action, Is.EqualTo(action));
+            Assert.That(entry.Target, Is.Null);
+            Assert.That(entry.Result, Is.EqualTo(result));
+            Assert.That(entry.Reason, Is.EqualTo(reason));
+            Assert.That(entry.Details, Is.Empty);
+        }
     }
 
     private static BotRuntimeStatus Status(bool desired, BotRuntimeState state, bool? applied = null) =>

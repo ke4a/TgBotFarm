@@ -59,6 +59,7 @@ public class DashboardBackupsRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton<IOptionsMonitor<BackupRetentionOptions>>(new TestOptionsMonitor<BackupRetentionOptions>(new BackupRetentionOptions()));
         _context.Services.AddSingleton(Substitute.For<ILocalBackupHelperService>());
         _context.Services.AddSingleton(Substitute.For<IBackupService>());
+        _context.Services.AddSingleton(Substitute.For<IAdminHistory>());
         _context.Render<MudPopoverProvider>();
     }
 

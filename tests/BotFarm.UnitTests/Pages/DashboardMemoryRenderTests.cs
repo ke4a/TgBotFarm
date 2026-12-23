@@ -7,6 +7,7 @@ using BotFarm.Shared;
 using BotFarm.TestKit;
 using Bunit;
 using Bunit.TestDoubles;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -31,6 +32,9 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     private HealthCheckService _healthChecks = default!;
     private IAppSettingsService _settingsService = default!;
     private AppGroupSettingsDocument _app = new();
+    private IHostApplicationLifetime _lifetime = default!;
+    private IAdminHistory _history = default!;
+    private List<AdminHistoryEntry> _entries = default!;
 
     [SetUp]
     public void SetUp()
@@ -48,7 +52,13 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
         controlService.GetStatuses().Returns([]);
 
         _context.Services.AddSingleton(_healthChecks);
-        _context.Services.AddSingleton(Substitute.For<IHostApplicationLifetime>());
+        _lifetime = Substitute.For<IHostApplicationLifetime>();
+        _context.Services.AddSingleton(_lifetime);
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _context.Services.AddSingleton(_history);
+        _context.AddAuthorization().SetAuthorized("admin");
         _context.Services.AddSingleton(Substitute.For<ILogger<Dashboard>>());
         _context.Services.AddSingleton(dataPaths);
         _context.Services.AddSingleton(new LogLevelController(new ConfigurationBuilder().Build(), dataPaths));
@@ -190,7 +200,6 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     public async Task AfterASaveInTheDialog_TheCardShowsTheIntervalAndTheHealthChecksRunAgain()
     {
         ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
-        _context.AddAuthorization().SetAuthorized("admin");
         _settingsService.SaveAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<string>(), Arg.Any<SftpSecretChanges?>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
@@ -207,6 +216,63 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
 
         cut.WaitForNUnitAssertion(() => Assert.That(RestartsEvery(cut), Is.EqualTo("12 h")));
         await _healthChecks.Received(2).CheckHealthAsync(Arg.Any<Func<HealthCheckRegistration, bool>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Shutdown_WhenConfirmed_IsRecordedBeforeTheApplicationStops()
+    {
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
+        var recording = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _history.RecordAsync(Arg.Any<AdminHistoryEntry>()).Returns(recording.Task);
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = _context.Render<Dashboard>();
+
+        var shutdown = AnswerShutdownAsync(cut, provider, "Shut down");
+
+        // The entry is recorded without another render, so it is polled for.
+        Assert.That(() => _entries.Count, Is.EqualTo(1).After(5000, 20));
+        _lifetime.DidNotReceive().StopApplication();
+
+        recording.SetResult();
+        await shutdown;
+
+        _lifetime.Received(1).StopApplication();
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("admin"));
+            Assert.That(entry.BotName, Is.Null);
+            Assert.That(entry.Action, Is.EqualTo("app.shutdown"));
+            Assert.That(entry.Target, Is.Null);
+            Assert.That(entry.Result, Is.EqualTo(AdminHistoryResult.Requested));
+            Assert.That(entry.Reason, Is.Null);
+            Assert.That(entry.Details, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Shutdown_WhenCancelled_RecordsNothingAndKeepsRunning()
+    {
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = _context.Render<Dashboard>();
+
+        await AnswerShutdownAsync(cut, provider, "Cancel");
+
+        Assert.That(_entries, Is.Empty);
+        _lifetime.DidNotReceive().StopApplication();
+    }
+
+    // The returned task completes once the page has handled the answer.
+    private static Task AnswerShutdownAsync(
+        IRenderedComponent<Dashboard> cut,
+        IRenderedComponent<MudDialogProvider> provider,
+        string answer)
+    {
+        var click = cut.Find("button[aria-label='Shutdown']").ClickAsync(new MouseEventArgs());
+        provider.WaitForNUnitAssertion(() => Assert.That(provider.Markup, Does.Contain("shut down the application?")));
+        provider.FindAll("button").Single(button => button.TextContent.Trim() == answer).Click();
+        return click;
     }
 
     private static string RestartsEvery(IRenderedComponent<Dashboard> cut) =>

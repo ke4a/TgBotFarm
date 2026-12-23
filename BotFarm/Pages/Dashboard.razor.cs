@@ -6,6 +6,7 @@ using BotFarm.Logging;
 using BotFarm.Shared;
 using BotFarm.Shared.Utilities;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
@@ -48,6 +49,8 @@ public partial class Dashboard : IAsyncDisposable
     [Inject] private IAppSettingsService SettingsService { get; set; } = default!;
     [Inject] private LogLevelController LogLevels { get; set; } = default!;
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
+    [Inject] private IAdminHistory History { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected IBotControlService BotControlService { get; set; } = default!;
     [Inject] protected IAppDataPaths DataPaths { get; set; } = default!;
     [Inject] protected IStringLocalizer<Dashboard> L { get; set; } = default!;
@@ -321,8 +324,16 @@ public partial class Dashboard : IAsyncDisposable
         _shuttingDown = true;
         try
         {
+            var administrator = await AuthenticationStateProvider.GetUserNameAsync();
             Snackbar.Add(L["Dashboard.Shutdown.Stopping"], Severity.Warning);
             Logger.LogWarning("Shutdown from Dashboard.");
+            // Recorded before the stop begins, so the entry is stored while the application still runs.
+            await History.RecordAsync(new AdminHistoryEntry
+            {
+                Administrator = administrator,
+                Action = AdminActions.AppShutdown,
+                Result = AdminHistoryResult.Requested
+            });
             ApplicationLifetime.StopApplication();
         }
         catch (Exception ex)

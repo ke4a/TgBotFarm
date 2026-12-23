@@ -23,6 +23,12 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// </summary>
     [Parameter] public string? Title { get; set; }
 
+    // Places as the history names them.
+    private const string ServerPlace = "Server";
+    private const string SftpPlace = "Sftp";
+
+    private static readonly AdminHistoryDetail FromSftp = new(AdminActions.Details.From, SftpPlace);
+
     private readonly List<BackupRow> _backups = [];
     private readonly int[] _pageSizeOptions = [10, 25, 50];
     private bool _loadingBackups;
@@ -38,6 +44,7 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     [Inject] protected IBackupCopyQueue CopyQueue { get; set; } = default!;
     [Inject] protected IOptionsMonitor<BackupRetentionOptions> Retention { get; set; } = default!;
     [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
+    [Inject] protected IAdminHistory History { get; set; } = default!;
     [Inject] protected ILogger<DashboardBackups> Logger { get; set; } = default!;
     [Inject] protected IStringLocalizer<DashboardBackups> L { get; set; } = default!;
 
@@ -92,20 +99,26 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
 
         _workingBackup = true;
         _creatingBackup = true;
+        var entry = NewHistoryEntry(
+            AdminActions.BackupCreate,
+            await AuthenticationStateProvider.GetUserNameAsync());
         try
         {
             var fileName = await BackupService.BackupDatabase(BotName);
             Snackbar.Add($"{L["Backups.Create.Done"]}\n{fileName}", Severity.Success);
+            await History.RecordAsync(entry with { Target = fileName });
             await LoadBackups(true);
         }
         catch (BackupException ex)
         {
             Snackbar.Add(L.ReasonText(ex.Reason), Severity.Error);
+            await History.RecordFailureAsync(entry, ex);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to create backup");
             Snackbar.Add(L["Backups.Create.Error"], Severity.Error);
+            await History.RecordFailureAsync(entry, ex);
         }
         finally
         {
@@ -160,7 +173,12 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// </summary>
     protected async Task CopyToRemote(string name)
     {
+        var entry = NewHistoryEntry(
+            AdminActions.BackupCopy,
+            await AuthenticationStateProvider.GetUserNameAsync(),
+            name);
         CopyQueue.QueueArchive(BotName, name);
+        await History.RecordAsync(entry with { Result = AdminHistoryResult.Requested });
         await LoadBackups(true);
     }
 
@@ -184,13 +202,11 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         }
 
         _workingBackup = true;
+        var administrator = await AuthenticationStateProvider.GetUserNameAsync();
+        var entry = NewHistoryEntry(AdminActions.BackupDelete, administrator, backup.Name);
         try
         {
-            var result = await Catalog.Delete(
-                BotName,
-                backup.Name,
-                chosen,
-                await AuthenticationStateProvider.GetUserNameAsync());
+            var result = await Catalog.Delete(BotName, backup.Name, chosen, administrator);
             var remains = false;
             if (result.Server == BackupDeleteOutcome.Failed)
             {
@@ -213,12 +229,14 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
                 Snackbar.Add(L["Backups.Delete.Done"], Severity.Success);
             }
 
+            await RecordDeleteAsync(entry, result);
             await LoadBackups(true);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete backup");
             Snackbar.Add(L["Backups.Delete.Error"], Severity.Error);
+            await History.RecordFailureAsync(entry, ex);
         }
         finally
         {
@@ -230,19 +248,38 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     /// Asks for confirmation, then restores the server backup <paramref name="fileName"/>.
     /// </summary>
     protected Task RestoreBackup(string fileName) =>
-        Restore(fileName, "Backups.Restore.Confirm", () => BackupService.RestoreBackup(fileName, BotName));
+        Restore(fileName, "Backups.Restore.Confirm", _ => BackupService.RestoreBackup(fileName, BotName));
 
     protected async Task DownloadBackup(string fileName)
     {
+        var entry = NewHistoryEntry(
+            AdminActions.BackupDownload,
+            await AuthenticationStateProvider.GetUserNameAsync(),
+            fileName);
         var filePath = LocalBackupService.FindArchivePath(BotName, fileName);
 
         if (filePath == null)
         {
             Snackbar.Add(L["Backups.NotFound"], Severity.Error);
+            await History.RecordAsync(entry with
+            {
+                Result = AdminHistoryResult.Failed,
+                Reason = nameof(BackupOperationFailure.NotFound)
+            });
             return;
         }
 
-        await JSRuntime.DownloadAsync(filePath, fileName);
+        try
+        {
+            await JSRuntime.DownloadAsync(filePath, fileName);
+        }
+        catch (Exception ex)
+        {
+            await History.RecordFailureAsync(entry, ex);
+            throw;
+        }
+
+        await History.RecordAsync(entry);
     }
 
     /// <summary>
@@ -253,12 +290,14 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         Restore(
             fileName,
             "Backups.Restore.ConfirmRemote",
-            async () => await BackupService.RestoreFromRemote(
-                fileName,
-                BotName,
-                await AuthenticationStateProvider.GetUserNameAsync()));
+            administrator => BackupService.RestoreFromRemote(fileName, BotName, administrator),
+            FromSftp);
 
-    private async Task Restore(string fileName, string confirmKey, Func<Task> restore)
+    private async Task Restore(
+        string fileName,
+        string confirmKey,
+        Func<string, Task> restore,
+        params AdminHistoryDetail[] historyDetails)
     {
         var dialog = await DialogService.ShowMessageBoxAsync(
             L["Backups.Restore.Title"],
@@ -273,21 +312,29 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         }
 
         _workingBackup = true;
+        var administrator = await AuthenticationStateProvider.GetUserNameAsync();
+        var entry = NewHistoryEntry(AdminActions.BackupRestore, administrator, fileName) with
+        {
+            Details = historyDetails
+        };
         try
         {
-            await restore();
+            await restore(administrator);
             Snackbar.Add(L["Backups.Restore.Done"], Severity.Success);
+            await History.RecordAsync(entry);
             await LoadBackups(true);
         }
         catch (BackupException ex)
         {
             Snackbar.Add(L.ReasonText(ex.Reason), Severity.Error);
+            await History.RecordFailureAsync(entry, ex);
             await LoadBackups(true, refresh: ex.Reason == BackupOperationFailure.NotFound);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to restore backup '{BackupName}'", fileName);
             Snackbar.Add(L["Backups.Restore.Error"], Severity.Error);
+            await History.RecordFailureAsync(entry, ex);
         }
         finally
         {
@@ -302,19 +349,23 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
     protected async Task DownloadFromRemote(string fileName)
     {
         _workingBackup = true;
+        var administrator = await AuthenticationStateProvider.GetUserNameAsync();
+        var entry = NewHistoryEntry(AdminActions.BackupDownload, administrator, fileName) with
+        {
+            Details = [FromSftp]
+        };
         try
         {
-            var archivePath = await Catalog.DownloadFromRemote(
-                BotName,
-                fileName,
-                await AuthenticationStateProvider.GetUserNameAsync());
+            var archivePath = await Catalog.DownloadFromRemote(BotName, fileName, administrator);
             await JSRuntime.DownloadAsync(archivePath, fileName);
+            await History.RecordAsync(entry);
 
             await LoadBackups(true);
         }
         catch (BackupException ex)
         {
             Snackbar.Add(L.ReasonText(ex.Reason), Severity.Error);
+            await History.RecordFailureAsync(entry, ex);
             if (ex.Reason == BackupOperationFailure.NotFound)
             {
                 await LoadBackups(true, refresh: true);
@@ -324,11 +375,50 @@ public partial class DashboardBackups : DashboardComponentBase, IDisposable
         {
             Logger.LogError(ex, "Failed to download backup from the SFTP server");
             Snackbar.Add(L["Backups.Download.Error"], Severity.Error);
+            await History.RecordFailureAsync(entry, ex);
         }
         finally
         {
             _workingBackup = false;
         }
+    }
+
+    private AdminHistoryEntry NewHistoryEntry(string action, string administrator, string? target = null) => new()
+    {
+        Administrator = administrator,
+        BotName = BotName,
+        Action = action,
+        Target = target,
+        Result = AdminHistoryResult.Done
+    };
+
+    // A busy backup was left as it was, so nothing is recorded.
+    private Task RecordDeleteAsync(AdminHistoryEntry entry, BackupDeleteResult result)
+    {
+        var failure = result.ServerFailure ?? result.RemoteFailure;
+        if (failure == BackupOperationFailure.Busy)
+        {
+            return Task.CompletedTask;
+        }
+
+        (string Place, BackupDeleteOutcome Outcome)[] places =
+            [(ServerPlace, result.Server), (SftpPlace, result.Remote)];
+        var deleted = places
+            .Where(place => place.Outcome is BackupDeleteOutcome.Deleted or BackupDeleteOutcome.NotFound)
+            .Select(place => new AdminHistoryDetail(AdminActions.Details.DeletedFrom, place.Place))
+            .ToList();
+        var remaining = places
+            .Where(place => place.Outcome == BackupDeleteOutcome.Failed)
+            .Select(place => new AdminHistoryDetail(AdminActions.Details.NotDeletedFrom, place.Place));
+
+        return History.RecordAsync(entry with
+        {
+            Result = failure is null ? AdminHistoryResult.Done
+                : deleted.Count > 0 ? AdminHistoryResult.Partial
+                : AdminHistoryResult.Failed,
+            Reason = failure?.ToString(),
+            Details = [.. deleted, .. remaining]
+        });
     }
 
     private string LocationText(BackupEntry backup) => backup.Location switch

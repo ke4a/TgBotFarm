@@ -48,3 +48,26 @@ Review: no blockers.
   `BotProfileService`; the reset of an invalid group has no details.
 - Found while verifying: a new test waited out Telegram's retry delay for 120 seconds; it now uses a delay the
   client does not wait for.
+
+## Phase 3: Recording in dashboard components
+
+Implementer decisions:
+- `AdminHistoryExtensions.RecordFailureAsync` in BotFarm.Shared builds the failed entry for the five components:
+  reason from `AdminHistoryFailure.From`, nothing when refused, and `telegram-error`.
+- `telegram-error` is also added to failed broadcasts and dropped updates, as the contract's general rule says.
+- A backup delete that fails in both places takes the server's reason. A delete that throws has no places.
+- `from: Sftp` is also on failed restores and downloads of an "SFTP only" backup.
+- `BotEnabledControl` starts recording when the outcome is known, then reloads the card, then waits for the entry.
+  A slow history does not keep the switch busy.
+
+Deviations from plan.md: `AdminHistoryExtensions.cs` is not in the plan's file list.
+
+Review: no blockers.
+- Should-fix: `BotEnabledControl` recorded only after the Webhook card had reloaded from Telegram, so an entry
+  could be late or lost. Fixed, with a test.
+- Spec gap reported by the implementer: a broadcast or cleanup whose chat list cannot be loaded. By the user's
+  decision nothing is recorded; added to FR-004, contracts/recording.md, T028 and T034, with a test.
+- Nits left as they are: the unused `IAdminHistory` substitutes in `BotDashboardRenderTests` and
+  `TestBotDashboardTests`; a chat name known only to the info dialog is not in a delete's entry; "Copy now" for
+  an archive that is already queued gives a second `Requested` entry.
+- For T039: a chat without any name is stored with an empty `TargetName`; the page must treat it as missing.

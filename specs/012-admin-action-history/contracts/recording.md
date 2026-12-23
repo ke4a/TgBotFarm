@@ -20,8 +20,9 @@ public interface IAdminHistory
 - Read the administrator's name before starting the action, because the page may be gone when it ends.
 - Record after the action, whether or not the page is still open. A shutdown is recorded before.
 - Record nothing for a cancelled confirmation, a rejected or outdated change, a save or reset that changes
-  nothing, a cleanup that finds no unreachable chat, or a refusal because the bot or backup is busy, the
-  bot is not configured, or the saved settings have not been read yet.
+  nothing, a cleanup that finds no unreachable chat, a broadcast or cleanup whose chat list cannot be
+  loaded, or a refusal because the bot or backup is busy, the bot is not configured, or the saved settings
+  have not been read yet.
 - Closing the profile dialog cancels its requests to Telegram. Texts saved before that are recorded; a
   cancelled photo or behavior settings request is not, because its outcome is unknown.
 

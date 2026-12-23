@@ -38,6 +38,8 @@ public class DashboardChatsTests : AdminUiTestFixture
     private ILogger<DashboardChats> _logger = default!;
     private IDialogService _dialogService = default!;
     private IBroadcastService _broadcastService = default!;
+    private IAdminHistory _history = default!;
+    private List<AdminHistoryEntry> _entries = default!;
 
     private sealed record Row(int Number, long Id, string Name, bool Available);
 
@@ -69,6 +71,11 @@ public class DashboardChatsTests : AdminUiTestFixture
         _context.Services.AddSingleton(_logger);
         _context.Services.AddSingleton(_dialogService);
         _context.Services.AddSingleton(_broadcastService);
+        _history = Substitute.For<IAdminHistory>();
+        _entries = [];
+        _history.RecordAsync(Arg.Do<AdminHistoryEntry>(_entries.Add));
+        _context.Services.AddSingleton(_history);
+        _context.AddAuthorization().SetAuthorized("admin");
         _context.Render<MudPopoverProvider>();
     }
 
@@ -909,6 +916,266 @@ public class DashboardChatsTests : AdminUiTestFixture
             Is.EqualTo(new[] { ("Telegram could not be reached.", Severity.Error) }));
         AssertTelegramFailureLogged(nameof(RequestException), null);
         AssertNoSnackbarContains(TelegramExceptionText);
+    }
+
+    [TestCase(2, 0, 0, AdminHistoryResult.Done, null)]
+    [TestCase(1, 1, 0, AdminHistoryResult.Partial, "SomeChatsFailed")]
+    [TestCase(1, 0, 1, AdminHistoryResult.Partial, "SomeChatsFailed")]
+    [TestCase(0, 1, 1, AdminHistoryResult.Failed, "AllChatsFailed")]
+    public async Task Broadcast_IsRecordedWithItsCounts(
+        int sent,
+        int unreachable,
+        int failed,
+        AdminHistoryResult result,
+        string? reason)
+    {
+        _databaseService.GetAllChatIds().Returns([1L, 2L]);
+        SetupBroadcastDialog(DialogResult.Ok("MESSAGE-TEXT"));
+        SetupBroadcast().Returns(new BroadcastResult(
+            sent,
+            Enumerable.Repeat(1L, unreachable).ToList(),
+            Enumerable.Repeat(2L, failed).ToList()));
+        var cut = RenderWithRows(2);
+
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+
+        var entry = AssertRecorded("message.broadcast", result, reason);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Target, Is.Null);
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("sent", sent.ToString()),
+                new AdminHistoryDetail("unreachable", unreachable.ToString()),
+                new AdminHistoryDetail("failed", failed.ToString()),
+            }));
+            Assert.That(entry.ToString(), Does.Not.Contain("MESSAGE-TEXT"));
+        }
+    }
+
+    [Test]
+    public async Task Broadcast_WhenItThrows_IsRecordedAsFailedWithTheReason()
+    {
+        _databaseService.GetAllChatIds().Returns([1L]);
+        SetupBroadcastDialog(DialogResult.Ok("MESSAGE-TEXT"));
+        SetupBroadcast().ThrowsAsync(new InvalidOperationException("Bot not found"));
+        var cut = RenderWithRows(1);
+
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+
+        var entry = AssertRecorded("message.broadcast", AdminHistoryResult.Failed, "Unexpected");
+        Assert.That(entry.Details, Is.Empty);
+    }
+
+    [Test]
+    public async Task Broadcast_WhenTelegramRejectsIt_IsRecordedWithTheTelegramError()
+    {
+        _databaseService.GetAllChatIds().Returns([1L]);
+        SetupBroadcastDialog(DialogResult.Ok("Hi"));
+        SetupBroadcast().ThrowsAsync(new ApiRequestException(TelegramExceptionText, 403));
+        var cut = RenderWithRows(1);
+
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+
+        var entry = AssertRecorded("message.broadcast", AdminHistoryResult.Failed, "RefusedByTelegram");
+        Assert.That(entry.Details, Is.EqualTo(new[] { new AdminHistoryDetail("telegram-error", "403") }));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Broadcast_WhenRefused_RecordsNothing(bool alreadyRunning)
+    {
+        _databaseService.GetAllChatIds().Returns([1L]);
+        SetupBroadcastDialog(DialogResult.Ok("Hi"));
+        SetupBroadcast().ThrowsAsync(alreadyRunning
+            ? new BotControlBusyException(TestBotName)
+            : new BotNotConfiguredException(TestBotName));
+        var cut = RenderWithRows(1);
+
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task Broadcast_WhenCancelledOrWithoutChats_RecordsNothing()
+    {
+        SetupBroadcastDialog(DialogResult.Cancel());
+        var cut = Render();
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.Markup, Does.Contain("No chats found.")));
+
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+        _databaseService.GetAllChatIds().Returns([1L]);
+        await HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task Broadcast_ThatEndsAfterThePageIsClosed_IsRecorded()
+    {
+        _databaseService.GetAllChatIds().Returns([1L, 2L]);
+        SetupBroadcastDialog(DialogResult.Ok("Hi"));
+        var pending = new TaskCompletionSource<BroadcastResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        SetupBroadcast().Returns(pending.Task);
+        var cut = RenderWithRows(2);
+
+        var broadcast = HeaderButton(cut, "Send message to all chats").ClickAsync(new MouseEventArgs());
+        cut.WaitForNUnitAssertion(() => Assert.That(cut.Markup, Does.Contain("Sending messages")));
+        await _context.DisposeComponentsAsync();
+        pending.SetResult(new BroadcastResult(2, [], []));
+        await broadcast;
+
+        AssertRecorded("message.broadcast", AdminHistoryResult.Done, null);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task DeleteChat_IsRecordedWithTheChatAndItsNameWhenKnown(bool nameKnown)
+    {
+        _databaseService.GetAllChatIds().Returns([-100123L]);
+        if (!nameKnown)
+        {
+            SetupGetChat(new Dictionary<long, Exception> { [-100123] = new ApiRequestException("Forbidden", 403) });
+        }
+
+        SetupConfirmation(true);
+        var cut = RenderWithRows(1);
+        cut.WaitForNUnitAssertion(() => Assert.That(NamesLoading(cut), Is.All.False));
+
+        await RowButton(cut, 0, "Delete chat data").ClickAsync(new MouseEventArgs());
+
+        var entry = AssertRecorded("chat.delete", AdminHistoryResult.Done, null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Target, Is.EqualTo("-100123"));
+            Assert.That(entry.TargetName, Is.EqualTo(nameKnown ? "Chat -100123" : null));
+            Assert.That(entry.Details, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task DeleteChat_WhenItFails_IsRecordedAsFailedWithTheReason()
+    {
+        _databaseService.GetAllChatIds().Returns([123L]);
+        _databaseService.DeleteChat(123).ThrowsAsync(new TimeoutException("db down"));
+        SetupConfirmation(true);
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, 0, "Delete chat data").ClickAsync(new MouseEventArgs());
+
+        var entry = AssertRecorded("chat.delete", AdminHistoryResult.Failed, "StoreUnavailable");
+        Assert.That(entry.Target, Is.EqualTo("123"));
+    }
+
+    [Test]
+    public async Task DeleteChat_WhenCancelled_RecordsNothing()
+    {
+        _databaseService.GetAllChatIds().Returns([123L]);
+        SetupConfirmation(false);
+        var cut = RenderWithRows(1);
+
+        await RowButton(cut, 0, "Delete chat data").ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [TestCase(0, AdminHistoryResult.Done, null)]
+    [TestCase(1, AdminHistoryResult.Partial, "SomeChatsFailed")]
+    [TestCase(2, AdminHistoryResult.Failed, "AllChatsFailed")]
+    public async Task CleanUp_IsRecordedWithItsCounts(int failedDeletes, AdminHistoryResult result, string? reason)
+    {
+        _databaseService.GetAllChatIds().Returns([1L, 2L, 3L]);
+        SetupGetChat(new Dictionary<long, Exception>
+        {
+            [1] = new ApiRequestException("Forbidden", 403),
+            [2] = new ApiRequestException("Forbidden", 403),
+        });
+        foreach (var chatId in new[] { 1L, 2L }.Take(failedDeletes))
+        {
+            _databaseService.DeleteChat(chatId).ThrowsAsync(new InvalidOperationException("db down"));
+        }
+
+        SetupConfirmation(true);
+        var cut = RenderWithRows(3);
+
+        await HeaderButton(cut, "Clean up unreachable chats").ClickAsync(new MouseEventArgs());
+
+        var entry = AssertRecorded("chat.cleanup", result, reason);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Target, Is.Null);
+            Assert.That(entry.Details, Is.EqualTo(new[]
+            {
+                new AdminHistoryDetail("deleted", (2 - failedDeletes).ToString()),
+                new AdminHistoryDetail("found", "2"),
+            }));
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task CleanUp_WhenNothingIsDeleted_RecordsNothing(bool unreachableFound)
+    {
+        _databaseService.GetAllChatIds().Returns([1L]);
+        if (unreachableFound)
+        {
+            SetupGetChat(new Dictionary<long, Exception> { [1] = new ApiRequestException("Forbidden", 403) });
+        }
+
+        SetupConfirmation(false);
+        var cut = RenderWithRows(1);
+
+        await HeaderButton(cut, "Clean up unreachable chats").ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [Test]
+    public async Task CleanUp_WhenBotIsNotConfigured_RecordsNothing()
+    {
+        _databaseService.GetAllChatIds().Returns([1L]);
+        var cut = RenderWithRows(1);
+        _botService.Client.Returns(_ => throw new BotNotConfiguredException(TestBotName));
+
+        await HeaderButton(cut, "Clean up unreachable chats").ClickAsync(new MouseEventArgs());
+
+        Assert.That(_entries, Is.Empty);
+    }
+
+    [TestCase("Send message to all chats")]
+    [TestCase("Clean up unreachable chats")]
+    public async Task BroadcastOrCleanUp_WhenTheChatListCannotBeLoaded_RecordsNothing(string button)
+    {
+        _databaseService.GetAllChatIds().Returns([1L]);
+        var cut = RenderWithRows(1);
+        _databaseService.GetAllChatIds().ThrowsAsync(new TimeoutException("db down"));
+
+        await HeaderButton(cut, button).ClickAsync(new MouseEventArgs());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Snackbars().Single().Severity, Is.EqualTo(Severity.Error));
+            Assert.That(_entries, Is.Empty);
+        }
+    }
+
+    private Task<BroadcastResult> SetupBroadcast() =>
+        _broadcastService.Broadcast(TestBotName, Arg.Any<IReadOnlyCollection<long>>(), Arg.Any<string>(), Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>());
+
+    private AdminHistoryEntry AssertRecorded(string action, AdminHistoryResult result, string? reason)
+    {
+        var entry = _entries.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Administrator, Is.EqualTo("admin"));
+            Assert.That(entry.BotName, Is.EqualTo(TestBotName));
+            Assert.That(entry.Action, Is.EqualTo(action));
+            Assert.That(entry.Result, Is.EqualTo(result));
+            Assert.That(entry.Reason, Is.EqualTo(reason));
+        }
+
+        return entry;
     }
 
     private IRenderedComponent<DashboardChats> Render()
