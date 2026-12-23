@@ -22,7 +22,7 @@ curl -H "Authorization: Bearer <key>" https://<host>/health
 - The key only opens `/health`. It gives no access to the admin UI.
 - Send the key over HTTPS only, and never put it in the URL.
 
-The memory check reports unhealthy, and warns the admin in Telegram, once the app's memory use (its working set) reaches the memory threshold. The dashboard's memory gauge fills up toward this value.
+The memory check reports unhealthy, and warns the admin in Telegram, once the app's memory use (its private memory on Windows, its working set on other systems) reaches the memory threshold. The dashboard's memory gauge fills up toward this value.
 
 ## Application settings
 

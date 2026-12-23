@@ -107,8 +107,8 @@ This creates every throughput, outcome and command series straight away (FR-009)
 
 ## R8. Memory measurements
 
-**Decision**: The host adds three observable gauges, `botfarm.memory.working_set`, `botfarm.memory.gc_heap` and `botfarm.memory.threshold`, in bytes. They read:
-- `Environment.WorkingSet`;
+**Decision**: The host adds three observable gauges, `botfarm.memory.used`, `botfarm.memory.gc_heap` and `botfarm.memory.threshold`, in bytes. They read:
+- the process's private memory on Windows, and `Environment.WorkingSet` on other systems;
 - `GC.GetGCMemoryInfo().HeapSizeBytes`;
 - `IOptionsMonitor<MemoryCheckOptions>.Get(HealthCheckExtensions.MemoryCheckName).Threshold`.
 
@@ -116,10 +116,11 @@ These are the same sources `MemoryHealthCheck` reports.
 
 **Rationale**:
 - The chart then matches the health check exactly, and the threshold line follows configuration as it was at each point in time (US3, scenario 2).
+- Windows can trim a running process's working set to almost nothing, so private memory shows what the app uses there. On Linux .NET's private memory counts reserved address space such as thread stacks, and on macOS it is always zero, so the working set is used.
 - Observable gauges are read only when the reader collects, so they cost nothing when export is off. They are created only when export is on.
 
 **Alternatives considered**:
-- The runtime meter's `dotnet.process.memory.working_set` and `dotnet.gc.last_collection.heap.size`: the second is split by generation and measured differently from the health check, and neither carries the threshold. They are still exported with the runtime metrics (R9) for ad-hoc use.
+- The runtime meter's `dotnet.process.memory.working_set` and `dotnet.gc.last_collection.heap.size`: the first falls whenever Windows trims the process, the second is split by generation and measured differently from the health check, and neither carries the threshold. They are still exported with the runtime metrics (R9) for ad-hoc use.
 
 ## R9. Runtime and web server metrics
 
@@ -142,7 +143,7 @@ These are the same sources `MemoryHealthCheck` reports.
 | `botfarm.update.outcomes` | `{delivery}` | `botfarm_update_outcomes_total` |
 | `botfarm.update.duration` | `s` | `botfarm_update_duration_seconds_bucket`, `_sum` and `_count` |
 | `botfarm.commands` | `{call}` | `botfarm_commands_total` |
-| `botfarm.memory.working_set` | `By` | `botfarm_memory_working_set_bytes` |
+| `botfarm.memory.used` | `By` | `botfarm_memory_used_bytes` |
 | `botfarm.memory.gc_heap` | `By` | `botfarm_memory_gc_heap_bytes` |
 | `botfarm.memory.threshold` | `By` | `botfarm_memory_threshold_bytes` |
 
@@ -269,7 +270,7 @@ That is well under SC-003's 2,000 and the free plan's 10,000.
 - Like the other counters, each event series starts at zero at startup, so the first event after a restart is marked.
 - The step difference matches the panels: each event is marked once, in the step where the counter went up, at any step size.
 - Markers land within the 2-minute interval of the event rather than at its exact second, which is enough to line events up with the charts.
-- App restarts need no counter: each process exports under its own instance id, stored in the `instance` label, so `count by (instance) (botfarm_memory_working_set_bytes) unless … offset $__interval` is non-empty only in the step where a new instance first reports. It uses the memory gauge because it reports every collection, whatever the bots do.
+- App restarts need no counter: each process exports under its own instance id, stored in the `instance` label, so `count by (instance) (botfarm_memory_used_bytes) unless … offset $__interval` is non-empty only in the step where a new instance first reports. It uses the memory gauge because it reports every collection, whatever the bots do.
 
 **Alternatives considered**:
 - Exporting logs to Loki and annotating from log lines: a much larger change, and logs are out of scope.

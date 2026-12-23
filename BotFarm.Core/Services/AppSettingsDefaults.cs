@@ -27,7 +27,7 @@ public static class AppSettingsDefaults
     /// <summary>Folder on the SFTP server that holds the copies.</summary>
     public const string SftpRemoteFolder = "botfarm-backups";
 
-    /// <summary>Working set, in megabytes, at which the memory health check fails.</summary>
+    /// <summary>Memory use, in megabytes, at which the memory health check fails.</summary>
     public const long MemoryThresholdMb = 400;
 
     /// <summary>Hours after which the app stops so a supervisor can restart it; 0 turns this off.</summary>

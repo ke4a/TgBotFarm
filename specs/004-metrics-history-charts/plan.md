@@ -112,7 +112,7 @@ BotFarm/
 ├── Extensions/WebApplicationExtensions.cs # call AddBotFarmTelemetry
 ├── Telemetry/
 │   ├── LoggingMetricExporter.cs       # once-per-outage failure log
-│   ├── AppMemoryMetrics.cs            # working set, GC heap, threshold gauges
+│   ├── AppMemoryMetrics.cs            # memory use, GC heap, threshold gauges
 │   └── TelemetryStartupService.cs     # create gauges, record zeros for each bot
 ├── Pages/HealthDashboard.razor(.cs)   # + MetricsLink to the memory panel
 ├── appsettings.json                   # + empty Telemetry section

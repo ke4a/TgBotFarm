@@ -34,7 +34,7 @@ public partial class Dashboard : IAsyncDisposable
     private bool _loadingBotStatuses;
     private bool _shuttingDown;
     private bool _disposed;
-    private long? _workingSetBytes;
+    private long? _usedMemoryBytes;
     private long? _memoryThresholdBytes;
     private string? _uptime;
     private string? _logsDirectory;
@@ -189,7 +189,7 @@ public partial class Dashboard : IAsyncDisposable
 
             if (report.Entries.TryGetValue(HealthCheckExtensions.MemoryCheckName, out var memory))
             {
-                _workingSetBytes = ReadInt64(memory.Data, "WorkingSetBytes");
+                _usedMemoryBytes = ReadInt64(memory.Data, "UsedBytes");
                 _memoryThresholdBytes = ReadInt64(memory.Data, "ThresholdBytes");
             }
         }
@@ -349,21 +349,21 @@ public partial class Dashboard : IAsyncDisposable
     }
 
     private double? MemoryPercent =>
-        _workingSetBytes is { } workingSet && _memoryThresholdBytes is > 0 and var threshold
-            ? Math.Min(100d, workingSet * 100d / threshold)
+        _usedMemoryBytes is { } usedMemory && _memoryThresholdBytes is > 0 and var threshold
+            ? Math.Min(100d, usedMemory * 100d / threshold)
             : null;
 
-    private Color MemoryColor => _workingSetBytes >= _memoryThresholdBytes
+    private Color MemoryColor => _usedMemoryBytes >= _memoryThresholdBytes
         ? Color.Error
         : MemoryPercent >= 75 ? Color.Warning : Color.Success;
 
-    private string? MemoryText => _workingSetBytes is { } workingSet
-        ? FormatUtils.FormatBytes(workingSet, 0, Units)
+    private string? MemoryText => _usedMemoryBytes is { } usedMemory
+        ? FormatUtils.FormatBytes(usedMemory, 0, Units)
         : null;
 
-    private string MemoryCaption => _workingSetBytes is { } workingSet && _memoryThresholdBytes is > 0 and var threshold
+    private string MemoryCaption => _usedMemoryBytes is { } usedMemory && _memoryThresholdBytes is > 0 and var threshold
         ? L["Dashboard.App.MemoryOfThreshold",
-            Math.Round(workingSet * 100d / threshold, MidpointRounding.AwayFromZero),
+            Math.Round(usedMemory * 100d / threshold, MidpointRounding.AwayFromZero),
             FormatUtils.FormatBytes(threshold, 0, Units)]
         : string.Empty;
 

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace BotFarm.Health;
 
 /// <summary>
-/// Monitors the process's working set (the physical memory it uses) and sends Telegram warnings when it exceeds the
+/// Monitors the memory the app uses (<see cref="ProcessMemory"/>) and sends Telegram warnings when it exceeds the
 /// configured threshold.
 /// </summary>
 public class MemoryHealthCheck : IHealthCheck
@@ -39,10 +39,10 @@ public class MemoryHealthCheck : IHealthCheck
     {
         var options = _options.Get(context.Registration.Name);
 
-        var workingSet = Environment.WorkingSet;
+        var usedBytes = ProcessMemory.GetUsedBytes();
         var data = new Dictionary<string, object>()
         {
-            { "WorkingSetBytes", workingSet },
+            { "UsedBytes", usedBytes },
             { "ThresholdBytes", options.Threshold },
             // Measured at the last garbage collection, so it leaves out uncollected garbage and shows steady growth.
             { "GCHeapSizeBytes", GC.GetGCMemoryInfo().HeapSizeBytes },
@@ -50,25 +50,25 @@ public class MemoryHealthCheck : IHealthCheck
             { "Gen1Collections", GC.CollectionCount(1) },
             { "Gen2Collections", GC.CollectionCount(2) },
         };
-        var status = (workingSet < options.Threshold) ? HealthStatus.Healthy : HealthStatus.Unhealthy;
+        var status = (usedBytes < options.Threshold) ? HealthStatus.Healthy : HealthStatus.Unhealthy;
 
         if (status == HealthStatus.Healthy)
         {
-            _logger.LogInformation("Current memory usage: {MemoryMb} MB.", workingSet / 1024 / 1024);
+            _logger.LogInformation("Current memory usage: {MemoryMb} MB.", usedBytes / 1024 / 1024);
         }
         else
         {
-            var message = $"Memory usage ({workingSet / 1024 / 1024} MB) exceeded threshold ({options.Threshold / 1024 / 1024} MB).";
+            var message = $"Memory usage ({usedBytes / 1024 / 1024} MB) exceeded threshold ({options.Threshold / 1024 / 1024} MB).";
             _logger.LogWarning(
                 "Memory usage ({MemoryMb} MB) exceeded threshold ({ThresholdMb} MB).",
-                workingSet / 1024 / 1024,
+                usedBytes / 1024 / 1024,
                 options.Threshold / 1024 / 1024);
             await _notificationService.SendWarningNotification(message, _botName);
         }
 
         return new HealthCheckResult(
             status,
-            description: $"Reports unhealthy status if the working set is at least {options.Threshold / 1024 / 1024} MB.",
+            description: $"Reports unhealthy status if the app uses at least {options.Threshold / 1024 / 1024} MB.",
             exception: null,
             data: data);
     }
@@ -80,7 +80,7 @@ public class MemoryHealthCheck : IHealthCheck
 public class MemoryCheckOptions
 {
     /// <summary>
-    /// Working set, in megabytes, at which the check fails and the admin is warned.
+    /// Memory use, in megabytes, at which the check fails and the admin is warned.
     /// </summary>
     public long ThresholdMb { get; set; } = AppSettingsDefaults.MemoryThresholdMb;
 

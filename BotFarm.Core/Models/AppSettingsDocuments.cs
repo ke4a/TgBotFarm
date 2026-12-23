@@ -175,7 +175,7 @@ public sealed record AppGroupSettingsDocument : AppSettingsDocument
     /// <inheritdoc />
     public override AppSettingsGroup Group => AppSettingsGroup.App;
 
-    /// <summary>Working set, in megabytes, at which the memory health check fails.</summary>
+    /// <summary>Memory use, in megabytes, at which the memory health check fails.</summary>
     public long? MemoryThresholdMb { get; init; }
 
     /// <summary>Hours after which the app stops so a supervisor can restart it; 0 turns this off.</summary>

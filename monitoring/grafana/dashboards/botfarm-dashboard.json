@@ -166,7 +166,7 @@
         "hide": false,
         "iconColor": "purple",
         "name": "App restarted",
-        "expr": "count by (instance) (botfarm_memory_working_set_bytes) unless count by (instance) (botfarm_memory_working_set_bytes offset $__interval)",
+        "expr": "count by (instance) (botfarm_memory_used_bytes) unless count by (instance) (botfarm_memory_used_bytes offset $__interval)",
         "step": "2m",
         "titleFormat": "App restarted",
         "textFormat": "",
@@ -678,7 +678,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "App memory",
-      "description": "The app's working set and GC heap size, against the memory warning threshold of the health check. The GC heap is measured at the last garbage collection, so a steady climb over days points to a leak.",
+      "description": "The app's memory use (private memory on Windows, working set on other systems) and GC heap size, against the memory warning threshold of the health check. The GC heap is measured at the last garbage collection, so it starts after the first one following a restart, and a steady climb over days points to a leak.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -778,8 +778,8 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max(botfarm_memory_working_set_bytes)",
-          "legendFormat": "Working set",
+          "expr": "max(botfarm_memory_used_bytes)",
+          "legendFormat": "Memory used",
           "range": true,
           "refId": "A"
         },
@@ -789,7 +789,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max(botfarm_memory_gc_heap_bytes)",
+          "expr": "max(botfarm_memory_gc_heap_bytes > 0)",
           "legendFormat": "GC heap",
           "range": true,
           "refId": "B"

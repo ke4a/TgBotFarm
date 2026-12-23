@@ -34,7 +34,7 @@ public class AppMemoryMetricsTests
         _provider.Dispose();
     }
 
-    [TestCase("botfarm.memory.working_set")]
+    [TestCase("botfarm.memory.used")]
     [TestCase("botfarm.memory.gc_heap")]
     public void MemoryGauge_ReportsAPositiveSizeInBytes(string instrumentName)
     {

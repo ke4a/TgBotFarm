@@ -73,11 +73,11 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     [TestCase(100, "25%", "mud-progress-linear-color-success")]
     [TestCase(300, "75%", "mud-progress-linear-color-warning")]
     [TestCase(400, "100%", "mud-progress-linear-color-error")]
-    public void MemoryCard_ShowsUsageWithGaugeAndShareOfThreshold(long workingSetMb, string percent, string colorClass)
+    public void MemoryCard_ShowsUsageWithGaugeAndShareOfThreshold(long usedMb, string percent, string colorClass)
     {
         ReturnMemory(new()
         {
-            ["WorkingSetBytes"] = workingSetMb * Mb,
+            ["UsedBytes"] = usedMb * Mb,
             ["ThresholdBytes"] = 400 * Mb,
             ["GCHeapSizeBytes"] = 50 * Mb,
         });
@@ -87,7 +87,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
         var meter = cut.Find(".stat-meter");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(meter.QuerySelector(".stat-value")!.TextContent, Is.EqualTo($"{workingSetMb} MiB"));
+            Assert.That(meter.QuerySelector(".stat-value")!.TextContent, Is.EqualTo($"{usedMb} MiB"));
             Assert.That(meter.TextContent, Does.Contain($"{percent} of the 400 MiB warning threshold"));
             Assert.That(meter.QuerySelector(".mud-progress-linear")!.ClassList, Does.Contain(colorClass));
             Assert.That(cut.Markup, Does.Not.Contain("GC heap"));
@@ -97,7 +97,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     [Test]
     public void MemoryCard_WithoutThreshold_ShowsUsageWithoutGauge()
     {
-        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
 
         var cut = _context.Render<Dashboard>();
 
@@ -113,7 +113,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     [Test]
     public void AppCard_HasAPencilButtonBetweenRefreshAndShutdown()
     {
-        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
 
         var cut = _context.Render<Dashboard>();
 
@@ -128,7 +128,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     [Test]
     public void RestartsEveryRow_WithNothingSaved_ShowsOff()
     {
-        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
 
         var cut = _context.Render<Dashboard>();
 
@@ -140,7 +140,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     public void RestartsEveryRow_WithAnIntervalSaved_ShowsTheHours(int hours, string shown)
     {
         _app = new AppGroupSettingsDocument { Version = 1, RestartEveryHours = hours };
-        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
 
         var cut = _context.Render<Dashboard>();
 
@@ -151,7 +151,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     public void RestartsEveryRow_AfterSavingZero_ShowsOff()
     {
         _app = new AppGroupSettingsDocument { Version = 2, RestartEveryHours = 0 };
-        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
 
         var cut = _context.Render<Dashboard>();
 
@@ -163,7 +163,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     {
         using var culture = new CultureScope("ru-RU");
         _app = new AppGroupSettingsDocument { Version = 1, RestartEveryHours = 6 };
-        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
 
         var cut = _context.Render<Dashboard>();
 
@@ -177,7 +177,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     [Test]
     public void Pencil_OpensTheAppSettingsDialog()
     {
-        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
         var provider = _context.Render<MudDialogProvider>();
         var cut = _context.Render<Dashboard>();
 
@@ -189,7 +189,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     [Test]
     public async Task AfterASaveInTheDialog_TheCardShowsTheIntervalAndTheHealthChecksRunAgain()
     {
-        ReturnMemory(new() { ["WorkingSetBytes"] = 120 * Mb });
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
         _context.AddAuthorization().SetAuthorized("admin");
         _settingsService.SaveAsync(Arg.Any<AppSettingsDocument>(), Arg.Any<string>(), Arg.Any<SftpSecretChanges?>(), Arg.Any<CancellationToken>())
             .Returns(call =>

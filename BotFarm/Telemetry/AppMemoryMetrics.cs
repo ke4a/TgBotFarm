@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace BotFarm.Telemetry;
 
 /// <summary>
-/// Reports the app's working set, GC heap size and memory warning threshold, in bytes, on the meter
+/// Reports the app's memory use, GC heap size and memory warning threshold, in bytes, on the meter
 /// <see cref="UpdateMetrics.MeterName"/>.
 /// </summary>
 /// <remarks>
@@ -19,10 +19,10 @@ internal sealed class AppMemoryMetrics
     {
         var meter = meterFactory.Create(UpdateMetrics.MeterName);
         meter.CreateObservableGauge(
-            "botfarm.memory.working_set",
-            () => Environment.WorkingSet,
+            "botfarm.memory.used",
+            ProcessMemory.GetUsedBytes,
             "By",
-            "Physical memory used by the process.");
+            "Private memory of the process on Windows, its working set on other systems.");
         meter.CreateObservableGauge(
             "botfarm.memory.gc_heap",
             () => GC.GetGCMemoryInfo().HeapSizeBytes,
@@ -32,6 +32,6 @@ internal sealed class AppMemoryMetrics
             "botfarm.memory.threshold",
             () => memoryCheckOptions.Get(HealthCheckExtensions.MemoryCheckName).Threshold,
             "By",
-            "Working set at which the memory health check fails.");
+            "Memory use at which the memory health check fails.");
     }
 }

@@ -12,7 +12,7 @@ Meter `BotFarm`, created in BotFarm.Core (bot instruments) and the BotFarm host 
 | `botfarm.update.outcomes` | Counter\<long> | `{delivery}` | `bot`, `outcome` | See the outcome table below (FR-004) |
 | `botfarm.update.duration` | Histogram\<double> | `s` | `bot` | A delivery is processed, successfully or not (FR-003) |
 | `botfarm.commands` | Counter\<long> | `{call}` | `bot`, `command` | A processed delivery is a command (FR-006) |
-| `botfarm.memory.working_set` | ObservableGauge\<long> | `By` | none | Each collection (FR-007) |
+| `botfarm.memory.used` | ObservableGauge\<long> | `By` | none | Each collection (FR-007) |
 | `botfarm.memory.gc_heap` | ObservableGauge\<long> | `By` | none | Each collection |
 | `botfarm.memory.threshold` | ObservableGauge\<long> | `By` | none | Each collection |
 | `botfarm.bot.events` | Counter\<long> | `{event}` | `bot`, `event` | A backup or restore finishes, an operator's on/off change is applied, or pending updates are dropped (FR-021) |
@@ -95,7 +95,7 @@ Production also passes `Telemetry__OtlpHeaders=${OTLP_HEADERS:-}`.
 | 2 | Errors | Time series, lines, Min interval 2m | short | one per `outcome` |
 | 3 | Handling time | Time series, lines | s | p50, p95, Webhook deadline (60, dashed) |
 | 4 | Command usage | Bar gauge, sorted | short | one per `command` |
-| 5 | App memory | Time series, lines | bytes (IEC) | Working set, GC heap, Threshold (dashed) |
+| 5 | App memory | Time series, lines | bytes (IEC) | Memory used, GC heap, Threshold (dashed) |
 
 The App memory panel has a fixed id, `Constants.Telemetry.MemoryPanelId`, which the health dashboard link uses.
 
@@ -109,7 +109,7 @@ The App memory panel has a fixed id, `Constants.Telemetry.MemoryPanelId`, which 
 | Bot turned off | orange | same, `event="bot_disabled"` |
 | Pending updates dropped | yellow | same, `event="pending_updates_dropped"` |
 | Settings changed | light purple | same, `event="settings_changed"` |
-| App restarted | purple | `count by (instance) (botfarm_memory_working_set_bytes) unless count by (instance) (botfarm_memory_working_set_bytes offset $__interval)`, step 2m; not filtered by bot |
+| App restarted | purple | `count by (instance) (botfarm_memory_used_bytes) unless count by (instance) (botfarm_memory_used_bytes offset $__interval)`, step 2m; not filtered by bot |
 
 ## 4. Estimated series
 

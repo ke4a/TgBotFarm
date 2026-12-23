@@ -52,7 +52,7 @@ An operator notices users complaining that a bot is slow. In the monitoring dash
 
 ### User Story 3 - Operator watches app memory for slow leaks (Priority: P3)
 
-An operator opens the monitoring dashboard's app section, from the health dashboard's "Metrics" link, and sees working set and GC heap size over the last 7 days with the memory warning threshold as a reference line. A steady climb in GC heap size across days shows a leak long before the threshold warning fires.
+An operator opens the monitoring dashboard's app section, from the health dashboard's "Metrics" link, and sees memory use and GC heap size over the last 7 days with the memory warning threshold as a reference line. A steady climb in GC heap size across days shows a leak long before the threshold warning fires.
 
 **Why this priority**: Memory history serves the whole app rather than one bot, and the existing threshold warning already covers the worst case, so it comes after the per-bot charts.
 
@@ -60,7 +60,7 @@ An operator opens the monitoring dashboard's app section, from the health dashbo
 
 **Acceptance Scenarios**:
 
-1. **Given** the app has been running for an hour, **When** the operator opens the memory chart, **Then** it shows working set and GC heap size in megabytes and the threshold line.
+1. **Given** the app has been running for an hour, **When** the operator opens the memory chart, **Then** it shows memory use and GC heap size in megabytes and the threshold line.
 2. **Given** the threshold was raised from 400 MB to 500 MB yesterday, **When** the operator views the last 7 days, **Then** the threshold line steps from 400 to 500 at the time of the change.
 
 ---
@@ -128,7 +128,7 @@ A developer working on a bot starts the local monitoring stack with one command,
   - **Webhook rejected**: requests answered with an invalid-secret or not-ready response.
 - **FR-005**: Duplicates skipped MUST NOT be included in any failure total or error panel; they are shown as delivery information only.
 - **FR-006**: Command usage MUST count, per bot, every command routed to the bot: built-in commands (/start and /changelanguage), registered commands, and all other commands grouped into one "Unknown command" entry. Command names MUST be reported without the "@botname" suffix and in lower case. Names of unknown commands MUST NOT be reported.
-- **FR-007**: The system MUST report the app's working set, GC heap size and the configured memory warning threshold.
+- **FR-007**: The system MUST report the app's memory use, GC heap size and the configured memory warning threshold.
 - **FR-008**: Reported measurements MUST NOT contain chat ids, user ids, usernames, message text, callback data or any other content from updates. The only labels on bot measurements are the bot's name, the update kind, the outcome and the command name from FR-006, so the number of distinct series stays fixed by the number of bots and commands.
 - **FR-009**: Every registered bot's throughput and outcome counts, and its count for each built-in and registered command and for "Unknown command", MUST be reported from startup with zero when nothing happened. An idle bot then shows zero rather than "no data", and the first call after startup is counted.
 - **FR-010**: The system MUST also report the platform's built-in runtime and process measurements (such as garbage collection and thread pool use), and MUST NOT report per-request web server measurements that are labelled by route or status code.
@@ -148,7 +148,7 @@ A developer working on a bot starts the local monitoring stack with one command,
 
 #### Dashboards
 
-- **FR-016**: The repository MUST contain one monitoring dashboard definition with a bot selector and these panels, in this order: throughput (stacked by kind), errors (one series per outcome in FR-004), handling time (p50 and p95 lines with the 60 s webhook deadline as a labelled reference line), command usage (ranked, highest first) and app memory (working set and GC heap size with the threshold as a reference line).
+- **FR-016**: The repository MUST contain one monitoring dashboard definition with a bot selector and these panels, in this order: throughput (stacked by kind), errors (one series per outcome in FR-004), handling time (p50 and p95 lines with the 60 s webhook deadline as a labelled reference line), command usage (ranked, highest first) and app memory (memory use and GC heap size with the threshold as a reference line).
 - **FR-017**: Dashboard panels MUST follow these presentation rules: a panel with a single series has no legend; a panel with several series has a legend; no panel has two y-axes; hovering shows the time and each series' value with its unit; axis units are stated; series are readable in both light and dark themes.
 - **FR-018**: The dashboard MUST offer at least the ranges 1 hour, 24 hours and 7 days, defaulting to 24 hours.
 - **FR-019**: When a monitoring dashboard address is configured, each bot's admin dashboard MUST show a "Metrics" link that opens the monitoring dashboard filtered to that bot, and the health dashboard MUST show a "Metrics" link to the app memory panel. The link texts MUST be available in English, Russian and Ukrainian. When no address is configured, no link is shown.

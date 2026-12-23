@@ -21,7 +21,7 @@ public class MemoryHealthCheckTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Status, Is.EqualTo(HealthStatus.Healthy));
-            Assert.That(result.Data["WorkingSetBytes"], Is.EqualTo(Environment.WorkingSet).Within(64L * 1024 * 1024));
+            Assert.That(result.Data["UsedBytes"], Is.EqualTo(ProcessMemory.GetUsedBytes()).Within(64L * 1024 * 1024));
             Assert.That(result.Data, Does.ContainKey("GCHeapSizeBytes"));
             Assert.That(result.Data["ThresholdBytes"], Is.EqualTo(1024L * 1024L * 1024L * 1024L));
         }
