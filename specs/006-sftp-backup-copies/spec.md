@@ -16,12 +16,12 @@ As the operator, I want to give the application the address, credentials and fol
 
 **Why this priority**: Nothing can be uploaded until a server is configured; this is the entry point of the feature.
 
-**Independent Test**: Configure an SFTP server, start the application, and verify the dashboard's backup copies card shows the server and folder, and that checking the connection from the card reports success. Remove the configuration and verify the card says copies are not set up.
+**Independent Test**: Configure an SFTP server, start the application, and verify the dashboard's backup copies card says copies are set up, and that checking the connection from the card reports success. Remove the configuration and verify the card says copies are not set up.
 
 **Acceptance Scenarios**:
 
 1. **Given** no SFTP server is configured, **When** an administrator opens the dashboard, **Then** the backup copies card says the server is not set up for backup copies, naming the setup guide, and backups stay on the server only.
-2. **Given** an SFTP server is configured, **When** an administrator opens the dashboard, **Then** the card shows the server, the user name and the remote folder, never a password or key.
+2. **Given** an SFTP server is configured, **When** an administrator opens the dashboard, **Then** the card says copies are set up and never shows a password or key.
 3. **Given** an SFTP server is configured, **When** an administrator chooses "Check connection", **Then** the application signs in, creates the remote folder if it is missing, confirms it can write there, and the card reports success, or the reason it failed.
 4. **Given** the server presents a host key that does not match the configured fingerprint, **When** the application connects, **Then** it refuses to send anything, and the card and logs say the host key did not match.
 
@@ -117,7 +117,7 @@ As an administrator, I want to choose whether deleting a backup removes it from 
 
 ### Functional Requirements
 
-- **FR-001**: The dashboard MUST show whether backup copies are set up and, when they are, the SFTP server, user name and remote folder, the last successful copy time, and the time and reason of the last failed copy when the latest attempt failed.
+- **FR-001**: The dashboard MUST show whether backup copies are set up and, when they are, the last successful copy time, and the time and reason of the last failed copy when the latest attempt failed.
 - **FR-002**: The SFTP server's host, port, user name, password or private key, host key fingerprint and remote folder MUST come from the application's configuration. The password, private key and key passphrase are secrets and MUST be kept out of tracked files.
 - **FR-003**: The application MUST connect only to a server whose host key matches the configured fingerprint, and MUST refuse to send anything to a server whose key does not match. A configuration without a fingerprint MUST be treated as not set up.
 - **FR-004**: An authenticated dashboard administrator MUST be able to check the connection from the dashboard: sign in, create the remote folder if it is missing, confirm it is writable, and see success or the reason for the failure.

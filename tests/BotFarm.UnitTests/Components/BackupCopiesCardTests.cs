@@ -85,14 +85,13 @@ public class BackupCopiesCardTests : AdminUiTestFixture
                 Does.Contain("the SFTP host is missing").And.Contain("in the backup settings"));
             Assert.That(cut.Markup, Does.Contain("Not set up"));
             Assert.That(cut.FindAll(".backup-copies-check"), Is.Empty);
-            Assert.That(cut.FindAll(".backup-copies-target"), Is.Empty);
             Assert.That(cut.Find(".backup-copies-keep-server").TextContent, Is.EqualTo("5 per bot"));
             Assert.That(cut.Find(".backup-copies-keep-remote").TextContent, Is.EqualTo("40 per bot"));
         }
     }
 
     [Test]
-    public void WhenSetUp_ShowsTheTargetTheOutcomesAndBothLimits()
+    public void WhenSetUp_ShowsTheOutcomesAndBothLimits()
     {
         _statusService.GetView(Arg.Any<CancellationToken>()).Returns(new RemoteStorageView
         {
@@ -112,7 +111,6 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         using (Assert.EnterMultipleScope())
         {
             Assert.That(cut.Markup, Does.Contain("Set up"));
-            Assert.That(cut.Find(".backup-copies-target").TextContent, Is.EqualTo(Target));
             Assert.That(StatValue(cut, "Last successful copy"),
                 Is.EqualTo(DisplayTimeZone.ServerLocal.FormatDateTime(SuccessAt)));
             Assert.That(StatValue(cut, "Last failed copy"),
@@ -302,7 +300,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
     }
 
     [Test]
-    public async Task AfterAnSftpSaveInTheDialog_TheCardShowsTheNewTargetAndOffersTheConnectionCheck()
+    public async Task AfterAnSftpSaveInTheDialog_TheCardShowsCopiesAsSetUpAndOffersTheConnectionCheck()
     {
         var provider = _context.Render<MudDialogProvider>();
         _statusService.GetView(Arg.Any<CancellationToken>()).Returns(
@@ -319,7 +317,7 @@ public class BackupCopiesCardTests : AdminUiTestFixture
         provider.FindAll("button").Single(button => button.TextContent.Trim() == "Save").Click();
 
         cut.WaitForNUnitAssertion(() => Assert.That(cut.FindAll(".backup-copies-check"), Has.Count.EqualTo(1)));
-        Assert.That(cut.Find(".backup-copies-target").TextContent, Does.Contain(Target));
+        Assert.That(StatValue(cut, "Status"), Is.EqualTo("Set up"));
         await _statusService.Received(2).GetView(Arg.Any<CancellationToken>());
         await cut.Find(".backup-copies-check").ClickAsync(new());
         await _statusService.Received(1).CheckConnection(UserName, Arg.Any<CancellationToken>());

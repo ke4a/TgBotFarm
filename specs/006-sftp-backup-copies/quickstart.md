@@ -100,7 +100,7 @@ Start the host and sign in to the dashboard.
 | # | Steps | Expected |
 |---|-------|----------|
 | 1 | Start without `Sftp:Host`. Open the main dashboard and create a TestBot backup. | The backup copies card says copies are not set up, says the SFTP host is missing and to enter the SFTP connection in the backup settings, and shows both limits. The backup is created and listed as "Server". (US1-1, FR-016) |
-| 2 | With the settings above, open the main dashboard and choose **Check connection**. | The card shows `botfarm@localhost:2222/upload/botfarm` and reports success. No password appears on the page. (US1-2, US1-3) |
+| 2 | With the settings above, open the main dashboard and choose **Check connection**. | The card says copies are set up and reports success. No password appears on the page. (US1-2, US1-3) |
 | 3 | Set `Sftp:HostKeyFingerprint` to another value, restart, and choose **Check connection**. | It fails with "host key does not match", and the log says so. Restore the right value afterwards. (US1-4, FR-003) |
 | 4 | Create a backup on TestBot's dashboard. | The backup is created at once; within moments its row shows "Server · SFTP". On the server, `upload/botfarm/TestBot/` holds the archive and its `.md5` file. (US2-1, US2-2, FR-007) |
 | 5 | Stop the SFTP container, create a backup, start the container again and choose **Copy now**. | The first copy fails with "Copy failed" and a reason, plus an alert in the admin chat. After **Copy now**, the row shows "Server · SFTP". (US2-3, US2-4) |

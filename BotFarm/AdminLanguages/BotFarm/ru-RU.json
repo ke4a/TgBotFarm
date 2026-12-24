@@ -27,7 +27,6 @@
   "BackupCopies.Status": "Состояние",
   "BackupCopies.Status.Configured": "Настроено",
   "BackupCopies.Status.NotConfigured": "Не настроено",
-  "BackupCopies.Target": "SFTP-сервер",
   "BackupCopies.Title": "Копии резервных копий",
   "BackupSettings.BackupTime": "Время резервного копирования",
   "BackupSettings.BackupTime.Invalid": "Укажите время в 24-часовом формате ЧЧ:мм, например 05:00",

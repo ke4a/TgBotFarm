@@ -43,7 +43,7 @@ As an authenticated dashboard administrator, I want to enter and change the SFTP
 **Acceptance Scenarios**:
 
 1. **Given** no SFTP connection has been saved, **When** an administrator views the Backup copies card, **Then** it shows backup copies as not configured, naming the first missing setting.
-2. **Given** the Backup settings dialog is open, **When** the administrator saves a complete SFTP connection, **Then** the Backup copies card shows the new target, Check connection tests the new connection, and the next backup copy uses it.
+2. **Given** the Backup settings dialog is open, **When** the administrator saves a complete SFTP connection, **Then** the Backup copies card shows copies as set up, Check connection tests the new connection, and the next backup copy uses it.
 3. **Given** a password, private key or passphrase is stored, **When** an administrator opens the dialog, **Then** each such field shows only that a value is stored, with options to replace or clear it, and never shows the value.
 4. **Given** the administrator saves without touching a stored secret, **When** the save completes, **Then** the stored secret is kept unchanged.
 5. **Given** the administrator enters a port outside 1–65535, or saves a host without a user name, a host key fingerprint, or a password or private key, **When** they save, **Then** the save is rejected with a message naming the field, and the current connection stays in effect.

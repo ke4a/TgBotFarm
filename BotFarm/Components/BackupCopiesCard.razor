@@ -51,10 +51,6 @@
         else
         {
             <div class="stat-row">
-                <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.Target"]</MudText>
-                <MudText Typo="Typo.body2" Class="stat-value backup-copies-target">@_view.Setup.Target</MudText>
-            </div>
-            <div class="stat-row">
                 <MudText Typo="Typo.body2" Class="stat-label">@L["BackupCopies.LastSuccess"]</MudText>
                 <MudText Typo="Typo.body2" Class="stat-value">
                     @(_view.LastSuccessAt is { } lastSuccess ? DisplayTimeZone.FormatDateTime(lastSuccess) : L["BackupCopies.LastSuccess.None"])

@@ -27,7 +27,6 @@
   "BackupCopies.Status": "Status",
   "BackupCopies.Status.Configured": "Set up",
   "BackupCopies.Status.NotConfigured": "Not set up",
-  "BackupCopies.Target": "SFTP server",
   "BackupCopies.Title": "Backup copies",
   "BackupSettings.BackupTime": "Backup time",
   "BackupSettings.BackupTime.Invalid": "Use 24-hour HH:mm, for example 05:00",

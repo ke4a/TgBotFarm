@@ -22,7 +22,7 @@ succeeds.
 Each bot's backup card merges local archives and remote copies into one list showing where each
 backup is stored. Remote-only backups can be downloaded or restored through the shared download
 routine and the existing restore. Deleting asks which places to delete from. A backup copies card on
-the main dashboard shows the target, the latest outcomes and both retention limits, and checks the
+the main dashboard shows the latest outcomes and both retention limits, and checks the
 connection on request. Both retention limits come from the `Backups` section. Research decisions are
 in [research.md](research.md).
 
@@ -86,7 +86,7 @@ in [research.md](research.md).
 | II. Secure configuration and access | The SFTP settings come from configuration; the password, key and passphrase come from environment variables, user secrets or a mounted key file, never tracked files. The host key is pinned. The connection check runs only for signed-in administrators. Logs carry reasons and targets, never secrets. | Pass |
 | III. Behavior-focused tests | Unit tests use substitutes. The SFTP store and the status store run against disposable containers in the integration project, which CI runs separately; no test reaches a deployed service. | Pass |
 | IV. Isolate and protect persistent data | Copy status is platform-wide control data, kept in `BotFarmControl`, which the amended principle allows. Per-bot databases and their backups never contain it. Restoring a remote copy ends in the existing restore. | Pass |
-| V. Operable and recoverable services | The card shows the target and latest outcomes and checks the connection on request; failures alert the bot's admin chat; the README documents recovery on a fresh install and keeping the SFTP settings off the server. The copy worker stops with the host and never marks a partial copy complete. | Pass |
+| V. Operable and recoverable services | The card shows the latest outcomes and checks the connection on request; failures alert the bot's admin chat; the README documents recovery on a fresh install and keeping the SFTP settings off the server. The copy worker stops with the host and never marks a partial copy complete. | Pass |
 | Additional constraints: runtime dependencies | SSH.NET is the maintained managed SSH client; writing SFTP by hand is not an option. It has no native code. | Pass |
 | Additional constraints: daily backup and retention | Server retention is configurable with a default of 7, so installations that set nothing behave as before; impact in [research.md](research.md#r10-configurable-retention-and-the-constitution). | Pass |
 | Development workflow: persisted data and deployment | The status collection is created by the first copy outcome; rollback leaves it unused. | Pass |
@@ -160,7 +160,7 @@ BotFarm.Shared/
     └── DeleteBackupDialog.razor(.cs) # choose server, SFTP server or both
 
 BotFarm/
-├── Components/BackupCopiesCard.razor(.cs) # target, outcomes, limits, check connection
+├── Components/BackupCopiesCard.razor(.cs) # outcomes, limits, check connection
 ├── Pages/Dashboard.razor(.cs)        # hosts the card
 ├── AdminLanguages/                   # host strings in 3 languages
 ├── HostedServices/NightlyBackupService.cs # nightly backup

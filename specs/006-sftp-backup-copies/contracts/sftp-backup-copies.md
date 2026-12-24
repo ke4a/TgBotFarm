@@ -112,7 +112,7 @@ The invalid-retention warning reads:
 - **Backup copies card (main dashboard):**
   - **Not set up:** says the server is not set up for backup copies because the SFTP host is missing, and
     to enter the SFTP connection in the backup settings.
-  - **Set up:** shows the target, the last successful copy, and the last failure with its reason.
+  - **Set up:** shows the last successful copy and the last failure with its reason.
   - **Check connection:** shows success or the reason in a snackbar.
   - **Always:** both retention limits, read from `BackupRetentionOptions`.
 - **Backup card (each bot):**
