@@ -34,10 +34,10 @@ sources:
     resource: repo://tests/BotFarm.IntegrationTests/Host/SftpSecretExposureTests.cs
   - id: openwiki-source-f8f5ea69d25f98cb267dcc59
     resource: repo://tests/BotFarm.IntegrationTests/Host/SftpStartupTests.cs
-generated: { by: "claude-code", at: "2026-12-16T17:24:15.143Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:08:50.044Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-16T17:24:15.143Z
+    at: 2026-12-25T10:08:50.044Z
 ---
 
 # SFTP Backup Copies
@@ -56,7 +56,7 @@ The SFTP connection is an app settings group edited in the **Backup settings** d
 | `Port` | Default 22. |
 | `RemoteFolder` | Default `botfarm-backups`; relative to the SFTP user's home folder unless absolute; trimmed and stored without a trailing slash. |
 
-The password, key text and passphrase are stored only in protected form with the host's key ring and never shown, logged or sent to the browser. `Target` (`user@host:port/folder`) is the only description of the server that is shown or logged. Moving to another server or folder leaves the copies on the previous one there.
+The password, key text and passphrase are stored only in protected form with the host's key ring and never shown, logged or sent to the browser. `Target` (`user@host:port/folder`) is the only description of the server that is logged; the Backup copies card does not show it. Moving to another server or folder leaves the copies on the previous one there.
 
 How many copies are kept per bot is `KeepRemote` (default 30, 1 to 365), saved with the backup schedule in the same dialog and read through `IOptionsMonitor<BackupRetentionOptions>`.
 
@@ -113,7 +113,7 @@ If the server's archives cannot be read, the list fails and remote storage is no
 
 ## Status and connection check
 
-`RemoteStorageStatusService` combines the store's `Setup` (set up or not, and the target) with the stored outcomes: the last success, and the latest failure when it is newer than the last success. `CheckConnection` runs `CheckAccess` and logs the target and the requesting administrator; without settings it fails with `NotConfigured` without contacting any server. The host's `BackupCopiesCard` on the main dashboard shows this: when not set up, a note that copies are off; when set up, the target, the last success and latest failure, and a **Check connection** action. Its pencil button opens the Backup settings dialog. Both retention limits are always shown, and the card still shows them when the status cannot be read.
+`RemoteStorageStatusService` combines the store's `Setup` (set up or not, and the target) with the stored outcomes: the last success, and the latest failure when it is newer than the last success. `CheckConnection` runs `CheckAccess` and logs the target and the requesting administrator; without settings it fails with `NotConfigured` without contacting any server. The host's `BackupCopiesCard` on the main dashboard shows this: when not set up, a note that copies are off; when set up, the last success and latest failure, and a **Check connection** action. Its pencil button opens the Backup settings dialog. Both retention limits are always shown, and the card still shows them when the status cannot be read.
 
 ## Focused tests
 

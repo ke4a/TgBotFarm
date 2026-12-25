@@ -77,7 +77,7 @@ sources:
 generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-23T15:45:10.934Z
+    at: 2026-12-25T10:08:50.044Z
 ---
 
 # Adding a Bot Module

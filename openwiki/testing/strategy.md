@@ -134,6 +134,8 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/Authentication/SetupCodeServiceTests.cs
   - id: openwiki-source-889e09924fd5ec44035c4b38
     resource: repo://tests/BotFarm.UnitTests/BotFarm.UnitTests.csproj
+  - id: openwiki-source-683e202b7779e762b0d5ffb8
+    resource: repo://tests/BotFarm.UnitTests/Components/HealthChecksDialogTests.cs
   - id: openwiki-source-0c298d7d4c7ed8653df4a5d2
     resource: repo://tests/BotFarm.UnitTests/Components/LogViewerDialogRenderTests.cs
   - id: openwiki-source-2511e6ab8dc171aa6dc5c17e
@@ -162,8 +164,8 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/Pages/Account/SetupModelTests.cs
   - id: openwiki-source-da330f2afaa355bea566a169
     resource: repo://tests/BotFarm.UnitTests/Pages/AdminHistoryCsvTests.cs
-  - id: openwiki-source-d7ea992cdd9c8d8a94933659
-    resource: repo://tests/BotFarm.UnitTests/Pages/HealthDashboardRenderTests.cs
+  - id: openwiki-source-6e74009d79e0c5bf04d65a80
+    resource: repo://tests/BotFarm.UnitTests/Pages/DashboardMemoryRenderTests.cs
   - id: openwiki-source-1738120bbe96204f177c2286
     resource: repo://tests/BotFarm.UnitTests/Pages/HistoryDashboardRenderTests.cs
   - id: openwiki-source-e2012c4a08961c92b5c9c92c
@@ -176,10 +178,10 @@ sources:
     resource: repo://tests/TestBot.UnitTests/Services/TestBotDatabaseServiceTests.cs
   - id: openwiki-source-9e4b45c38f8f8e4a834849f1
     resource: repo://tests/TestBot.UnitTests/TestBot.UnitTests.csproj
-generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:08:50.044Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-23T15:45:10.934Z
+    at: 2026-12-25T10:08:50.044Z
 ---
 
 # Testing Strategy
@@ -258,7 +260,7 @@ Coverage: `HostPipelineTests` (anonymous liveness, `/health` with and without th
 - `NightlyBackupServiceTests` cover next-run calculation across time zones and daylight-saving transitions, continuing after one bot fails (with one alert), a `BackupException` logged as a warning without an alert, cancellation, replanning when the time, zone or on/off switch changes (a running backup is never cancelled), and settings that load after the service started. `ScheduledJobsOptionsTests` cover the defaults before settings load, saved values, change notifications and ignoring the configuration sections. `AppSettingsStartupServiceTests` cover the load at start and retries with doubling delays from 5 seconds to 5 minutes. `PeriodicShutdownServiceTests` cover the interval and stopping early.
 - `SetupCodeServiceTests` cover generated and configured codes, case-sensitive verification, invalidating the code after success, and one admin from concurrent attempts. `SetupAnnouncementHostedServiceTests` cover logging the code without revealing a configured value and surviving an unreachable identity store. `SetupModelTests` and `LoginModelTests` cover the first-run redirects (driven by the asynchronous admin-account check, so their `OnGet` tests are async) and sign-in, and that validation, lockout and setup-code errors are returned in Russian when the UI culture is Russian (the setup-code failure is still logged in English). `LogoutModelTests` check that a GET only redirects home, a POST signs out, and the page does not opt out of antiforgery validation. See [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
 - `NLogConfigTests` and `AppDataPathsTests` cover the data-folder layout. `LanguageFileKeyParityTests` read every bot directory under the copied `Languages` folder and fail when a locale misses a key another locale defines or has an empty value. `AdminLanguageFileKeyParityTests` do the same for every set under `AdminLanguages`, and also require the host and shared sets, an English file in every set, exactly the shared languages in the host set, only shared languages in the other sets (so a bot set may cover just English), and a `LanguageName` in each shared file. The admin localization tests are described in [Admin UI Localization](../architecture/admin-localization.md). `MemoryHealthCheckTests` and `AppStatsHealthCheckTests` cover health data, and `MemoryCheckOptionsTests` cover binding the threshold and refusing a non-positive one.
-- `HealthApiKeyAuthenticationHandlerTests` cover no result without a bearer token or without a configured key, failure on a wrong key, success with the configured key (case-insensitive `Bearer` prefix), and the validator that accepts an empty key or one of at least 32 characters. `HealthEndpointAuthorizationTests` start a test server with the admin cookie, `AnswerHealthWithUnauthorized` and `AddHealthApiKey` wired as the host wires them: `/health` with the key is allowed, a missing or wrong key gets `401` rather than a sign-in redirect, any token is rejected when no key is configured, an admin page still redirects to sign-in when the key is sent, and a too-short key stops startup. `HealthReportJsonWriterTests` check the JSON body's overall status and per-check entries. `HealthDashboardRenderTests` render the `/dashboard/health` page with bUnit and check that every check is listed with its status, data (such as the memory check's `UsedBytes`) and error, that Refresh runs the checks again, and that the memory Metrics link appears only when a dashboard address is set. `MemoryHealthCheckTests` cover the memory threshold and the reported data. See [Configuration and Operations](../operations/deployment.md).
+- `HealthApiKeyAuthenticationHandlerTests` cover no result without a bearer token or without a configured key, failure on a wrong key, success with the configured key (case-insensitive `Bearer` prefix), and the validator that accepts an empty key or one of at least 32 characters. `HealthEndpointAuthorizationTests` start a test server with the admin cookie, `AnswerHealthWithUnauthorized` and `AddHealthApiKey` wired as the host wires them: `/health` with the key is allowed, a missing or wrong key gets `401` rather than a sign-in redirect, any token is rejected when no key is configured, an admin page still redirects to sign-in when the key is sent, and a too-short key stops startup. `HealthReportJsonWriterTests` check the JSON body's overall status and per-check entries. `HealthChecksDialogTests` open the Health checks dialog with bUnit and check that every check is listed with its status, data (such as the memory check's `UsedBytes`) and error, that Refresh runs the checks again, and that a failed run shows a translated error without exception text. `MemoryHealthCheckTests` cover the memory threshold and the reported data. See [Configuration and Operations](../operations/deployment.md).
 
 ## App settings, payments and profiles
 
@@ -280,7 +282,7 @@ See [Admin Action History](../architecture/admin-history.md).
 
 ## Telemetry
 
-`UpdateMetricsTests`, `BotEventMetricsTests`, `MetricsLinksTests` and `TelemetryOptionsTests` (Core) and `TelemetryRegistrationTests`, `TelemetryStartupServiceTests`, `AppMemoryMetricsTests`, `ExportFailureLogTests`, `DashboardDefinitionTests` and `LocalStackDefinitionTests` (host) cover instruments and tags, startup zeros, export on/off and endpoint precedence, outage logging, the Grafana dashboard JSON, and the local monitoring stack. `MetricsLinkRenderTests` cover the admin Metrics link, and `DashboardMemoryRenderTests` cover the memory card's gauge and share of the threshold. See [Metrics and Observability](../operations/observability.md).
+`UpdateMetricsTests`, `BotEventMetricsTests`, `MetricsLinksTests` and `TelemetryOptionsTests` (Core) and `TelemetryRegistrationTests`, `TelemetryStartupServiceTests`, `AppMemoryMetricsTests`, `ExportFailureLogTests`, `DashboardDefinitionTests` and `LocalStackDefinitionTests` (host) cover instruments and tags, startup zeros, export on/off and endpoint precedence, outage logging, the Grafana dashboard JSON, and the local monitoring stack. `MetricsLinkRenderTests` cover the admin Metrics link, and `DashboardMemoryRenderTests` cover the App card: the memory gauge and share of the threshold, the button order, the Health checks button opening its dialog, and the memory Metrics link, which appears only when a dashboard address is set. `TelemetryExportTests` also check that the line logged when the app stops is exported. See [Metrics and Observability](../operations/observability.md).
 
 ## Persistence and UI
 

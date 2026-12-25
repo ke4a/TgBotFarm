@@ -30,6 +30,8 @@ sources:
     resource: repo://BotFarm/Logging/LogLevelController.cs
   - id: openwiki-source-28081e19fa0768d84d8b5007
     resource: repo://BotFarm/nlog.config
+  - id: openwiki-source-1590161f1d234ac12e5e01f0
+    resource: repo://BotFarm/Pages/Dashboard.razor
   - id: openwiki-source-9e5e9e7e527f1876c29847e4
     resource: repo://BotFarm/Program.cs
   - id: openwiki-source-1ae7fd43f45774af7b690491
@@ -54,14 +56,16 @@ sources:
     resource: repo://tests/BotFarm.Core.UnitTests/Telemetry/BotEventMetricsTests.cs
   - id: openwiki-source-4bfbd4fa3f322f7823f69219
     resource: repo://tests/BotFarm.IntegrationTests/Host/TelemetryExportTests.cs
+  - id: openwiki-source-6e74009d79e0c5bf04d65a80
+    resource: repo://tests/BotFarm.UnitTests/Pages/DashboardMemoryRenderTests.cs
   - id: openwiki-source-70e840ba1fcef5b7c52af756
     resource: repo://tests/BotFarm.UnitTests/Telemetry/DashboardDefinitionTests.cs
   - id: openwiki-source-94d5dc5377cfb917bc904df0
     resource: repo://tests/BotFarm.UnitTests/Telemetry/TelemetryRegistrationTests.cs
-generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:08:50.044Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-23T15:45:10.934Z
+    at: 2026-12-25T10:08:50.044Z
 ---
 
 # Metrics and Observability
@@ -107,7 +111,7 @@ A backup that is cancelled is not counted. A restore from the SFTP server whose 
 - The app's endpoint wins over the standard variable. `/v1/metrics` (metrics) and `/v1/logs` (logs) are appended to `Telemetry:OtlpEndpoint` (trailing slashes trimmed); with only the standard variable, the exporter's own handling applies. Headers come from `Telemetry:OtlpHeaders`, falling back to `OTEL_EXPORTER_OTLP_HEADERS`. `OtlpExportSettings.ToString` omits the headers because they hold a credential.
 - Both exporters use OTLP HTTP/protobuf. Their HTTP client keeps idle connections for only 30 seconds, shorter than the export interval, so an export never reuses a connection the receiver has just closed.
 - A `PeriodicExportingMetricReader` exports every 60 seconds and on host stop. The resource is `service.name=BotFarm` with `service.version` set to the host's informational version.
-- Logs are exported in batches as they are written (`BatchLogRecordExportProcessor`), with the same resource. Only records at or above the minimum log level reach the export (see [Log level](#log-level)). Within that, they follow the `Logging` configuration under the provider alias `OpenTelemetry`, so `Logging:OpenTelemetry:LogLevel` sets levels for the export alone (`appsettings.json` lowers `Microsoft.AspNetCore` to `Warning` there, keeping request logs out). Each record carries its formatted message and structured values. Log export failures are not logged, since those lines would go to the failing export too; a metric export outage reports the same endpoint.
+- Logs are exported in batches as they are written (`BatchLogRecordExportProcessor`), with the same resource. Only records at or above the minimum log level reach the export (see [Log level](#log-level)). Within that, they follow the `Logging` configuration under the provider alias `OpenTelemetry`, so `Logging:OpenTelemetry:LogLevel` sets levels for the export alone (`appsettings.json` lowers `Microsoft.AspNetCore` to `Warning` there, keeping request logs out). Each record carries its formatted message and structured values. The line logged when the app is told to stop (see [Configuration and Operations](./deployment.md#scheduled-work-and-shutdown)) is exported before the process exits. Log export failures are not logged, since those lines would go to the failing export too; a metric export outage reports the same endpoint.
 - `LoggingMetricExporter` wraps the OTLP metric exporter and passes each result to `ExportFailureLog`, because the SDK reports failures only through its own event source. The log gets one warning when an outage starts and one information line when export recovers, naming only the endpoint's host, never its path, query or headers. The app keeps running while the receiver is down.
 - `TelemetryStartupService` is registered after the OpenTelemetry services so the meter provider is already listening. At startup it creates the `AppMemoryMetrics` gauges and records zero for every registered bot (enabled or not): each event, each kind, each outcome, and each key in the bot's `IUpdateService.CommandKeys` plus `(unknown)`. Idle bots therefore report zero instead of no data, and the first update after startup is counted as an increase. A bot whose update service cannot be resolved is logged and skipped.
 
@@ -127,7 +131,7 @@ A local copy that cannot be used is reported once the logger is available. See [
 
 `monitoring/grafana/dashboards/botfarm-dashboard.json` (uid `botfarm`) has `datasource` and `bot` variables and five panels in this order: Throughput (updates per interval by kind), Errors (outcomes by outcome), Handling time (p50 and p95 against the webhook deadline), Command usage (commands over the selected range, highest first), and App memory (used memory and GC heap with the threshold, panel id 5). Annotations mark each bot event for the selected bot, including settings changes and verified SFTP uploads ("Backup uploaded"), and app restarts (a new instance starting to report). Counter panels and event markers subtract each series' value one step earlier (`x - x offset $__interval`) instead of using `increase()` over a step-long window, so every counter change is counted exactly once at any step size; the App memory queries take `max()` so each metric draws one line across restarts, and the GC heap query leaves out zero values, which the gauge reports until the first garbage collection. `DashboardDefinitionTests` pin these properties, including that every query uses only exported metric names.
 
-`IMetricsLinks` (implemented by `MetricsLinks`) builds admin links from `Telemetry:DashboardUrl`, read on every call so a changed setting applies without a restart. `ForBot` adds `var-bot=<name>`, `ForAppMemory` adds `viewPanel=panel-5`; existing query parameters are kept. With no dashboard URL both return `null` and the `MetricsLink` button is not rendered. Each bot's dashboard header (`BotDashboard`) shows the bot link next to its History button, and the health page shows the app-memory link; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
+`IMetricsLinks` (implemented by `MetricsLinks`) builds admin links from `Telemetry:DashboardUrl`, read on every call so a changed setting applies without a restart. `ForBot` adds `var-bot=<name>`, `ForAppMemory` adds `viewPanel=panel-5`; existing query parameters are kept. With no dashboard URL both return `null` and the `MetricsLink` button is not rendered. Each bot's dashboard header (`BotDashboard`) shows the bot link next to its History button, and the App card on the main dashboard shows the app-memory link; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
 
 ## Local stack and production
 

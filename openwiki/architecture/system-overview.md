@@ -46,10 +46,10 @@ sources:
     resource: repo://TestBot/TestBot.csproj
   - id: openwiki-source-e900680f9acc645634a5c102
     resource: repo://tests/BotFarm.UnitTests/WebApplicationExtensionsTests.cs
-generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:08:50.044Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-23T15:45:10.934Z
+    at: 2026-12-25T10:08:50.044Z
 ---
 
 # System Overview
@@ -60,7 +60,7 @@ BotFarm is a .NET 10 ASP.NET Core application that hosts Telegram bots alongside
 
 | Project | Responsibility |
 | --- | --- |
-| `BotFarm` | Executable web host: composition, authentication, dashboard API, Razor Pages, Blazor dashboard (including the History and health pages), health endpoints, OTLP metrics and log export, and hosted services. |
+| `BotFarm` | Executable web host: composition, authentication, dashboard API, Razor Pages, Blazor dashboard (including the History page and the Health checks dialog), health endpoints, OTLP metrics and log export, and hosted services. |
 | `BotFarm.Core` | Bot contracts and base classes (`BotService`, `UpdateService`, `MongoDbDatabaseService`, `UpdateControllerBase`), bot-module discovery, bot control, stored bot settings, the Telegram profile editor, Star payments, app settings, the administrator action history, webhooks, MongoDB, bot-message localization (with the shared `Languages/Shared` texts), the admin UI string localizer and language catalog, notifications, broadcasts, backups, and the update and bot-event meters. |
 | `BotFarm.Shared` | Reusable Blazor dashboard components (the bot page cards and their dialogs), the main layout with the language picker, the MudBlazor localizer, the shared admin translation set, and formatting utilities; references `BotFarm.Core`. |
 | `TestBot` | Reference bot module: its keyed services, update controller, handlers, database service, and dashboard page. A Razor class library, not an executable. |
@@ -93,7 +93,7 @@ For each module, the host registers the module as an `IBotModule` singleton, a `
 
 ## Request pipeline and endpoints
 
-`UseBotFarm` first resolves the admin language catalog and logs the loaded languages, so broken translation files stop startup. It then applies forwarded headers, so the scheme and client IP come from the TLS-terminating proxy, adds HSTS outside Development, and adds static files, routing, admin localization (request culture and the language cookie, skipped for `/api`, `/health` and `/healthz`), authentication, authorization, and antiforgery. It maps Razor Pages, controllers (including each bot's update controller), an anonymous `/healthz` liveness probe that runs no checks, `/health` (every check's result as JSON) behind the `HealthReader` policy, the anonymous `/culture/set` language switch, and the Razor components with authorization required. The Blazor health page `/dashboard/health` is one of those authorized components and runs the checks on demand. Host health checks report memory and uptime. The host adds the Core `BotStatsHealthCheck` for every bot, which reports the chat count and is unhealthy when the query fails; a module can add more checks of its own. The operator surfaces are described in [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
+`UseBotFarm` first registers a callback that logs a warning with the uptime and memory use when the application is told to stop (see [Configuration and Operations](../operations/deployment.md#health-checks-and-logs)). It then resolves the admin language catalog and logs the loaded languages, so broken translation files stop startup. Next it applies forwarded headers, so the scheme and client IP come from the TLS-terminating proxy, adds HSTS outside Development, and adds static files, routing, admin localization (request culture and the language cookie, skipped for `/api`, `/health` and `/healthz`), authentication, authorization, and antiforgery. It maps Razor Pages, controllers (including each bot's update controller), an anonymous `/healthz` liveness probe that runs no checks, `/health` (every check's result as JSON) behind the `HealthReader` policy, the anonymous `/culture/set` language switch, and the Razor components with authorization required. The dashboard's Health checks dialog runs the same checks on demand. Host health checks report memory and uptime. The host adds the Core `BotStatsHealthCheck` for every bot, which reports the chat count and is unhealthy when the query fails; a module can add more checks of its own. The operator surfaces are described in [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
 
 ## Lifecycle and runtime data
 

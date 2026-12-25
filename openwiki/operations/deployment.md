@@ -66,20 +66,24 @@ sources:
     resource: repo://docker-compose.override.yml
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
+  - id: openwiki-source-9800a2c7d60399bc3b13ea79
+    resource: repo://docs/monitoring.md
   - id: openwiki-source-e1156789781fa335de5dbb66
     resource: repo://monitoring/docker-compose.yml
   - id: openwiki-source-0462ca98740d7aaa01d663ad
     resource: repo://tests/BotFarm.Core.UnitTests/Health/BotStatsHealthCheckTests.cs
+  - id: openwiki-source-4bfbd4fa3f322f7823f69219
+    resource: repo://tests/BotFarm.IntegrationTests/Host/TelemetryExportTests.cs
   - id: openwiki-source-2e5d2bc4f5af7a376352e2ea
     resource: repo://tests/BotFarm.UnitTests/HostedServices/NightlyBackupServiceTests.cs
   - id: openwiki-source-dfa4e728c57a4277aefefaf2
     resource: repo://tests/BotFarm.UnitTests/Logging/LogFileTailTests.cs
   - id: openwiki-source-9d620e927295728ff40c40a5
     resource: repo://tests/BotFarm.UnitTests/Logging/NLogConfigTests.cs
-generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:08:50.044Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-23T15:45:10.934Z
+    at: 2026-12-25T10:08:50.044Z
 ---
 
 # Configuration and Operations
@@ -123,7 +127,7 @@ The development `docker-compose.override.yml` builds Debug and runs Development.
 
 `/healthz` is an anonymous liveness probe that runs no checks and reveals no details; the Dockerfile `HEALTHCHECK` and the production Compose health check call it with `wget`. `/health` runs every check and returns the results as JSON (`HealthReportJsonWriter`: overall status and total duration, and per check its status, description, duration, data, tags and exception message). It answers `200` when every check is healthy or degraded and `503` when any is unhealthy, so a monitor can alert on the status code. It requires the `HealthReader` policy: a signed-in admin, or a request carrying the health API key.
 
-To let an uptime monitor read `/health`, set `HealthChecks:ApiKey` (`HEALTH_API_KEY` in `.env` for Compose) to a random secret of at least 32 characters, for example from `openssl rand -hex 32`. The monitor sends it as `Authorization: Bearer <key>`. `HealthApiKeyAuthenticationHandler` compares SHA-256 hashes of the sent and configured keys in constant time. With no key configured or no bearer header it does not authenticate; a wrong key fails. A signed-out request to `/health` gets `401` instead of the admin cookie's redirect to the sign-in page, so a monitor with a bad key never sees the login page as "up". The key's identity satisfies only the `HealthReader` policy, so it opens no admin page. Send it over HTTPS only and never in the URL. Admins see the same results on the `/dashboard/health` page; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
+To let an uptime monitor read `/health`, set `HealthChecks:ApiKey` (`HEALTH_API_KEY` in `.env` for Compose) to a random secret of at least 32 characters, for example from `openssl rand -hex 32`. The monitor sends it as `Authorization: Bearer <key>`. `HealthApiKeyAuthenticationHandler` compares SHA-256 hashes of the sent and configured keys in constant time. With no key configured or no bearer header it does not authenticate; a wrong key fails. A signed-out request to `/health` gets `401` instead of the admin cookie's redirect to the sign-in page, so a monitor with a bad key never sees the login page as "up". The key's identity satisfies only the `HealthReader` policy, so it opens no admin page. Send it over HTTPS only and never in the URL. Admins see the same results in the Health checks dialog on the dashboard; see [Operator Dashboard and Administration](../workflows/operator-dashboard.md).
 
 A health-check publisher runs every registered check every five minutes; `HealthReportLogPublisher` logs a healthy result at Information level and otherwise logs a warning naming each failing check. That keeps checks with side effects running when nobody reads `/health`. The health checks report process memory and uptime. The memory check reports the memory the app uses (`UsedBytes`), the configured threshold, the GC heap size measured at the last collection (which shows steady growth without uncollected garbage), and the collection counts per generation. `ProcessMemory` reads the used memory: private memory on Windows, where the system can trim the working set of a running process to almost nothing, and the working set elsewhere, because .NET's private memory is unusable on Linux and macOS. Use at or above the memory threshold from App Settings (default 400 MB) reports unhealthy and sends a warning notification. The host adds a `{Name}Stats` check for every bot, which reports its chat count and is unhealthy if the query fails; a bot module can add more checks.
 
@@ -137,6 +141,8 @@ Scheduled work runs as hosted services:
 - `NightlyBackupService` runs while the nightly backup is on, computes the next run in the configured time zone and logs it, and replans whenever the settings change; a change never cancels a running backup. Its `GetNextRun` handles daylight-saving transitions: a time skipped when clocks move forward runs just after the jump, and a repeated time runs only once. At each run it backs up every bot module in turn. A `BackupException` is logged as a warning with its reason (the backup service sends its own alerts). Any other exception is logged and alerted, and the remaining bots still run. Each successful backup also queues its archive for the SFTP server when copies are set up. Stopping the host cancels a running backup. The process is not restarted after backups.
 - `PeriodicShutdownService` stops the application once after the restart interval from App Settings when it is positive; a new interval counts from the moment it changes, so an external supervisor (such as Compose `unless-stopped`) can restart it.
 - `BotControlStartupService` loads each bot's settings and applies its saved enabled state after startup. A bot whose settings store cannot be read or whose transition fails stays gated in `Unknown` or `Error`, and a bot without usable settings in `NotConfigured`, while the host stays available for an operator retry or settings save; see [Bot Runtime Lifecycle](../architecture/bot-runtime.md).
+
+Whenever the host is told to stop (the dashboard's stop button, the restart interval, or the supervisor, such as an IIS recycle), it logs the warning `Application is stopping after …` with its uptime (`d.hh:mm:ss`) and memory use in MB. A restart without that line before it means the process crashed or was killed. When log export is on, the line is exported before the process exits.
 
 The host allows 25 seconds for graceful shutdown; stopping cancels a running SFTP upload, which then counts as neither copied nor failed. Archive format, restore, and retention are in [Persistence and Backups](../architecture/persistence-and-backups.md). Bot archives cover each bot database, not `BotFarmControl` or `BotFarmIdentity`. Include those in any MongoDB-level backup that must preserve operator-selected bot state, bot settings and accounts, and keep the `dpkeys` folder with them.
 

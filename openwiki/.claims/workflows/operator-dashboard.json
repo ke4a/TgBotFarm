@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:455ba15fbccee98b09be48c244ef6d31d736c70c4a4332f9904c3dc2cb64a776",
+  "pageVersion": "sha256:7c77102c644ac78692ae7ce96e70fd552ad77178cebc47fcea57df861bdfdc37",
   "claims": [
     {
       "id": "claim_18ef52ee508c4743bc4e60259ab4e7e9",
@@ -44,7 +44,7 @@
         },
         {
           "resource": "repo://BotFarm.Shared/MainLayout.razor",
-          "version": "repo-file-v1:sha256:76277578a81354a3317eb4386c540d4a92579b2847c3c5e12317705ac24dd20c"
+          "version": "repo-file-v1:sha256:e077e547f6de3c16c0fdecf9970a73f6fc443808385bdabb59c817a67a307b3e"
         },
         {
           "resource": "repo://TestBot/Pages/TestBotDashboard.razor",
@@ -94,7 +94,7 @@
         },
         {
           "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs",
-          "version": "repo-file-v1:sha256:3ce3d15e253f70ff9a215b09e82e4707286fdcc38efa66369a73edb8e5c4ed6d"
+          "version": "repo-file-v1:sha256:830bde7d01be09cdb1b3877ffef4b6c2cc193b895ab2add661d82f93c59bcfff"
         }
       ]
     },
@@ -196,7 +196,7 @@
         },
         {
           "resource": "repo://BotFarm/wwwroot/css/site.css",
-          "version": "repo-file-v1:sha256:295a03c9fc8c58613cdc83933c27a5630083da3a2e1be0c86bbec8aec481213b"
+          "version": "repo-file-v1:sha256:cf853d165f45a9eba6bc8c21d8090ac37b78d0128d596dc157de7a2a5e8c6bc5"
         }
       ]
     },
@@ -206,7 +206,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/MainLayout.razor",
-          "version": "repo-file-v1:sha256:76277578a81354a3317eb4386c540d4a92579b2847c3c5e12317705ac24dd20c"
+          "version": "repo-file-v1:sha256:e077e547f6de3c16c0fdecf9970a73f6fc443808385bdabb59c817a67a307b3e"
         },
         {
           "resource": "repo://BotFarm/Pages/Account/Logout.cshtml.cs",
@@ -331,26 +331,12 @@
       ]
     },
     {
-      "id": "claim_c4a1dd1ef643418787ebb60a4f544034",
-      "statement": "The /dashboard/health page is an authorized component that runs every registered health check through HealthCheckService on load and on Refresh, lists each check sorted by name with status, description, duration, data and exception, reports a failed run as an error notification, and shows the app-memory Metrics link in the app bar.",
-      "evidence": [
-        {
-          "resource": "repo://BotFarm/Pages/HealthDashboard.razor",
-          "version": "repo-file-v1:sha256:6bdc6d8f547788e43a6057716474ee3abc681ce8f671e2703263c1585193e9d2"
-        },
-        {
-          "resource": "repo://BotFarm/Pages/HealthDashboard.razor.cs",
-          "version": "repo-file-v1:sha256:3a84ff760bd90b9e3d517dd0f07089e86f7dbff4473ae583a67d688bccc9745d"
-        }
-      ]
-    },
-    {
       "id": "claim_e51b6bd0231f4b0192a11365a3a76094",
-      "statement": "The shared layout's drawer links Health to /dashboard/health and History to /dashboard/history.",
+      "statement": "The shared layout's drawer links to Home, the host dashboard, the History page at /dashboard/history, and one page per registered bot module.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/MainLayout.razor#L30-L36",
-          "version": "repo-lines-v1:sha256:5449a16c19ebbdb64164345b7782ca119b9a7ca4cb94f88bc92520dbe3305c36:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQ1NzJmYjQ0NTRiNGYzNGNhNGNjZWM0NjgxNjJkNTE0MmE1MmUxMThmNDM2OWJjZWFiZjE5YjFkNTg5NDkzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdlMzkzYzA0M2QyYzNiMDJiY2JmNDBlYmY0NWQ2NmVlNmMzODdlOWFiMzU0ZWZhOTg4Nzc0ZjVhZTgyZjU2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzZlYjliYWZiNWZlNzc5NjRhODM4NDc2MzIwMTBlMjE5ZTJjNjM1MjQ4MGY1NGQ0Y2MyMGFkNTQ0NGNhZjdhMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQ3MTM4ZGQ1YjYxYWMyMzFiYjEwZjMwYmFkZTg3ZmUxZDRmOTdjNmQ2N2FlNWJmZWMzOTIzMmE3MzJlOGI2MiJ9"
+          "resource": "repo://BotFarm.Shared/MainLayout.razor",
+          "version": "repo-file-v1:sha256:e077e547f6de3c16c0fdecf9970a73f6fc443808385bdabb59c817a67a307b3e"
         }
       ]
     },
@@ -382,7 +368,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm/Pages/Dashboard.razor.cs",
-          "version": "repo-file-v1:sha256:22fd6281c2aa449a738d1c6eac5807db36b694582c2c82ff484e8f0fa1a2d5b5"
+          "version": "repo-file-v1:sha256:e29c1598e7b3ab7f111f8ebbf296db9b3f9a15eb8893acb2293d8ac6e9284993"
         },
         {
           "resource": "repo://BotFarm/wwwroot/js/uptime.js",
@@ -446,17 +432,17 @@
       "evidence": [
         {
           "resource": "repo://BotFarm/Pages/Dashboard.razor.cs",
-          "version": "repo-file-v1:sha256:22fd6281c2aa449a738d1c6eac5807db36b694582c2c82ff484e8f0fa1a2d5b5"
+          "version": "repo-file-v1:sha256:e29c1598e7b3ab7f111f8ebbf296db9b3f9a15eb8893acb2293d8ac6e9284993"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Pages/DashboardMemoryRenderTests.cs",
-          "version": "repo-file-v1:sha256:c269f948de878de7621a085742669eab3a503e39540dff7f60380ecd980b260a"
+          "version": "repo-file-v1:sha256:e206d718d8eafe35c875d6f13ec04651d8373ebf3dac2197df35804faec2860a"
         }
       ]
     },
     {
       "id": "claim_18f3771fca0e4a1780ae48abd47c8320",
-      "statement": "MainLayout has an ActionsSection outlet in the app bar before the language picker, which bot dashboards fill with a History link and which bot dashboards and the health page fill with a Metrics link when a dashboard address is configured.",
+      "statement": "MainLayout has an ActionsSection outlet in the app bar before the language picker, which bot dashboards fill with a History link and, when a dashboard address is configured, a Metrics link.",
       "evidence": [
         {
           "resource": "repo://BotFarm.Shared/Components/BotDashboard.razor#L7-L19",
@@ -464,11 +450,7 @@
         },
         {
           "resource": "repo://BotFarm.Shared/MainLayout.razor",
-          "version": "repo-file-v1:sha256:76277578a81354a3317eb4386c540d4a92579b2847c3c5e12317705ac24dd20c"
-        },
-        {
-          "resource": "repo://BotFarm/Pages/HealthDashboard.razor",
-          "version": "repo-file-v1:sha256:6bdc6d8f547788e43a6057716474ee3abc681ce8f671e2703263c1585193e9d2"
+          "version": "repo-file-v1:sha256:e077e547f6de3c16c0fdecf9970a73f6fc443808385bdabb59c817a67a307b3e"
         }
       ]
     },
@@ -563,18 +545,18 @@
           "version": "repo-file-v1:sha256:48afd5b4a43032320dd0ae458401338d9dda5ec4abb8c3edafd7c5e9a25fb475"
         },
         {
-          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L283-L300",
+          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L284-L301",
           "version": "repo-lines-v1:sha256:90ca0dc4772ea603fc781752f7ad773aaaf788a0fdba4a5991dedeb9ffe2fbb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4YjEzZjViYzE5NDQwOTc2OTZmMThmOWIxNzBkOGNmZTgzM2NlMTc1OWRhOGUxNWU3MGIzODlhODRkNDA3YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhYzkxZDY4YTMwYzE0OTUwYjg5NDVlNzgxZDEwNzViNmMxMDkzNzhhOTRhNzM0NmM0NzExNzY4ZDA2NWJkMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhZTM4ZDQ3ZTNiYzlkMjU2MzIwMzY2YjE4MTE2ZGE4OTU2OGU4N2QzMzI2ZDE3NDFkMjZhNWRkNGQzYzMzOTYifQ"
         }
       ]
     },
     {
       "id": "claim_f5658d748b6747b79809259d6c5021e5",
-      "statement": "The host dashboard's BackupCopiesCard says when copies are not set up because no SFTP host is saved, otherwise shows the target, last success and latest failure and has a Check connection button in its header, run as the signed-in administrator; the nightly schedule and both retention limits are shown even when the status cannot be loaded, and its edit button opens the backup settings dialog.",
+      "statement": "The host dashboard's BackupCopiesCard says when copies are not set up because no SFTP host is saved, otherwise shows the last success and latest failure and has a Check connection button in its header, run as the signed-in administrator; the nightly schedule and both retention limits are shown even when the status cannot be loaded, and its edit button opens the backup settings dialog.",
       "evidence": [
         {
           "resource": "repo://BotFarm/Components/BackupCopiesCard.razor",
-          "version": "repo-file-v1:sha256:863e809c3f396e5faa964c2754a10df9e7254b49e3f0b2db948b073d00a8d3df"
+          "version": "repo-file-v1:sha256:08a3226b46acfd418e1b30c633064c0f43e998cc40f838f4eb29544ba85ebe95"
         },
         {
           "resource": "repo://BotFarm/Components/BackupCopiesCard.razor.cs",
@@ -582,11 +564,11 @@
         },
         {
           "resource": "repo://BotFarm/Pages/Dashboard.razor",
-          "version": "repo-file-v1:sha256:610b436dfea8583cfe2be97113f0376217a0a9a4f97189bd5100d46c03406520"
+          "version": "repo-file-v1:sha256:9a4cd4fe7dbf9a0f9f36fa31af91efd72158490ccebf035184c7cc0db768f155"
         },
         {
           "resource": "repo://tests/BotFarm.UnitTests/Components/BackupCopiesCardTests.cs",
-          "version": "repo-file-v1:sha256:b198d8e356a81e8f9734613e3ca46b1b042d1d6665c982b4bd9a7be099b5e3ba"
+          "version": "repo-file-v1:sha256:8bd53c42b25222b64e063ec13a27289b70eadc0def362c2a456e1c5657c459b7"
         }
       ]
     },
@@ -668,15 +650,15 @@
     },
     {
       "id": "claim_c70770ec0cfe4c9cb7e473d302f47df6",
-      "statement": "The host dashboard's App card shows memory, uptime and the restart interval, opens the app settings dialog from its edit button, and its stop button asks for confirmation, records the shutdown in the admin history and then stops the host through StopApplication without pausing webhooks; the Logs card shows the minimum log level, highlighted when saved, and opens the log settings dialog.",
+      "statement": "The host dashboard's App card shows memory, uptime and the restart interval, links to the app-memory metrics when a dashboard address is configured, opens the Health checks dialog and the app settings dialog from header buttons, and its stop button asks for confirmation, records the shutdown in the admin history and then stops the host through StopApplication without pausing webhooks; the Logs card shows the minimum log level, highlighted when saved, and opens the log settings dialog.",
       "evidence": [
         {
           "resource": "repo://BotFarm/Pages/Dashboard.razor",
-          "version": "repo-file-v1:sha256:610b436dfea8583cfe2be97113f0376217a0a9a4f97189bd5100d46c03406520"
+          "version": "repo-file-v1:sha256:9a4cd4fe7dbf9a0f9f36fa31af91efd72158490ccebf035184c7cc0db768f155"
         },
         {
-          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L302-L350",
-          "version": "repo-lines-v1:sha256:6507189867cf128f4b1e973984eccd4343ee5defaca24e691c5ff35e1ef5080e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhNmE1MTliMmZlYWUwMThiOGRhMThlMzE3ZTA2NzBmZjM2MDVmNWY1ZTU2MDMzMDcyNTY4ODAwMzI3NDE0NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3YzQ4YjJiMGVmNzExMTJhNGUxNmYyN2ZiMGJmYjYzOGI0OGEzMmY3OTFjMTA5OWVkNTdlNzM0ZTBmNjQ4NDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZWRjNTdmMmRjNmUzNDJiZmE0YTYxYjA5MmQ4ZmYxZGQ4MmRlNDM4MDRhN2U1NGI1N2ZkMDNhMmYzMDgxYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyZmIyOWE1YjQzY2Y0YjQ5Y2Q0YmY1NWRmMGI5MDZmMGRmOTUzODM2NzM0M2I0ODVlYjgyYjM5MTI3NTJlNTgifQ"
+          "resource": "repo://BotFarm/Pages/Dashboard.razor.cs#L303-L363",
+          "version": "repo-lines-v1:sha256:eff0237f19489d70f4012ea5b3b0701d4867f693ad02ceb33eb2b272a354cdb4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhNmE1MTliMmZlYWUwMThiOGRhMThlMzE3ZTA2NzBmZjM2MDVmNWY1ZTU2MDMzMDcyNTY4ODAwMzI3NDE0NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZWRjNTdmMmRjNmUzNDJiZmE0YTYxYjA5MmQ4ZmYxZGQ4MmRlNDM4MDRhN2U1NGI1N2ZkMDNhMmYzMDgxYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhOTNmNzFiOWFmMDM2NzBhZjkwYzYwMjI2ZTFmOTY5OWY5M2Y5YjAxYzY0NmU5YTE4YTA1MmM1MTRjNmI5MWMifQ"
         }
       ]
     },
@@ -685,12 +667,12 @@
       "statement": "MainLayout renders the page body only when the renderer is interactive, so the first server response is the layout without cards and asks Telegram nothing.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/MainLayout.razor#L57-L65",
+          "resource": "repo://BotFarm.Shared/MainLayout.razor#L56-L64",
           "version": "repo-lines-v1:sha256:4c1932dbcfc7a5347e5f499bc552309da3f61d38d725271dff33788fc7f3cb03:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA5YmM5YjM4ZjYyNjNlNmE4ODM1YjFkNGEzNDMwMGJhNjMxZjVlYTVhMTFmMmJkYjQ5OTRjYjM3OGUyOTQyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRkMDM4ZjdiMDgxNTBkNDBkYTRiODIzNDJhNWFkYTVjZGQzODliOWFiYjZkZjYyMDYwYWU4ZmMzZTI3NDVhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGNkOWU3MjE0MDY1M2M4MWQwMmVmMTEzY2YzMGU5ZTNkZDFkZTZmNTI4YTg2NDczODhjOTE2MzRjYzM0YWM1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDY1NmU2YzllNDgwOGUzNTZjMmZlNjMxYjU2ZTQ5YTM3OGMwNTgyODMxMmFiNTMyOWJjMTBmZDM2NWZjNmNkZiJ9"
         },
         {
           "resource": "repo://tests/BotFarm.IntegrationTests/Host/DashboardFirstRenderTests.cs",
-          "version": "repo-file-v1:sha256:f8e729ea482c46a3a03351a54352bb6c289e99d9b61c5e6921f356c89f4695a1"
+          "version": "repo-file-v1:sha256:43ea08cd48cf427c11ca3ef49c3c5510a81a7abddc6aa361d29399e326d59739"
         }
       ]
     },
@@ -725,10 +707,28 @@
           "version": "repo-lines-v1:sha256:6754a13c41b3e22890c7768d6c821619a2c96dd1433eaba3a577861a3d5fa253:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2OWQyNWUxYzU0YzhhMmFhMDI0MTQ3MmVkN2ViNDk3ZGI3MDg0ZmEzZDU4YjlhMzRlNzg4ZjE0MDFlMDRmNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyYWEzNmQyNDQ4OGYzOWNkMjI5NTVkNmYxMzVlNmMwZTdiOGZhMGM0ZDBlMGUxYmJhZjQ0Zjk5MTRiZDNiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_84f6501adc984fe0b6b1202bc47f6bcd",
+      "statement": "HealthChecksDialog runs every registered health check through HealthCheckService when opened and on Refresh, lists each check sorted by name with status, description, duration, data and exception, and on a failed run logs the error and shows a translated message instead of the table.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Components/HealthChecksDialog.razor",
+          "version": "repo-file-v1:sha256:f9594788a00c14098cd182016cbf3deb5d28e63603de25ce54a50c763c42227c"
+        },
+        {
+          "resource": "repo://BotFarm/Components/HealthChecksDialog.razor.cs",
+          "version": "repo-file-v1:sha256:4b34185de69e681b32f3f8930d8d9994625a0cb20bca99c959e066fe8691a224"
+        },
+        {
+          "resource": "repo://tests/BotFarm.UnitTests/Components/HealthChecksDialogTests.cs",
+          "version": "repo-file-v1:sha256:543a3968d809ba1768e66d6c7a106084c81168572ea4f1a3571aeed1deb2c8e0"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-23T15:45:10.934Z"
+    "at": "2026-12-25T10:08:50.044Z"
   }
 }

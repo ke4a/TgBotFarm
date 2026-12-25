@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b04971f22ccf1e28051788d63438aeeae6a95715bc2bca7280da6069222f59dc",
+  "pageVersion": "sha256:6d88653ad0c7423d7984ee90310a325d2ffe89f96152f7255fd8c79aa48d3fff",
   "claims": [
     {
       "id": "claim_200b3bcbe8284c64b65d63043ec2562e",
@@ -95,11 +95,11 @@
       "statement": "The main layout links each registered bot module to /<name>/dashboard, and the host serves routable pages from each module's components assembly.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/MainLayout.razor#L36-L53",
+          "resource": "repo://BotFarm.Shared/MainLayout.razor#L35-L52",
           "version": "repo-lines-v1:sha256:9ef455992f22d7c901183d950a589852fbc185fea0e184ead60b652c586179a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTM5M2MwNDNkMmMzYjAyYmNiZjQwZWJmNDVkNjZlZTZjMzg3ZTlhYjM1NGVmYTk4ODc3NGY1YWU4MmY1NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwNGVlZTRmYzc4MWMzZDBmNTM3ZDVmN2NhMDEzOTRlZGRmMDdkYzM0ZWU4NWZiNWE2ZjZlNDgzODVmNDExNzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjZDllNzIxNDA2NTNjODFkMDJlZjExM2NmMzBlOWUzZGQxZGU2ZjUyOGE4NjQ3Mzg4YzkxNjM0Y2MzNGFjNTMifQ"
         },
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L218-L221",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L224-L227",
           "version": "repo-lines-v1:sha256:c752b0ae2a9b0fc31f2f1f584ebde9a1d0610ef14236d2f9224056cc82b61114:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTIxOGM4ZmFmYWE1NTlhYmIyMjEyZWM1MmI5ZTFkMTM5ODkwZWUzMTBhNTExOGJiYzFhMWY3ZTFmOGY0MWI3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWIxMTY2ZDFjNGQ5NzFkY2YwYzRkM2Y1MDY0OGY5MzI0NWMxNTM2OTBjNDZiYjlhYWZiM2VlMWUzZDU4OWUzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhjNzcwNjdiYjA0YTJjMDc2Y2NjN2MwYzMzYzMxOGZiZmQzZTJlYjY4ODQ0ZWZiMTNhNjQ2YzJkMjg3Njg4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmNkNjQ4YmIxYmU0YWM5YzVlMTAxZmNhOWJiYjYxY2E1NjNhODRmZTU5MjhmZDZjMDYyMzg4Yjk0MDg4NTkwYyJ9"
         },
         {
@@ -156,7 +156,7 @@
         },
         {
           "resource": "repo://BotFarm.Shared/MainLayout.razor",
-          "version": "repo-file-v1:sha256:76277578a81354a3317eb4386c540d4a92579b2847c3c5e12317705ac24dd20c"
+          "version": "repo-file-v1:sha256:e077e547f6de3c16c0fdecf9970a73f6fc443808385bdabb59c817a67a307b3e"
         },
         {
           "resource": "repo://TestBot/Pages/TestBotDashboard.razor",
@@ -321,7 +321,7 @@
       "statement": "The navigation shows each bot's stored emoji, or a robot icon when none is set.",
       "evidence": [
         {
-          "resource": "repo://BotFarm.Shared/MainLayout.razor#L38-L46",
+          "resource": "repo://BotFarm.Shared/MainLayout.razor#L37-L45",
           "version": "repo-lines-v1:sha256:2d638877863ba634bfad0af5e35ab38bc898b39f1d47f27cc77bbbc1700709fc:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI5ODE2NmY4ZmZmNDQ0MWZlNjNiYTRlMzBhYzZhNzQxZGY5Mjc5ZWZiYWQ5YmJhYjE1ZDI5OWZjNGU0MzBiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI4NDhmYTcxNTc2NjE4OGQxOGEwMjVlMjljYTE0Y2M4ZGY5OWY1ZjA5YmVkOTk5MWNlZGI5ZDM2ODRlOTBmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDc0MmJlMjlmYjAyOTIyZDgwYWZkZjc0ZWE3NDM2NmRiYmQ2ZjAxNmRkOWE2NmRjYzZkYzc0NmEwYWY2YTA4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDkyNjVkNjQ1MzNhNTJlYjFmNGIzOWYyOThjMjAzNWExMTY5MmU5Yjc2ZTczZmVkNThlMjNiZWNmM2EwM2Y0NiJ9"
         }
       ]
@@ -393,6 +393,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-23T15:45:10.934Z"
+    "at": "2026-12-25T10:08:50.044Z"
   }
 }

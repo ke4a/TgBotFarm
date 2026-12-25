@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fe3a94cddb8b801dc1e83a35324fae1de176efc04b1ca0748aea05067b46a8ff",
+  "pageVersion": "sha256:76a9b253fb6b9c5130333b3b74f7f0d96dce6564e58f9c91a6ca37a152de8a28",
   "claims": [
     {
       "id": "claim_9d1a3d202fe640bc8df3c87e8b8a1189",
@@ -54,7 +54,7 @@
         },
         {
           "resource": "repo://tests/BotFarm.IntegrationTests/Host/TelemetryExportTests.cs",
-          "version": "repo-file-v1:sha256:e26e213d6bf9af806d3a50a994d76df15e3e0a36c3a23a69e040b9cf935329df"
+          "version": "repo-file-v1:sha256:c31bcc9d7a12295da7bdf80efdd37b6d3fd96dff78dffc4793589e0f9755a23d"
         }
       ]
     },
@@ -128,7 +128,7 @@
         },
         {
           "resource": "repo://BotFarm.Shared/Components/MetricsLink.razor",
-          "version": "repo-file-v1:sha256:5ea94b415fe183f82585066b2d381b60f955f1c56e46b48363936e1b96ecf404"
+          "version": "repo-file-v1:sha256:4314046d5e8632980d863e7740aaf17ed9b3e6dae33a40502639025ec299d1c1"
         }
       ]
     },
@@ -205,10 +205,24 @@
           "version": "repo-file-v1:sha256:9c55fadfaeadee6ce66d0615f725f103331f42bb049a47612d4fcc27ff00f3fc"
         }
       ]
+    },
+    {
+      "id": "claim_e50a54906d894d93ab2709c65a903743",
+      "statement": "The main dashboard's App card shows the app-memory Metrics link when a dashboard address is configured, and no link otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Pages/Dashboard.razor#L61-L79",
+          "version": "repo-lines-v1:sha256:c6600a3adb4f9252ffec7ec94ca10e69f9e6d7122ed6ac50c66e869527bcdb4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwOWQ3NzZhOTljNjViNzIyZDk1NjNmZTJlNjNhMTYyNmYxY2ZmNGRlZmRlMGRiZGU4Y2VlYjA4YzQ3ZDFmZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlOWM2ZGRiNjc0NmMxMjA0MjBkZmNhNWQzZGJhYzY1NmYwODA3ZWU4NTgwOWUyOTJhZmI3ODA1ZmFjOGIzM2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwZTA4YzM1YzJjZTA0M2M1ZDg5MjI4Mzk5MTJmZjVhMzA4NzEzMjFjNDM2YzY2N2Q0OTcyZTE4OTczOTM4NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3MDg1NzVmOTQ2ZjZmNWJkNzVhMjIxMzI5NjQwMTdkZWIxM2FmZjBhYmJkMTU5YTllZWZiYzUxYjZiZGYzYWEifQ"
+        },
+        {
+          "resource": "repo://tests/BotFarm.UnitTests/Pages/DashboardMemoryRenderTests.cs",
+          "version": "repo-file-v1:sha256:e206d718d8eafe35c875d6f13ec04651d8373ebf3dac2197df35804faec2860a"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-23T15:45:10.934Z"
+    "at": "2026-12-25T10:08:50.044Z"
   }
 }

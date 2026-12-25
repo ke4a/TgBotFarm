@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:927b4bc96195d2e176f907584395707089e0b44920d85b4914bc09b0785151db",
+  "pageVersion": "sha256:e186ae8d0ec34eab78d4b0f9ccf2910c35a89dece2305b15e86b8deb3f66fa5b",
   "claims": [
     {
       "id": "claim_e968f30b67eb4225ab15c7c1ccda32b5",
@@ -61,7 +61,7 @@
           "version": "repo-lines-v1:sha256:7592878ad9d661304878fc4b0e7673b035cf3b082799374d7c0a769dfbc035d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE1ODRiZWE4ZTkzOTkzZDc3Nzc4NTU5NjI2MDAxZWVjZDg5ODc3ODk1MmU5YWIxOTk1MDg2MjE4ZjhhYmNkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjM5OTQ2ZTAzMzkwMDZhYjg5ZDY4MjY4MmQ5MTgzNGJlOWM0ODA0MjA2ZjBhNDBkNDFkN2IwMGIzZDJmZTliNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODEyZTc1NjQwNzBiMzI0OTBmOGQ0YmQxNzIwZTQwMmQ4YWYxMzMyZjU0MTczN2I4ZGZhMjM4NzJlMzU0NTM2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdiZjU0NTM2ZmQyNDE0ZjA2NjA3ZjJjNWZkNGU1NDMzNWE3NmM3YmE4YTE1NThiMTRhNWE3MmMyMjZiNjQ1MSJ9"
         },
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L207-L216",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L213-L222",
           "version": "repo-lines-v1:sha256:d7a1ed9688d280192b3c825263f85ee688099955ee6f3a02dd71e6672005398d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNTY1N2Q2YjE2OThmMDU3YzdiMmZmNWJiZDgzNmM0ZTI2ZDc5OWJiYzJkODliOTQ2OTliNDc5ODE4NmFhODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxNzcyOGZjYjkzYWI4YWM5MmQ0OGU5MmEwMmViMzk0OTUzNjMyYTgzNDQwMzBlOTAyMTc3OGMxOTMxMGJjMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhYTIyY2MyZWU3NWExMmMzYjE4Mzg3NzhhMWYxMGQwMmRiNjdhYWY5MTVlYzZjYmZjOTllOGQwZGVkZDU3ZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzQ4ZTI2ZjU3NDk4YTJhOGViMDBmYTA4NjY0ZWExMWVlOGEzZWVlYmI0OGQyZjUzYjM4YjA2YjFlZjUwOWEifQ"
         },
         {
@@ -300,7 +300,7 @@
       "evidence": [
         {
           "resource": "repo://BotFarm/Health/HealthReportLogPublisher.cs",
-          "version": "repo-file-v1:sha256:1cb616eaa0e5f3e21a7ff3bc5f2af277a44d14d5f0e7e5bc22f61522a2d78035"
+          "version": "repo-file-v1:sha256:dd13178a52eb538585aa00a826404c57752808da6e8408d5690d96ad8921264a"
         }
       ]
     },
@@ -313,7 +313,7 @@
           "version": "repo-lines-v1:sha256:608a81e7ac0c00e248c1ae0bd3d01a221a052a59a5402dbda875d50c86903f05:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZmYjNkNmMwYWEyNjA2ZmQyZjA3NjQ1ODIzNDZjYTY5YzhhZTg2MzY2NDVjYjRmMTY0ZDczMGIxOWVlMjgxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODMyYzUxYTkxMjU5ODVjNDY3M2NjOWM5NDhiYjRmZTQ5YTMyZmY3ZGIwMTI4YWU4YzJjMzM3NzEzNzEwM2FkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM5YzVhYzFiYzJjZjA5MTRmNTliNjgyN2U0MTZjMjhmOTliNjAwMzVkZWIyNDllYjkwYzE5NjkyOWRiOTYyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmE4ZjhiMDlmYmQzY2I3Y2Q0MjkzYjViY2ViY2FjZjViYzFlYzdlYzlhNTUyOTZiMmVkNjM1NjhhN2E3M2JkYSJ9"
         },
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L190-L196",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L196-L202",
           "version": "repo-lines-v1:sha256:036662a857c3dd162d19b7902198a897adf57d56631ac5c41e8a2077188d0b58:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM3YzE5Mzg0YjUzMzk4ODFiOTM4NzVhM2E3ZDFhN2U1MTBkZjA3Y2M1YjgwMThkMWViM2Q0MGM2YWEyMGZlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDY1YjM3NmE4ZWRmNmI0YWZhYmE5ZWM0YTdkMGNlOTcyMGNiZGFjMDI4OTA3Mjc5YmQ4Njg0Y2E2OTgzMGM2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjk2YTg5M2VlYjk1NGEwZjNiMDYzNzk1NzY1NmMxM2NjNWM1MDIzMzEzZDk0NGMxNjRlMzJiMDcwODlkZDZjMiJ9"
         },
         {
@@ -435,10 +435,28 @@
           "version": "repo-lines-v1:sha256:9c21a79f89991bd4bb0fdbdc2abbff55ca2d8b6ca8cc57a3706f692b203f2872:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjMjZlNWU5NTVjZTI3MWQ4YzQ0ZjRlMTQwYTU4MDY2YjRiOGYzNmExYjVhM2U4YzVmODJiODU5MjI2YjY3YjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4MTBiODJkYzU4NTRkMGUwZTU3ZTNmYjc3M2U3MzM0YTdmYWQ3ZTdiZjZjMDI1NzRjMzE3NDQ4OTQxMGQ2NGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOTJjMGE4MGI2YzYxOWIwNDY1ZWQwZTRmNmIxZjZmZDBhZDkzOTJjNDEyM2NkM2YwNGFkZTI0ODQ1NDgzYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_01fc434582f54e3493a037f98cc95f37",
+      "statement": "When the host is told to stop, it logs a warning with its uptime and memory use, so a restart without that line indicates a crash or a kill; with log export on, the line is exported on stop.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L178-L190",
+          "version": "repo-lines-v1:sha256:3d66f515b4965c3b299fd879317bc1dbc604fff3237f5e194b6e779b30cfbd61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MDgyNmE3MTg3YmRhYTFhZmM4MGFjMjg1YjgwZDc4NzIzNTk3OWZlYTIzMGEwMmM0MjQzYTBlMDI0MGMzNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiOWNjNTdjMDAyOGI0NTZiOTgzNTNiNzJmNGE0YWU3ZjEzZmIwYmYxMzA4NGVhMTQ5M2Y3OTFhM2FlN2JiZDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwMTJmOTU3MjhhNzRhMzY1MjIwY2U1NmYwOTA4YWFhNzZiYmRhM2Y0MzQxZGI3N2M2MzBiNWUxODQ2MTc4M2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjYWE2NDFiNzI4MTJjNWMyOWM2MDViYjY0ODBjYTc0YTQyNjg1YTA3MTZhZmVhZmI3OGJlZDkzOWU0ZDc2M2IifQ"
+        },
+        {
+          "resource": "repo://docs/monitoring.md",
+          "version": "repo-file-v1:sha256:387fefcb840dd2e4e1984372274a6f439cc80f30f6a7b94c8011d74938a1aafb"
+        },
+        {
+          "resource": "repo://tests/BotFarm.IntegrationTests/Host/TelemetryExportTests.cs",
+          "version": "repo-file-v1:sha256:c31bcc9d7a12295da7bdf80efdd37b6d3fd96dff78dffc4793589e0f9755a23d"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-23T15:45:10.934Z"
+    "at": "2026-12-25T10:08:50.044Z"
   }
 }

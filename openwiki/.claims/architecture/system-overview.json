@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1bc0d8a4cb25267b72be99a9080ab39196dd551004d3b6df5496aa47e9c1573f",
+  "pageVersion": "sha256:e54b73d5417e43442e5b9db5b7c07f669d4371a2437fde9b3adfa9bf6e1ba454",
   "claims": [
     {
       "id": "claim_2e05d62b28774ff0a5179ca2d7221d16",
@@ -125,7 +125,7 @@
       "statement": "UseBotFarm maps an anonymous /healthz liveness endpoint that runs no checks, protects /health (written as JSON by HealthReportJsonWriter) with the HealthReader policy, and adds every bot module's components assembly to the authorized Razor component routes.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L205-L221",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L211-L227",
           "version": "repo-lines-v1:sha256:9993e410b81d94e7d0ef94021ed8a4a982d135fdd84f3c8eb52677353b239dfc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxOWNhN2NhNTY0NTQ5YThlZGFmMjcwNDc0N2VjM2Q2NzE1YjE5NjNkNGMyNWRlOTYxNmNhODU2YjFmOWVhYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMTE2NmQxYzRkOTcxZGNmMGM0ZDNmNTA2NDhmOTMyNDVjMTUzNjkwYzQ2YmI5YWFmYjNlZTFlM2Q1ODllM2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmNmFiNmNkNTNmMjc4NTY1ZjlhODc2ZTE5NTQ4ZTJlZThjMWU4MGM1MjA5ZDk3OGEyODRjNDg2M2RjZTk3MDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjZDY0OGJiMWJlNGFjOWM1ZTEwMWZjYTliYmI2MWNhNTYzYTg0ZmU1OTI4ZmQ2YzA2MjM4OGI5NDA4ODU5MGMifQ"
         }
       ]
@@ -173,14 +173,14 @@
       "statement": "UseBotFarm resolves the admin language catalog before building the pipeline, inserts admin localization between routing and authentication, and maps the culture switch endpoint.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L178-L224",
-          "version": "repo-lines-v1:sha256:2c76b753531c7d713bd860dec95742519e7875902299cd5fb1ace17a2d1848fc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MDgyNmE3MTg3YmRhYTFhZmM4MGFjMjg1YjgwZDc4NzIzNTk3OWZlYTIzMGEwMmM0MjQzYTBlMDI0MGMzNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2YzkyZjA3YTI5YzljOTMwNzI4OWQxMGYwYzg3ZjY1NDAyZGVmZTk2ODE5ZjM4MDExOTU1MDA1NmU5NzQ2OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L178-L230",
+          "version": "repo-lines-v1:sha256:41470f834e0469d27cc2ee22ce8e5e16d37d7cf1fd0ee06c8020b94c3e80974b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MDgyNmE3MTg3YmRhYTFhZmM4MGFjMjg1YjgwZDc4NzIzNTk3OWZlYTIzMGEwMmM0MjQzYTBlMDI0MGMzNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwMTJmOTU3MjhhNzRhMzY1MjIwY2U1NmYwOTA4YWFhNzZiYmRhM2Y0MzQxZGI3N2M2MzBiNWUxODQ2MTc4M2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0ZGIzZDEzYTRmNzQ3MjE2NTVmMzc4YTBiMjE5YTgyMWYzYjliYTE3NDE2YjcxZTMyODI1YjExZDU0MTAxY2IifQ"
         }
       ]
     },
     {
       "id": "claim_da6d60f62b384bc290361dca2fb9a137",
-      "statement": "ConfigureHealthChecks registers a HealthReportLogPublisher with a five-minute publisher period, so ASP.NET Core runs every registered health check in the background and logs the result even when no one requests /health or opens the health page.",
+      "statement": "ConfigureHealthChecks registers a HealthReportLogPublisher with a five-minute publisher period, so ASP.NET Core runs every registered health check in the background and logs the result even when no one requests /health or opens the dashboard.",
       "evidence": [
         {
           "resource": "repo://BotFarm/Extensions/HealthCheckExtensions.cs#L16-L62",
@@ -188,7 +188,7 @@
         },
         {
           "resource": "repo://BotFarm/Health/HealthReportLogPublisher.cs",
-          "version": "repo-file-v1:sha256:1cb616eaa0e5f3e21a7ff3bc5f2af277a44d14d5f0e7e5bc22f61522a2d78035"
+          "version": "repo-file-v1:sha256:dd13178a52eb538585aa00a826404c57752808da6e8408d5690d96ad8921264a"
         }
       ]
     },
@@ -211,7 +211,7 @@
       "statement": "The host trusts X-Forwarded-For and X-Forwarded-Proto from any address and applies forwarded headers first in the pipeline, followed by HSTS outside Development.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L190-L196",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L196-L202",
           "version": "repo-lines-v1:sha256:036662a857c3dd162d19b7902198a897adf57d56631ac5c41e8a2077188d0b58:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM3YzE5Mzg0YjUzMzk4ODFiOTM4NzVhM2E3ZDFhN2U1MTBkZjA3Y2M1YjgwMThkMWViM2Q0MGM2YWEyMGZlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDY1YjM3NmE4ZWRmNmI0YWZhYmE5ZWM0YTdkMGNlOTcyMGNiZGFjMDI4OTA3Mjc5YmQ4Njg0Y2E2OTgzMGM2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjk2YTg5M2VlYjk1NGEwZjNiMDYzNzk1NzY1NmMxM2NjNWM1MDIzMzEzZDk0NGMxNjRlMzJiMDcwODlkZDZjMiJ9"
         },
         {
@@ -281,7 +281,7 @@
       "statement": "Nightly backup and periodic shutdown are registered by AddScheduledJobs with ScheduledJobsOptions filled from the saved Backups and App settings groups and reloaded when they change.",
       "evidence": [
         {
-          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L226-L242",
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L232-L248",
           "version": "repo-lines-v1:sha256:3cecda5ec6e37a3cf144f6e9c8390e5021cf607f4c55925c9be3032a55d9c9c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjZkYzkwYjJmNzkyOTYzZGNkYWRmZWZiNDA4NDg1NDkzYzAzYzNlMWE4MGYxNDliYzYzODAzY2RkMDQ2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjOGY2MzM3NmJkMzgxOTE5YzU0ODZhYTg3YmQyZTRjMTJlNGU5MjViNGRjNmQxOWZkZDJlZjkyYWE2YjY4OTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkNGY0N2VlMTgyNjMyYjUxYzAzMGNlYWM3ODQzOWJiNmU0YjcwYmVlYTEwZmM2NWY2ZDEyZWQ2N2NiOTc5NjEifQ"
         }
       ]
@@ -295,10 +295,20 @@
           "version": "repo-lines-v1:sha256:709761c7efc9af875f11db46271eaa4b8908b470a67688d887f29f616453d9bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmI0NmYzNTIyNmJkMDA2YTNhNzg1ZWE1NWE1YzcxYjljOTk4NGRmMzMzZmM5MjU3YTYxZTQyN2VkZDAwYWJmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg5ODc5YmVkMGIxMTFlNTM0MzJiOGU0MzFhYzFkM2ZiNzNlMjA1MmI0M2RkMzcxNjAxMThhOGIyNDA0ZGMyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDIwNGVlYWNjNWI1MjY5MDViOWJlM2VhMzgxMjAyNTI0NGNkYjJkYmFkMTU2OTdiMjRmMTg0YTM3YmQ5OWM0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVhNDgxMzRlYzc3NTExNTU2NDVlNmVlNzdkNjQ4OTQwMzE3ZDQxOTJmMWFiYWFkYjRkZDA0OGM0N2RiZmNiYiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_b998375795fa4154bcdcefad200b66a5",
+      "statement": "UseBotFarm registers an ApplicationStopping callback that logs a warning with the uptime and memory use when the application is told to stop.",
+      "evidence": [
+        {
+          "resource": "repo://BotFarm/Extensions/WebApplicationExtensions.cs#L178-L190",
+          "version": "repo-lines-v1:sha256:3d66f515b4965c3b299fd879317bc1dbc604fff3237f5e194b6e779b30cfbd61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MDgyNmE3MTg3YmRhYTFhZmM4MGFjMjg1YjgwZDc4NzIzNTk3OWZlYTIzMGEwMmM0MjQzYTBlMDI0MGMzNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiOWNjNTdjMDAyOGI0NTZiOTgzNTNiNzJmNGE0YWU3ZjEzZmIwYmYxMzA4NGVhMTQ5M2Y3OTFhM2FlN2JiZDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwMTJmOTU3MjhhNzRhMzY1MjIwY2U1NmYwOTA4YWFhNzZiYmRhM2Y0MzQxZGI3N2M2MzBiNWUxODQ2MTc4M2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjYWE2NDFiNzI4MTJjNWMyOWM2MDViYjY0ODBjYTc0YTQyNjg1YTA3MTZhZmVhZmI3OGJlZDkzOWU0ZDc2M2IifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-23T15:45:10.934Z"
+    "at": "2026-12-25T10:08:50.044Z"
   }
 }

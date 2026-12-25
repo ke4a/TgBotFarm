@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:056c8ec467ae685a4ffd159ddc9f3c3ee3f2e78ef5cba79abe4a247781abfd1b",
+  "pageVersion": "sha256:237ff96153568816c83ed8ade8c06298e1e0b7a464167f1d4de792d1f831425b",
   "claims": [
     {
       "id": "claim_9c56a2892a6b4501b6e52246578099fa",
@@ -114,11 +114,11 @@
         },
         {
           "resource": "repo://specs/007-bot-profile-editing/spec.md",
-          "version": "repo-file-v1:sha256:349cac4d463c1c97ae938f8a4ed40833c66fc6b2083f1c304629eb6cbf082a19"
+          "version": "repo-file-v1:sha256:ed6a6ea8f9af1944bb5f0807d52d139959da0327963fbe74c9b27b3a882a56b6"
         },
         {
           "resource": "repo://specs/008-admin-app-settings/spec.md",
-          "version": "repo-file-v1:sha256:e337d76f77c5b721891d9658b1ab684ced12f3f2281ec3c12787e527c2476382"
+          "version": "repo-file-v1:sha256:eaf5d0b2225ada9a881069eb3241f7afab7589393a9047cc416c1ce28cbc400b"
         },
         {
           "resource": "repo://specs/009-star-donations/spec.md",
@@ -132,7 +132,7 @@
       "evidence": [
         {
           "resource": "repo://specs/004-metrics-history-charts/contracts/metrics-contracts.md",
-          "version": "repo-file-v1:sha256:19c9845913ae235098713e759d01c4bb3690a5ca44426eb5198d9746a6163063"
+          "version": "repo-file-v1:sha256:91da5c2294dac5f9b194c332552c66b60a365bdb55ff658dc83e29028c880830"
         },
         {
           "resource": "repo://specs/004-metrics-history-charts/plan.md",
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://specs/004-metrics-history-charts/spec.md",
-          "version": "repo-file-v1:sha256:c5f73d4affbd16202d283505a0c9c24e9e7ce85c47a52c4023988fe5b866632e"
+          "version": "repo-file-v1:sha256:8124d53415abb929decd0940eb5c7c8c705bebe2d753a501826aec5082188f33"
         }
       ]
     },
@@ -160,11 +160,11 @@
       "evidence": [
         {
           "resource": "repo://specs/006-sftp-backup-copies/contracts/sftp-backup-copies.md",
-          "version": "repo-file-v1:sha256:743114c42c256878cafc36d6512768a38bdbb0a00fc5481178d2c148588759dd"
+          "version": "repo-file-v1:sha256:8189d9f53ff1725fd087e72988c13ace21b5dd719a9be752002f0edced9ef751"
         },
         {
           "resource": "repo://specs/006-sftp-backup-copies/plan.md",
-          "version": "repo-file-v1:sha256:65158349d2a63a9bdea2cf0181130ef93f7f0418184a9a518fe78cffd46d7f07"
+          "version": "repo-file-v1:sha256:9c5e6beb6ad1b6ad54f79100791a2317cab3ac5f527defc5e37681c38c3ee164"
         }
       ]
     },
@@ -189,6 +189,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-23T15:45:10.934Z"
+    "at": "2026-12-25T10:08:50.044Z"
   }
 }

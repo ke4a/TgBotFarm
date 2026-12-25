@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:82ccd048ffaa3f6480c7af4a412e37cfd137b18b84b0d19b38c2ef7944bea26a",
+  "pageVersion": "sha256:5e9f71cb7faaf01037901d01ff7ddbb43728a23312e8d175de5ec8f876887bb2",
   "claims": [
     {
       "id": "claim_03aeebd259be401d9e4e3952a248a4ba",
@@ -11,8 +11,8 @@
           "version": "repo-file-v1:sha256:8e1b218c6daf78e1901972a544102719109f2b54bcf2d8f125f5c72a38345106"
         },
         {
-          "resource": "repo://Directory.Packages.props#L24-L37",
-          "version": "repo-lines-v1:sha256:a6307aa9be82f2ff48f172e0a1a2772889b0117d6bc353ef6eca5378be36d1ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNGI2NDNmZTQ3ZjI0NzliZjBmZTQxM2QwNjZhMWIzYjczYTcyZjFkNWU2MWI1NGExNDNmYWE0NDEzNWE1MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZGMxNTliYjU5NzQ5OGY1MjJlNzkzNWM4MTIxN2JlZTI3OTcyODZlMDNkNmRlYWQ2YWUxZDUyNjI1ZTdlNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MjE1N2YwMTRmNmI0OWZiZjUzODgxNjkxM2Y1ZmM5ZWM5MWJiMDNmYzM1Y2YzYTZmOWI3NDdjM2Q0NTMwOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0YTM0YWNiNDZiOGU2YTIzMDQxY2RlMGE0N2E1NWIwY2Y5NjQ5MGFiYzllYjU2NDE0NTNhYjFjNTM4ZmFiMzAifQ"
+          "resource": "repo://Directory.Packages.props#L25-L36",
+          "version": "repo-lines-v1:sha256:7be876b1218f2a1b664b96fd1b91933f22df8f1e371b8d5b81ec049c4055110d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MWZhYmI4OTI1OGJlNmM3ZjM2ODkxMTVmMjE1ZGFiNzhhMmJjZTczNGRlZTZlMzVmY2UwNzI2NjgxNDRjNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NDdjMjQ5MTQ0OWQ0YmZlYTdiZTMxMmYwOWFiYzhkYTZjZjQ0M2JiNDU4MTUyNDZhY2I5OWJiNTZhYTYyMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1ZWJhODJmNzM0MjM5YmU5OWY5YzRlNDM5OGJjMGNkZTlkZmQzN2NmZWFlNjZlNjNlYzlhOWUwNjlhMGUyYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMDQwNzEzNmMyZjg5MzM2ZmU0NDM5ZjNmZTQ4MWY1OGZhNGZkZmY0NWJmNmQyNmNiMDMxOTNlZDQ4NGZiMGQifQ"
         },
         {
           "resource": "repo://tests/BotFarm.Core.UnitTests/BotFarm.Core.UnitTests.csproj",
@@ -439,16 +439,6 @@
       ]
     },
     {
-      "id": "claim_53ff1863860e4db58a86378875a4d8d6",
-      "statement": "HealthDashboardRenderTests render the health page with bUnit and check that every check is listed with its status, data and error, that Refresh runs the checks again, that a failed run shows a translated error without exception text, and that the memory Metrics link appears only with a dashboard address.",
-      "evidence": [
-        {
-          "resource": "repo://tests/BotFarm.UnitTests/Pages/HealthDashboardRenderTests.cs",
-          "version": "repo-file-v1:sha256:2476f16708cd985a84756c55e411ddbe492635a387fda6d0295467caf58e4f7d"
-        }
-      ]
-    },
-    {
       "id": "claim_76b38fed331840e18a80cd88782ceb12",
       "statement": "JsonLocalizationServiceTests cover falling back to the default language when the requested language or key is missing, and an empty string when the default language lacks the key too.",
       "evidence": [
@@ -697,10 +687,30 @@
           "version": "repo-file-v1:sha256:06e6d888a0732addcdaa3680f0d7d06121c8603642e750f4fcb18e1ec448b98c"
         }
       ]
+    },
+    {
+      "id": "claim_9db885840665449fa1474e2dc72a8e09",
+      "statement": "HealthChecksDialogTests open the Health checks dialog with bUnit and check that every check is listed with its status, data and error, that Refresh runs the checks again, and that a failed run shows a translated error without exception text.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.UnitTests/Components/HealthChecksDialogTests.cs",
+          "version": "repo-file-v1:sha256:543a3968d809ba1768e66d6c7a106084c81168572ea4f1a3571aeed1deb2c8e0"
+        }
+      ]
+    },
+    {
+      "id": "claim_97d4940cd97d44399baa1c13a155ca61",
+      "statement": "DashboardMemoryRenderTests check the App card's button order, that its Health checks button opens the dialog, and that its memory Metrics link appears only with a dashboard address.",
+      "evidence": [
+        {
+          "resource": "repo://tests/BotFarm.UnitTests/Pages/DashboardMemoryRenderTests.cs",
+          "version": "repo-file-v1:sha256:e206d718d8eafe35c875d6f13ec04651d8373ebf3dac2197df35804faec2860a"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-23T15:45:10.934Z"
+    "at": "2026-12-25T10:08:50.044Z"
   }
 }

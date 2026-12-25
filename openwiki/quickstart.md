@@ -54,10 +54,10 @@ sources:
     resource: repo://tests/BotFarm.UnitTests/BotFarm.UnitTests.csproj
   - id: openwiki-source-9e4b45c38f8f8e4a834849f1
     resource: repo://tests/TestBot.UnitTests/TestBot.UnitTests.csproj
-generated: { by: "claude-code", at: "2026-12-23T15:45:10.934Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:08:50.044Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-23T15:45:10.934Z
+    at: 2026-12-25T10:08:50.044Z
 ---
 
 # Quickstart
@@ -128,7 +128,7 @@ The script creates the bot, its unit test project and its integration tests (in 
 
 ## First dashboard visit
 
-In Production, while no account exists, `/Account/Login` redirects to `/Account/Setup`. Creating the first admin requires the setup code. That is the value of `Setup:Code` if you set it, otherwise a random code printed as a warning in the startup log, regenerated on every restart. After setup, use the login page. Development signs you in with a synthetic identity. The admin UI starts in the browser's language when it is English, Russian or Ukrainian (otherwise English), and the language links on the account pages or the translate icon in the app bar switch it. The home page shows a city scene (night in the dark theme, daytime in the light theme) where each bot drives by as its emoji (click one to open its page). The drawer links to the health page (`/dashboard/health`) and the history of administrator actions (`/dashboard/history`), and the dashboard shows the logs with the log level, host memory, uptime and the restart interval, a stop button, bot lifecycle controls, the backup copies card with the backup settings, and each bot's page, where you manage the bot's Telegram profile, settings, payments (Star donations and payment support), backups (on the server and the SFTP server), chats (send, send to all, delete, clean up), the webhook, and stats (including chats by language), with a Metrics button to the Grafana dashboard when one is configured; see [Operator Dashboard and Administration](./workflows/operator-dashboard.md).
+In Production, while no account exists, `/Account/Login` redirects to `/Account/Setup`. Creating the first admin requires the setup code. That is the value of `Setup:Code` if you set it, otherwise a random code printed as a warning in the startup log, regenerated on every restart. After setup, use the login page. Development signs you in with a synthetic identity. The admin UI starts in the browser's language when it is English, Russian or Ukrainian (otherwise English), and the language links on the account pages or the translate icon in the app bar switch it. The home page shows a city scene (night in the dark theme, daytime in the light theme) where each bot drives by as its emoji (click one to open its page). The drawer links to the history of administrator actions (`/dashboard/history`), and the dashboard shows the logs with the log level, host memory, uptime and the restart interval, a button that runs the health checks, a stop button, bot lifecycle controls, the backup copies card with the backup settings, and each bot's page, where you manage the bot's Telegram profile, settings, payments (Star donations and payment support), backups (on the server and the SFTP server), chats (send, send to all, delete, clean up), the webhook, and stats (including chats by language), with a Metrics button to the Grafana dashboard when one is configured; see [Operator Dashboard and Administration](./workflows/operator-dashboard.md).
 
 ## Wiki map
 
@@ -145,6 +145,6 @@ In Production, while no account exists, `/Account/Login` redirects to `/Account/
 - [Admin UI Localization](./architecture/admin-localization.md) — translation sets under `AdminLanguages`, how the request language is chosen and stored, the language switch, MudBlazor and Identity texts, ICU in containers, and adding a bot's set.
 - [Metrics and Observability](./operations/observability.md) — update, command and bot-event metrics, app memory gauges, the minimum log level, OTLP metric and log export settings and outage logging, the local Grafana stack and dashboard, Grafana Cloud, and the admin Metrics links.
 - [Configuration and Operations](./operations/deployment.md) — the remaining configuration keys, the key ring that bot secrets depend on, containers (including ICU and time zones), health probes and the `/health` API key for uptime monitors, scheduled services, logs, and CI.
-- [Operator Dashboard and Administration](./workflows/operator-dashboard.md) — setup code, sign-in and sign-out, the home page scene, the layout, theme and language picker, live uptime, the App, Logs and backup copies cards with their settings dialogs, bot dashboards (profile, settings and payments cards, backups with their storage places, chats, broadcasts, chat clean-up, webhook card, stats), viewer-local times, the log viewer, shutdown, bot controls, the History and health pages, and who can read `/health`.
+- [Operator Dashboard and Administration](./workflows/operator-dashboard.md) — setup code, sign-in and sign-out, the home page scene, the layout, theme and language picker, live uptime, the App, Logs and backup copies cards with their settings dialogs, bot dashboards (profile, settings and payments cards, backups with their storage places, chats, broadcasts, chat clean-up, webhook card, stats), viewer-local times, the log viewer, shutdown, bot controls, the History page, the Health checks dialog, and who can read `/health`.
 - [Spec-Kit Feature Workflow](./workflows/spec-kit.md) — Claude Code skills and the specification-to-implementation artifact flow.
 - [Testing Strategy](./testing/strategy.md) — test-project map, TestKit helpers, integration tests against MongoDB, a fake Telegram API and an SFTP server, and focused coverage.
