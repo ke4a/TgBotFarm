@@ -10,7 +10,7 @@
     <MudPaper Elevation="0" Class="card">
         <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header">
             <MudText Typo="Typo.h6">@L["Dashboard.Logs.Title"]</MudText>
-            <MudStack Row Spacing="1">
+            <MudStack Row Spacing="0">
                 <MudTooltip Delay="500" Text="@L["Common.Refresh"]">
                     <MudIconButton Color="Color.Info" Icon="@Icons.Material.Filled.Refresh" Disabled="@_loadingLogs" OnClick="LoadLogs" aria-label="@L["Dashboard.Logs.Refresh"]" />
                 </MudTooltip>
@@ -61,7 +61,7 @@
         <MudPaper Elevation="0" Class="card">
             <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header card-header--wrap">
                 <MudText Typo="Typo.h6">@L["Dashboard.App.Title"]</MudText>
-                <MudStack Row Spacing="0" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd" Class="card-actions--compact">
+                <MudStack Row Spacing="0" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
                     <MetricsLink Href="@Links.ForAppMemory()" Color="Color.Secondary" />
                     <MudTooltip Delay="500" Text="@L["Health.Title"]">
                         <MudIconButton Color="Color.Success" Icon="@Icons.Material.Outlined.MonitorHeart" OnClick="ShowHealthChecks" aria-label="@L["Health.Title"]" />

@@ -4,11 +4,11 @@
 
 @inherits DashboardComponentBase
 <MudPaper Elevation="0" Class="card profile-card">
-    <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header">
+    <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="card-header card-header--wrap">
         <MudText Typo="Typo.h6">@L["BotProfile.Title"]</MudText>
         @if (HasActions)
         {
-            <MudStack Row Spacing="1" AlignItems="AlignItems.Center">
+            <MudStack Row Spacing="0" AlignItems="AlignItems.Center">
                 <BotProfileLanguagePicker Languages="@Languages" Code="@LanguageCode" CodeChanged="SelectLanguage" />
                 @if (View is not null)
                 {

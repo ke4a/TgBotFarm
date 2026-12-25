@@ -132,8 +132,8 @@
     margin-left: auto;
 }
 
-/* Tighter buttons, so a long row of them fits a narrow card. */
-.card-actions--compact .mud-icon-button {
+/* Tighter than the default, so a long row of buttons fits a narrow card. */
+.card-header .mud-icon-button {
     padding: 6px;
 }
 
