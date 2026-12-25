@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using BotFarm.Core.Abstractions;
 using BotFarm.Core.Models;
 using BotFarm.Core.Services;
@@ -34,6 +35,7 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     private AppGroupSettingsDocument _app = new();
     private IHostApplicationLifetime _lifetime = default!;
     private IAdminHistory _history = default!;
+    private IMetricsLinks _metricsLinks = default!;
     private List<AdminHistoryEntry> _entries = default!;
 
     [SetUp]
@@ -65,6 +67,9 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
         _context.Services.AddSingleton(Substitute.For<IRemoteStorageStatusService>());
+        _metricsLinks = Substitute.For<IMetricsLinks>();
+        _metricsLinks.ForAppMemory().Returns((string?)null);
+        _context.Services.AddSingleton(_metricsLinks);
         _context.Services.AddSingleton<IOptionsMonitor<BackupRetentionOptions>>(new TestOptionsMonitor<BackupRetentionOptions>(new BackupRetentionOptions()));
         _app = new AppGroupSettingsDocument();
         _settingsService = Substitute.For<IAppSettingsService>();
@@ -121,18 +126,52 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
     }
 
     [Test]
-    public void AppCard_HasAPencilButtonBetweenRefreshAndShutdown()
+    public void AppCard_ShowsItsButtonsInOrderWithShutdownLast()
     {
         ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
 
         var cut = _context.Render<Dashboard>();
 
-        var buttons = cut.FindAll(".card-header")
-            .Single(header => header.TextContent.Contains("Application"))
+        var buttons = AppCardHeader(cut)
             .QuerySelectorAll("button")
             .Select(button => button.GetAttribute("aria-label"))
             .ToList();
-        Assert.That(buttons, Is.EqualTo(new[] { "Refresh application stats", "Edit app settings", "Shutdown" }));
+        Assert.That(buttons, Is.EqualTo(new[] { "Health checks", "Refresh application stats", "Edit app settings", "Shutdown" }));
+    }
+
+    [Test]
+    public void AppCard_WithDashboardAddress_LinksToTheMemoryMetrics()
+    {
+        const string memoryPanelUrl = "http://localhost:3000/d/botfarm/botfarm?viewPanel=panel-5";
+        _metricsLinks.ForAppMemory().Returns(memoryPanelUrl);
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
+
+        var cut = _context.Render<Dashboard>();
+
+        Assert.That(AppCardHeader(cut).QuerySelector("a.metrics-link")?.GetAttribute("href"), Is.EqualTo(memoryPanelUrl));
+    }
+
+    [Test]
+    public void AppCard_WithoutDashboardAddress_ShowsNoMetricsLink()
+    {
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
+
+        var cut = _context.Render<Dashboard>();
+
+        Assert.That(cut.FindAll("a.metrics-link"), Is.Empty);
+    }
+
+    [Test]
+    public void HealthButton_OpensTheHealthChecksDialog()
+    {
+        ReturnMemory(new() { ["UsedBytes"] = 120 * Mb });
+        var provider = _context.Render<MudDialogProvider>();
+        var cut = _context.Render<Dashboard>();
+
+        cut.Find("button[aria-label='Health checks']").Click();
+
+        provider.WaitForNUnitAssertion(() =>
+            Assert.That(provider.Find(".health-table tbody").TextContent, Does.Contain("MemoryCheck")));
     }
 
     [Test]
@@ -274,6 +313,9 @@ public class DashboardMemoryRenderTests : AdminUiTestFixture
         provider.FindAll("button").Single(button => button.TextContent.Trim() == answer).Click();
         return click;
     }
+
+    private static IElement AppCardHeader(IRenderedComponent<Dashboard> cut) =>
+        cut.FindAll(".card-header").Single(header => header.TextContent.Contains("Application"));
 
     private static string RestartsEvery(IRenderedComponent<Dashboard> cut) =>
         cut.FindAll(".stat-row")

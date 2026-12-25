@@ -109,10 +109,10 @@ public interface IMetricsLinks
 
 ## 5. UI contract
 
-- **`MetricsLink`** (BotFarm.Shared): `<MetricsLink Href="…" />` renders an app bar icon button whose tooltip and accessible name are the translated "Metrics". It opens in a new tab with `rel="noopener noreferrer"` and renders nothing when `Href` is null.
+- **`MetricsLink`** (BotFarm.Shared): `<MetricsLink Href="…" />` renders an icon button whose tooltip and accessible name are the translated "Metrics". It opens in a new tab with `rel="noopener noreferrer"` and renders nothing when `Href` is null.
 - **`MainLayout`** has an `ActionsSection` outlet in the app bar, before the language picker, for a page's own actions.
 - **`BotDashboard`** puts `<MetricsLink Href="@Links.ForBot(BotName)" />` in `ActionsSection`, so every bot gets it with no change and the cards keep their place.
-- **`HealthDashboard`** puts `<MetricsLink Href="@Links.ForAppMemory()" />` in `ActionsSection` too.
+- **`Dashboard`** puts `<MetricsLink Href="@Links.ForAppMemory()" />` among the buttons of its Application card.
 - **Localization:** the key `Metrics.Link` ("Metrics") in `BotFarm.Shared/AdminLanguages/BotFarm.Shared/{en-US,ru-RU,uk-UA}.json`.
 
 ## 6. Monitoring-service contract

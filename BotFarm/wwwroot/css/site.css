@@ -132,6 +132,11 @@
     margin-left: auto;
 }
 
+/* Tighter buttons, so a long row of them fits a narrow card. */
+.card-actions--compact .mud-icon-button {
+    padding: 6px;
+}
+
 .card .mud-table {
     background: transparent;
     margin: 0 -20px -20px;
@@ -267,6 +272,12 @@ body:has(.dark-theme) .mud-dialog {
 .chat-name-link:hover,
 .chat-name-link:focus-visible {
     text-decoration: underline;
+}
+
+/* Lets long names and messages wrap when the health table is stacked on a phone. */
+.health-details {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* ---- Chat info dialog ---- */

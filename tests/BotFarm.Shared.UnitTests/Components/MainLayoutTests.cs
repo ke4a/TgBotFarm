@@ -255,7 +255,7 @@ public class MainLayoutTests : AdminUiTestFixture
     }
 
     [Test]
-    public void Render_ShowsTheHistoryLinkInTheNavigationAfterHealth()
+    public void Render_ShowsTheHistoryLinkInTheNavigationAfterTheDashboard()
     {
         var cut = RenderLayout();
 
@@ -264,7 +264,7 @@ public class MainLayoutTests : AdminUiTestFixture
         var history = targets.IndexOf("/dashboard/history");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(history, Is.EqualTo(targets.IndexOf("/dashboard/health") + 1));
+            Assert.That(history, Is.EqualTo(targets.IndexOf("/dashboard") + 1));
             Assert.That(links.Select(link => link.TextContent.Trim()), Does.Contain("History"));
         }
     }
@@ -282,7 +282,7 @@ public class MainLayoutTests : AdminUiTestFixture
         var navLabels = cut.FindAll(".mud-nav-link-text").Select(link => link.TextContent.Trim()).ToList();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(navLabels, Is.SupersetOf(new[] { "Главная", "Панель управления", "Состояние" }));
+            Assert.That(navLabels, Is.SupersetOf(new[] { "Главная", "Панель управления", "История" }));
             Assert.That(cut.Find(".app-nav-label").TextContent.Trim(), Is.EqualTo("Боты"));
             Assert.That(cut.FindAll("[aria-label='Показать или скрыть меню навигации']"), Is.Not.Empty);
             Assert.That(cut.FindAll("[aria-label='Включить тёмную тему']"), Is.Not.Empty);

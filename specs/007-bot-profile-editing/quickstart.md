@@ -106,7 +106,7 @@ Expected: no entry contains the token or a text value.
 
 ## 7. App bar and new bots (User Story 4)
 
-1. Open the main dashboard, the health page and TestBot's page. Expected: the app bar shows the
+1. Open the main dashboard, the history page and TestBot's page. Expected: the app bar shows the
    page title and its actions and no logo; TestBot's only picture is on the Profile card.
 2. Open the sign-in page in a private window. Expected: it shows the BotFarm name and no logo or
    broken image, and the browser tab still has its icon.

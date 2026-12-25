@@ -2,7 +2,7 @@
 
 ## Health endpoint
 
-- `/health` runs every health check and returns the results as JSON. A signed-in admin can open it, and so can an uptime monitor that sends the health API key. Without either it answers `401`. The dashboard shows the same checks at `/dashboard/health`, and they also run in the background every 5 minutes.
+- `/health` runs every health check and returns the results as JSON. A signed-in admin can open it, and so can an uptime monitor that sends the health API key. Without either it answers `401`. The **Health checks** button on the dashboard's Application card shows the same checks, and they also run in the background every 5 minutes.
 - `/healthz` is an anonymous liveness probe used by the Docker health check. It answers `Healthy` whenever the app is running, without running any checks or showing any details.
 
 To let an uptime monitor (Uptime Kuma, Gatus and similar) read `/health` without signing in, set `HealthChecks:ApiKey` (env `HealthChecks__ApiKey`, or `HEALTH_API_KEY` in `.env` for docker-compose) to a random secret of at least 32 characters. The app refuses to start if the key is set but shorter. Leave it empty to turn key access off. You can generate a key with:

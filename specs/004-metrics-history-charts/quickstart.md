@@ -84,7 +84,7 @@ Restart the app and send a few more updates.
 
 ## 5. Memory and admin links (US3, FR-019)
 
-1. On the admin health dashboard, follow **Metrics**.
+1. On the main dashboard's Application card, follow **Metrics**.
    - **Expected**: Grafana opens on the App memory panel with memory used, GC heap and a dashed threshold at `HealthChecks:Memory:ThresholdMb`.
 2. Raise the threshold, restart, and wait a few minutes.
    - **Expected**: the threshold line steps up at the restart.

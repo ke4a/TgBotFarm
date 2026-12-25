@@ -69,7 +69,7 @@ dotnet test tests/BotFarm.IntegrationTests
 ## 5. Memory threshold and restart interval
 
 1. Open App settings from the Application card. Save a memory threshold below current use. Expect the memory bar and the
-   Health page to report it as exceeded without a restart.
+   Health checks dialog to report it as exceeded without a restart.
 2. Save a restart interval of 1 hour. Expect the card to show "Restarts every 1 h" and the app to stop one hour
    after the save.
 3. Save 0. Expect "Off" and no further stops.

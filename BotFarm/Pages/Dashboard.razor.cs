@@ -52,6 +52,7 @@ public partial class Dashboard : IAsyncDisposable
     [Inject] private IAdminHistory History { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] protected IBotControlService BotControlService { get; set; } = default!;
+    [Inject] private IMetricsLinks Links { get; set; } = default!;
     [Inject] protected IAppDataPaths DataPaths { get; set; } = default!;
     [Inject] protected IStringLocalizer<Dashboard> L { get; set; } = default!;
     [Inject] protected IStringLocalizer<SharedResources> Units { get; set; } = default!;
@@ -348,6 +349,8 @@ public partial class Dashboard : IAsyncDisposable
         ((AppGroupSettingsDocument)SettingsService.GetSettings(AppSettingsGroup.App)).RestartEveryHours is > 0 and var hours
             ? L["Dashboard.App.RestartEvery.Hours", hours]
             : L["Dashboard.App.RestartEvery.Off"];
+
+    private Task ShowHealthChecks() => HealthChecksDialog.ShowAsync(DialogService, L, DisplayTimeZone);
 
     private Task EditLogSettings() => LogSettingsDialog.ShowAsync(DialogService, L, DisplayTimeZone);
 

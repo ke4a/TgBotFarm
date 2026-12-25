@@ -56,7 +56,7 @@ public class AdminLocalizationPipelineTests
                         endpoints.MapPost("/api/TestBot/Update", WriteCulture);
                         endpoints.MapGet("/health", WriteCulture);
                         endpoints.MapGet("/healthz", WriteCulture);
-                        endpoints.MapGet("/dashboard/health", WriteCulture);
+                        endpoints.MapGet("/dashboard/history", WriteCulture);
                         endpoints.MapGet("/dashboard", WriteCulture);
                     });
                 }))
@@ -93,7 +93,7 @@ public class AdminLocalizationPipelineTests
     }
 
     [TestCase("/dashboard")]
-    [TestCase("/dashboard/health")]
+    [TestCase("/dashboard/history")]
     public async Task AdminUiRequest_RunsInTheCookieCulture(string path)
     {
         // Act

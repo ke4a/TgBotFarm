@@ -58,7 +58,7 @@ public class DashboardFirstRenderTests
     }
 
     [TestCase("/dashboard")]
-    [TestCase("/dashboard/health")]
+    [TestCase("/dashboard/history")]
     public async Task AppPage_IsServedWithoutAskingTelegramAnything(string path)
     {
         var callsBefore = _app.Telegram.Calls.Count;

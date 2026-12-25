@@ -7,7 +7,7 @@ namespace BotFarm.Health;
 /// </summary>
 /// <remarks>
 /// Registering a publisher makes ASP.NET Core run every health check on a timer, so checks with side effects, such as
-/// the memory warning sent to Telegram, run even when nobody opens the health page.
+/// the memory warning sent to Telegram, run even when nobody opens the dashboard.
 /// </remarks>
 public sealed class HealthReportLogPublisher : IHealthCheckPublisher
 {

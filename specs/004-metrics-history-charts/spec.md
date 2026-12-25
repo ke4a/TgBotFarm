@@ -52,7 +52,7 @@ An operator notices users complaining that a bot is slow. In the monitoring dash
 
 ### User Story 3 - Operator watches app memory for slow leaks (Priority: P3)
 
-An operator opens the monitoring dashboard's app section, from the health dashboard's "Metrics" link, and sees memory use and GC heap size over the last 7 days with the memory warning threshold as a reference line. A steady climb in GC heap size across days shows a leak long before the threshold warning fires.
+An operator opens the monitoring dashboard's app section, from the "Metrics" link on the main dashboard's Application card, and sees memory use and GC heap size over the last 7 days with the memory warning threshold as a reference line. A steady climb in GC heap size across days shows a leak long before the threshold warning fires.
 
 **Why this priority**: Memory history serves the whole app rather than one bot, and the existing threshold warning already covers the worst case, so it comes after the per-bot charts.
 
@@ -151,7 +151,7 @@ A developer working on a bot starts the local monitoring stack with one command,
 - **FR-016**: The repository MUST contain one monitoring dashboard definition with a bot selector and these panels, in this order: throughput (stacked by kind), errors (one series per outcome in FR-004), handling time (p50 and p95 lines with the 60 s webhook deadline as a labelled reference line), command usage (ranked, highest first) and app memory (memory use and GC heap size with the threshold as a reference line).
 - **FR-017**: Dashboard panels MUST follow these presentation rules: a panel with a single series has no legend; a panel with several series has a legend; no panel has two y-axes; hovering shows the time and each series' value with its unit; axis units are stated; series are readable in both light and dark themes.
 - **FR-018**: The dashboard MUST offer at least the ranges 1 hour, 24 hours and 7 days, defaulting to 24 hours.
-- **FR-019**: When a monitoring dashboard address is configured, each bot's admin dashboard MUST show a "Metrics" link that opens the monitoring dashboard filtered to that bot, and the health dashboard MUST show a "Metrics" link to the app memory panel. The link texts MUST be available in English, Russian and Ukrainian. When no address is configured, no link is shown.
+- **FR-019**: When a monitoring dashboard address is configured, each bot's admin dashboard MUST show a "Metrics" link that opens the monitoring dashboard filtered to that bot, and the main dashboard's Application card MUST show a "Metrics" link to the app memory panel. The link texts MUST be available in English, Russian and Ukrainian. When no address is configured, no link is shown.
 - **FR-022**: The dashboard MUST mark each event from FR-021 for the selected bot on its time-series panels, and every start of the app, as a named marker placed within the 2-minute interval in which it happened, with failures in a warning colour.
 
 #### Local development

@@ -2,7 +2,7 @@
 {
     <MudTooltip Delay="500" Text="@L["Metrics.Link"]">
         <MudIconButton Icon="@Icons.Material.Outlined.Insights"
-                       Color="Color.Inherit"
+                       Color="@Color"
                        Href="@Href"
                        Target="_blank"
                        Rel="noopener noreferrer"
@@ -19,4 +19,10 @@
     /// </summary>
     [Parameter]
     public string? Href { get; set; }
+
+    /// <summary>
+    /// The icon's color. By default it takes the color of the surrounding text.
+    /// </summary>
+    [Parameter]
+    public Color Color { get; set; } = Color.Inherit;
 }

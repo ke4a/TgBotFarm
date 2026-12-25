@@ -51,6 +51,7 @@ public class DashboardBotControlRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(_controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
         _context.Services.AddSingleton(Substitute.For<IRemoteStorageStatusService>());
+        _context.Services.AddSingleton(Substitute.For<IMetricsLinks>());
         _context.Services.AddSingleton<IOptionsMonitor<BackupRetentionOptions>>(new TestOptionsMonitor<BackupRetentionOptions>(new BackupRetentionOptions()));
         var settingsService = Substitute.For<IAppSettingsService>();
         settingsService.GetSettings(AppSettingsGroup.Backups).Returns(new BackupSettingsDocument());

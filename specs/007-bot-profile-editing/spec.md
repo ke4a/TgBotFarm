@@ -71,7 +71,7 @@ As an administrator, I want the application to show no logo, in the dashboard's 
 
 **Why this priority**: The logo is decoration. On a bot's page it is an image kept in the application that can differ from the bot's real photo, and on the other pages it carries no information. Removing it is independent of the other stories.
 
-**Independent Test**: Open the main dashboard, the health page and a bot's page and verify the top bar shows the page title and no logo; open the sign-in page and verify it shows the BotFarm name and no logo; create a bot from the template and verify no logo file is created or asked for.
+**Independent Test**: Open the main dashboard, the history page and a bot's page and verify the top bar shows the page title and no logo; open the sign-in page and verify it shows the BotFarm name and no logo; create a bot from the template and verify no logo file is created or asked for.
 
 **Acceptance Scenarios**:
 

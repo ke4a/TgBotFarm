@@ -59,6 +59,7 @@ public class DashboardLogsRenderTests : AdminUiTestFixture
         _context.Services.AddSingleton(controlService);
         _context.Services.AddSingleton(Substitute.For<IBotSettingsService>());
         _context.Services.AddSingleton(Substitute.For<IRemoteStorageStatusService>());
+        _context.Services.AddSingleton(Substitute.For<IMetricsLinks>());
         _context.Services.AddSingleton<IOptionsMonitor<BackupRetentionOptions>>(new TestOptionsMonitor<BackupRetentionOptions>(new BackupRetentionOptions()));
         _context.Services.AddSingleton(settingsService);
         _context.Services.AddSingleton(Substitute.For<IAdminHistory>());

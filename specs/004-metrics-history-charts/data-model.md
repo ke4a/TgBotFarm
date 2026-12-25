@@ -97,7 +97,7 @@ Production also passes `Telemetry__OtlpHeaders=${OTLP_HEADERS:-}`.
 | 4 | Command usage | Bar gauge, sorted | short | one per `command` |
 | 5 | App memory | Time series, lines | bytes (IEC) | Memory used, GC heap, Threshold (dashed) |
 
-The App memory panel has a fixed id, `Constants.Telemetry.MemoryPanelId`, which the health dashboard link uses.
+The App memory panel has a fixed id, `Constants.Telemetry.MemoryPanelId`, which the Application card's link uses.
 
 | Annotation | Colour | Query |
 |---|---|---|
